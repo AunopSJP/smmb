@@ -12,6 +12,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
 
 /**
  * ใบพิมพ์ QR ของตู้ (D04) — A4 แนวตั้ง 1 หน้า ขาวดำ (ซ่อนบนจอ)
+ * - เรียงชิ้นชิดกันจากบนลงล่าง ที่ว่างเหลือเป็นผืนเดียวด้านล่าง
  * - ขนาดทุกอย่างใช้ mm / pt (หน่วยกระดาษจริง) ไม่ใช้สเกลหน้าจอ
  * - @page margin 0 → เบราว์เซอร์ไม่มีที่พิมพ์หัว-ท้ายกระดาษ (วันที่ / URL)
  * - encapsulation None: ต้องซ่อนเนื้อหาอื่นของแอปออกจากผังกระดาษ (กันหน้าที่ 2)
@@ -24,7 +25,6 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
   imports: [QrImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
-  host: { '[class.bs-three]': '!!activation()' },
   template: `
     <header class="bs-head">
       <div>
@@ -55,6 +55,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
       }
     </div>
 
+    <div class="bs-row">
     @if (activation(); as a) {
       <div class="bs-item bs-activate">
         <p class="bs-name">{{ i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' }) }}</p>
@@ -82,6 +83,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
           <p class="bs-cctv-en" lang="en">CCTV in operation in this area</p>
         </div>
       </section>
+    </div>
     </div>
 
     <footer class="bs-guide">
@@ -141,12 +143,12 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
       app-box-print-sheet {
         display: flex;
         flex-direction: column;
-        gap: 6mm;
+        gap: 5mm;
         inline-size: 210mm;
         /* เตี้ยกว่า A4 (297mm) 1mm กันการปัดเศษดันไปหน้าที่ 2 */
         block-size: 296mm;
         overflow: hidden;
-        padding: 12mm;
+        padding: 9mm 12mm;
         background: #fff;
         color: #000;
         line-height: 1.35;
@@ -235,15 +237,19 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
         }
       }
       .bs-activate .bs-card {
-        inline-size: 42mm;
+        inline-size: 56mm;
         .bs-code {
-          font-size: 14pt;
+          font-size: 17pt;
         }
       }
-      /* ป้ายเล็กแยกต่างหาก: กว้างพอดีข้อความ ตัดตามกรอบไปติดได้ */
-      .bs-cut-sign {
-        align-self: center;
+      /* แถวล่าง: QR เปิดใช้ตู้วางข้างป้ายกล้อง ประหยัดความสูงกระดาษ · ไม่มี QR เปิดใช้ตู้ ป้ายอยู่กลาง */
+      .bs-row {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 8mm;
       }
+      /* ป้ายเล็กแยกต่างหาก: กว้างพอดีข้อความ ตัดตามกรอบไปติดได้ */
       .bs-cctv {
         display: flex;
         align-items: center;
@@ -270,22 +276,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
         font-size: 8pt;
         font-weight: 600;
       }
-      /* มี QR เปิดใช้ตู้ (3 ดวง): ย่อ QR และระยะห่างให้ยังจบในหน้าเดียว */
-      app-box-print-sheet.bs-three {
-        gap: 4mm;
-        padding-block: 8mm;
-        .bs-item {
-          gap: 3.5mm;
-        }
-        .bs-card {
-          inline-size: 68mm;
-        }
-        .bs-activate .bs-card {
-          inline-size: 34mm;
-        }
-      }
       .bs-guide {
-        margin-block-start: auto;
         padding-block-start: 3mm;
         border-block-start: 0.3mm solid #000;
         text-align: start;
