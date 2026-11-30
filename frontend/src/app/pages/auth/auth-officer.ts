@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { apiError } from '../../core/api';
 import { I18n } from '../../core/i18n';
 import { Session } from '../../core/session';
-import { PushBlockedError, PushNotifications } from '../../core/push-notifications';
+import { PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT } from '../../core/push-notifications';
 import { bindPhone } from '../../core/phone-input';
 import { AuthDemo, normalizePhone, PASSWORD_MIN, ROLE_HOME, type FormKey, type SignupForm } from '../../core/mock/auth-demo';
 import { DemoSession, type DemoRole } from '../../core/mock/demo-session';
@@ -467,7 +467,9 @@ export class AuthPushRequired {
     } catch (err) {
       this.help.set(true);
       this.toast.show(
-        err instanceof PushBlockedError && err.reason === 'unsupported'
+        err instanceof PushStuckError
+          ? STUCK_TEXT[err.step]
+          : err instanceof PushBlockedError && err.reason === 'unsupported'
           ? { th: 'เบราว์เซอร์นี้เปิดแจ้งเตือนไม่ได้', en: 'This browser can’t do notifications' }
           : { th: 'เปิดแจ้งเตือนไม่ได้ ดูวิธีด้านบน', en: 'Couldn’t turn on notifications — see the steps above' },
       );

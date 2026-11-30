@@ -11,6 +11,25 @@ export type PushBlocker =
   | 'unsupported' // เบราว์เซอร์ไม่รองรับ / service worker ปิด (ตอน dev)
   | 'denied'; // ผู้ใช้กดไม่อนุญาตไว้ → ต้องไปเปิดในตั้งค่าเบราว์เซอร์
 
+/** ขั้นที่รอนานเกินเพดาน — หน้าจอบอกผู้ใช้ว่าติดตรงไหน แทนการค้างเงียบ */
+export type PushStep = 'permission' | 'service-worker' | 'subscribe';
+
+export const STUCK_TEXT: Record<PushStep, Tr> = {
+  permission: { th: 'เบราว์เซอร์ยังรอคำตอบเรื่องสิทธิ์ — กดไอคอนกระดิ่งหรือกุญแจในช่องที่อยู่เว็บ เลือก "อนุญาต" แล้วกดเปิดแจ้งเตือนอีกครั้ง', en: 'The browser is still waiting for permission — tap the bell or lock icon in the address bar, choose Allow, then try again' },
+  'service-worker': { th: 'แอปยังเตรียมระบบแจ้งเตือนไม่เสร็จ — ปิดแท็บนี้ เปิดใหม่ แล้วลองอีกครั้ง', en: 'The app is not ready for notifications — close this tab, open it again, then retry' },
+  subscribe: { th: 'เบราว์เซอร์ติดต่อบริการแจ้งเตือนไม่ได้ — ลองปิด VPN หรือเปลี่ยนเครือข่าย แล้วลองอีกครั้ง', en: 'The browser cannot reach its push service — turn off your VPN or change networks, then retry' },
+};
+
+/** เพดานเวลา (มิลลิวินาที) · permission ให้นานกว่าเพราะรอคนกด */
+const STEP_TIMEOUT_MS: Record<PushStep, number> = { permission: 60_000, 'service-worker': 12_000, subscribe: 30_000 };
+
+function within<T>(step: PushStep, work: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new PushStuckError(step)), STEP_TIMEOUT_MS[step]);
+    work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 /**
  * เปิด/ปิด Web Push ของเครื่องนี้ (api.md §3)
  * การแสดงแจ้งเตือนและการกดเปิดลิงก์ ทำโดย service worker ของ Angular (ngsw) — server ส่ง payload รูปแบบที่ ngsw รู้จัก
@@ -44,39 +63,42 @@ export class PushNotifications {
   async enable(deviceLabel?: string): Promise<void> {
     const blocker = this.blocker();
     if (blocker) throw new PushBlockedError(blocker);
-    if (Notification.permission !== 'granted') {
-      const permission = await Notification.requestPermission();
-      if (permission !== 'granted') throw new PushBlockedError('denied');
-    }
+    await this.askPermission();
     const sub = await this.subscription();
     await firstValueFrom(
       this.http.post('/api/v1/me/push/subscriptions', { ...sub.toJSON(), device_label: deviceLabel }),
     );
   }
 
+  private async askPermission(): Promise<void> {
+    if (Notification.permission === 'granted') return;
+    if ((await within('permission', Notification.requestPermission())) !== 'granted') throw new PushBlockedError('denied');
+  }
+
   /**
-   * subscription ปัจจุบันของเครื่องนี้ (ไม่มี = null)
-   * SwPush.subscription จะไม่ emit เลยถ้า service worker ไม่พร้อม/ไม่ทำงาน → firstValueFrom ค้างตลอดกาล
-   * (เคยทำให้ล็อกอินสำเร็จแต่ไม่ไปหน้าถัดไป) จึงต้องมีเพดานเวลา
+   * service worker ที่ active แล้ว — ใช้ตัวนี้ ไม่ใช้ SwPush สมัคร/ถาม subscription
+   * เพราะ SwPush รอ "ตัวคุมหน้า" (controller) ซึ่งบางเครื่องไม่มีแม้ service worker ทำงานอยู่ → ค้างตลอดกาล
    */
+  private registration(): Promise<ServiceWorkerRegistration> {
+    return within('service-worker', navigator.serviceWorker.ready);
+  }
+
+  /** subscription ปัจจุบันของเครื่องนี้ (ไม่มี หรือ service worker ไม่พร้อม = null) */
   private async current(): Promise<PushSubscription | null> {
     if (!this.swPush.isEnabled) return null;
-    // ถามเบราว์เซอร์ตรง ๆ (service worker ที่พร้อมแล้ว) — ไม่รอ stream ของ SwPush ที่อาจช้า/ไม่ emit
-    // เดิมรอ stream แค่ 4 วิ แล้วนับว่า "ไม่มี subscription" → หน้าจอเด้งให้กดเปิดแจ้งเตือนซ้ำทั้งที่เปิดไว้แล้ว
-    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.ready) {
-      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000))]);
-      return reg ? await reg.pushManager.getSubscription() : null;
+    try {
+      return await (await this.registration()).pushManager.getSubscription();
+    } catch (error) {
+      if (error instanceof PushStuckError) return null;
+      throw error;
     }
-    return Promise.race([firstValueFrom(this.swPush.subscription), new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000))]);
   }
 
   /** A03 ขอ permission ก่อนล็อกอิน · สร้าง subscription ไว้ แต่ยังไม่ส่งข้อมูลให้ server */
   async requestPermission(): Promise<void> {
     const blocker = this.blocker();
     if (blocker) throw new PushBlockedError(blocker);
-    if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') {
-      throw new PushBlockedError('denied');
-    }
+    await this.askPermission();
     await this.subscription();
   }
 
@@ -198,8 +220,10 @@ export class PushNotifications {
     if (!serverOk || !mine?.usable) return steps;
 
     // 5–6) ส่งทดสอบ + รอให้ service worker รับ
+    // service worker ส่งข้อความกลับได้เฉพาะหน้าที่มันคุมอยู่ — หน้าที่ไม่มีตัวคุมจะยืนยันการรับเองไม่ได้ (แจ้งเตือนยังเด้งตามปกติ)
+    const controlled = !!navigator.serviceWorker.controller;
     let received = false;
-    const wait = this.swPush.isEnabled
+    const wait = this.swPush.isEnabled && controlled
       ? firstValueFrom(this.swPush.messages.pipe(timeout({ first: 9000 })))
           .then(() => (received = true))
           .catch(() => false)
@@ -218,6 +242,14 @@ export class PushNotifications {
           },
     );
     if (!r || r.sent === 0) return steps;
+    if (!controlled) {
+      add({
+        ok: true,
+        label: { th: 'ส่งแล้ว — ดูว่ามีแจ้งเตือนเด้งขึ้นไหม', en: 'Sent — check that a notification pops up' },
+        detail: { th: 'หน้านี้ยืนยันการรับเองไม่ได้ ถ้าไม่เห็น ให้ปิดแท็บแล้วเปิดใหม่ และตรวจการตั้งค่าแจ้งเตือนของเครื่อง', en: "This page can't confirm receipt. If nothing appears, reopen the tab and check the device notification settings" },
+      });
+      return steps;
+    }
     await wait;
     add(
       received
@@ -239,17 +271,23 @@ export class PushNotifications {
       if (sameKey(existing.options?.applicationServerKey, public_key)) return existing;
       await existing.unsubscribe().catch(() => undefined);
     }
-    return this.swPush.requestSubscription({ serverPublicKey: public_key });
+    const registration = await this.registration();
+    return within('subscribe', registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(public_key) }));
   }
 }
 
 /** กุญแจ VAPID (base64url ของเซิร์ฟเวอร์) ตรงกับ applicationServerKey ของ subscription ไหม · ไม่รู้ค่า = ถือว่าตรง (ไม่ทำลาย subscription ที่ใช้ได้) */
 export function sameKey(actual: ArrayBuffer | null | undefined, expectedB64Url: string): boolean {
   if (!actual) return true;
-  const pad = '='.repeat((4 - (expectedB64Url.length % 4)) % 4);
-  const raw = atob((expectedB64Url + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  const expected = decodeKey(expectedB64Url);
   const a = new Uint8Array(actual);
-  return a.length === raw.length && a.every((v, i) => v === raw.charCodeAt(i));
+  return a.length === expected.length && a.every((v, i) => v === expected[i]);
+}
+
+function decodeKey(b64Url: string): Uint8Array<ArrayBuffer> {
+  const pad = '='.repeat((4 - (b64Url.length % 4)) % 4);
+  const raw = atob((b64Url + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
 export interface PushServerStatus {
@@ -275,6 +313,12 @@ export interface PushTestResult {
 
 /** Brave ปิดบริการ push ของ Google ไว้เป็นค่าเริ่มต้น → สมัครแจ้งเตือนไม่ได้จนกว่าจะเปิดในตั้งค่า */
 export const isBrave = (): boolean => typeof navigator !== 'undefined' && !!(navigator as Navigator & { brave?: unknown }).brave;
+
+export class PushStuckError extends Error {
+  constructor(readonly step: PushStep) {
+    super(`push stuck: ${step}`);
+  }
+}
 
 export class PushBlockedError extends Error {
   constructor(readonly reason: PushBlocker) {

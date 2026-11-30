@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, type OnInit, signal } from '@angular/core';
 import { I18n, type Tr } from '../core/i18n';
-import { type PushBlocker, PushBlockedError, PushNotifications } from '../core/push-notifications';
+import { type PushBlocker, PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT } from '../core/push-notifications';
 
 const WHY: Record<PushBlocker, Tr> = {
   'line-browser': { th: 'เปิดในเบราว์เซอร์ของ LINE รับแจ้งเตือนไม่ได้ — เปิดลิงก์นี้ใน Safari หรือ Chrome', en: 'No notifications inside LINE — open this in Safari or Chrome' },
@@ -62,7 +62,7 @@ export class EnablePush implements OnInit {
       await this.push.enable();
       this.active.set(true);
     } catch (err) {
-      this.error.set(err instanceof PushBlockedError ? WHY[err.reason] : { th: 'เปิดแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t turn on notifications — try again' });
+      this.error.set(err instanceof PushBlockedError ? WHY[err.reason] : err instanceof PushStuckError ? STUCK_TEXT[err.step] : { th: 'เปิดแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t turn on notifications — try again' });
     } finally {
       this.busy.set(false);
     }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, type OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PushBlockedError, PushNotifications } from '../../core/push-notifications';
+import { PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT } from '../../core/push-notifications';
 import { I18n, type Tr } from '../../core/i18n';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -271,7 +271,7 @@ export class AuthNotifications {
       const message = error instanceof PushBlockedError
         ? { th: 'เบราว์เซอร์นี้เปิดแจ้งเตือนไม่ได้ · เปิดจากเบราว์เซอร์ปกติและตรวจสิทธิ์การแจ้งเตือน', en: 'Notifications are blocked here · use a supported browser and check its notification permission' }
         : { th: 'เปิดแจ้งเตือนไม่สำเร็จ ลองอีกครั้ง', en: 'Could not enable notifications. Try again.' };
-      this.toast.show(message);
+      this.toast.show(error instanceof PushStuckError ? STUCK_TEXT[error.step] : message);
     }
   }
 }

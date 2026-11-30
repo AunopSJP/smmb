@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { apiError } from '../core/api';
 import { DisplaySettings } from '../core/display-settings';
 import { I18n, type Tr } from '../core/i18n';
-import { isBrave, PushBlockedError, PushNotifications, type DiagStep, type PushBlocker, type PushServerStatus } from '../core/push-notifications';
+import { isBrave, PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT, type DiagStep, type PushBlocker, type PushServerStatus } from '../core/push-notifications';
 import { Session } from '../core/session';
 import { fmtWhenSec } from '../core/time';
 import { isSnoozed, PUSH_NUDGE_KEY, PUSH_NUDGE_SNOOZE_HOURS, snoozeUntil } from '../core/snooze';
@@ -347,6 +347,7 @@ export class PushStatus implements OnInit {
 
   /** บอกสาเหตุจริง (ตัดสินจาก code/สถานะ ไม่ดูข้อความ) — ไม่ใช่แค่ "ลองอีกครั้ง" */
   private failureText(error: unknown): Tr {
+    if (error instanceof PushStuckError) return STUCK_TEXT[error.step];
     const e = apiError(error);
     const tail = (e.code ?? (e.status ? `HTTP ${e.status}` : ''));
     if (e.code === 'PUSH_UNAVAILABLE') return { th: 'เซิร์ฟเวอร์ยังไม่ได้ตั้งค่าแจ้งเตือน (VAPID) — แจ้งผู้ดูแลระบบ', en: 'The server has no push keys configured (VAPID) — tell the admin' };
