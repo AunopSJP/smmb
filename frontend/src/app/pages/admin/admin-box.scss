@@ -182,12 +182,6 @@ code {
   font-size: var(--fs-sm);
   word-break: break-all;
 }
-@media print {
-  .qr-grid {
-    grid-template-columns: repeat(3, 5cm);
-  }
-}
-
 /* D1: ตารางภาพรวมบนจอคอมจำกัดความกว้าง 560px และจัด 2 คอลัมน์ให้ขอบขวาตรงกับการ์ดตัวเลข */
 @media (min-width: 1024px) {
   /* D1: การ์ดตารางภาพรวมกว้างไม่เกิน 560px (ไม่ปล่อยให้ยืดเต็ม 976px) */

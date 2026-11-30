@@ -9,6 +9,7 @@ import { screenUrl } from '../../screens/registry';
 import { BoxSetupQr } from '../../shared/box-setup-qr';
 import { BoxTest } from '../../shared/box-test';
 import { AdminBoxLiveView } from './admin-box-liveview';
+import { AdminBoxPrintSheet } from './admin-box-print-sheet';
 import { Confirm } from '../../shared/confirm-dialog';
 import { Icon, type IconName } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
@@ -21,7 +22,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
 
 @Component({
   selector: 'app-admin-box',
-  imports: [RouterLink, PageHeader, QrImage, BoxTest, BoxSetupQr, Icon, EmptyState, AdminBoxFirmware, AdminBoxDiagnostics, AdminBoxReports, AdminBoxLiveView],
+  imports: [RouterLink, PageHeader, QrImage, BoxTest, BoxSetupQr, Icon, EmptyState, AdminBoxFirmware, AdminBoxDiagnostics, AdminBoxReports, AdminBoxLiveView, AdminBoxPrintSheet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ตู้ ', en: 'Mailbox ' }) + (box()?.house_no ?? id() ?? '')" [back]="url('D03')" />
@@ -350,25 +351,8 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         }
       </div>
 
-      <!-- ใบพิมพ์ QR (ซ่อนบนจอ) — ให้ปุ่ม "พิมพ์ QR" ใน D04 พิมพ์ได้จริง ไม่ใช่กระดาษเปล่า
-           ขนาดตัวอักษรในใบพิมพ์ใช้ pt (หน่วยกระดาษจริง) โดยตั้งใจ ไม่ใช้สเกลหน้าจอ -->
-      <div class="print-sheet" aria-hidden="true">
-        <p class="print-title" style="grid-column: 1 / -1; margin: 0 0 6mm; font-size: 18pt">
-          {{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ b.house_no }} · {{ b.id }}
-        </p>
-        @for (q of b.qr; track q.id) {
-          @if (q.status === 'active') {
-            <figure style="margin: 0; text-align: center">
-              <app-qr-image [text]="q.url" level="H" [label]="i18n.t(slot(q.slot))" />
-              <!-- 11pt = ขนาดกระดาษจริงสำหรับคำอธิบายใต้ QR (ไม่ผูกกับสเกลหน้าจอ) -->
-              <figcaption style="margin-block-start: 3mm; font-size: 11pt">
-                <strong>{{ i18n.t(slot(q.slot)) }}</strong><br />
-                {{ q.print_code }}
-              </figcaption>
-            </figure>
-          }
-        }
-      </div>
+      <!-- ใบพิมพ์ QR (ซ่อนบนจอ) — ปุ่ม "พิมพ์ QR" ใน D04 พิมพ์ใบนี้ -->
+      <app-box-print-sheet aria-hidden="true" [boxId]="b.id" [houseNo]="b.bound ? b.house_no : null" [qr]="b.qr" />
     } @else {
       <p class="muted">{{ notFound() ? i18n.t({ th: 'ไม่พบตู้นี้', en: 'Mailbox not found' }) : i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
     }
