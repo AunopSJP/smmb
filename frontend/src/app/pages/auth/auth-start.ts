@@ -275,6 +275,7 @@ const AS_ROLE: Record<string, Tr> = {
   officer: { th: 'เข้าสู่ระบบสำหรับเจ้าหน้าที่', en: 'Sign in as officer' },
   head: { th: 'เข้าสู่ระบบสำหรับหัวหน้าหน่วยงาน', en: 'Sign in as agency head' },
   admin: { th: 'เข้าสู่ระบบสำหรับผู้ดูแลระบบ', en: 'Sign in as admin' },
+  technician: { th: 'เข้าสู่ระบบสำหรับช่างติดตั้ง', en: 'Sign in as installer' },
 };
 
 const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
@@ -282,6 +283,7 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
   officer: { label: { th: 'เจ้าหน้าที่', en: 'Officer' }, icon: 'shield' },
   head: { label: { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' }, icon: 'user' },
   admin: { label: { th: 'แอดมิน', en: 'Admin' }, icon: 'settings' },
+  technician: { label: { th: 'ช่างติดตั้ง', en: 'Installer' }, icon: 'wifi' },
 };
 
 @Component({

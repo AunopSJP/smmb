@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { AdminApi } from '../core/admin-api';
 import { I18n } from '../core/i18n';
-import { BoxSetupQr, SETUP_QR_TTL_MS, setupQrLink } from './box-setup-qr';
+import { OfflineHold } from '../core/offline-hold';
+import { BoxSetupQr, SETUP_LINK_TTL_MS, SETUP_QR_TTL_MS, setupQrLink } from './box-setup-qr';
 
 describe('setupQrLink', () => {
   const secret = '65dafb799784ed3b28d608b1f06bc7201ab8097735360ae35682f339428ea35f';
@@ -42,7 +43,7 @@ describe('BoxSetupQr', () => {
       ],
     });
     TestBed.overrideComponent(BoxSetupQr, {
-      set: { template: '<button id="show" (click)="show()">show</button><button id="hide" (click)="hide()">hide</button><output id="link">{{ link() ?? "" }}</output>' },
+      set: { template: '<button id="show" (click)="show()">show</button><button id="phone" (click)="show(\'link\')">phone</button><button id="hide" (click)="hide()">hide</button><output id="link">{{ link() ?? "" }}</output>' },
     });
   });
 
@@ -89,6 +90,32 @@ describe('BoxSetupQr', () => {
       fixture.detectChanges();
       expect(host.querySelector('#link')!.textContent).toBe('');
       fixture.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('single phone: holds off the offline page while the link lives (10 minutes), then releases it', async () => {
+    vi.useFakeTimers();
+    try {
+      api.revealSecret.mockResolvedValue({ box_id: 'BX-00003', device_secret: secret });
+      const fixture = make();
+      const host = fixture.nativeElement as HTMLElement;
+      const hold = TestBed.inject(OfflineHold);
+      host.querySelector<HTMLButtonElement>('#phone')!.click();
+      await vi.advanceTimersByTimeAsync(SETUP_QR_TTL_MS);
+      fixture.detectChanges();
+      expect(host.querySelector('#link')!.textContent).toContain('secret=');
+      expect(hold.active()).toBe(true);
+      await vi.advanceTimersByTimeAsync(SETUP_LINK_TTL_MS - SETUP_QR_TTL_MS);
+      fixture.detectChanges();
+      expect(host.querySelector('#link')!.textContent).toBe('');
+      expect(hold.active()).toBe(false);
+
+      host.querySelector<HTMLButtonElement>('#phone')!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.destroy();
+      expect(hold.active()).toBe(false);
     } finally {
       vi.useRealTimers();
     }

@@ -39,7 +39,7 @@ export interface ServerPrefs {
 }
 
 /** หน้าแรกของแต่ละบทบาท */
-export const ROLE_HOME: Record<DemoRole, string> = { owner: '/home', officer: '/officer', head: '/agency', admin: '/admin' };
+export const ROLE_HOME: Record<DemoRole, string> = { owner: '/home', officer: '/officer', head: '/agency', admin: '/admin', technician: '/technician' };
 
 /** บัญชีที่ล็อกอินแล้วแต่ยังไม่มีบทบาทใช้งาน — ไปหน้ารอที่ตรงสถานะ (ห้าม fallback เป็น owner) */
 function pendingPath(me: Me): string {
@@ -215,7 +215,7 @@ export const guestOnly: CanActivateFn = async (route) => {
 };
 
 /**
- * ลิงก์เข้าตรงของแต่ละบทบาท: /in/owner · /in/officer · /in/head · /in/admin
+ * ลิงก์เข้าตรงของแต่ละบทบาท: /in/owner · /in/officer · /in/head · /in/admin · /in/technician
  * ล็อกอินอยู่ → หน้าแรกของบทบาทนั้น · ยังไม่ล็อกอิน → เข้าสู่ระบบ (บอกว่าเข้าในฐานะอะไร) แล้วไปหน้าแรกของบทบาทนั้น
  * (เป็นแค่ทางลัด — สิทธิ์ตัดสินที่ requireRole และ server)
  */

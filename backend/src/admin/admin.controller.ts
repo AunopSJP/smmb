@@ -38,7 +38,7 @@ class UserIdParam {
   @Matches(/^U-\d{1,12}$/) id!: string;
 }
 class UserRoleParam extends UserIdParam {
-  @IsIn(['admin', 'owner', 'officer']) role!: Role;
+  @IsIn(['admin', 'owner', 'officer', 'technician']) role!: Role;
 }
 
 class ListAgenciesQuery {
@@ -69,12 +69,14 @@ class CreateAgencyDto {
   @ValidateNested() @Type(() => HeadInfo) head!: HeadInfo;
 }
 
+class CreateTechnicianDto extends HeadInfo {}
+
 class SupportContactDto {
   @Transform(trim) @IsString() @Length(1, 500) contact!: string;
 }
 
 class ListUsersQuery {
-  @IsOptional() @IsIn(['admin', 'owner', 'officer', 'head']) role?: Role | 'head';
+  @IsOptional() @IsIn(['admin', 'owner', 'officer', 'head', 'technician']) role?: Role | 'head';
   @IsOptional() @IsIn(['active', 'disabled']) status?: 'active' | 'disabled';
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   /** `pending` = บัญชีที่ผู้ใช้ขอลบและยังอยู่ในช่วงพัก 7 วัน (กู้ได้) */
@@ -197,6 +199,12 @@ export class AdminController {
   @Patch('technician-requests/:id')
   updateTechnicianRequest(@Param() p: TechnicianRequestIdParam, @Body() body: UpdateTechnicianRequestDto) {
     return this.technicianRequests.update(p.id, body);
+  }
+
+  /** สร้างบัญชีช่างติดตั้ง (เบอร์ที่มีบัญชีแล้ว = เพิ่มบทบาท ไม่แตะรหัส) */
+  @Post('technicians')
+  createTechnician(@Auth() auth: AuthContext, @Body() dto: CreateTechnicianDto) {
+    return this.users.createTechnician(auth.userId, dto);
   }
 
   @Get('users')

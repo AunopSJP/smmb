@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, ViewEncapsulation } from '@angular/core';
 import type { AdminBoxDetail } from '../../core/admin-api';
 import { I18n, type Tr } from '../../core/i18n';
 import { QrImage } from '../../shared/qr-image';
@@ -9,6 +9,45 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
   '1': { title: { th: 'QR หน้าตู้', en: 'Front QR' }, hint: { th: 'ติดด้านนอกตู้', en: 'Stick on the outside of the box' } },
   '2': { title: { th: 'QR สำรอง', en: 'Backup QR' }, hint: { th: 'เก็บไว้ในตู้', en: 'Keep inside the box' } },
 };
+
+export type PrintSize = 'L' | 'M' | 'S';
+
+/** ขนาดที่เลือกไว้ — ตัวเลือกบนจอกับใบพิมพ์ใช้ค่าเดียวกัน (จำไว้จนปิดแอป) */
+export const printSize = signal<PrintSize>('L');
+
+/** ความกว้าง QR รวมกรอบดำ (มม.) · ต้องตรงกับสไตล์ [data-size] ด้านล่าง */
+const SIZES: { v: PrintSize; mm: number; label: Tr }[] = [
+  { v: 'L', mm: 80, label: { th: 'ใหญ่', en: 'Large' } },
+  { v: 'M', mm: 60, label: { th: 'กลาง', en: 'Medium' } },
+  { v: 'S', mm: 45, label: { th: 'เล็ก', en: 'Small' } },
+];
+
+/** ตัวเลือกขนาด QR บนจอ วางคู่ปุ่มพิมพ์ */
+@Component({
+  selector: 'app-print-size',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <span class="muted small" id="print-size-label">{{ i18n.t({ th: 'ขนาด QR หน้าตู้และสำรองบนกระดาษ', en: 'Printed size of the front and backup QR' }) }}</span>
+    <div class="segmented" role="group" aria-labelledby="print-size-label">
+      @for (s of sizes; track s.v) {
+        <button type="button" [attr.aria-pressed]="size() === s.v" (click)="size.set(s.v)">{{ i18n.t(s.label) }} {{ s.mm }} {{ i18n.t({ th: 'มม.', en: 'mm' }) }}</button>
+      }
+    </div>
+  `,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-inline-size: 420px;
+    }
+  `,
+})
+export class AdminPrintSize {
+  protected readonly i18n = inject(I18n);
+  protected readonly sizes = SIZES;
+  protected readonly size = printSize;
+}
 
 /**
  * ใบพิมพ์ QR ของตู้ (D04) — A4 แนวตั้ง 1 หน้า ขาวดำ (ซ่อนบนจอ)
@@ -25,6 +64,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
   imports: [QrImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
+  host: { '[attr.data-size]': 'size()' },
   template: `
     <header class="bs-head">
       <div>
@@ -191,9 +231,9 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
         }
       }
       .bs-cards {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6mm;
+        display: flex;
+        justify-content: center;
+        gap: 8mm;
       }
       /* ชื่อ QR อยู่นอกรอยตัด — บอกว่าใบไหนคืออะไร ไม่ติดไปกับชิ้นงาน */
       .bs-item {
@@ -276,6 +316,38 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
         font-size: 8pt;
         font-weight: 600;
       }
+      /* ขนาดกลาง / เล็ก (ค่าเริ่มต้น = ใหญ่ 80mm) */
+      app-box-print-sheet[data-size='M'] {
+        .bs-card {
+          inline-size: 60mm;
+          .bs-code {
+            font-size: 17pt;
+          }
+        }
+        .bs-activate .bs-card {
+          inline-size: 45mm;
+          .bs-code {
+            font-size: 14pt;
+          }
+        }
+      }
+      app-box-print-sheet[data-size='S'] {
+        .bs-card {
+          inline-size: 45mm;
+          app-qr-image {
+            border-width: 1.5mm;
+          }
+          .bs-code {
+            font-size: 14pt;
+          }
+        }
+        .bs-activate .bs-card {
+          inline-size: 35mm;
+          .bs-code {
+            font-size: 12pt;
+          }
+        }
+      }
       .bs-guide {
         padding-block-start: 3mm;
         border-block-start: 0.3mm solid #000;
@@ -294,6 +366,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
 })
 export class AdminBoxPrintSheet {
   protected readonly i18n = inject(I18n);
+  protected readonly size = printSize;
   readonly boxId = input.required<string>();
   readonly houseNo = input<string | null>();
   readonly qr = input.required<Qr[]>();

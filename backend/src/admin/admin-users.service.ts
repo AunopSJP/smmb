@@ -1,9 +1,11 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import pg from 'pg';
 import { cannotChangeSelf } from '../agency/agency.service.js';
-import { AccountService, type Role } from '../auth/account.service.js';
+import { AccountService, adminExclusive, type Role } from '../auth/account.service.js';
+import { PasswordService } from '../auth/password.service.js';
 import { SessionService } from '../auth/session.service.js';
 import { AuditService } from '../common/audit.service.js';
+import { newTempPassword } from '../common/codes.js';
 import { likeContains } from '../common/like.js';
 import { PG_POOL } from '../db/db.module.js';
 import { withTx } from '../db/tx.js';
@@ -69,6 +71,7 @@ export class AdminUsersService {
     private readonly account: AccountService,
     private readonly sessions: SessionService,
     private readonly audit: AuditService,
+    private readonly passwords: PasswordService,
   ) {}
 
   async list(q: { role?: Role | 'head'; status?: string; q?: string; deleted?: 'pending'; page: number; perPage: number }): Promise<Page<AdminUserRow>> {
@@ -157,12 +160,42 @@ export class AdminUsersService {
     await this.audit.log(adminId, 'user.role.grant', 'user', userId, { role, ...opts });
   }
 
+  /**
+   * เบอร์ใหม่ → สร้างบัญชี + รหัสชั่วคราว (ต้องเปลี่ยนตอนเข้าครั้งแรก) · เบอร์ที่มีบัญชีแล้ว → เพิ่มบทบาทอย่างเดียว
+   * บัญชีแอดมิน → 403 ADMIN_ROLE_EXCLUSIVE
+   */
+  async createTechnician(adminId: string, dto: { name: string; phone: string }): Promise<{ id: string; existing_account: boolean; temp_password: string | null }> {
+    const out = await withTx(this.pool, async (db) => {
+      const existing = await db.query<{ user_id: string }>(`SELECT user_id FROM app.user_tb WHERE phone = $1 AND deleted_date IS NULL FOR UPDATE`, [dto.phone]);
+      let id = existing.rows[0]?.user_id;
+      let temp: string | null = null;
+      if (id) {
+        if (await this.account.hasRole(db, id, 'admin')) throw adminExclusive();
+      } else {
+        temp = newTempPassword();
+        const u = await db.query<{ user_id: string }>(
+          `INSERT INTO app.user_tb (phone, name, display_name, password_hash, must_change_password)
+           VALUES ($1, $2, $2, $3, true) RETURNING user_id`,
+          [dto.phone, dto.name, await this.passwords.hash(temp)],
+        );
+        id = u.rows[0].user_id;
+      }
+      await this.account.grantRole(db, id, 'technician', { grantedBy: adminId, status: 'active' });
+      return { id, existing_account: temp === null, temp_password: temp };
+    });
+    await this.audit.log(adminId, 'user.role.grant', 'user', out.id, { role: 'technician' });
+    return out;
+  }
+
   async deleteRole(adminId: string, userId: string, role: Role): Promise<void> {
     if (userId === adminId) throw cannotChangeSelf();
     await withTx(this.pool, async (db) => {
       await this.lockUser(db, userId);
       const { rowCount } = await db.query(`DELETE FROM app.user_role_tb WHERE user_id = $1 AND role = $2`, [userId, role]);
       if (!rowCount) throw new NotFoundException();
+      if (role === 'technician') {
+        await db.query(`UPDATE app.box_tb SET technician_user_id = NULL, technician_expire_date = NULL WHERE technician_user_id = $1`, [userId]);
+      }
       if (role === 'officer') {
         // ไม่ใช่เจ้าหน้าที่แล้ว → ออกจากหน่วยงานและโซนด้วย (กันค้างเป็นหัวหน้า)
         await db.query(

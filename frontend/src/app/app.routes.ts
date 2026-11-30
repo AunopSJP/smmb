@@ -40,6 +40,7 @@ const admin = {
 };
 
 const rider = () => import('./pages/rider/rider');
+const technician = () => import('./pages/technician/technician-boxes');
 
 const auth = {
   start: () => import('./pages/auth/auth-start'),
@@ -118,6 +119,8 @@ const BUILT: Record<string, Loader> = {
   D15: () => import('./pages/admin/admin-technician-requests').then((m) => m.AdminTechnicianRequests),
   D16: () => import('./pages/admin/admin-hub').then((m) => m.AdminHub),
   D17: () => import('./pages/admin/admin-firmware').then((m) => m.AdminFirmware),
+  T03: () => technician().then((m) => m.TechnicianBoxes),
+  T04: () => technician().then((m) => m.TechnicianBox),
   T01: () => admin.tech().then((m) => m.TechChecklist),
   T02: () => admin.tech().then((m) => m.TechWifi),
   'T02-b': () => admin.tech().then((m) => m.TechLights),
@@ -160,6 +163,7 @@ const GUARD: Partial<Record<Area, CanActivateFn>> = {
   officer: requireRole('officer'),
   head: requireRole('head'),
   admin: requireRole('admin'),
+  technician: requireRole('technician'),
 };
 /** หน้าที่ต้องล็อกอินแต่ยังไม่มีบทบาทก็เข้าได้ (รออนุมัติ) */
 const SIGNED_IN_ONLY = new Set(['A11', 'L02']);
@@ -204,7 +208,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/demo-start').then((m) => m.DemoStart),
     title: 'Smart Mailbox · demo',
   },
-  ...(['owner', 'officer', 'head', 'admin', 'rider', 'auth'] as const).map(areaRoute),
+  ...(['owner', 'officer', 'head', 'admin', 'technician', 'rider', 'auth'] as const).map(areaRoute),
   // ลิงก์ใน QR หน้าตู้ (PUBLIC_BASE_URL/b/<token>) — กล้องมือถือเปิดแล้วไปหน้าส่งของของไรเดอร์ (api.md §5)
   { path: 'in/:role', canActivate: [roleEntry], children: [] },
   { path: 'b/:token', redirectTo: ({ params }) => `/r/deliver?qr=${encodeURIComponent(params['token'])}` },

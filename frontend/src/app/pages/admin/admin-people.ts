@@ -9,6 +9,7 @@ import { fmtDate, fmtWhen } from '../../core/time';
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { UserPlan } from './admin-plans';
+import { AdminTechnicianCreate } from './admin-technician-create';
 import { Icon } from '../../shared/icon';
 import { Confirm } from '../../shared/confirm-dialog';
 import { PageHeader } from '../../shared/page-header';
@@ -448,11 +449,12 @@ const ROLE_LABEL: Record<string, Tr> = {
   owner: { th: 'เจ้าของบ้าน', en: 'Owner' },
   officer: { th: 'เจ้าหน้าที่', en: 'Officer' },
   head: { th: 'หัวหน้า', en: 'Head' },
+  technician: { th: 'ช่างติดตั้ง', en: 'Installer' },
 };
 
 @Component({
   selector: 'app-admin-users',
-  imports: [PageHeader, UserPlan, Icon],
+  imports: [PageHeader, UserPlan, Icon, AdminTechnicianCreate],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ผู้ใช้', en: 'Users' })" [bell]="url('D12')" />
@@ -480,6 +482,8 @@ const ROLE_LABEL: Record<string, Tr> = {
           </select>
         </label>
       </div>
+
+      <app-admin-technician-create (created)="search()" />
 
       <div class="split">
       <aside class="detail">
@@ -757,16 +761,17 @@ export class AdminUsers implements OnInit {
   private page = 1;
   /** ?role= จากเมนูย่อยข้างซ้าย */
   readonly roleParam = input<string | undefined>(undefined, { alias: 'role' });
-  protected readonly roleFilter = linkedSignal<'all' | 'owner' | 'officer' | 'head' | 'admin' | 'off'>(() => {
+  protected readonly roleFilter = linkedSignal<'all' | 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'off'>(() => {
     const r = this.roleParam();
-    return r === 'owner' || r === 'officer' || r === 'head' || r === 'admin' || r === 'off' ? r : 'all';
+    return r === 'owner' || r === 'officer' || r === 'head' || r === 'admin' || r === 'technician' || r === 'off' ? r : 'all';
   });
-  protected readonly roleFilters: { v: 'all' | 'owner' | 'officer' | 'head' | 'admin' | 'off'; label: Tr }[] = [
+  protected readonly roleFilters: { v: 'all' | 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'off'; label: Tr }[] = [
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
     { v: 'owner', label: { th: 'เจ้าของบ้าน', en: 'Owners' } },
     { v: 'officer', label: { th: 'เจ้าหน้าที่', en: 'Officers' } },
     { v: 'head', label: { th: 'หัวหน้า', en: 'Heads' } },
     { v: 'admin', label: { th: 'แอดมิน', en: 'Admins' } },
+    { v: 'technician', label: { th: 'ช่างติดตั้ง', en: 'Installers' } },
     { v: 'off', label: { th: 'ปิดบัญชี', en: 'Disabled' } },
   ];
   private readonly inFilter = (f: string, u: AdminUser): boolean => (f === 'all' ? true : f === 'off' ? u.status === 'disabled' : this.badges(u).includes(f));

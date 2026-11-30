@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, HttpStatu
 import type { Request, Response } from 'express';
 import pg from 'pg';
 import { Type } from 'class-transformer';
-import { ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Auth, RequireRole } from '../auth/auth.decorators.js';
 import type { AuthContext } from '../auth/session.service.js';
 import { PG_POOL } from '../db/db.module.js';
@@ -33,6 +33,11 @@ class FirmwareTargetDto {
 class RegisterBoxesDto {
   /** ลงทะเบียนครั้งละไม่เกิน 50 ตู้ */
   @IsInt() @Min(1) @Max(50) count!: number;
+}
+
+class TechnicianDto {
+  /** null = ถอนการมอบหมาย */
+  @ValidateIf((_o, v) => v !== null) @Matches(/^U-\d{1,12}$/) user_id!: string | null;
 }
 
 class ServiceDto {
@@ -153,6 +158,12 @@ export class AdminBoxController {
   @Post('boxes/:box_id/qr/reissue')
   reissueQr(@Auth() auth: AuthContext, @Param() p: BoxIdParam, @Body() body: ReissueQrDto) {
     return this.boxes.reissueQr(p.box_id, body.slots, body.request_id, auth.userId);
+  }
+
+  /** มอบหมายตู้ให้ช่างติดตั้ง (หมดเองใน 7 วัน) / ถอน (api.md §10) */
+  @Put('boxes/:box_id/technician')
+  assignTechnician(@Auth() auth: AuthContext, @Param() p: BoxIdParam, @Body() body: TechnicianDto) {
+    return this.boxes.assignTechnician(p.box_id, body.user_id, auth.userId);
   }
 
   /** เปิด/ปิดบริการตู้ (api.md §9.4) */

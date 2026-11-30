@@ -17,13 +17,15 @@ import { OwnerBoxController } from './owner-box.controller.js';
 import { OwnerBoxService } from './owner-box.service.js';
 import { TechnicianRequestService } from './technician-request.service.js';
 import { QrIssueService } from './qr-issue.service.js';
+import { TechnicianBoxController } from './technician-box.controller.js';
+import { TechnicianBoxService } from './technician-box.service.js';
 import { CodeAttempts } from '../rate-limit/code-attempts.js';
 
 /** ตู้: API ของตู้ `/v1/box/*` + แอดมินลงทะเบียน/ดูตู้/งานทดสอบ/ค่าตั้งค่า + เจ้าของบ้านผูกตู้ (เฟส 2) */
 @Module({
   imports: [AuthModule, PushModule, SosModule],
-  controllers: [BoxProtocolController, AdminBoxController, AdminQrController, OwnerBoxController],
-  providers: [AdminBoxService, BoxAuthGuard, BoxConfigService, BoxJobService, BoxPreviewService, BoxProtocolService, CodeAttempts, FirmwareService, JobHub, OwnerBoxService, QrIssueService, TechnicianRequestService],
+  controllers: [BoxProtocolController, AdminBoxController, AdminQrController, OwnerBoxController, TechnicianBoxController],
+  providers: [AdminBoxService, BoxAuthGuard, BoxConfigService, BoxJobService, BoxPreviewService, BoxProtocolService, CodeAttempts, FirmwareService, JobHub, OwnerBoxService, QrIssueService, TechnicianBoxService, TechnicianRequestService],
   exports: [BoxAuthGuard, BoxConfigService, BoxJobService, QrIssueService],
 })
 export class BoxModule {}

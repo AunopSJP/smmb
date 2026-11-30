@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { AppReset } from '../app-reset';
 
-export type DemoRole = 'owner' | 'officer' | 'head' | 'admin';
+export type DemoRole = 'owner' | 'officer' | 'head' | 'admin' | 'technician';
 
 /** บัญชีตั้งต้นเมื่อเข้าจากหน้าเลือกบทบาท — ให้ตรงกับ seed ของ backend/scripts/dev-mock.mjs */
 export const DEFAULT_ACCOUNT: Record<DemoRole, { roles: DemoRole[]; phone: string }> = {
@@ -9,6 +9,7 @@ export const DEFAULT_ACCOUNT: Record<DemoRole, { roles: DemoRole[]; phone: strin
   officer: { roles: ['officer'], phone: '0834567890' },
   head: { roles: ['officer', 'head'], phone: '0823456789' },
   admin: { roles: ['admin'], phone: '0800000001' },
+  technician: { roles: ['technician'], phone: '' }, // ไม่มีบัญชี seed — แอดมินสร้างเอง
 };
 
 /**

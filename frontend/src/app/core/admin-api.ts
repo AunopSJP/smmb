@@ -102,6 +102,8 @@ export interface BoxConfig {
 
 export interface AdminBoxDetail extends AdminBoxRow {
   can_delete: boolean;
+  /** ช่างที่ได้รับมอบหมายและยังไม่หมดอายุ */
+  technician: { id: string; display_name: string; expires_at: string } | null;
   service_active: boolean;
   /** เหตุผลที่ปิดบริการ (เปิดอยู่ = null) */
   service_reason?: string | null;
@@ -190,7 +192,7 @@ export interface AdminUser {
   display_name: string;
   phone: string;
   status: 'active' | 'disabled';
-  roles: { role: 'admin' | 'owner' | 'officer'; level: number; status: 'active' | 'disabled' }[];
+  roles: { role: 'admin' | 'owner' | 'officer' | 'technician'; level: number; status: 'active' | 'disabled' }[];
   agency: { id: string; name: string; status: string; is_head: boolean } | null;
   created_at: string;
   /** มีค่าเฉพาะบัญชีที่ผู้ใช้ขอลบและยังอยู่ในช่วงพัก (เรียกด้วย `deleted=pending`) */
@@ -441,6 +443,15 @@ export class AdminApi {
   }
   setUserPlan(id: string, input: { plan_code: string; ends_at?: string; note?: string }): Promise<AdminUserPlan[]> {
     return firstValueFrom(this.http.put<AdminUserPlan[]>(`/api/v1/admin/users/${encodeURIComponent(id)}/plan`, input));
+  }
+
+  // ช่างติดตั้ง §10
+  createTechnician(name: string, phone: string): Promise<{ id: string; existing_account: boolean; temp_password: string | null }> {
+    return this.post('/api/v1/admin/technicians', { name, phone });
+  }
+  /** มอบหมายตู้ให้ช่าง (หมดเองใน 7 วัน) · null = ถอน */
+  assignTechnician(id: string, userId: string | null): Promise<{ technician: AdminBoxDetail['technician'] }> {
+    return firstValueFrom(this.http.put<{ technician: AdminBoxDetail['technician'] }>(`/api/v1/admin/boxes/${encodeURIComponent(id)}/technician`, { user_id: userId }));
   }
 
   // หน่วยงาน §9.2

@@ -1,6 +1,7 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import pg from 'pg';
+import { AppError } from '../common/http-exception.filter.js';
 import type { Env } from '../config/env.js';
 import { PG_POOL } from '../db/db.module.js';
 import { withTx, type Db } from '../db/tx.js';
@@ -12,8 +13,11 @@ import { BoxPreviewService } from './box-preview.service.js';
 import { NotificationService } from '../push/notification.service.js';
 import { BEEP_TTL_S, STANDBY_TTL_S, setupApName, WIFI_RESET_TTL_H, type BeepPattern } from './box-protocol.service.js';
 import { JobHub } from './job-hub.js';
+import type { TechnicianBoxRow } from './technician-box.service.js';
 
 export type QrSlot = 1 | 2 | 'activate';
+/** สิทธิ์ของช่างต่อตู้หมดเองหลังมอบหมายกี่วัน (smmb-design.md §21) */
+export const TECHNICIAN_ASSIGN_DAYS = 7;
 const UNUSED_ACTIVATION_STATUS = 'active';
 const CONSUMED_ACTIVATION_STATUS = 'used';
 
@@ -75,6 +79,8 @@ export interface CameraDiagnostics {
 
 export interface AdminBoxDetail extends AdminBoxRow {
   can_delete: boolean;
+  /** ช่างที่ได้รับมอบหมายและยังไม่หมดอายุ · ไม่มี = null */
+  technician: { id: string; display_name: string; expires_at: string } | null;
   service_active: boolean;
   /** เหตุผลที่ปิดบริการ (ตอนเปิดอยู่ = null) */
   service_reason: string | null;
@@ -227,6 +233,7 @@ export class AdminBoxService {
     return {
       ...this.row(box, status.get(boxId)!),
       can_delete: await this.canDelete(this.pool, boxId),
+      technician: await this.technicianOf(boxId),
       service_active: box.service_active,
       service_reason: box.service_reason,
       service_changed_at: box.service_changed_date?.toISOString() ?? null,
@@ -302,6 +309,7 @@ export class AdminBoxService {
         `UPDATE app.box_tb SET owner_user_id = NULL, name = NULL, house_no = NULL, area = NULL, bound_date = NULL,
            address_line = NULL, subdistrict = NULL, district = NULL, province = NULL, lat = NULL, lng = NULL,
            config_override = '{}'::jsonb, offline_notified_date = NULL,
+           technician_user_id = NULL, technician_expire_date = NULL,
            wifi_reset_requested_date = CASE WHEN $2::boolean THEN now() ELSE NULL END,
            wifi_reset_requested_by = CASE WHEN $2::boolean THEN $3 ELSE NULL END
          WHERE box_id = $1`,
@@ -556,7 +564,67 @@ export class AdminBoxService {
     return this.jobs.view(boxId, jobId);
   }
 
+  /** มอบหมายตู้ให้ช่าง 1 คน (แทนคนเดิม) หมดเองใน 7 วัน · userId = null → ถอน · บันทึกใน data_access_log_tb */
+  async assignTechnician(boxId: string, userId: string | null, adminId: string): Promise<{ technician: AdminBoxDetail['technician'] }> {
+    await withTx(this.pool, async (db) => {
+      await this.load(db, boxId);
+      if (userId !== null) {
+        const ok = await db.query(
+          `SELECT 1 FROM app.user_tb u JOIN app.user_role_tb r ON r.user_id = u.user_id AND r.role = 'technician' AND r.status = 'active'
+           WHERE u.user_id = $1 AND u.status = 'active' AND u.deleted_date IS NULL`,
+          [userId],
+        );
+        if (!ok.rowCount) throw new AppError(HttpStatus.BAD_REQUEST, 'TECHNICIAN_INVALID', 'this account is not an active technician');
+      }
+      await db.query(
+        `UPDATE app.box_tb SET technician_user_id = $2::text,
+           technician_expire_date = CASE WHEN $2::text IS NULL THEN NULL ELSE now() + make_interval(days => $3) END
+         WHERE box_id = $1`,
+        [boxId, userId, TECHNICIAN_ASSIGN_DAYS],
+      );
+      await db.query(`INSERT INTO app.data_access_log_tb (actor_user_id, subject_kind, subject_id, fields) VALUES ($1, 'box', $2, $3)`, [
+        adminId,
+        boxId,
+        userId === null ? ['technician_removed'] : ['technician_assigned', `technician:${userId}`],
+      ]);
+    });
+    return { technician: await this.technicianOf(boxId) };
+  }
+
+  /** ตู้ที่ช่างคนนี้ได้รับมอบหมายและยังไม่หมดอายุ (กรองใน SQL) — คืนเฉพาะฟิลด์ที่ช่างเห็นได้ */
+  async assignedTo(userId: string, boxId?: string): Promise<TechnicianBoxRow[]> {
+    const { rows } = await this.pool.query<BoxRow & { technician_expire_date: Date }>(
+      `SELECT ${BOX_COLS}, technician_expire_date FROM app.box_tb
+       WHERE technician_user_id = $1 AND technician_expire_date > now() AND ($2::text IS NULL OR box_id = $2)
+       ORDER BY box_id`,
+      [userId, boxId ?? null],
+    );
+    if (!rows.length) return [];
+    const status = await this.configs.statusOf(rows);
+    return rows.map((r) => ({
+      id: r.box_id,
+      house_no: r.house_no,
+      bound: r.owner_user_id !== null,
+      status: status.get(r.box_id)!,
+      last_seen_at: iso(r.last_seen_date),
+      assigned_until: r.technician_expire_date.toISOString(),
+    }));
+  }
+
   // ── ภายใน ─────────────────────────────────────────────────────────────
+
+  private async technicianOf(boxId: string): Promise<AdminBoxDetail['technician']> {
+    const { rows } = await this.pool.query<{ user_id: string; display_name: string; technician_expire_date: Date }>(
+      `SELECT u.user_id, u.display_name, b.technician_expire_date
+       FROM app.box_tb b
+       JOIN app.user_tb u ON u.user_id = b.technician_user_id AND u.status = 'active' AND u.deleted_date IS NULL
+       JOIN app.user_role_tb r ON r.user_id = u.user_id AND r.role = 'technician' AND r.status = 'active'
+       WHERE b.box_id = $1 AND b.technician_expire_date > now()`,
+      [boxId],
+    );
+    const t = rows[0];
+    return t ? { id: t.user_id, display_name: t.display_name, expires_at: t.technician_expire_date.toISOString() } : null;
+  }
 
   private async load(db: Db, boxId: string): Promise<BoxRow> {
     const { rows } = await db.query<BoxRow>(`SELECT ${BOX_COLS} FROM app.box_tb WHERE box_id = $1`, [boxId]);

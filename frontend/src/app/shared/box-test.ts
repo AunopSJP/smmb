@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
-import { AdminApi, type Job } from '../core/admin-api';
+import type { Job } from '../core/admin-api';
 import { apiError } from '../core/api';
+import { BOX_TOOLS } from '../core/box-tools';
 import { I18n, type Tr } from '../core/i18n';
 import { QrImage } from './qr-image';
 
@@ -130,7 +131,7 @@ const STATE: Record<Job['status'] | 'starting', { label: Tr; tone: '' | 'ok' | '
 })
 export class BoxTest {
   protected readonly i18n = inject(I18n);
-  private readonly api = inject(AdminApi);
+  private readonly api = inject(BOX_TOOLS);
   readonly boxId = input.required<string>();
   readonly label = input<Tr>({ th: 'ทดสอบปลุกตู้ + กล้อง', en: 'Test wake + camera' });
   readonly secondary = input(false);

@@ -7,9 +7,10 @@ import { fmtWhen } from '../../core/time';
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { BoxSetupQr } from '../../shared/box-setup-qr';
+import { AdminBoxTechnician } from './admin-box-technician';
 import { BoxTest } from '../../shared/box-test';
 import { AdminBoxLiveView } from './admin-box-liveview';
-import { AdminBoxPrintSheet } from './admin-box-print-sheet';
+import { AdminBoxPrintSheet, AdminPrintSize } from './admin-box-print-sheet';
 import { Confirm } from '../../shared/confirm-dialog';
 import { Icon, type IconName } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
@@ -22,7 +23,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
 
 @Component({
   selector: 'app-admin-box',
-  imports: [RouterLink, PageHeader, QrImage, BoxTest, BoxSetupQr, Icon, EmptyState, AdminBoxFirmware, AdminBoxDiagnostics, AdminBoxReports, AdminBoxLiveView, AdminBoxPrintSheet],
+  imports: [RouterLink, PageHeader, QrImage, BoxTest, BoxSetupQr, Icon, EmptyState, AdminBoxFirmware, AdminBoxDiagnostics, AdminBoxReports, AdminBoxLiveView, AdminBoxPrintSheet, AdminBoxTechnician, AdminPrintSize],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ตู้ ', en: 'Mailbox ' }) + (box()?.house_no ?? id() ?? '')" [back]="url('D03')" />
@@ -90,6 +91,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
 
       <div class="stack grow">
         @if (tab() === 'overview') {
+        <app-admin-box-technician [box]="b" (changed)="reload()" />
         <!-- D1: การ์ดตัวเลขด้านบนมีสถานะ/แบต/เฟิร์มแวร์/ค่าตั้งค่าแล้ว — ตารางเหลือเฉพาะข้อมูลที่ไม่ซ้ำ -->
         <section class="card overview-card">
           <dl class="kv">
@@ -286,7 +288,8 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
             <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มี QR ที่ใช้งานอยู่', en: 'No QR code is in use yet' })" />
           }
         </div>
-        <button type="button" class="btn secondary" (click)="print()">{{ i18n.t({ th: 'พิมพ์ QR ที่ใช้งานอยู่', en: 'Print the QR codes in use' }) }}</button>
+        <app-print-size />
+        <button type="button" class="btn secondary" (click)="print()">{{ i18n.t({ th: 'พิมพ์ QR ที่ใช้งานอยู่',en: 'Print the QR codes in use' }) }}</button>
 
         @if (pastQr().length) {
           <details class="card past-qr easy-hide">

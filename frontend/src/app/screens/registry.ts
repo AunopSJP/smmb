@@ -4,7 +4,7 @@ import type { IconName } from '../shared/icon';
 // รายการหน้าจอทั้งหมด — รหัสตรงกับ wireframe (docs/HANDOFF.md §4.1) และ error ใน api.md
 // หน้าที่ยังไม่ได้ทำจริงจะแสดงเป็นหน้าโครง (ชื่อ + คำอธิบาย + ปุ่มไปหน้าถัดไป) เหมือน prototype
 
-export type Area = 'owner' | 'officer' | 'head' | 'admin' | 'rider' | 'auth';
+export type Area = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'rider' | 'auth';
 
 export interface ScreenDef {
   code: string;
@@ -38,6 +38,7 @@ export const AREA_PREFIX: Record<Area, string> = {
   officer: 'officer',
   head: 'agency',
   admin: 'admin',
+  technician: 'technician',
   rider: 'r',
   auth: 'auth',
 };
@@ -47,6 +48,7 @@ export const AREA_LABEL: Record<Area, Tr> = {
   officer: { th: 'เจ้าหน้าที่', en: 'Officer' },
   head: { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' },
   admin: { th: 'แอดมิน / ช่าง', en: 'Admin / technician' },
+  technician: { th: 'ช่างติดตั้ง', en: 'Installer' },
   rider: { th: 'ไรเดอร์', en: 'Rider' },
   auth: { th: 'เข้าสู่ระบบ / สมัคร', en: 'Sign-in / sign-up' },
 };
@@ -189,6 +191,8 @@ export const SCREENS: ScreenDef[] = [
   // ไม่มีใน wireframe — api.md §9.7 (2026-10-27)
   s('D14', 'admin', 'plans', 'แพ็กเกจ', 'Plans', { noTabs: true, note: n('จัดการรายการแพ็กเกจ · ไม่มีใน wireframe', 'Manage plans · not in the wireframe') }),
   s('D15', 'admin', 'technician-requests', 'คำขอช่าง', 'Technician requests', { noTabs: true }),
+  s('T03', 'technician', '', 'ตู้ที่ได้รับมอบหมาย', 'My mailboxes', { next: ['T04'], note: n('ช่างติดตั้ง · ไม่มีใน wireframe', 'Installer · not in the wireframe') }),
+  s('T04', 'technician', 'box', 'ตั้งค่าตู้หน้างาน', 'On-site setup', { next: ['T03'], note: n('ช่างติดตั้ง · ไม่มีใน wireframe', 'Installer · not in the wireframe') }),
   s('T01', 'admin', 'tech', 'เช็กลิสต์ติดตั้ง', 'Install checklist', { noTabs: true, next: ['T02', 'T02-b'] }),
   s('T02', 'admin', 'tech/wifi', 'หน้าตั้ง Wi-Fi ของตู้', 'Mailbox Wi-Fi setup', {
     noTabs: true,

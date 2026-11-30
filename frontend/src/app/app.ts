@@ -8,6 +8,7 @@ import { DisplaySettings } from './core/display-settings';
 import { AppUpdate } from './core/app-update';
 import { PrefsSync } from './core/prefs-sync';
 import { PageTitle } from './core/page-title';
+import { OfflineHold } from './core/offline-hold';
 import { Session } from './core/session';
 import { startFieldA11y } from './core/field-a11y';
 import { installArrowNav } from './core/arrow-nav';
@@ -51,9 +52,10 @@ export class App {
     const win = doc.defaultView;
     const router = inject(Router);
     const session = inject(Session);
+    const offlineHold = inject(OfflineHold);
     const AFTER_OFFLINE = 'smmb.after-offline';
     const onOffline = () => {
-      if (!win || win.location.pathname.startsWith('/error/')) return;
+      if (!win || win.location.pathname.startsWith('/error/') || offlineHold.active()) return;
       try {
         sessionStorage.setItem(AFTER_OFFLINE, win.location.pathname + win.location.search);
       } catch {

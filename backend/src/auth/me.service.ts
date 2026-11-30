@@ -57,7 +57,7 @@ export const DEFAULT_PREFS: Prefs = {
 export interface Me {
   id: string;
   roles: RequiredRole[];
-  levels: Partial<Record<'owner' | 'officer' | 'admin', number>>;
+  levels: Partial<Record<'owner' | 'officer' | 'admin' | 'technician', number>>;
   status: 'active' | 'disabled';
   agency_status: 'pending' | 'active' | 'rejected' | 'disabled' | 'suspended' | null;
   name: string;
@@ -75,7 +75,7 @@ export interface Me {
   profile: Record<string, unknown>;
 }
 
-const ROLE_ORDER: RequiredRole[] = ['owner', 'officer', 'head', 'admin'];
+const ROLE_ORDER: RequiredRole[] = ['owner', 'officer', 'head', 'admin', 'technician'];
 
 @Injectable()
 export class MeService {

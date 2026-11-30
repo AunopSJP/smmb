@@ -9,7 +9,7 @@ export type MembershipStatus = 'pending' | 'active' | 'rejected' | 'disabled';
 export interface Access {
   /** บทบาทที่ใช้งานได้ตอนนี้ — head/officer ต้องผ่านการอนุมัติครบแล้ว */
   roles: Set<RequiredRole>;
-  levels: Partial<Record<'owner' | 'officer' | 'admin', number>>;
+  levels: Partial<Record<'owner' | 'officer' | 'admin' | 'technician', number>>;
   agency: {
     id: string;
     name: string;
@@ -42,7 +42,7 @@ export class AccessService {
 
   async load(userId: string, db: Db = this.pool): Promise<Access> {
     const [roleRes, agencyRes] = await Promise.all([
-      db.query<{ role: 'owner' | 'officer' | 'admin'; level: number }>(
+      db.query<{ role: 'owner' | 'officer' | 'admin' | 'technician'; level: number }>(
         `SELECT role, level FROM app.user_role_tb WHERE user_id = $1 AND status = 'active'`,
         [userId],
       ),
