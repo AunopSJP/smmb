@@ -16,7 +16,7 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
  * - @page margin 0 → เบราว์เซอร์ไม่มีที่พิมพ์หัว-ท้ายกระดาษ (วันที่ / URL)
  * - encapsulation None: ต้องซ่อนเนื้อหาอื่นของแอปออกจากผังกระดาษ (กันหน้าที่ 2)
  *   สไตล์ถูกถอดเมื่อออกจากหน้านี้ จึงไม่กระทบใบพิมพ์หน้าอื่น
- * - ชิ้นที่ตัดไปติดมีคำเท่าที่จำเป็น (ชื่อ QR + รหัส) คำอธิบายการติดอยู่ท้ายกระดาษนอกรอยตัด
+ * - ชิ้นที่ตัดไปติดมีแค่ QR ในกรอบดำ + รหัส · ชื่อ QR และคำอธิบายการติดอยู่นอกรอยตัด
  * - ป้ายกล้องพิมพ์ทั้งไทยและอังกฤษเสมอ เพราะเป็นป้ายติดหน้าบ้านให้คนทั่วไปอ่าน
  */
 @Component({
@@ -42,27 +42,29 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
 
     <div class="bs-cards">
       @for (c of cards(); track c.qr.id) {
-        <div class="bs-cut">
-          <span class="bs-scissors" aria-hidden="true">&#9986;&#xFE0E;</span>
-          <figure class="bs-card">
-            <figcaption>{{ i18n.t(c.title) }}</figcaption>
-            <app-qr-image [text]="c.qr.url" level="H" [label]="i18n.t(c.title)" />
-            <p class="bs-code">{{ c.qr.print_code }}</p>
-          </figure>
+        <div class="bs-item">
+          <p class="bs-name">{{ i18n.t(c.title) }}</p>
+          <div class="bs-cut">
+            <span class="bs-scissors" aria-hidden="true">&#9986;&#xFE0E;</span>
+            <figure class="bs-card">
+              <app-qr-image [text]="c.qr.url" level="H" [label]="i18n.t(c.title)" />
+              <figcaption class="bs-code">{{ c.qr.print_code }}</figcaption>
+            </figure>
+          </div>
         </div>
       }
     </div>
 
     @if (activation(); as a) {
-      <div class="bs-cut">
-        <span class="bs-scissors" aria-hidden="true">&#9986;&#xFE0E;</span>
-        <figure class="bs-card bs-activate">
-          <app-qr-image [text]="a.url" level="H" [label]="i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' })" />
-          <div>
-            <figcaption>{{ i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' }) }}</figcaption>
-            <p class="bs-code">{{ a.print_code }}</p>
-          </div>
-        </figure>
+      <div class="bs-item bs-activate">
+        <p class="bs-name">{{ i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' }) }}</p>
+        <div class="bs-cut">
+          <span class="bs-scissors" aria-hidden="true">&#9986;&#xFE0E;</span>
+          <figure class="bs-card">
+            <app-qr-image [text]="a.url" level="H" [label]="i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' })" />
+            <figcaption class="bs-code">{{ a.print_code }}</figcaption>
+          </figure>
+        </div>
       </div>
     }
 
@@ -191,6 +193,17 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6mm;
       }
+      /* ชื่อ QR อยู่นอกรอยตัด — บอกว่าใบไหนคืออะไร ไม่ติดไปกับชิ้นงาน */
+      .bs-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4mm;
+      }
+      .bs-name {
+        font-size: 16pt;
+        font-weight: 700;
+      }
       /* รอยตัด: เว้นขอบขาว 3mm รอบชิ้นงาน ตัดเบี้ยวเล็กน้อยก็ไม่โดนกรอบ */
       .bs-cut {
         position: relative;
@@ -207,52 +220,24 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
         line-height: 6.4mm;
       }
       .bs-card {
-        border: 0.6mm solid #000;
-        border-radius: 3mm;
-        overflow: hidden;
-        figcaption {
-          background: #000;
-          color: #fff;
-          padding: 2mm;
-          font-size: 18pt;
-          font-weight: 700;
-        }
+        inline-size: 80mm;
+        /* กรอบดำรอบ QR · ภาพ QR มีขอบขาวในตัว 2 ช่อง คั่นระหว่างกรอบกับรหัส ให้ยังสแกนได้ */
         app-qr-image {
-          inline-size: 80mm;
-          margin: 2mm auto 0;
+          border: 2mm solid #000;
         }
         .bs-code {
+          padding-block-start: 1mm;
           font-family: 'JetBrains Mono', ui-monospace, monospace;
-          font-size: 22pt;
+          font-size: 20pt;
           font-weight: 700;
           letter-spacing: 0.06em;
           white-space: nowrap;
-          padding-block-end: 2mm;
         }
       }
-      .bs-activate {
-        display: flex;
-        align-items: center;
-        text-align: start;
-        app-qr-image {
-          flex: none;
-          inline-size: 40mm;
-          margin: 1mm 4mm;
-        }
-        > div {
-          flex: 1;
-          align-self: stretch;
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-          border-inline-start: 0.6mm solid #000;
-          text-align: center;
-        }
-        figcaption {
-          background: none;
-          color: #000;
-          padding: 0;
-          font-size: 16pt;
+      .bs-activate .bs-card {
+        inline-size: 42mm;
+        .bs-code {
+          font-size: 14pt;
         }
       }
       /* ป้ายเล็กแยกต่างหาก: กว้างพอดีข้อความ ตัดตามกรอบไปติดได้ */
@@ -287,12 +272,15 @@ const CARD: Record<'1' | '2', { title: Tr; hint: Tr }> = {
       }
       /* มี QR เปิดใช้ตู้ (3 ดวง): ย่อ QR และระยะห่างให้ยังจบในหน้าเดียว */
       app-box-print-sheet.bs-three {
-        gap: 4.5mm;
-        padding-block: 9mm;
-        .bs-card app-qr-image {
-          inline-size: 70mm;
+        gap: 4mm;
+        padding-block: 8mm;
+        .bs-item {
+          gap: 3.5mm;
         }
-        .bs-activate app-qr-image {
+        .bs-card {
+          inline-size: 68mm;
+        }
+        .bs-activate .bs-card {
           inline-size: 34mm;
         }
       }
