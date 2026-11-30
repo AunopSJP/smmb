@@ -150,42 +150,54 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
       flex-direction: column;
       gap: 10px;
     }
+    /* แถบกรองแบบเส้นใต้: ไม่มีรางเทา/แคปซูล/วงแดง — ตัวที่เลือกบอกด้วยเส้นใต้กับน้ำหนักตัวอักษร */
     .bar {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 10px;
       flex-wrap: wrap;
+      column-gap: 12px;
+      border-block-end: 1px solid var(--line);
     }
     /* ห้ามตัดคำในแท็บกรอง (เช่น "ยังไม่อ่าน") — ให้แท็บกว้างตามข้อความแล้วค่อยตัดบรรทัดที่แถบแทน */
     .bar .segmented {
       flex: none;
+      gap: 20px;
+      padding: 0;
+      border-radius: 0;
+      background: none;
     }
     .bar .segmented button {
       flex: 0 0 auto;
+      min-block-size: 44px;
+      margin-block-end: -1px;
+      padding: 0 2px;
+      border-block-end: 2px solid transparent;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--text-muted);
       white-space: nowrap;
     }
+    .bar .segmented button[aria-pressed='true'] {
+      border-block-end-color: var(--brand-text);
+      color: var(--text);
+    }
     .n {
-      display: inline-grid;
-      place-items: center;
-      min-inline-size: 20px;
-      padding: 0 6px;
       margin-inline-start: 4px;
-      border-radius: var(--radius-lg);
-      background: var(--badge-bg);
-      color: var(--badge-fg);
-      font-size: var(--fs-xs);
+      color: var(--brand-text);
       font-weight: var(--fw-strong);
+      font-variant-numeric: tabular-nums;
     }
     .read-all {
       display: inline-flex;
       min-block-size: 44px;
       align-items: center;
       gap: 6px;
-      padding: 8px 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-lg);
-      background: var(--surface);
+      margin-inline-start: auto;
+      padding: 0 2px;
+      border: 0;
+      background: none;
       color: var(--brand-text);
       font: inherit;
       font-size: var(--fs-sm);
