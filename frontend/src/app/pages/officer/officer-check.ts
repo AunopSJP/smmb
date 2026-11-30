@@ -652,9 +652,9 @@ const PROBLEMS: { v: ProblemReason; label: Tr }[] = [
           <h1>{{ i18n.t({ th: 'กำลังปลุกตู้…', en: 'Waking the mailbox…' }) }}</h1>
           <p class="muted small">
             {{ i18n.t({ th: 'ไม่ต้องกดอะไรที่ตู้', en: 'No need to touch the box' }) }}<br />
-            {{ i18n.t({ th: 'ตู้จะส่งเสียงปี๊บ แล้วกล้องเปิดเอง', en: 'It beeps and its camera starts by itself' }) }}
+            {{ i18n.t({ th: 'ได้ยินเสียงปี๊บแล้ว รอ QR ขึ้นบนจอสักครู่', en: 'After the beep, your QR takes a moment to appear' }) }}
           </p>
-          <p class="muted small">{{ i18n.t({ th: 'ปกติใช้ 1–3 วินาที', en: 'Usually 1–3 seconds' }) }}</p>
+          <p class="muted small">{{ i18n.t({ th: 'ตู้กำลังเตรียมพร้อม อาจใช้เวลาประมาณ 10 วินาที', en: 'The mailbox is getting ready · this can take about 10 seconds' }) }}</p>
           <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าสรุป', en: 'Cancel · back to summary' }) }}</a>
         </div>
       }
@@ -1236,6 +1236,7 @@ const HOLD_STALE_MS = 120_000;
           <span class="spinner" aria-hidden="true"></span>
           <h1>{{ i18n.t({ th: 'กำลังบันทึกผลการตรวจ…', en: 'Saving the inspection…' }) }}</h1>
           <p class="small muted">{{ i18n.t({ th: 'ลดมือถือลง แล้วยืนหันหน้าเข้าหาตู้จนกว่าจะเสร็จ', en: 'Lower your phone and stay facing the mailbox until it finishes' }) }}</p>
+          <p class="small muted">{{ i18n.t({ th: 'อาจใช้เวลาประมาณ 10 วินาที', en: 'This can take about 10 seconds' }) }}</p>
           <div class="bar easy-hide" aria-hidden="true"><span [style.transform]="'scaleX(' + progress() / 100 + ')'"></span></div>
         </div>
       </div>
