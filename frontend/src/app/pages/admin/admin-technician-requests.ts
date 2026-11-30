@@ -82,7 +82,6 @@ import { screenUrl } from '../../screens/registry';
           @if (!error()) {
             <section class="panel">
               <p class="muted">{{ i18n.t({ th: 'ไม่มีคำขอช่างในสถานะนี้', en: 'No requests in this status' }) }}</p>
-              <p class="muted small easy-hide">{{ i18n.t({ th: 'คำขอใหม่จากเจ้าของบ้านจะขึ้นที่แท็บ "รอจัดการ" · เปลี่ยนแท็บด้านบนเพื่อดูสถานะอื่น', en: 'New owner requests appear under “Open” · switch tabs above to see other statuses' }) }}</p>
             </section>
           }
         }

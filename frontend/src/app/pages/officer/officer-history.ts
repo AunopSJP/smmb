@@ -65,7 +65,9 @@ const RESULT: Record<string, Tr> = {
               <strong>{{ title(l) }}</strong>
               <span class="muted small block">{{ when(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
             </span>
-            <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
+            @if (chipTone(l)) {
+              <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
+            }
           </li>
         }
       </ul>
@@ -76,7 +78,6 @@ const RESULT: Record<string, Tr> = {
       @if (error() && rows().length) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดหน้าถัดไปไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วกด “ดูเพิ่ม” อีกครั้ง', en: 'Couldn’t load more — check your connection and tap “Show more” again' }) }}</p>
       }
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'ทุกการสแกนและพิมพ์รหัสถูกบันทึก แม้ไม่ผ่าน · หัวหน้าเห็นประวัติเดียวกันนี้ · ลบหรือแก้ไม่ได้', en: 'Every scan and typed code is logged, even failures · your head sees the same log · it cannot be edited' }) }}</p>
     </div>
   `,
   styles: `
@@ -86,11 +87,6 @@ const RESULT: Record<string, Tr> = {
     }
     .block {
       display: block;
-    }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
     }
   `,
 })

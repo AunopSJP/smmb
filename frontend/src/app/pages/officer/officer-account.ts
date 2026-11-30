@@ -20,39 +20,23 @@ import { PushStatus } from '../../shared/push-status';
     <div class="stack grow">
       <app-push-status [required]="true" deviceLabel="officer" />
 
-      <h2 class="section-title easy-hide">{{ i18n.t({ th: 'ข้อมูลของฉัน', en: 'My details' }) }}</h2>
-      <section class="card easy-hide">
-        <dl class="kv">
-          <dt>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</dt><dd>{{ me()?.name ?? '—' }}</dd>
-          @if (rank()) {
-            <dt>{{ i18n.t({ th: 'ยศ / ตำแหน่ง', en: 'Rank' }) }}</dt><dd>{{ rank() }}</dd>
-          }
-          <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt><dd>{{ me()?.phone ?? '—' }}</dd>
-          <dt>{{ i18n.t({ th: 'บทบาท', en: 'Roles' }) }}</dt><dd>{{ roleText() }}</dd>
-          <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ me()?.agency?.name ?? i18n.t({ th: 'ยังไม่ได้เข้าหน่วยงาน', en: 'No agency' }) }}</dd>
-          <dt>{{ i18n.t({ th: 'โซนตรวจ', en: 'Patrol zone' }) }}</dt>
-          <dd>{{ summary()?.window?.zone_name ?? (summary()?.houses_total ? i18n.t({ th: 'มีบ้านในโซน แต่ไม่มีรอบตรวจถัดไปวันนี้', en: 'Assigned, no more patrol windows today' }) : i18n.t({ th: 'ยังไม่ถูกจัดเข้าโซน', en: 'Not assigned to a zone' })) }}</dd>
-          <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
-          <dd>{{ summary()?.window ? summary()!.window!.start + '–' + summary()!.window!.end : '—' }}</dd>
-          @if (email()) {
-            <dt>{{ i18n.t({ th: 'อีเมล', en: 'Email' }) }}</dt>
-            <dd>{{ email() }}</dd>
-          }
-        </dl>
-        @if (loading()) { <p class="muted small">{{ i18n.t({ th: 'กำลังโหลดข้อมูลโซน…', en: 'Loading patrol assignment…' }) }}</p> }
-        @if (error()) { <p class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดข้อมูลโซนไม่สำเร็จ', en: 'Could not load patrol assignment' }) }}</p> }
+      <section class="card who easy-hide">
+        <strong>{{ me()?.name ?? '—' }}</strong>
+        <span class="muted small">{{ rank() ? rank() + ' · ' : '' }}{{ me()?.phone ?? '—' }}</span>
+        @if (loading()) {
+          <span class="muted small">{{ i18n.t({ th: 'กำลังโหลดข้อมูลโซน…', en: 'Loading patrol assignment…' }) }}</span>
+        } @else if (error()) {
+          <span class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดข้อมูลโซนไม่สำเร็จ', en: 'Could not load patrol assignment' }) }}</span>
+        } @else if (summary()?.window; as w) {
+          <span class="zone">{{ w.zone_name }} · {{ w.start }}–{{ w.end }}</span>
+        } @else {
+          <span class="zone">{{ summary()?.houses_total ? i18n.t({ th: 'ไม่มีรอบตรวจถัดไปวันนี้', en: 'No more patrol windows today' }) : i18n.t({ th: 'ยังไม่ถูกจัดเข้าโซน', en: 'Not assigned to a zone' }) }}</span>
+        }
       </section>
 
       <h2 class="section-title">{{ i18n.t({ th: 'การใช้งาน', en: 'Usage' }) }}</h2>
       <!-- A3/A4: แถวเมนูธรรมดา · ไอคอนไม่ซ้ำความหมาย (ประแจ/กุญแจ/จอ) -->
       <nav class="menu">
-        <a class="menu-row easy-hide" [routerLink]="url('O02')">
-          <app-icon class="mi" name="scan" [size]="20" />
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'กล้องสแกน QR', en: 'QR scanner camera' }) }}</strong>
-          </span>
-          <app-icon class="chev" name="chevronRight" [size]="18" />
-        </a>
         <a class="menu-row" [class.priority]="!pushOn()" routerLink="/settings/notifications">
           <app-icon class="mi" name="bell" [size]="20" />
           <span class="grow">
@@ -88,6 +72,8 @@ import { PushStatus } from '../../shared/push-status';
   `,
   styles: `
     .grow { flex: 1; min-inline-size: 0; }
+    .who { display: flex; flex-direction: column; gap: 4px; }
+    .zone { font-weight: var(--fw-strong); }
     .block { display: block; }
     .icon-bubble.ok { background: var(--ok-bg); color: var(--ok); }
     .push-toggle { min-block-size: 44px; padding: 6px 12px; }
@@ -114,24 +100,6 @@ export class OfficerAccount {
     const v = this.me()?.profile?.['rank'];
     return typeof v === 'string' ? v.trim() : '';
   });
-  protected readonly email = computed(() => {
-    const v = this.me()?.profile?.['email'];
-    return typeof v === 'string' ? v.trim() : '';
-  });
-  protected readonly roleText = computed(() =>
-    (this.me()?.roles ?? [])
-      .map((r) =>
-        r === 'owner'
-          ? this.i18n.t({ th: 'เจ้าของบ้าน', en: 'Owner' })
-          : r === 'officer'
-            ? this.i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' })
-            : r === 'head'
-              ? this.i18n.t({ th: 'หัวหน้า', en: 'Head' })
-              : this.i18n.t({ th: 'ผู้ดูแลระบบ', en: 'Admin' }),
-      )
-      .join(' · '),
-  );
-
   constructor() {
     void this.api.summary().then((summary) => this.summary.set(summary)).catch(() => this.error.set(true)).finally(() => this.loading.set(false));
   }

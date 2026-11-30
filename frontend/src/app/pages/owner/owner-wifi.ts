@@ -72,8 +72,8 @@ import { bkkClock } from '../../core/time';
           </ol>
         } @else if (w.status !== 'pending') {
           <div class="card">
-            <p>{{ i18n.t({ th: 'กดปุ่มด้านล่าง ตู้จะตัดการเชื่อมต่อ Wi-Fi เดิมแล้วปล่อย Wi-Fi ของตัวเองให้ตั้งค่าใหม่ — ไม่ต้องเปิดตู้หรือกดปุ่มที่ตัวตู้', en: 'Press the button below. The mailbox drops its current Wi-Fi and opens its own Wi-Fi so you can set a new one — no need to open the box or press anything on it.' }) }}</p>
-            <p class="muted">{{ i18n.t({ th: 'ระหว่างนี้ตู้จะออฟไลน์ (ตรวจตู้/ส่งของไม่ได้) ถ้าไม่ตั้ง Wi-Fi ใหม่ใน 10 นาที ตู้จะกลับไปใช้ Wi-Fi เดิมเอง', en: 'The mailbox is offline meanwhile (no patrol checks or deliveries). If no new Wi-Fi is set within 10 minutes it goes back to the old one.' }) }}</p>
+            <p>{{ i18n.t({ th: 'ตู้จะเปิด Wi-Fi ของตัวเองให้ตั้งค่าใหม่ ไม่ต้องกดอะไรที่ตู้', en: 'The mailbox opens its own Wi-Fi for the new setup. Nothing to press on the box' }) }}</p>
+            <p class="muted">{{ i18n.t({ th: 'ระหว่างนี้ตรวจตู้และส่งของไม่ได้ ถ้าไม่ตั้งใน 10 นาที ตู้กลับไปใช้ Wi-Fi เดิม', en: 'No checks or deliveries meanwhile. After 10 minutes without setup it returns to the old Wi-Fi' }) }}</p>
           </div>
         }
 

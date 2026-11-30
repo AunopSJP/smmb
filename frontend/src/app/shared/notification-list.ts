@@ -4,14 +4,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, type OnIn
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { I18n } from '../core/i18n';
-import { bkkDay, fmtDay, fmtTime, fmtWhenSec } from '../core/time';
+import { bkkDay, fmtDay, fmtTime } from '../core/time';
 import { UnreadCount } from '../core/unread';
 import { Icon, type IconName } from './icon';
 import { liveRefresh } from '../core/live-refresh';
 import { EmptyState, LoadError, LoadingRows } from './state-view';
 
 /** api.md §3 `GET /me/notifications` — หัวข้อ/เนื้อความแปลที่ server ตาม prefs.lang แล้ว */
-interface Notification {
+export interface Notification {
   id: string;
   type: string;
   created_at: string;
@@ -58,6 +58,29 @@ const ICON: Record<string, { icon: IconName; tone: '' | 'warn' | 'danger' | 'ok'
   officer_new_device: { icon: 'alert', tone: 'warn' },
 };
 
+/** แถวบนจอ: `n` = รายการล่าสุดของกลุ่ม · `unread` = id ที่ยังไม่อ่านทั้งกลุ่ม */
+export interface NotificationRow {
+  n: Notification;
+  count: number;
+  unread: string[];
+}
+
+/**
+ * รวมเรื่องที่ข้อความและปลายทางเหมือนกันเป็นแถวเดียว (เรียกกับรายการของวันเดียวกัน เรียงใหม่→เก่า)
+ * SOS ไม่รวม — แต่ละครั้งคือเหตุคนละเหตุ ต้องเห็นครบ
+ */
+export function mergeRepeats(list: Notification[]): NotificationRow[] {
+  const rows = new Map<string, NotificationRow>();
+  for (const n of list) {
+    const key = n.type.startsWith('sos_') ? n.id : JSON.stringify([n.type, n.title, n.body, n.link]);
+    let row = rows.get(key);
+    if (!row) rows.set(key, (row = { n, count: 0, unread: [] }));
+    row.count++;
+    if (!n.read_at) row.unread.push(n.id);
+  }
+  return [...rows.values()];
+}
+
 /** รายการแจ้งเตือนจริงของบัญชีนี้ — แตะแล้วไปหน้าที่เกี่ยวข้อง + ทำเครื่องหมายอ่านแล้ว · "อ่านทั้งหมด" ในแถบบน */
 @Component({
   selector: 'app-notification-list',
@@ -83,23 +106,24 @@ const ICON: Record<string, { icon: IconName; tone: '' | 'warn' | 'danger' | 'ok'
     @for (g of groups(); track g.key) {
       <h2 class="day">{{ g.label }}</h2>
       <div class="feed">
-        @for (n of g.items; track n.id) {
+        @for (r of g.rows; track r.n.id) {
+          @let n = r.n;
           @let l = look(n.type);
-          <button type="button" class="item" [class.unread]="!n.read_at" (click)="open(n)">
+          <button type="button" class="item" [class.unread]="r.unread.length" (click)="open(r)">
             <span class="dot-icon" [class]="'tone-' + (l.tone || 'plain')">
               <app-icon [name]="l.icon" [size]="20" />
             </span>
             <span class="txt">
               <span class="top">
                 <strong>{{ plain(n.title) }}</strong>
+                @if (r.count > 1) {
+                  <span class="times">{{ r.count }} {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</span>
+                }
                 <time class="easy-hide" [attr.datetime]="n.created_at">{{ when(n.created_at) }}</time>
               </span>
               <span class="body easy-hide">{{ n.body || '—' }}</span>
-              @if (n.link) {
-                <span class="more easy-hide">{{ moreLabel(n.type) }} ›</span>
-              }
             </span>
-            @if (!n.read_at) {
+            @if (r.unread.length) {
               <span class="new" [attr.aria-label]="i18n.t({ th: 'ยังไม่อ่าน', en: 'Unread' })"></span>
             }
           </button>
@@ -152,20 +176,6 @@ const ICON: Record<string, { icon: IconName; tone: '' | 'warn' | 'danger' | 'ok'
       color: var(--badge-fg);
       font-size: var(--fs-xs);
       font-weight: var(--fw-strong);
-    }
-    .more {
-      display: block;
-      margin-block-start: 4px;
-      color: var(--brand-text);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .meta {
-      display: block;
-      margin-block-start: 3px;
-      color: var(--text-muted);
-      font-size: var(--fs-xs);
-      overflow-wrap: break-word;
     }
     .read-all {
       display: inline-flex;
@@ -223,9 +233,6 @@ const ICON: Record<string, { icon: IconName; tone: '' | 'warn' | 'danger' | 'ok'
         background: var(--icon-bg);
       }
     }
-    .item.unread {
-      background: color-mix(in srgb, var(--brand-light) 45%, var(--surface));
-    }
     .dot-icon {
       display: grid;
       place-items: center;
@@ -264,7 +271,21 @@ const ICON: Record<string, { icon: IconName; tone: '' | 'warn' | 'danger' | 'ok'
       font-size: var(--fs-xs);
       color: var(--text-muted);
     }
+    .times {
+      flex: none;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--icon-bg);
+      color: var(--text-muted);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-strong);
+      white-space: nowrap;
+    }
     .body {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
       font-size: var(--fs-sm);
       color: var(--text-muted);
       line-height: 1.45;
@@ -326,7 +347,7 @@ export class NotificationList implements OnInit {
       }
       g.items.push(n);
     }
-    return out;
+    return out.map((g) => ({ key: g.key, label: g.label, rows: mergeRepeats(g.items) }));
   });
 
   /** แจ้งเตือนใหม่ขึ้นเองโดยไม่ต้องรีเฟรช */
@@ -345,31 +366,8 @@ export class NotificationList implements OnInit {
     }
   }
 
-  /** ข้อความลิงก์ใต้การแจ้งเตือน (ตามแคนวาสดีไซน์) */
-  protected moreLabel(type: string | null | undefined): string {
-    const t = type ?? '';
-    if (t === 'inspected') return this.i18n.t({ th: 'ดูรายละเอียดการตรวจ', en: 'See inspection details' });
-    if (t === 'delivered') return this.i18n.t({ th: 'ดูรายละเอียดการส่ง', en: 'See delivery details' });
-    if (t.startsWith('box_') || t === 'low_battery') return this.i18n.t({ th: 'ดูสถานะตู้', en: 'See box status' });
-    if (t.startsWith('sos_')) return this.i18n.t({ th: 'ดู SOS', en: 'See the SOS' });
-    return this.i18n.t({ th: 'ดูรายละเอียด', en: 'See details' });
-  }
-
   protected look(type: string | null | undefined) {
     return ICON[type ?? ''] ?? { icon: 'bell' as IconName, tone: '' as const };
-  }
-
-  /** เวลาจริง (วันที่ + เวลา วินาที) — เฉพาะโหมดละเอียด */
-  protected exact(iso: string | null | undefined): string {
-    return fmtWhenSec(iso ?? '', this.i18n.lang());
-  }
-
-  /** ข้อมูลเทคนิคของรายการ (ชนิด · id · เวลา · สถานะอ่าน · ปลายทาง) — เฉพาะโหมดละเอียด */
-  protected meta(n: Notification): string {
-    const read = n.read_at
-      ? `${this.i18n.t({ th: 'อ่านแล้ว', en: 'read' })} ${this.exact(n.read_at)}`
-      : this.i18n.t({ th: 'ยังไม่อ่าน', en: 'unread' });
-    return `type=${n.type ?? '—'} · id=${(n.id ?? '').slice(0, 8) || '—'} · ${this.exact(n.created_at)} · ${read}${n.link ? ` · ${n.link}` : ''}`;
   }
 
   /** ภายในชั่วโมง = "x นาทีที่แล้ว" · วันนี้/เมื่อวาน = เวลา · เก่ากว่านั้น = วันที่ + เวลา (หัวกลุ่มบอกวันอยู่แล้ว ใช้แค่เวลา) */
@@ -399,12 +397,12 @@ export class NotificationList implements OnInit {
     }
   }
 
-  protected open(n: Notification): void {
-    if (!n.read_at) {
+  protected open({ n, unread }: NotificationRow): void {
+    if (unread.length) {
       // อ่านแล้วทันทีบนจอ ไม่ต้องรอโหลดใหม่
       const at = new Date().toISOString();
-      this.items.update((list) => list.map((x) => (x.id === n.id ? { ...x, read_at: at } : x)));
-      void firstValueFrom(this.http.post('/api/v1/me/notifications/read', { ids: [n.id] }))
+      this.items.update((list) => list.map((x) => (unread.includes(x.id) ? { ...x, read_at: at } : x)));
+      void firstValueFrom(this.http.post('/api/v1/me/notifications/read', { ids: unread }))
         .then(() => this.unread.refresh())
         .catch(() => undefined);
     }

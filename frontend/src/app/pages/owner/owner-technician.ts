@@ -69,7 +69,7 @@ import { bkkClock, fmtWhen } from '../../core/time';
           </button>
         }
       } @else {
-        <p class="muted">{{ i18n.t({ th: 'ช่างจะนัดวันเวลามาตั้งค่าหรือซ่อมตู้ให้ ไม่มีค่าใช้จ่ายในช่วงทดลอง', en: 'A technician will book a time to set up or repair the box — free during the trial.' }) }}</p>
+        <p class="muted">{{ i18n.t({ th: 'ช่างจะนัดวันมาให้ ฟรีช่วงทดลอง', en: 'A technician books a visit, free during the trial' }) }}</p>
         <h2 class="section-title">{{ i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' }) }}</h2>
         <section class="card stack">
           @for (option of reasons; track option.value) {

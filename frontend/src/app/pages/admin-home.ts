@@ -9,7 +9,7 @@ import { fmtMonthDay, fmtTime } from '../core/time';
 import { Toast } from '../core/toast';
 import { LOW_BATTERY_PCT, seenText } from './admin/admin-boxes';
 import { screenUrl } from '../screens/registry';
-import { Icon, type IconName } from '../shared/icon';
+import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
 import { EmptyState, LoadingRows } from '../shared/state-view';
 
@@ -48,7 +48,7 @@ interface Segment {
         </p>
       }
       @if (loaded()) {
-        @if (todo().length) {
+        @if (todo().length === 1) {
           <a class="card action-summary easy-hide" [routerLink]="todo()[0].path" [queryParams]="todo()[0].query ?? null" [attr.title]="i18n.t({ th: 'ต้องจัดการ ', en: 'Needs action: ' }) + todo().length + ' ' + i18n.t({ th: 'รายการ', en: 'items' }) + ' · ' + i18n.t(todo()[0].title)">
             <span class="as-ic"><app-icon name="alert" [size]="20" /></span>
             <span class="grow">
@@ -332,16 +332,7 @@ interface Segment {
         </section>
       </div>
 
-      <nav class="list mobile-only easy-hide">
-        @for (m of menu; track m.code) {
-          <a class="row" [routerLink]="url(m.code)" [queryParams]="m.code === 'A14' ? { from: 'D01' } : null">
-            <span class="icon-bubble"><app-icon [name]="m.icon" [size]="20" /></span>
-            <strong class="grow">{{ i18n.t(m.label) }}</strong>
-            <app-icon name="chevronRight" [size]="18" />
-          </a>
-        }
-      </nav>
-      <button type="button" class="btn secondary signout mobile-only" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
+      <button type="button" class="btn secondary signout mobile-only easy-only" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
   `,
   styleUrl: './admin-home.scss',
@@ -581,13 +572,4 @@ export class AdminHome implements OnInit {
     danger: { th: 'ด่วน', en: 'Urgent' } as Tr,
     warn: { th: 'รอจัดการ', en: 'Pending' } as Tr,
   };
-
-  protected readonly menu: { code: string; icon: IconName; label: Tr }[] = [
-    { code: 'D09', icon: 'user', label: { th: 'ผู้ใช้', en: 'Users' } },
-    { code: 'D10', icon: 'target', label: { th: 'ค่าตั้งค่าตู้', en: 'Mailbox config' } },
-    { code: 'D13', icon: 'shield', label: { th: 'หน่วยงาน', en: 'Agencies' } },
-    { code: 'T01', icon: 'settings', label: { th: 'งานช่าง (ติดตั้ง)', en: 'Technician (install)' } },
-    { code: 'D15', icon: 'user', label: { th: 'คำขอช่างจากเจ้าของบ้าน', en: 'Owner technician requests' } },
-    { code: 'A14', icon: 'user', label: { th: 'เปลี่ยนรหัสผ่านของฉัน', en: 'Change my password' } },
-  ];
 }

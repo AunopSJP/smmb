@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { Session } from '../../core/session';
 import { AdminApi, type AdminOverview, type FirmwareInfo } from '../../core/admin-api';
 import { I18n, type Tr } from '../../core/i18n';
 import { screenUrl } from '../../screens/registry';
@@ -27,6 +28,7 @@ const WATCH: HubItem[] = [
 ];
 /* A4: ไอคอน 1 ตัว = 1 ความหมาย — เฟิร์มแวร์=กล่อง · ตั้งค่าตู้=สไลเดอร์ · ช่าง=ประแจ */
 const SETTINGS: HubItem[] = [
+  { code: 'T01', icon: 'wrench', title: { th: 'ติดตั้งตู้', en: 'Install a mailbox' }, hint: { th: 'เช็กลิสต์ช่าง', en: 'Technician checklist' } },
   { code: 'D17', icon: 'box', title: { th: 'เฟิร์มแวร์', en: 'Firmware' }, hint: { th: 'รุ่นของตู้ และอัปเดตอัตโนมัติ', en: 'Box versions and auto update' } },
   { code: 'D10', icon: 'sliders', title: { th: 'ตั้งค่าตู้', en: 'Mailbox config' }, hint: { th: 'เวลารายงาน การสแกน ค่ากลาง', en: 'Reporting, scanning, defaults' } },
   { code: 'D14', icon: 'target', title: { th: 'แพ็กเกจ', en: 'Plans' }, hint: { th: 'ช่วงทดลองมีแค่แพ็กเกจฟรี', en: 'Trial has only the free plan' } },
@@ -130,8 +132,14 @@ const SETTINGS: HubItem[] = [
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
       </nav>
-      @if (o(); as ov) {
-      }
+      <nav class="menu">
+        <a class="menu-row" [routerLink]="url('A14')" [queryParams]="{ from: 'D01' }">
+          <app-icon class="mi" name="key" [size]="20" />
+          <span class="grow"><strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong></span>
+          <app-icon class="chev" name="chevronRight" [size]="18" />
+        </a>
+      </nav>
+      <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
   `,
   styles: `
@@ -154,6 +162,8 @@ export class AdminHub {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AdminApi);
   protected readonly url = screenUrl;
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
   protected readonly watch = WATCH;
   protected readonly settings = SETTINGS;
   protected readonly o = signal<AdminOverview | null>(null);
@@ -167,6 +177,10 @@ export class AdminHub {
     return this.watch.reduce((sum, it) => sum + (it.count?.(o) ?? 0), 0);
   });
   protected readonly failed = signal(false);
+
+  protected signout(): void {
+    void this.session.signout().then(() => this.router.navigateByUrl(screenUrl('A04'), { replaceUrl: true }));
+  }
 
   /** A3: แถวเด่นไม่เกิน 2 แถว — เฉพาะรายการที่มีตัวเลขต้องจัดการจริง */
   protected isPriority(it: HubItem, index: number): boolean {

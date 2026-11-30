@@ -289,7 +289,7 @@ export class HeadZones implements OnInit {
             @if (windows().length) {
               <span [class.warn-text]="overLimit()">{{ i18n.t({ th: 'รวม ', en: 'Total ' }) }}{{ durationText() }}{{ i18n.t({ th: '/วัน', en: '/day' }) }}@if (zone()?.patrol_limit_hours; as lim) { {{ i18n.t({ th: '(เพดาน ', en: '(limit ' }) }}{{ lim }} {{ i18n.t({ th: 'ชม.)', en: 'h)' }) }} }</span> ·
             }
-            {{ i18n.t({ th: 'ข้ามเที่ยงคืนให้แยกเป็น 2 ช่วง · ตู้ตื่นเฉพาะช่วงตรวจเพื่อประหยัดไฟ', en: 'Split overnight into 2 windows · boxes wake only in these hours to save power' }) }}
+            {{ i18n.t({ th: 'ข้ามเที่ยงคืนให้แยกเป็น 2 ช่วง', en: 'Split overnight hours into 2 windows' }) }}
           </p>
         </fieldset>
         @if (error(); as e) {
@@ -453,7 +453,7 @@ export class HeadZones implements OnInit {
               </p>
             }
           }
-          <p class="muted small easy-hide">{{ i18n.t({ th: 'เพิ่มแล้วเจ้าของบ้านต้องกดยอมรับก่อน · บ้านเดียวอยู่ได้หลายหน่วยงาน · แนะนำให้เลือกหลายหลังแล้วส่งคำขอครั้งเดียว', en: 'Owners must accept before a house joins · a house may be in several agencies · select several houses and send once' }) }}</p>
+          <p class="muted small easy-hide">{{ i18n.t({ th: 'เจ้าของบ้านต้องกดยอมรับก่อน', en: 'The owner must accept first' }) }}</p>
           }
         </section>
         }
@@ -497,7 +497,6 @@ export class HeadZones implements OnInit {
               }
             }
           </div>
-          <p class="muted small easy-hide">{{ i18n.t({ th: 'คนที่ยังไม่ได้อนุมัติจะไม่อยู่ในรายการ · หัวหน้าตรวจตู้ได้เฉพาะโซนที่ใส่ตัวเองไว้ · การเปลี่ยนแปลงบันทึกทันที', en: 'Members not yet approved are not listed · heads can only inspect zones they are in · changes save immediately' }) }}</p>
         </section>
         }
       }

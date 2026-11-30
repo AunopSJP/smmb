@@ -112,6 +112,12 @@ export const SIGNUP_ERROR: Record<string, Tr> = {
     </form>
   `,
   styles: `
+    /* ปุ่มแก้ข้อมูลในขั้นตรวจก่อนสมัคร — เดิมซ้อนติดกัน */
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
     .grow {
       flex: 1;
     }

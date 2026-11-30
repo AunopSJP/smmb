@@ -15,7 +15,7 @@ import { PageHeader } from '../../shared/page-header';
 import { EmptyState, LoadError } from '../../shared/state-view';
 import { Toast } from '../../core/toast';
 import { Confirm } from '../../shared/confirm-dialog';
-import { liveRefresh } from '../../core/live-refresh';
+import { LiveRefresh, liveRefresh } from '../../core/live-refresh';
 
 /** หน้ารับเรื่อง / รายการ SOS ถามสถานะทุกกี่วินาที */
 const POLL_MS = 2000;
@@ -91,7 +91,6 @@ const go = (router: Router, code: string, id?: string) =>
         }
       </ul>
       }
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'SOS ใหม่จะขึ้นเป็นแจ้งเตือนสีแดงทันที (ต้องเปิดแจ้งเตือนไว้)', en: 'A new SOS pops up as a red notification (keep notifications on)' }) }}</p>
     </div>
   `,
   styles: `
@@ -289,6 +288,7 @@ export class OfficerSosList {
 })
 export class OfficerSosCase {
   protected readonly i18n = inject(I18n);
+  private readonly live = inject(LiveRefresh);
   private readonly api = inject(OfficerSosApi);
   private readonly router = inject(Router);
   protected readonly url = screenUrl;
@@ -338,6 +338,7 @@ export class OfficerSosCase {
     this.failed.set(false);
     try {
       const c = await this.api.accept(this.id());
+      this.live.changed(); // ให้ไซเรน/แถบ SOS ถามใหม่ทันที ไม่รอรอบถัดไป
       go(this.router, 'O10', c.id);
     } catch (err) {
       const e = apiError(err);

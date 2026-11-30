@@ -241,7 +241,6 @@ export class QrPrintSheet {
           </div>
         </details>
       }
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'ตรวจอัตโนมัติทุกคืน 23:00 · QR ที่อาจปลอมแจ้งทันที · รายการรีเฟรชเองทุก 10 วินาที', en: 'Checked every night at 23:00 · possible fakes are reported at once · refreshes every 10 s' }) }}</p>
     </div>
   `,
   styles: `

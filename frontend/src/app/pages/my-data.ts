@@ -83,7 +83,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
         <!-- 2) ส่งออกข้อมูล -->
         <section class="card stack">
           <h2 class="head"><app-icon name="list" [size]="20" />{{ i18n.t({ th: 'ส่งออกข้อมูลของฉัน', en: 'Export my data' }) }}</h2>
-          <p class="muted small">{{ i18n.t({ th: 'ได้ไฟล์ข้อมูลของบัญชีนี้เท่านั้น (โปรไฟล์ บทบาท ตู้ที่ผูก ประวัติที่เกี่ยวกับคุณ การแจ้งเตือน) ไม่รวมข้อมูลของคนอื่น', en: 'A file with this account’s data only (profile, roles, linked mailboxes, your history, notifications) — never anyone else’s' }) }}</p>
+          <p class="muted small">{{ i18n.t({ th: 'ได้ไฟล์ข้อมูลของบัญชีนี้ ไม่รวมข้อมูลของคนอื่น', en: 'A file with this account’s data only, never anyone else’s' }) }}</p>
           <button type="button" class="btn secondary" [disabled]="busy()" (click)="exportData()">{{ i18n.t({ th: 'ส่งออกข้อมูล', en: 'Export data' }) }}</button>
           @if (exportLink(); as link) {
             <p class="info-box small" role="status">

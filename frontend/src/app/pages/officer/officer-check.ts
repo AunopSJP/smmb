@@ -103,7 +103,7 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
         <p class="msg" role="alert">{{ i18n.t(m) }}</p>
         <button type="button" class="torch" (click)="message.set(null)">{{ i18n.t({ th: 'สแกนอีกครั้ง', en: 'Scan again' }) }}</button>
       }
-      <p class="hint easy-hide">{{ i18n.t({ th: 'ระบบสแกนให้อัตโนมัติ · ใช้ปุ่มในแอปเท่านั้น (กล้องมือถือธรรมดาจะเปิดหน้าไรเดอร์)', en: 'Scans automatically · use this button, not the normal camera app' }) }}</p>
+      <p class="hint easy-hide">{{ i18n.t({ th: 'ใช้ปุ่มในแอปนี้สแกน ไม่ใช่กล้องมือถือ', en: 'Scan with this app, not the phone camera' }) }}</p>
       <section class="sheet">
         <h2 class="easy-hide">{{ i18n.t({ th: 'สแกนไม่ติด?', en: 'Can’t scan?' }) }}</h2>
         <p class="muted small easy-hide">
@@ -404,7 +404,6 @@ const CONDITIONS: { v: QrCondition; label: Tr; wide?: boolean }[] = [
           </button>
         }
       </div>
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'ตอบแล้วตรวจตู้ต่อได้ทันที (ตู้กำลังตื่นอยู่)', en: 'Answer and carry on — the box is already waking' }) }}</p>
       <button type="button" class="btn push-end" [disabled]="!picked() || busy()" (click)="next()">
         {{ i18n.t({ th: 'ส่ง แล้วตรวจต่อ', en: 'Send and continue' }) }}
       </button>
@@ -854,7 +853,6 @@ interface WakeLockSentinelLike {
         <span class="sec">{{ left() }}</span>
         <span>
           <strong>{{ badgeExpired() ? i18n.t({ th: 'QR หมดอายุแล้ว', en: 'QR expired' }) : i18n.t({ th: 'QR เปลี่ยนใหม่ใน ', en: 'New QR in ' }) + left() + i18n.t({ th: ' วินาที', en: 's' }) }}</strong>
-          <span class="muted small block easy-hide">{{ i18n.t({ th: 'ถ่ายรูปไปใช้แทนไม่ได้', en: 'A photo of it won’t work' }) }}</span>
         </span>
       </div>
       @if (badgeExpired() || badgeError()) {
@@ -873,7 +871,6 @@ interface WakeLockSentinelLike {
         </div>
       }
       }
-      <p class="muted small center push-end easy-hide">{{ i18n.t({ th: 'เพิ่มความสว่างจอให้สุดจะอ่านง่ายขึ้น', en: 'Turn screen brightness up for an easier read' }) }}</p>
       <a class="btn secondary" [routerLink]="url('O05')" [queryParams]="{ id: id(), problem: 1 }">
         {{ i18n.t({ th: 'ตู้ไม่สแกน · แจ้งปัญหาตู้', en: 'Box won’t scan · report a problem' }) }}
       </a>

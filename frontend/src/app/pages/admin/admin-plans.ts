@@ -307,9 +307,6 @@ export class UserPlan {
           }
         }
       </div>
-      <p class="muted small easy-hide">
-        {{ i18n.t({ th: 'เริ่มต้น = แพ็กที่เจ้าของบ้านได้ตอนสมัคร (คนเดิมไม่เปลี่ยน) · ปิดให้เลือก = คนเดิมใช้ต่อได้ · แพ็กเริ่มต้นปิดไม่ได้', en: 'Default = given at sign-up (existing owners keep theirs) · not offered = existing owners keep it · the default cannot be switched off' }) }}
-      </p>
 
       @if (adding()) {
         <form class="card stack easy-hide" (submit)="$event.preventDefault(); add()">

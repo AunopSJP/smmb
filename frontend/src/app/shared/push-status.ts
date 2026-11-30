@@ -36,7 +36,6 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
     } @else if (on()) {
       <div class="card status ok">
         <strong class="lead"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้รับแจ้งเตือนอยู่', en: 'This device gets notifications' }) }}</strong>
-        <small class="easy-hide">{{ i18n.t({ th: 'มือถือ/คอมพิวเตอร์เครื่องอื่นที่เข้าสู่ระบบบัญชีนี้ ต้องเปิดแยกเครื่องละครั้ง', en: 'Every other phone or computer you sign in on needs to turn it on separately' }) }}</small>
         <div class="row-btns easy-hide">
           <button type="button" class="btn secondary" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งทดสอบ', en: 'Send a test' }) }}</button>
           <button type="button" class="btn secondary" [disabled]="busy() || diagBusy()" (click)="diagnose()">{{ i18n.t({ th: 'ตรวจแจ้งเตือน (ละเอียด)', en: 'Check notifications (detailed)' }) }}</button>

@@ -80,7 +80,7 @@ const RESULT_TEXT: Record<string, Tr> = {
     />
     <div class="stack">
       <!-- D4: ตัวกรองแบบแคปซูลเห็นตลอด — ช่วงวัน/ปัญหา/ตัวกรองเพิ่มเติม -->
-      <div class="segmented chips filter-caps" role="group" [attr.aria-label]="i18n.t({ th: 'ตัวกรอง', en: 'Filters' })">
+      <div class="segmented chips" role="group" [attr.aria-label]="i18n.t({ th: 'ตัวกรอง', en: 'Filters' })">
         <button type="button" [attr.aria-pressed]="!onlyProblems()" (click)="setProblems(false)">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
         <button type="button" [attr.aria-pressed]="onlyProblems()" (click)="setProblems(true)">{{ i18n.t({ th: 'มีปัญหา', en: 'Problems' }) }}</button>
         <button type="button" [attr.aria-pressed]="range() === 'today'" (click)="setRange('today')">{{ i18n.t({ th: 'วันนี้', en: 'Today' }) }}</button>
@@ -151,7 +151,9 @@ const RESULT_TEXT: Record<string, Tr> = {
               <span class="muted small block easy-hide">{{ sub(l) }}</span>
               <span class="muted small block easy-only">{{ l.officer?.display_name ?? '—' }}</span>
             </span>
-            <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
+            @if (chipTone(l)) {
+              <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
+            }
           </li>
         } @empty {
           @if (!loadFailed()) {
@@ -183,7 +185,6 @@ const RESULT_TEXT: Record<string, Tr> = {
           {{ exporting() ? i18n.t({ th: 'กำลังเตรียมไฟล์…', en: 'Preparing…' }) : i18n.t({ th: 'ดาวน์โหลด CSV', en: 'Download CSV' }) }}
         </button>
       </div>
-      <p class="muted small">{{ i18n.t({ th: 'บันทึกทุกการสแกน/พิมพ์รหัส แม้ไม่ผ่าน · ลบหรือแก้ไม่ได้', en: 'Every scan or typed code is logged, even failures · cannot be edited' }) }}</p>
     </div>
   `,
   styles: `
@@ -221,16 +222,6 @@ const RESULT_TEXT: Record<string, Tr> = {
       background: var(--surface);
     }
     /* แคปซูลตัวกรองเลื่อนแนวนอนได้ ไม่กินครึ่งจอ */
-    .filter-caps {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      padding-block-end: 2px;
-      scrollbar-width: thin;
-    }
-    .filter-caps button {
-      flex: none;
-      min-block-size: 44px;
-    }
     /* D5: หัวกลุ่มตามวันในตาราง */
     .group-head {
       padding: 10px 16px;

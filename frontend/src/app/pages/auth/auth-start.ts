@@ -114,15 +114,7 @@ export class AuthLine {
             <rect x="170" y="14" width="40" height="40" rx="10" class="ghost" />
           </svg></span></li>
       </ol>
-      <p class="info-box easy-hide">
-        <strong>{{ i18n.t({ th: 'ข้อควรรู้ (iPhone)', en: 'Good to know (iPhone)' }) }}</strong><br />
-        <span class="small">{{ i18n.t({ th: 'ต้องเปิดเว็บนี้ด้วย Safari เท่านั้น (Chrome บน iPhone เพิ่มลงหน้าจอหลักแบบรับแจ้งเตือนไม่ได้) · ต้องใช้ iOS 16.4 ขึ้นไป · หลังติดตั้ง ให้เปิดจากไอคอนแล้วเข้าสู่ระบบใหม่อีกครั้ง เพราะแอปที่ติดตั้งแยกจาก Safari', en: 'Use Safari only (Chrome on iPhone cannot install it with notifications) · needs iOS 16.4 or newer · after installing, open it from the icon and sign in again — the installed app is separate from Safari' }) }}</span>
-      </p>
-      <p class="info-box android easy-hide">
-        <strong>{{ i18n.t({ th: 'Android ไม่ต้องติดตั้งก็รับแจ้งเตือนได้', en: 'Android: no install needed for notifications' }) }}</strong><br />
-        <span class="small">{{ i18n.t({ th: 'ใช้ Chrome แล้วกด "อนุญาต" ตอนเปิดแจ้งเตือน · ถ้าต้องการไอคอนบนหน้าจอ: เมนู ⋮ → ติดตั้งแอป', en: 'Use Chrome and tap “Allow” when asked · for a home-screen icon: ⋮ menu → Install app' }) }}</span>
-      </p>
-      <p class="small easy-only">{{ i18n.t({ th: 'ใช้ Safari เท่านั้น · หลังติดตั้ง เปิดจากไอคอนแล้วเข้าสู่ระบบใหม่', en: 'Safari only · after installing, open from the icon and sign in again' }) }}</p>
+      <p class="small muted">{{ i18n.t({ th: 'ใช้ Safari เท่านั้น · หลังติดตั้ง เปิดจากไอคอนแล้วเข้าสู่ระบบใหม่', en: 'Safari only · after installing, open from the icon and sign in again' }) }}</p>
       
       <a class="btn push-end" [routerLink]="url('A03')">{{ i18n.t({ th: 'ทำแล้ว ไปต่อ', en: 'Done, continue' }) }}</a>
     </div>

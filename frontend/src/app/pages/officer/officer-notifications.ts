@@ -18,15 +18,9 @@ import { PageHeader } from '../../shared/page-header';
     />
     <div class="stack">
       <app-notification-list />
-      <p class="easy-only note">{{ i18n.t({ th: 'แตะรายการเพื่ออ่าน · เปิดแจ้งเตือนไว้ตลอดเพื่อรับ SOS', en: 'Tap an item to read · keep notifications on for SOS' }) }}</p>
     </div>
   `,
   styles: `
-    .note {
-      margin: 0;
-      text-align: center;
-      color: var(--text-muted);
-    }
     .tech {
       margin: 0;
       font-size: var(--fs-xs);

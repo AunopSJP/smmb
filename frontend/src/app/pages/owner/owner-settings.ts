@@ -102,61 +102,68 @@ import { bkkClock, fmtDate } from '../../core/time';
             <app-icon class="chev" name="chevronRight" [size]="20" />
           </button>
         </nav>
-        <p class="muted small">{{ i18n.t({ th: 'อยากเห็นข้อมูลของตู้มากขึ้น? เปลี่ยนแบบการใช้งานเป็น "ปกติ" หรือ "ละเอียด" ได้ที่ข้อสอง', en: 'Want more detail about the box? Switch the display mode to “normal” or “detailed” in the second item.' }) }}</p>
       }
 
       <!-- 2) ตู้ของฉัน -->
       @if (box(); as b) {
-        <h2 class="group easy-hide">{{ i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</h2>
-        <section class="card easy-hide">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'ชื่อตู้', en: 'Name' }) }}</dt>
-            <dd>
-              @if (renaming()) {
-                <input class="name-input" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
-                <span class="rename-actions">
-                  <button type="button" class="link" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                  <button type="button" class="link strong" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
-                </span>
-              } @else {
-                {{ b.name }} <button type="button" class="link" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
-              }
-            </dd>
-            <dt>{{ i18n.t({ th: 'หมู่บ้าน / ย่าน', en: 'Village / area' }) }}</dt>
-            <dd>
-              @if (editingArea()) {
-                <input class="name-input" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
-                <span class="rename-actions">
-                  <button type="button" class="link" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                  <button type="button" class="link strong" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
-                </span>
-              } @else {
-                {{ b.area || '—' }} <button type="button" class="link" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
-              }
-            </dd>
-            <dt class="easy-hide">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</dt>
-            <dd class="easy-hide">{{ b.battery ? b.battery.pct + '%' : '—' }}{{ b.battery?.charging ? i18n.t({ th: ' · ชาร์จอยู่', en: ' · charging' }) : '' }}</dd>
-            <dt>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</dt>
-            <dd>{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</dd>
-            <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
-            <dd>{{ windows(b) }}</dd>
-            <dt class="easy-hide">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</dt>
-            <dd class="easy-hide">
-              @if (plan(); as p) {
-                {{ p.name || '—' }}
-                <span class="muted small block" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
-              } @else {
-                —
-              }
-            </dd>
-          </dl>
-        </section>
-        <a class="btn secondary easy-hide" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }">{{ i18n.t({ th: '+ ผูกตู้เพิ่ม', en: '+ Link another mailbox' }) }}</a>
-
-
-        <!-- 3) ข้อมูลที่กรอกไว้ (พับเก็บ แตะเพื่อแก้) -->
-        <h2 class="group" id="owner-details">{{ i18n.t({ th: 'ข้อมูลที่กรอกไว้', en: 'Your details' }) }}</h2>
+        <!-- 2) ตู้และบ้าน (พับเก็บ แตะเพื่อดู/แก้) -->
+        <h2 class="group" id="owner-details">{{ i18n.t({ th: 'ตู้และบ้าน', en: 'Mailbox and home' }) }}</h2>
         <div class="folds">
+          <details class="fold easy-hide">
+            <summary>
+              <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
+              <span class="grow">
+                <strong>{{ b.name || i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</strong>
+                <span class="muted small block">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
+              </span>
+              <app-icon name="chevronRight" [size]="18" class="chev" />
+            </summary>
+            <div class="fold-body stack">
+              <dl class="kv">
+                <dt>{{ i18n.t({ th: 'ชื่อตู้', en: 'Name' }) }}</dt>
+                <dd>
+                  @if (renaming()) {
+                    <input class="name-input" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+                    <span class="rename-actions">
+                      <button type="button" class="link" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                      <button type="button" class="link strong" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                    </span>
+                  } @else {
+                    {{ b.name }} <button type="button" class="link" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                  }
+                </dd>
+                <dt>{{ i18n.t({ th: 'หมู่บ้าน / ย่าน', en: 'Village / area' }) }}</dt>
+                <dd>
+                  @if (editingArea()) {
+                    <input class="name-input" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
+                    <span class="rename-actions">
+                      <button type="button" class="link" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                      <button type="button" class="link strong" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                    </span>
+                  } @else {
+                    {{ b.area || '—' }} <button type="button" class="link" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                  }
+                </dd>
+                <dt class="easy-hide">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</dt>
+                <dd class="easy-hide">{{ b.battery ? b.battery.pct + '%' : '—' }}{{ b.battery?.charging ? i18n.t({ th: ' · ชาร์จอยู่', en: ' · charging' }) : '' }}</dd>
+                <dt>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</dt>
+                <dd>{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</dd>
+                <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
+                <dd>{{ windows(b) }}</dd>
+                <dt class="easy-hide">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</dt>
+                <dd class="easy-hide">
+                  @if (plan(); as p) {
+                    {{ p.name || '—' }}
+                    <span class="muted small block" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
+                  } @else {
+                    —
+                  }
+                </dd>
+              </dl>
+              <a class="btn secondary" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }">{{ i18n.t({ th: '+ ผูกตู้เพิ่ม', en: '+ Link another mailbox' }) }}</a>
+            </div>
+          </details>
+
           <details class="fold" [open]="showAddr()" (toggle)="showAddr.set($any($event.target).open)">
             <summary>
               <span class="icon-bubble"><app-icon name="pin" [size]="20" /></span>
@@ -295,7 +302,6 @@ import { bkkClock, fmtDate } from '../../core/time';
 
       <!-- C2: การกระทำที่ย้อนกลับไม่ได้อยู่ท้ายหน้า แยกกลุ่มชัดเจน + ยังมีขั้นยืนยัน -->
       @if (box(); as b) {
-        <h2 class="group easy-hide">{{ i18n.t({ th: 'การกระทำที่ย้อนกลับไม่ได้', en: 'Irreversible actions' }) }}</h2>
         <section class="danger-zone easy-hide">
           <button type="button" class="btn outline-danger" [disabled]="releasing()" (click)="release(b)">
             {{ i18n.t({ th: 'ยกเลิกการผูกตู้นี้', en: 'Unlink this mailbox' }) }}

@@ -37,7 +37,7 @@ const km = (a: LatLng, b: LatLng): number => {
   template: `
     <app-page-header [title]="i18n.t({ th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' })" [back]="url('H13')" />
     <div class="stack grow">
-      <p class="muted small">{{ i18n.t({ th: 'ดูตำแหน่งและระยะทางจากบ้านคุณ · ติดต่อหน่วยงานที่ต้องการ แล้วให้หัวหน้าเพิ่มบ้านเข้าโซน (คุณต้องกดยอมรับก่อน)', en: 'See where each agency is and how far it is from your home. Contact the one you want, then its head adds your house to a zone (you must accept first).' }) }}</p>
+      <p class="muted small">{{ i18n.t({ th: 'ติดต่อหน่วยงานที่ต้องการ แล้วกดยอมรับคำขอดูแลบ้าน', en: 'Contact an agency, then accept its request to cover your house' }) }}</p>
       @if (!home() && agencies().length) {
         <p class="info-box small easy-hide" role="status">{{ i18n.t({ th: 'ปักหมุดบ้านของคุณที่หน้าตั้งค่าตู้ จะเห็นระยะห่างจากแต่ละหน่วยงาน', en: 'Pin your house in the mailbox settings to see the distance to each agency' }) }}</p>
       }
@@ -93,7 +93,6 @@ const km = (a: LatLng, b: LatLng): number => {
           </article>
         }
       </div>
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'หมุดคือที่ตั้งหน่วยงาน · หน่วยงานจะดูแลบ้านเมื่อคุณกดยอมรับคำขอเท่านั้น', en: 'The pins are agency locations. An agency only covers your house after you accept its request.' }) }}</p>
     </div>
   `,
   styles: `

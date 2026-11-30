@@ -21,7 +21,6 @@ import { PageHeader } from '../../shared/page-header';
   template: `
     <app-page-header [title]="i18n.t({ th: 'แบบการใช้งาน', en: 'How you use the app' })" [back]="backUrl()" />
     <div class="stack">
-      <p class="muted easy-hide">{{ i18n.t({ th: 'เลือกแบบที่อ่านง่ายที่สุดสำหรับคุณ เปลี่ยนได้ทุกเมื่อ ข้อมูลและความปลอดภัยเหมือนเดิมทุกแบบ', en: 'Pick the layout that is easiest for you. You can change it anytime — your data and safety stay the same.' }) }}</p>
       <p class="muted easy-only">{{ i18n.t({ th: 'ให้แอปเป็นแบบไหน เลือกแบบที่อ่านง่ายที่สุดสำหรับคุณ', en: 'How should the app look? Pick what is easiest to read.' }) }}</p>
 
       <div class="modes" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'โหมดการแสดงผล', en: 'Display mode' })">
@@ -55,7 +54,6 @@ import { PageHeader } from '../../shared/page-header';
             <button type="button" [attr.aria-pressed]="display.textSize() === o.v" (click)="display.textSize.set(o.v)">{{ i18n.t(o.label) }}</button>
           }
         </div>
-        <span class="muted small easy-hide">{{ i18n.t({ th: 'ขนาดตัวอักษรถูกจำกัดตามชนิดจอ (มือถือ / แท็บเล็ต / คอม) เพื่อให้อ่านสบายและไม่ล้น', en: 'Text size is capped per screen type (phone / tablet / desktop) so it stays readable and never overflows.' }) }}</span>
         <span class="lbl">{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
           @for (o of themes; track o.v) {
@@ -79,7 +77,6 @@ import { PageHeader } from '../../shared/page-header';
       }
 
 
-      <p class="muted small center">{{ i18n.t({ th: 'บันทึกอัตโนมัติ — เปลี่ยนแล้วมีผลทันที', en: 'Saved automatically — changes apply right away' }) }}</p>
     </div>
   `,
   styles: `

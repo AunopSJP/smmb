@@ -849,6 +849,18 @@ app-area-shell main > :not(router-outlet) {
   }
 }
 
+/* จอมือถือ/แท็บเล็ต: ตัวกรองอยู่แถวเดียวเลื่อนข้าง — เดิมตัดเป็น 2–3 แถว ดันเนื้อหาหลุดจอแรก */
+@media (max-width: 1023px) {
+  .segmented.chips {
+    flex-wrap: nowrap;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px;
+  }
+}
+
 /* กรอบโฟกัสคีย์บอร์ด: เห็นชัดทั้งธีมสว่างและมืด (ค่าเริ่มต้นของเบราว์เซอร์เป็นเส้นบางสีเทาอ่อน — รอบ 8) */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--brand-text);

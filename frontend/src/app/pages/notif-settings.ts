@@ -87,7 +87,7 @@ interface Option {
       @if (hasAlarm()) {
         <section class="card stack">
           <h2 class="head"><app-icon name="alert" [size]="20" />{{ i18n.t({ th: 'เสียงเตือน SOS ในแอป', en: 'In-app SOS alarm' }) }}</h2>
-          <p>{{ i18n.t({ th: 'ตอนเปิดแอปค้างไว้ ถ้ามี SOS ที่ยังไม่มีคนรับ แอปจะส่งเสียงไซเรนและสั่น (เฉพาะมือถือที่รองรับ) จนกว่าจะมีคนกดรับเรื่อง · ถ้าปิดแอปจะได้แค่แจ้งเตือน', en: 'While the app is open and an SOS is still unaccepted, it sirens and vibrates (on phones that support it) until someone accepts · with the app closed you get the notification only' }) }}</p>
+          <p>{{ i18n.t({ th: 'ขณะเปิดแอปอยู่ ถ้ามี SOS ที่ยังไม่มีคนรับ แอปจะส่งเสียงและสั่น', en: 'While the app is open, an unaccepted SOS sirens and vibrates' }) }}</p>
           @if (!alarm.supported) {
             <p class="muted small">{{ i18n.t({ th: 'เบราว์เซอร์นี้เล่นเสียงเตือนไม่ได้ จะได้แค่แจ้งเตือน', en: 'This browser can’t play the alarm — notifications only' }) }}</p>
           } @else {
@@ -100,7 +100,6 @@ interface Option {
         </section>
       }
 
-      <p class="muted small">{{ i18n.t({ th: 'เปิดไม่ได้ หรือไม่เด้ง? กด "ตรวจแจ้งเตือน (ละเอียด)" ด้านบนเพื่อดูวิธีแก้ทีละขั้น', en: 'Can’t turn it on or nothing shows? Use “Check notifications (detailed)” above for step-by-step fixes.' }) }}</p>
       <a class="btn secondary push-end" [routerLink]="back()">{{ i18n.t({ th: 'กลับไปหน้าตั้งค่า', en: 'Back to settings' }) }}</a>
     </div>
   `,

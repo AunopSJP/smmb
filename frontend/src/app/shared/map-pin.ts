@@ -49,7 +49,7 @@ export const directionsUrl = (p: LatLng) => `https://www.google.com/maps/dir/?ap
         } @else if (value()) {
           {{ i18n.t({ th: 'ลากหมุดหรือแตะแผนที่เพื่อปรับตำแหน่ง', en: 'Drag the pin or tap the map to adjust' }) }}
         } @else {
-          {{ i18n.t({ th: 'แตะแผนที่ตรงบ้านของคุณเพื่อปักหมุด', en: 'Tap your house on the map to drop a pin' }) }}
+          {{ i18n.t({ th: 'แตะแผนที่เพื่อปักหมุด', en: 'Tap the map to drop a pin' }) }}
         }
       </p>
     }

@@ -71,7 +71,7 @@ type NumKey = keyof typeof LIMITS;
       </label>
       </section>
 
-      <p class="info-box muted">{{ i18n.t({ th: 'ช่วงเวลาตรวจไม่ได้ตั้งที่นี่ — มาจากโซนของแต่ละหน่วยงาน · ตั้งค่าเฉพาะตู้ทำได้ที่หน้ารายละเอียดตู้ แท็บ "ตั้งค่า"', en: 'Patrol hours are not set here — they come from each agency’s zones · per-box overrides are on the box page, “Settings” tab' }) }}</p>
+      <p class="info-box muted">{{ i18n.t({ th: 'เวลาตรวจตั้งที่โซนของแต่ละหน่วยงาน', en: 'Patrol hours are set in each agency’s zones' }) }}</p>
       <p class="muted small easy-only">{{ i18n.t({ th: 'โหมดง่ายแสดงเฉพาะเวลารายงานกับไฟส่องกล้อง — ค่าอื่นใช้ค่าแนะนำอยู่แล้ว', en: 'Easy mode shows only the report time and camera light — other values already use the recommended defaults' }) }}</p>
 
       <div class="savebar">

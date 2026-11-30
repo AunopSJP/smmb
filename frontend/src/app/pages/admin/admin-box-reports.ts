@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { type AdminBoxDetail } from '../../core/admin-api';
 import { I18n, type Tr } from '../../core/i18n';
 import { fmtWhenSec } from '../../core/time';
@@ -168,7 +168,7 @@ const EVENT_TEXT: Record<string, Tr> = {
     @let b = box();
         <h2 class="section-title easy-hide">{{ i18n.t({ th: 'รายงานจากตู้ล่าสุด', en: 'Latest box reports' }) }}</h2>
         <div class="list easy-hide">
-          @for (r of b.reports; track $index) {
+          @for (r of showAll() ? b.reports : b.reports.slice(0, 3); track $index) {
             <div class="row">
               <span class="grow">
                 <strong>{{ reportTitle(r) }}</strong>
@@ -182,6 +182,8 @@ const EVENT_TEXT: Record<string, Tr> = {
                   <span class="small block reset bad">{{ i18n.t(hint) }}</span>
                 }
                 <span class="muted small block">{{ reportLine(r.body) }}</span>
+                <details class="raw">
+                  <summary class="small">{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }} · {{ r.kind }}</summary>
                 @if (traceLines(r.body); as lines) {
                   <span class="mono small block trace">
                     @for (l of lines; track $index) {
@@ -196,8 +198,6 @@ const EVENT_TEXT: Record<string, Tr> = {
                     }
                   </span>
                 }
-                <details class="raw">
-                  <summary class="small">{{ i18n.t({ th: 'ข้อมูลทั้งหมด', en: 'All fields' }) }} · {{ r.kind }}</summary>
                   <pre class="mono small">{{ raw(r.body) }}</pre>
                 </details>
               </span>
@@ -210,6 +210,9 @@ const EVENT_TEXT: Record<string, Tr> = {
             <p class="row muted">{{ i18n.t({ th: 'ตู้ยังไม่เคยส่งรายงาน (ยังไม่เปิดเครื่อง / ยังไม่ต่อ Wi-Fi)', en: 'No reports yet (not powered on / no Wi-Fi yet)' }) }}</p>
           }
         </div>
+        @if (b.reports.length > 3 && !showAll()) {
+          <button type="button" class="see-all easy-hide" (click)="showAll.set(true)">{{ i18n.t({ th: 'ดูรายงานทั้งหมด', en: 'Show all reports' }) }} ({{ b.reports.length }})</button>
+        }
         @if (b.auth_failures.length) {
           <h2 class="section-title easy-hide">{{ i18n.t({ th: 'คำขอที่ลายเซ็นไม่ผ่าน', en: 'Rejected box requests' }) }}</h2>
           <div class="list easy-hide">
@@ -267,6 +270,7 @@ export class AdminBoxReports {
   readonly box = input.required<AdminBoxDetail>();
   protected readonly i18n = inject(I18n);
   protected readonly seen = seenText;
+  protected readonly showAll = signal(false);
 
   /** ชื่อรายการ: boot/report = "รายงานจากตู้" · event = บอกชนิด (awake_trace = บันทึกวินิจฉัยการตื่นของตู้) */
   protected reportTitle(r: AdminBoxDetail['reports'][number]): string {

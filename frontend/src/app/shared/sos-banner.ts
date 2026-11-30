@@ -69,7 +69,8 @@ export class SosBanner {
     const only = open.length === 1 ? open[0] : null;
     const url = this.router.parseUrl(this.location() ?? '/');
     const path = '/' + (url.root.children['primary']?.segments.map((s) => s.path).join('/') ?? '');
-    if (only && path === screenUrl('O09') && url.queryParams['id'] === only.id) return null;
+    // หน้ารับ/ดูแล/ปิดเรื่องนั้นเอง — รวม O10/O11 เพราะรายการ "ยังไม่มีคนรับ" ตามหลังการกดรับได้หนึ่งรอบถาม
+    if (only && ['O09', 'O10', 'O11'].some((c) => path === screenUrl(c)) && url.queryParams['id'] === only.id) return null;
     const oldest = Math.min(...open.map((c) => Date.parse(c.returned_at ?? c.created_at)));
     const min = Math.max(0, Math.floor((this.alarm.checkedAt() - oldest) / 60_000));
     const waited: Tr = min ? { th: `รอมา ${min} นาที`, en: `waiting ${min} min` } : { th: 'เพิ่งแจ้ง', en: 'just now' };
