@@ -307,19 +307,19 @@ export class SosService implements OnModuleInit, OnModuleDestroy {
 
   /** รับเรื่อง — กดพร้อมกันหลายคน คนแรกได้ (UPDATE … WHERE status = 'open') */
   async accept(userId: string, id: string): Promise<SosCardDto> {
-    const r = await this.pool.query<{ agency_id: string }>(
-      `SELECT r.agency_id FROM app.sos_recipient_tb r
-       WHERE r.sos_case_id = $1 AND r.user_id = $2 AND ${eligibleSql('r.user_id', 'r.agency_id')}`,
+    const { rows } = await this.pool.query(
+      `UPDATE app.sos_case_tb c
+       SET status = 'accepted', accepted_by = $2, accepted_agency_id = r.agency_id, accepted_date = now()
+       FROM app.sos_recipient_tb r
+       WHERE c.sos_case_id = $1 AND c.status = 'open'
+         AND r.sos_case_id = c.sos_case_id AND r.user_id = $2 AND ${eligibleSql('r.user_id', 'r.agency_id')}
+       RETURNING c.sos_case_id`,
       [id, userId],
     );
-    if (!r.rows[0]) throw new NotFoundException();
-    const { rows } = await this.pool.query(
-      `UPDATE app.sos_case_tb SET status = 'accepted', accepted_by = $2, accepted_agency_id = $3, accepted_date = now()
-       WHERE sos_case_id = $1 AND status = 'open' RETURNING sos_case_id`,
-      [id, userId, r.rows[0].agency_id],
-    );
-    const c = (await this.load(this.pool, id))!;
+    const c = await this.load(this.pool, id);
+    if (!c) throw new NotFoundException();
     if (!rows[0]) {
+      if (!(await this.isRecipient(id, userId))) throw new NotFoundException();
       if (c.status === 'cancelled') throw new AppError(HttpStatus.GONE, 'SOS_CANCELLED', 'the owner cancelled this SOS');
       if (c.accepted_by === userId) return this.card(c, userId, live(c.status), await this.hasReturned(id, userId));
       throw new AppError(HttpStatus.CONFLICT, 'SOS_ALREADY_TAKEN', 'someone else took this SOS', {
@@ -332,6 +332,7 @@ export class SosService implements OnModuleInit, OnModuleDestroy {
       const others = (await this.activeRecipients(id)).filter((u) => u !== userId);
       await this.notifications.notify(others, { type: 'sos_taken', data, link: `/officer/sos/case?id=${id}`, tag: `sos-${id}` });
     });
+    if (!(await this.isRecipient(id, userId))) throw new NotFoundException();
     await this.logAccess(userId, c.owner_user_id, id);
     return this.card(c, userId, true, await this.hasReturned(id, userId));
   }
@@ -339,13 +340,18 @@ export class SosService implements OnModuleInit, OnModuleDestroy {
   /** ปิดเรื่อง + หมายเหตุ (คนที่รับเท่านั้น) → เจ้าของบ้านเห็นหมายเหตุ */
   async close(userId: string, id: string, note: string): Promise<SosCardDto> {
     const { rows } = await this.pool.query(
-      `UPDATE app.sos_case_tb SET status = 'closed', closed_date = now(), close_note = $3
-       WHERE sos_case_id = $1 AND accepted_by = $2 AND status = 'accepted' RETURNING sos_case_id`,
+      `UPDATE app.sos_case_tb c SET status = 'closed', closed_date = now(), close_note = $3
+       WHERE c.sos_case_id = $1 AND c.accepted_by = $2 AND c.status = 'accepted'
+         AND ${eligibleSql('c.accepted_by', 'c.accepted_agency_id')}
+       RETURNING c.sos_case_id`,
       [id, userId, note],
     );
     const c = await this.load(this.pool, id);
-    if (!c || !(await this.isRecipient(id, userId))) throw new NotFoundException();
-    if (!rows[0]) throw new AppError(HttpStatus.CONFLICT, 'SOS_CLOSED', 'only the officer who accepted it can close an open SOS');
+    if (!c) throw new NotFoundException();
+    if (!rows[0]) {
+      if (!(await this.isRecipient(id, userId))) throw new NotFoundException();
+      throw new AppError(HttpStatus.CONFLICT, 'SOS_CLOSED', 'only the officer who accepted it can close an open SOS');
+    }
     await this.safeNotify(() =>
       this.notifications.notify([c.owner_user_id], { type: 'sos_closed', data: { sos_id: id }, link: `/home/sos/closed?id=${id}`, tag: `sos-${id}` }),
     );
@@ -356,6 +362,7 @@ export class SosService implements OnModuleInit, OnModuleDestroy {
   async giveBack(userId: string, id: string): Promise<SosCardDto> {
     if (!(await this.isRecipient(id, userId))) throw new NotFoundException();
     const done = await this.release(id, userId, 'self');
+    if (!(await this.isRecipient(id, userId))) throw new NotFoundException();
     const c = (await this.load(this.pool, id))!;
     const returned = done || (await this.hasReturned(id, userId));
     if (!done && !(c.status === 'open' && returned)) {
@@ -382,12 +389,13 @@ export class SosService implements OnModuleInit, OnModuleDestroy {
         [id, officerId],
       );
       if (!rows[0]) return false;
-      await db.query(
-        `UPDATE app.sos_case_tb SET status = 'open', accepted_by = NULL, accepted_agency_id = NULL, accepted_date = NULL,
+      const updated = await db.query(
+        `UPDATE app.sos_case_tb c SET status = 'open', accepted_by = NULL, accepted_agency_id = NULL, accepted_date = NULL,
            stage_changed_date = now(), repeat_start_date = now(), repeat_count = 0
-         WHERE sos_case_id = $1`,
-        [id],
+         WHERE c.sos_case_id = $1 AND ($2::boolean OR ${eligibleSql('c.accepted_by', 'c.accepted_agency_id')})`,
+        [id, source === 'system'],
       );
+      if (!updated.rowCount) return false;
       await db.query(
         `INSERT INTO app.sos_return_tb (sos_case_id, officer_user_id, agency_id, source, accepted_date) VALUES ($1, $2, $3, $4, $5)`,
         [id, officerId, rows[0].accepted_agency_id, source, rows[0].accepted_date],
