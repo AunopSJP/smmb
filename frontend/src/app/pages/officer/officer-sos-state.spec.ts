@@ -1,4 +1,26 @@
-import { afterReturn, elapsedLabel, phaseLabel, RETURN_HINT, returnedNote, sosActions, sosPhase } from './officer-sos-state';
+import { afterReturn, elapsedLabel, phaseLabel, RETURN_HINT, returnedNote, sosActions, sosPhase, LatestCardRequest } from './officer-sos-state';
+
+describe('LatestCardRequest', () => {
+  it('discards an older open response after a newer accepted response', async () => {
+    const gate = new LatestCardRequest();
+    let release!: (v: string) => void;
+    const old = gate.run(() => new Promise<string>((resolve) => { release = resolve; }));
+    const latest = gate.run(async () => 'accepted');
+    expect(await latest).toBe('accepted');
+    release('open');
+    expect(await old).toBeNull();
+  });
+
+  it('invalidates a pending open response when accept returns 409', async () => {
+    const gate = new LatestCardRequest();
+    let release!: (v: string) => void;
+    const old = gate.run(() => new Promise<string>((resolve) => { release = resolve; }));
+    gate.invalidate();
+    release('open');
+    expect(await old).toBeNull();
+    expect(await gate.run(async () => 'accepted')).toBe('accepted');
+  });
+});
 
 const card = (status: 'open' | 'accepted' | 'closed' | 'cancelled', mine = false) => ({ status, mine });
 

@@ -6,7 +6,7 @@ import { I18n, type Tr } from '../../core/i18n';
 import { hhmm } from '../../core/inspection-api';
 import { MapPin } from '../../shared/map-pin';
 import { SosHouseDetails } from '../../shared/profile-extras';
-import { OfficerSosApi, OwnerApi, secondsSince, type SosCard } from '../../core/owner-api';
+import { OfficerSosApi, secondsSince, type SosCard } from '../../core/owner-api';
 import { Session } from '../../core/session';
 import { fmtWhen } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
@@ -15,7 +15,7 @@ import { PageHeader } from '../../shared/page-header';
 import { EmptyState, LoadError } from '../../shared/state-view';
 import { Toast } from '../../core/toast';
 import { LiveRefresh, liveRefresh } from '../../core/live-refresh';
-import { afterReturn, elapsedLabel, phaseLabel, RETURN_HINT, returnedNote, sosActions, sosPhase } from './officer-sos-state';
+import { afterReturn, elapsedLabel, LatestCardRequest, phaseLabel, RETURN_HINT, returnedNote, sosActions, sosPhase } from './officer-sos-state';
 
 /** หน้ารับเรื่อง / รายการ SOS ถามสถานะทุกกี่วินาที */
 const POLL_MS = 2000;
@@ -228,9 +228,6 @@ export class OfficerSosList {
                     · {{ c.accepted_by?.agency_name }}
                   }
                 </dd>
-                @if (acceptedAt(); as at) {
-                  <dt>{{ i18n.t({ th: 'รับเมื่อ', en: 'Accepted at' }) }}</dt><dd>{{ time(at) }}</dd>
-                }
                 <dt>{{ i18n.t({ th: 'แจ้งเมื่อ', en: 'Reported at' }) }}</dt><dd>{{ time(c.created_at) }}</dd>
               </dl>
             </section>
@@ -355,7 +352,7 @@ export class OfficerSosCase {
   protected readonly i18n = inject(I18n);
   private readonly live = inject(LiveRefresh);
   private readonly api = inject(OfficerSosApi);
-  private readonly cases = inject(OwnerApi);
+  private readonly requests = new LatestCardRequest();
   private readonly router = inject(Router);
   protected readonly url = screenUrl;
   protected readonly time = hhmm;
@@ -363,14 +360,12 @@ export class OfficerSosCase {
   protected readonly card = signal<SosCard | null>(null);
   protected readonly taken = signal(false);
   protected readonly takenBy = signal<string | null>(null);
-  protected readonly acceptedAt = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   private readonly now = signal(Date.now());
   protected readonly ago = computed(() => (this.now(), this.card() ? secondsSince(this.card()!.created_at) : 0));
   /** สถานะที่แสดง — อ่านจาก server เท่านั้น (409 = มีคนรับไปแล้วระหว่างที่เรากด) */
   protected readonly phase = computed(() => sosPhase(this.card(), this.taken()));
-  private readonly acceptedName = computed(() => this.card()?.accepted_by?.display_name ?? null);
   protected readonly label = computed(() => phaseLabel(this.phase()));
   protected readonly actions = computed(() => sosActions(this.phase()));
   protected readonly elapsed = computed(() => elapsedLabel(this.ago()));
@@ -380,20 +375,6 @@ export class OfficerSosCase {
   });
 
   constructor() {
-    effect((onCleanup) => {
-      const id = this.id();
-      const phase = this.phase();
-      const name = this.acceptedName();
-      this.acceptedAt.set(null);
-      if (phase !== 'taken' || !name) return;
-      let stale = false;
-      void this.cases.sos(id).then((s) => {
-        if (!stale && s.status === 'accepted' && s.accepted_by?.display_name === name) {
-          this.acceptedAt.set(s.accepted_by.at);
-        }
-      }).catch(() => undefined);
-      onCleanup(() => { stale = true; });
-    });
     // เปลี่ยนเรื่องในหน้าเดิม (แตะแถบ SOS ขณะดูอีกเรื่อง) → Angular ใช้ component ซ้ำ จึงต้องเริ่มใหม่ตาม ?id
     effect((onCleanup) => {
       const id = this.id();
@@ -406,7 +387,7 @@ export class OfficerSosCase {
       });
       let stale = false;
       const tick = async () => {
-        const c = await this.api.card(id).catch(() => null);
+        const c = await this.requests.run(() => this.api.card(id)).catch(() => null);
         if (stale) return;
         this.now.set(Date.now());
         if (!c) return;
@@ -423,6 +404,7 @@ export class OfficerSosCase {
       untracked(() => void tick());
       onCleanup(() => {
         stale = true;
+        this.requests.invalidate();
         clearInterval(t);
         sub.unsubscribe();
       });
@@ -440,11 +422,13 @@ export class OfficerSosCase {
     } catch (err) {
       const e = apiError(err);
       if (e.code === 'SOS_ALREADY_TAKEN') {
+        this.requests.invalidate();
         this.takenBy.set((e.body['accepted_by'] as { display_name?: string } | null)?.display_name ?? null);
         this.taken.set(true);
         // โหลดการ์ดล่าสุดแทนการเดา — หน้าจะแสดงผู้รับจริงจาก server
         await this.reloadCard();
       } else if (e.code === 'SOS_CANCELLED') {
+        this.requests.invalidate();
         await this.reloadCard('cancelled');
       } else {
         this.failed.set(true);
@@ -456,7 +440,7 @@ export class OfficerSosCase {
 
   /** อ่านการ์ดล่าสุด · ถ้าอ่านไม่ได้ให้ใช้สถานะที่รู้แน่จาก error เป็นทางสุดท้าย */
   private async reloadCard(fallback?: 'cancelled'): Promise<void> {
-    const c = await this.api.card(this.id()).catch(() => null);
+    const c = await this.requests.run(() => this.api.card(this.id())).catch(() => null);
     if (c) {
       this.card.set(c);
       if (c.status === 'open') this.taken.set(false);
@@ -500,9 +484,6 @@ export class OfficerSosCase {
             <dt>{{ i18n.t({ th: 'ผู้รับเรื่อง', en: 'Accepted by' }) }}</dt>
             <dd>
               {{ session.me()?.display_name ?? c?.accepted_by?.display_name ?? '—' }}
-              @if (acceptedAt(); as at) {
-                · {{ i18n.t({ th: 'รับเมื่อ ', en: 'at ' }) }}{{ time(at) }}
-              }
             </dd>
             <dt>{{ i18n.t({ th: 'เจ้าของบ้าน', en: 'Owner' }) }}</dt><dd>{{ c?.owner?.name }}</dd>
             @if (c?.house?.address || c?.house?.area) {
@@ -617,8 +598,6 @@ export class OfficerSosCase {
 export class OfficerSosHandling implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(OfficerSosApi);
-  /** GET /sos/:id — ใช้เวลารับเรื่องเท่านั้น (SosCard ไม่มีฟิลด์นี้) */
-  private readonly cases = inject(OwnerApi);
   private readonly destroy = inject(DestroyRef);
   protected readonly session = inject(Session);
   protected readonly url = screenUrl;
@@ -626,7 +605,6 @@ export class OfficerSosHandling implements OnInit {
   protected readonly returnHint = RETURN_HINT;
   readonly id = input<string>('');
   protected readonly card = signal<SosCard | null>(null);
-  protected readonly acceptedAt = signal<string | null>(null);
   private readonly router = inject(Router);
   private readonly toast = inject(Toast);
   protected readonly busy = signal(false);
@@ -677,11 +655,6 @@ export class OfficerSosHandling implements OnInit {
   private leaving = false;
 
   ngOnInit(): void {
-    // เวลารับเรื่อง: เรื่องที่ตัวเองรับ → ไม่เห็นเบอร์ใครและไม่บันทึกการเข้าถึงข้อมูล
-    void this.cases
-      .sos(this.id())
-      .then((s) => this.acceptedAt.set(s.accepted_by?.at ?? null))
-      .catch(() => undefined);
     const tick = async () => {
       const c = await this.api.card(this.id()).catch(() => null);
       if (c) this.card.set(c);

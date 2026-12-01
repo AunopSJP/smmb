@@ -1,6 +1,21 @@
 import type { Tr } from '../../core/i18n';
 import type { SosCard } from '../../core/owner-api';
 
+/** Ignore responses from requests started before a newer request or state change. */
+export class LatestCardRequest {
+  private version = 0;
+
+  invalidate(): void {
+    this.version++;
+  }
+
+  async run<T>(request: () => Promise<T>): Promise<T | null> {
+    const version = ++this.version;
+    const result = await request();
+    return version === this.version ? result : null;
+  }
+}
+
 // O09/O10 — กติกาการอ่านสถานะ SOS ที่แยกไว้ให้เทสต์ได้ (แบบเดียวกับ officer-summary)
 // สถานะมาจากการ์ดที่เซิร์ฟเวอร์ยืนยันเท่านั้น — ไม่เดาจากปุ่มที่ผู้ใช้กด
 
