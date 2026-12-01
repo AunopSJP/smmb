@@ -6,7 +6,7 @@ import { I18n, type Tr } from '../../core/i18n';
 import { hhmm } from '../../core/inspection-api';
 import { MapPin } from '../../shared/map-pin';
 import { SosHouseDetails } from '../../shared/profile-extras';
-import { OfficerSosApi, secondsSince, type SosCard } from '../../core/owner-api';
+import { OfficerSosApi, OwnerApi, secondsSince, type SosCard } from '../../core/owner-api';
 import { Session } from '../../core/session';
 import { fmtWhen } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
@@ -14,8 +14,8 @@ import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
 import { EmptyState, LoadError } from '../../shared/state-view';
 import { Toast } from '../../core/toast';
-import { Confirm } from '../../shared/confirm-dialog';
 import { LiveRefresh, liveRefresh } from '../../core/live-refresh';
+import { afterReturn, elapsedLabel, phaseLabel, RETURN_HINT, returnedNote, sosActions, sosPhase } from './officer-sos-state';
 
 /** หน้ารับเรื่อง / รายการ SOS ถามสถานะทุกกี่วินาที */
 const POLL_MS = 2000;
@@ -159,92 +159,139 @@ export class OfficerSosList {
   imports: [RouterLink, Icon, MapPin, SosHouseDetails],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let c = card();
-    @if (c?.status === 'closed') {
-      <!-- เปิดจากแจ้งเตือนเก่า: เรื่องปิดไปแล้ว — ห้ามแสดงเป็น SOS ใหม่ -->
-      <div class="pad">
-        <div class="result">
-          <span class="big-icon"><app-icon name="check" [size]="30" /></span>
-          <h1>{{ i18n.t({ th: 'SOS นี้ปิดเรื่องแล้ว', en: 'This SOS is closed' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องทำอะไรเพิ่ม', en: 'No action needed' }) }}</p>
-        </div>
-        <section class="card">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c?.house_no }}</dd>
-            @if (c?.accepted_by; as a) {
-              <dt>{{ i18n.t({ th: 'ดูแลโดย', en: 'Handled by' }) }}</dt><dd>{{ a.display_name }} · {{ a.agency_name }}</dd>
+    @if (card(); as c) {
+      @switch (phase()) {
+        @case ('waiting') {
+          <div class="pad incoming" role="alert">
+            <header class="case-head">
+              <div class="toprow">
+                <span class="pill">{{ i18n.t(label()) }}</span>
+                <span class="small">{{ i18n.t(elapsed()) }}</span>
+              </div>
+              <h1>{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</h1>
+              <p class="sub">
+                {{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่รับเรื่อง · แจ้งเมื่อ ', en: 'No one has accepted yet · reported at ' }) }}{{ time(c.created_at) }}
+              </p>
+            </header>
+
+            @if (returned(); as note) {
+              <p class="card on-red" role="status">{{ i18n.t(note) }}</p>
             }
-          </dl>
-        </section>
-        <a class="btn push-end" [routerLink]="url('O12')">{{ i18n.t({ th: 'ดูรายการ SOS', en: 'SOS list' }) }}</a>
-      </div>
-    } @else if (taken() || (c && c.status !== 'open' && c.status !== 'cancelled' && !c.mine)) {
-      <div class="pad">
-        <div class="result">
-          <span class="big-icon info"><app-icon name="check" [size]="30" /></span>
-          <h1>{{ i18n.t({ th: 'มีเจ้าหน้าที่รับเรื่องแล้ว', en: 'Another officer accepted' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'คุณไม่ต้องเข้าไป ทำงานต่อได้ตามปกติ', en: 'You don’t need to go — carry on' }) }}</p>
-        </div>
-        <section class="card">
-          <dl class="kv">
-            <dt>SOS</dt><dd>{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c?.house_no }}</dd>
-            <dt>{{ i18n.t({ th: 'รับโดย', en: 'Accepted by' }) }}</dt><dd>{{ takenBy() ?? c?.accepted_by?.display_name }} · {{ c?.accepted_by?.agency_name }}</dd>
-          </dl>
-        </section>
-        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
-      </div>
-    } @else if (c?.status === 'cancelled') {
-      <div class="pad">
-        <div class="result">
-          <span class="big-icon">×</span>
-          <h1>{{ i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว', en: 'The owner cancelled the SOS' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องไปที่บ้านนี้แล้ว', en: 'You no longer need to go' }) }}</p>
-        </div>
-        <section class="card">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c?.house_no }}</dd>
-          </dl>
-        </section>
-        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
-      </div>
-    } @else if (c) {
-      <div class="pad incoming" role="alert">
-        <div class="toprow">
-          <span class="pill">{{ i18n.t(c.returned_at ? { th: 'SOS ถูกคืน', en: 'Returned SOS' } : { th: 'SOS ใหม่', en: 'New SOS' }) }}</span>
-          <span class="small">{{ ago() }} {{ i18n.t({ th: 'วินาทีที่แล้ว', en: 's ago' }) }}</span>
-        </div>
-        <p>{{ i18n.t({ th: 'ขอความช่วยเหลือที่', en: 'Help needed at' }) }}</p>
-        <h1>{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</h1>
-        @if (c.returned_by_me) {
-          <p class="card on-red" role="status">{{ i18n.t({ th: 'คุณคืนเรื่องนี้แล้ว กำลังรอคนอื่นรับ ถ้าไปได้แล้วกดรับใหม่ได้', en: 'You returned this case and it is waiting for someone else. Accept again if you can go.' }) }}</p>
-        }
-        <section class="card on-red">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'เจ้าของบ้าน', en: 'Owner' }) }}</dt><dd>{{ c.owner?.name }}</dd>
-            <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt>
-            <dd>
-              @if (c.owner?.phone; as p) {
-                <a [href]="'tel:' + p">{{ p }}</a>
+
+            <section class="card on-red">
+              <dl class="kv">
+                <dt>{{ i18n.t({ th: 'เจ้าของบ้าน', en: 'Owner' }) }}</dt><dd>{{ c.owner?.name }}</dd>
+                <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt>
+                <dd>
+                  @if (c.owner?.phone; as p) {
+                    <a [href]="'tel:' + p">{{ p }}</a>
+                  }
+                </dd>
+                @if (c.house?.address || c.house?.area) {
+                  <dt>{{ i18n.t({ th: 'ที่อยู่', en: 'Address' }) }}</dt><dd>{{ c.house?.address }} {{ c.house?.area }}</dd>
+                }
+                <dt class="easy-hide">{{ i18n.t({ th: 'ขั้น', en: 'Stage' }) }}</dt>
+                <dd class="easy-hide">{{ i18n.t(stageLabel(c)) }}</dd>
+              </dl>
+              <app-sos-house-details [house]="c.house" />
+            </section>
+
+            @if (c.house?.location; as loc) {
+              <section class="card"><app-map-pin [value]="loc" [height]="180" /></section>
+            }
+
+            @if (failed()) {
+              <p class="card on-red danger-text" role="alert">{{ i18n.t({ th: 'รับเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t accept — try again' }) }}</p>
+            }
+
+            <div class="actions push-end">
+              @if (actions().accept) {
+                <button type="button" class="btn on-color big" [disabled]="busy()" (click)="accept()">{{ i18n.t({ th: 'รับเรื่อง', en: 'Accept' }) }}</button>
               }
-            </dd>
-            @if (c.house?.address || c.house?.area) {
-              <dt>{{ i18n.t({ th: 'ที่อยู่', en: 'Address' }) }}</dt><dd>{{ c.house?.address }} {{ c.house?.area }}</dd>
-            }
-            <dt class="easy-hide">{{ i18n.t({ th: 'ขั้น', en: 'Stage' }) }}</dt><dd class="easy-hide">{{ c.stage === 'zone' ? i18n.t({ th: 'เจ้าหน้าที่ในโซน', en: 'Zone officers' }) : i18n.t({ th: 'ทุกคนในหน่วยงาน', en: 'Whole agency' }) }}</dd>
-            <dt>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</dt><dd class="danger-text">{{ i18n.t({ th: 'ยังไม่มีคนรับ', en: 'Not accepted yet' }) }}</dd>
-          </dl>
-          <app-sos-house-details [house]="c.house" />
-        </section>
-        @if (c.house?.location; as loc) {
-          <section class="card"><app-map-pin [value]="loc" [height]="180" /></section>
+              <a class="btn outline-light" [routerLink]="url('O01')">{{ i18n.t({ th: 'ไว้ก่อน กลับหน้าสรุป', en: 'Not now — back to summary' }) }}</a>
+            </div>
+          </div>
         }
-        @if (failed()) {
-          <p class="card on-red danger-text" role="alert">{{ i18n.t({ th: 'รับเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t accept — try again' }) }}</p>
+        @case ('taken') {
+          <div class="pad">
+            <header class="case-head">
+              <span class="chip">{{ i18n.t(label()) }}</span>
+              <h1>{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</h1>
+              <p class="sub muted">{{ i18n.t({ th: 'เจ้าหน้าที่คนอื่นรับเรื่องนี้แล้ว · คุณไม่ต้องเข้าไป', en: 'Another officer accepted this case · you don’t need to go' }) }}</p>
+            </header>
+            <section class="card">
+              <dl class="kv">
+                <dt>{{ i18n.t({ th: 'รับโดย', en: 'Accepted by' }) }}</dt>
+                <dd>
+                  {{ c.accepted_by?.display_name ?? takenBy() ?? '—' }}
+                  @if (c.accepted_by?.agency_name) {
+                    · {{ c.accepted_by?.agency_name }}
+                  }
+                </dd>
+                @if (acceptedAt(); as at) {
+                  <dt>{{ i18n.t({ th: 'รับเมื่อ', en: 'Accepted at' }) }}</dt><dd>{{ time(at) }}</dd>
+                }
+                <dt>{{ i18n.t({ th: 'แจ้งเมื่อ', en: 'Reported at' }) }}</dt><dd>{{ time(c.created_at) }}</dd>
+              </dl>
+            </section>
+            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+          </div>
         }
-        <div class="stack push-end">
-          <button type="button" class="btn on-color big" [disabled]="busy()" (click)="accept()">{{ i18n.t({ th: 'รับเรื่อง', en: 'Accept' }) }}</button>
-          <a class="btn outline-light" [routerLink]="url('O01')">{{ i18n.t({ th: 'ไว้ก่อน กลับหน้าสรุป', en: 'Not now — back to summary' }) }}</a>
-        </div>
+        @case ('closed') {
+          <div class="pad">
+            <div class="result">
+              <span class="big-icon ok"><app-icon name="check" [size]="30" /></span>
+              <h1>{{ i18n.t({ th: 'SOS นี้ปิดเรื่องแล้ว', en: 'This SOS is closed' }) }}</h1>
+              <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องทำอะไรเพิ่ม', en: 'No action needed' }) }}</p>
+            </div>
+            <section class="card">
+              <dl class="kv">
+                <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
+                @if (c.accepted_by; as a) {
+                  <dt>{{ i18n.t({ th: 'ดูแลโดย', en: 'Handled by' }) }}</dt><dd>{{ a.display_name }} · {{ a.agency_name }}</dd>
+                }
+              </dl>
+            </section>
+            <a class="btn push-end" [routerLink]="url('O12')">{{ i18n.t({ th: 'ดูรายการ SOS', en: 'SOS list' }) }}</a>
+          </div>
+        }
+        @case ('cancelled') {
+          <div class="pad">
+            <div class="result">
+              <span class="big-icon">×</span>
+              <h1>{{ i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว', en: 'The owner cancelled the SOS' }) }}</h1>
+              <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องไปที่บ้านนี้แล้ว', en: 'You no longer need to go' }) }}</p>
+            </div>
+            <section class="card">
+              <dl class="kv">
+                <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
+              </dl>
+            </section>
+            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+          </div>
+        }
+        @case ('mine') {
+          <div class="pad">
+            <div class="result">
+              <span class="big-icon ok"><app-icon name="check" [size]="30" /></span>
+              <h1>{{ i18n.t({ th: 'คุณรับเรื่องนี้แล้ว', en: 'You accepted this case' }) }}</h1>
+              <p class="muted small">{{ i18n.t({ th: 'เปิดหน้าดูแลเหตุเพื่อดูเส้นทางและปิดเรื่อง', en: 'Open the handling screen for directions and closing' }) }}</p>
+            </div>
+            <a class="btn push-end" [routerLink]="url('O10')" [queryParams]="{ id: c.id }">{{ i18n.t({ th: 'เปิดหน้าดูแลเหตุ', en: 'Open handling' }) }}</a>
+          </div>
+        }
+        @default {
+          <p class="pad muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
+        }
+      }
+    } @else if (phase() === 'taken') {
+      <div class="pad">
+        <header class="case-head">
+          <span class="chip">{{ i18n.t(label()) }}</span>
+          <h1>{{ i18n.t({ th: 'มีเจ้าหน้าที่รับเรื่องแล้ว', en: 'Another officer accepted' }) }}</h1>
+          <p class="sub muted">{{ i18n.t({ th: 'คุณไม่ต้องเข้าไป ทำงานต่อได้ตามปกติ', en: 'You don’t need to go — carry on' }) }}</p>
+        </header>
+        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
       </div>
     } @else {
       <p class="pad muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
@@ -254,15 +301,22 @@ export class OfficerSosList {
     .incoming {
       background: var(--sos-bg);
       color: var(--sos-fg);
+    }
+    .case-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       h1 {
         font-size: var(--fs-2xl);
         line-height: 1.35;
+        overflow-wrap: break-word;
       }
     }
     .toprow {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
     }
     .pill {
       font-weight: var(--fw-strong);
@@ -271,11 +325,22 @@ export class OfficerSosList {
       border-radius: var(--radius-lg);
       background: rgb(255 255 255 / 20%);
     }
+    .sub {
+      margin: 0;
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+      overflow-wrap: break-word;
+    }
     .on-red {
       color: var(--text);
     }
     .danger-text {
       color: var(--sos);
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
     .tech {
       margin: 0;
@@ -290,18 +355,45 @@ export class OfficerSosCase {
   protected readonly i18n = inject(I18n);
   private readonly live = inject(LiveRefresh);
   private readonly api = inject(OfficerSosApi);
+  private readonly cases = inject(OwnerApi);
   private readonly router = inject(Router);
   protected readonly url = screenUrl;
+  protected readonly time = hhmm;
   readonly id = input<string>('');
   protected readonly card = signal<SosCard | null>(null);
   protected readonly taken = signal(false);
   protected readonly takenBy = signal<string | null>(null);
+  protected readonly acceptedAt = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
   private readonly now = signal(Date.now());
   protected readonly ago = computed(() => (this.now(), this.card() ? secondsSince(this.card()!.created_at) : 0));
+  /** สถานะที่แสดง — อ่านจาก server เท่านั้น (409 = มีคนรับไปแล้วระหว่างที่เรากด) */
+  protected readonly phase = computed(() => sosPhase(this.card(), this.taken()));
+  private readonly acceptedName = computed(() => this.card()?.accepted_by?.display_name ?? null);
+  protected readonly label = computed(() => phaseLabel(this.phase()));
+  protected readonly actions = computed(() => sosActions(this.phase()));
+  protected readonly elapsed = computed(() => elapsedLabel(this.ago()));
+  protected readonly returned = computed(() => {
+    const c = this.card();
+    return c ? returnedNote(c) : null;
+  });
 
   constructor() {
+    effect((onCleanup) => {
+      const id = this.id();
+      const phase = this.phase();
+      const name = this.acceptedName();
+      this.acceptedAt.set(null);
+      if (phase !== 'taken' || !name) return;
+      let stale = false;
+      void this.cases.sos(id).then((s) => {
+        if (!stale && s.status === 'accepted' && s.accepted_by?.display_name === name) {
+          this.acceptedAt.set(s.accepted_by.at);
+        }
+      }).catch(() => undefined);
+      onCleanup(() => { stale = true; });
+    });
     // เปลี่ยนเรื่องในหน้าเดิม (แตะแถบ SOS ขณะดูอีกเรื่อง) → Angular ใช้ component ซ้ำ จึงต้องเริ่มใหม่ตาม ?id
     effect((onCleanup) => {
       const id = this.id();
@@ -319,15 +411,20 @@ export class OfficerSosCase {
         this.now.set(Date.now());
         if (!c) return;
         this.card.set(c);
+        // server บอกว่ากลับมารอคนรับแล้ว (เช่น ถูกคืน) → เลิกถือ 409 เดิม
+        if (c.status === 'open') this.taken.set(false);
         if (c.mine && c.status === 'accepted') go(this.router, 'O10', c.id);
         // ปิด/ยกเลิกแล้ว = จบ ไม่ต้องถามต่อ
         if (c.status === 'closed' || c.status === 'cancelled') clearInterval(t);
       };
       const t = setInterval(() => void tick(), POLL_MS);
+      // แจ้งเตือน sos_taken / กลับมาที่แอป → อัปเดตทันที ไม่รอรอบถัดไป (เปิดสองเครื่องพร้อมกัน)
+      const sub = this.live.ticks.subscribe(() => void tick());
       untracked(() => void tick());
       onCleanup(() => {
         stale = true;
         clearInterval(t);
+        sub.unsubscribe();
       });
     });
   }
@@ -343,16 +440,35 @@ export class OfficerSosCase {
     } catch (err) {
       const e = apiError(err);
       if (e.code === 'SOS_ALREADY_TAKEN') {
-        this.taken.set(true);
         this.takenBy.set((e.body['accepted_by'] as { display_name?: string } | null)?.display_name ?? null);
+        this.taken.set(true);
+        // โหลดการ์ดล่าสุดแทนการเดา — หน้าจะแสดงผู้รับจริงจาก server
+        await this.reloadCard();
       } else if (e.code === 'SOS_CANCELLED') {
-        this.card.update((c) => (c ? { ...c, status: 'cancelled' } : c));
+        await this.reloadCard('cancelled');
       } else {
         this.failed.set(true);
       }
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** อ่านการ์ดล่าสุด · ถ้าอ่านไม่ได้ให้ใช้สถานะที่รู้แน่จาก error เป็นทางสุดท้าย */
+  private async reloadCard(fallback?: 'cancelled'): Promise<void> {
+    const c = await this.api.card(this.id()).catch(() => null);
+    if (c) {
+      this.card.set(c);
+      if (c.status === 'open') this.taken.set(false);
+      return;
+    }
+    if (fallback) this.card.update((old) => (old ? { ...old, status: fallback } : old));
+  }
+
+  protected stageLabel(c: SosCard): Tr {
+    return c.stage === 'zone'
+      ? { th: 'เจ้าหน้าที่ในโซน', en: 'Zone officers' }
+      : { th: 'ทุกคนในหน่วยงาน', en: 'Whole agency' };
   }
 }
 
@@ -366,16 +482,28 @@ export class OfficerSosCase {
     @let c = card();
     <header class="head">
       <a [routerLink]="url('O01')" class="back"><app-icon name="chevronLeft" [size]="16" />{{ i18n.t({ th: 'หน้าสรุป', en: 'Summary' }) }}</a>
-      <p class="small">{{ i18n.t({ th: 'คุณรับเรื่องแล้ว', en: 'You accepted' }) }}</p>
+      <div class="toprow">
+        <span class="pill">{{ i18n.t(label()) }}</span>
+        @if (c) {
+          <span class="small">{{ i18n.t({ th: 'แจ้งเมื่อ ', en: 'Reported ' }) }}{{ time(c.created_at) }}</span>
+        }
+      </div>
       <h1>{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c?.house_no }}</h1>
     </header>
     <div class="pad">
       @if (c?.status === 'cancelled') {
         <p class="card" role="alert">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว — ไม่ต้องเข้าไป', en: 'The owner cancelled the SOS — no need to go' }) }}</p>
         <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
-      } @else {
+      } @else if (phase() === 'mine') {
         <section class="card">
           <dl class="kv">
+            <dt>{{ i18n.t({ th: 'ผู้รับเรื่อง', en: 'Accepted by' }) }}</dt>
+            <dd>
+              {{ session.me()?.display_name ?? c?.accepted_by?.display_name ?? '—' }}
+              @if (acceptedAt(); as at) {
+                · {{ i18n.t({ th: 'รับเมื่อ ', en: 'at ' }) }}{{ time(at) }}
+              }
+            </dd>
             <dt>{{ i18n.t({ th: 'เจ้าของบ้าน', en: 'Owner' }) }}</dt><dd>{{ c?.owner?.name }}</dd>
             @if (c?.house?.address || c?.house?.area) {
               <dt>{{ i18n.t({ th: 'ที่อยู่', en: 'Address' }) }}</dt><dd>{{ c?.house?.address }} {{ c?.house?.area }}</dd>
@@ -395,10 +523,20 @@ export class OfficerSosCase {
         @if (failed()) {
           <p class="danger-text small" role="alert">{{ i18n.t({ th: 'คืนเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t return the case. Try again.' }) }}</p>
         }
-        <div class="stack push-end">
-          <a class="btn green big" [routerLink]="url('O11')" [queryParams]="{ id: id() }">{{ i18n.t({ th: 'ถึงแล้ว ปิดเรื่อง', en: 'Arrived — close the case' }) }}</a>
-          <button type="button" class="btn secondary" [disabled]="busy() || !c" (click)="giveBack()">{{ i18n.t({ th: 'ไปไม่ได้ คืนเรื่อง', en: 'Can’t go, return the case' }) }}</button>
-        </div>
+
+        <section class="actions">
+          @if (actions().close) {
+            <a class="btn green big" [routerLink]="url('O11')" [queryParams]="{ id: id() }">{{ i18n.t({ th: 'ถึงแล้ว ปิดเรื่อง', en: 'Arrived — close the case' }) }}</a>
+            <p class="hint">{{ i18n.t({ th: 'ปิดเรื่อง = จบเหตุ เจ้าของบ้านจะเห็นหมายเหตุของคุณ', en: 'Closing ends the case; the owner will see your note.' }) }}</p>
+          }
+        </section>
+
+        @if (actions().giveBack) {
+          <section class="return-zone">
+            <p class="hint">{{ i18n.t(returnHint) }}</p>
+            <button type="button" class="btn secondary" [disabled]="busy() || !c" (click)="giveBack()">{{ i18n.t({ th: 'ไปไม่ได้ คืนเรื่อง', en: 'Can’t go, return the case' }) }}</button>
+          </section>
+        }
       }
     </div>
   `,
@@ -410,7 +548,26 @@ export class OfficerSosCase {
       border-radius: 0 0 var(--radius-lg) var(--radius-lg);
       h1 {
         font-size: var(--fs-xl);
+        overflow-wrap: break-word;
       }
+    }
+    .toprow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-block-start: 6px;
+    }
+    .pill {
+      font-weight: var(--fw-strong);
+      font-size: var(--fs-sm);
+      padding: 2px 10px;
+      border-radius: var(--radius-lg);
+      background: rgb(255 255 255 / 20%);
+    }
+    .sub {
+      margin: 0;
+      font-size: var(--fs-sm);
     }
     .back {
       display: inline-flex;
@@ -420,6 +577,26 @@ export class OfficerSosCase {
       font-weight: var(--fw-strong);
       font-size: var(--fs-sm);
       text-decoration: none;
+    }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hint {
+      margin: 0;
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+    /* คืนเรื่องอยู่คนละโซนกับปิดเหตุ — กันกดผิด */
+    .return-zone {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-block-start: calc(var(--gap) * 1.5);
+      padding-block-start: var(--gap);
+      border-block-start: 1px solid var(--line);
     }
     .tech {
       margin: 0;
@@ -440,49 +617,71 @@ export class OfficerSosCase {
 export class OfficerSosHandling implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(OfficerSosApi);
+  /** GET /sos/:id — ใช้เวลารับเรื่องเท่านั้น (SosCard ไม่มีฟิลด์นี้) */
+  private readonly cases = inject(OwnerApi);
   private readonly destroy = inject(DestroyRef);
+  protected readonly session = inject(Session);
   protected readonly url = screenUrl;
+  protected readonly time = hhmm;
+  protected readonly returnHint = RETURN_HINT;
   readonly id = input<string>('');
   protected readonly card = signal<SosCard | null>(null);
+  protected readonly acceptedAt = signal<string | null>(null);
   private readonly router = inject(Router);
-  private readonly confirm = inject(Confirm);
   private readonly toast = inject(Toast);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  protected readonly phase = computed(() => sosPhase(this.card()));
+  protected readonly label = computed(() => phaseLabel(this.phase()));
+  protected readonly actions = computed(() => sosActions(this.phase()));
 
-  /** POST /sos/:id/return — ถามยืนยันก่อน · เรื่องไม่ใช่ของเราแล้ว (ปิด/ยกเลิก/มีคนรับต่อ) → หน้า O09 บอกสถานะจริง */
+  /**
+   * POST /sos/:id/return — ไม่ต้องยืนยัน (คำอธิบายใต้ปุ่มบอกผลแล้ว)
+   * ใช้สถานะที่เซิร์ฟเวอร์ตอบเป็นตัวตั้ง: ยังรอคนรับ → กลับรายการ · สถานะอื่น → หน้าเหตุ
+   */
   protected async giveBack(): Promise<void> {
-    const ok = await this.confirm.ask({
-      title: { th: 'คืนเรื่อง SOS นี้ใช่ไหม?', en: 'Return this SOS?' },
-      body: {
-        th: 'เรื่องจะกลับไปรอคนรับ ระบบแจ้งเจ้าหน้าที่คนอื่นและเจ้าของบ้านทันที',
-        en: 'It goes back to waiting. Other officers and the owner are told right away.',
-      },
-      confirm: { th: 'คืนเรื่อง', en: 'Return the case' },
-      cancel: { th: 'ไม่คืน ดูแลต่อ', en: 'Keep handling it' },
-      danger: true,
-    });
-    if (!ok) return;
     this.busy.set(true);
     this.failed.set(false);
     try {
-      await this.api.giveBack(this.id());
+      const returned = await this.api.giveBack(this.id());
+      this.card.set(returned);
       this.leaving = true;
-      this.toast.show({ th: 'คืนเรื่องแล้ว · กำลังหาคนรับใหม่', en: 'Returned · finding someone else' }, 'ok');
-      void this.router.navigateByUrl(screenUrl('O12'), { replaceUrl: true });
+      if (afterReturn(returned) === 'list') {
+        this.toast.show({ th: 'คืนเรื่องแล้ว · กำลังหาคนรับใหม่', en: 'Returned · finding someone else' }, 'ok');
+        void this.router.navigateByUrl(screenUrl('O12'), { replaceUrl: true });
+      } else {
+        go(this.router, 'O09', this.id());
+      }
     } catch (err) {
       const code = apiError(err).code;
-      if (code === 'SOS_NOT_YOURS' || code === 'SOS_CLOSED' || code === 'SOS_CANCELLED') go(this.router, 'O09', this.id());
-      else this.failed.set(true);
+      if (code === 'SOS_NOT_YOURS' || code === 'SOS_CLOSED' || code === 'SOS_CANCELLED') {
+        // เซิร์ฟเวอร์บอกว่าเรื่องไม่อยู่ในมือเราแล้ว → อ่านการ์ดล่าสุดก่อนพาไปหน้าสถานะ
+        await this.loadLatest();
+        this.leaving = true;
+        go(this.router, 'O09', this.id());
+      } else {
+        this.failed.set(true);
+      }
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** อ่านการ์ดล่าสุดจากเซิร์ฟเวอร์ — ไม่เดาสถานะเอง */
+  private async loadLatest(): Promise<void> {
+    const latest = await this.api.card(this.id()).catch(() => null);
+    if (latest) this.card.set(latest);
   }
 
   /** คืนเรื่องเองสำเร็จแล้ว — poll ที่ค้างอยู่ห้ามพาไปหน้าอื่นแทน O12 */
   private leaving = false;
 
   ngOnInit(): void {
+    // เวลารับเรื่อง: เรื่องที่ตัวเองรับ → ไม่เห็นเบอร์ใครและไม่บันทึกการเข้าถึงข้อมูล
+    void this.cases
+      .sos(this.id())
+      .then((s) => this.acceptedAt.set(s.accepted_by?.at ?? null))
+      .catch(() => undefined);
     const tick = async () => {
       const c = await this.api.card(this.id()).catch(() => null);
       if (c) this.card.set(c);
@@ -512,6 +711,7 @@ const OUTCOMES: { v: string; label: Tr }[] = [
     <form class="pad" (submit)="close($event)">
       <a class="back" [routerLink]="url('O10')" [queryParams]="{ id: id() }"><app-icon name="chevronLeft" [size]="16" />{{ i18n.t({ th: 'กลับ', en: 'Back' }) }}</a>
       <h1>{{ i18n.t({ th: 'ปิดเรื่อง SOS', en: 'Close the SOS' }) }}</h1>
+      <p class="muted small">{{ i18n.t({ th: 'ปิดแล้วเรื่องจะจบ และเจ้าของบ้านจะเห็นหมายเหตุนี้', en: 'Closing ends the case; the owner will see this note.' }) }}</p>
       <fieldset class="options">
         <legend>{{ i18n.t({ th: 'เกิดอะไรขึ้น', en: 'What happened' }) }}</legend>
         @for (o of outcomes; track o.v) {
@@ -580,15 +780,18 @@ export class OfficerSosClose {
   protected readonly failed = signal(false);
 
   constructor() {
-    // เรื่องปิดไปแล้ว → ไม่ให้ปิดซ้ำ
+    // เรื่องปิด/ยกเลิก/ถูกคืนไปแล้ว → ไม่ให้ปิดซ้ำ ให้หน้าสถานะเหตุแสดงผลจริงจาก server
     queueMicrotask(() =>
-      void this.api.card(this.id()).then((c) => {
-        if (c.status === 'closed') go(this.router, 'O09', c.id);
-      }).catch(() => undefined),
+      void this.api
+        .card(this.id())
+        .then((c) => {
+          if (c.status !== 'accepted' || !c.mine) go(this.router, 'O09', c.id);
+        })
+        .catch(() => undefined),
     );
   }
 
-  /** POST /sos/:id/close { note } — หมายเหตุ = ผลที่เลือก + ข้อความที่พิมพ์ */
+  /** POST /sos/:id/close { note } — หมายเหตุ = ผลที่เลือก + ข้อความที่พิมพ์ · ใช้สถานะที่เซิร์ฟเวอร์ตอบ */
   protected async close(e: Event): Promise<void> {
     e.preventDefault();
     const outcome = OUTCOMES.find((o) => o.v === this.outcome())!;
@@ -596,11 +799,21 @@ export class OfficerSosClose {
     this.busy.set(true);
     this.failed.set(false);
     try {
-      await this.api.close(this.id(), note.slice(0, 500));
+      const closed = await this.api.close(this.id(), note.slice(0, 500));
+      if (closed.status !== 'closed') {
+        go(this.router, 'O09', closed.id);
+        return;
+      }
       this.toast.show({ th: 'ปิดเรื่อง SOS แล้ว · เจ้าของบ้านได้รับแจ้ง', en: 'SOS closed · the owner has been told' }, 'ok');
       void this.router.navigateByUrl(screenUrl('O12'), { replaceUrl: true });
-    } catch {
-      this.failed.set(true);
+    } catch (err) {
+      const code = apiError(err).code;
+      if (code === 'SOS_NOT_YOURS' || code === 'SOS_CLOSED' || code === 'SOS_CANCELLED') {
+        // เซิร์ฟเวอร์บอกว่าเรื่องไม่อยู่ในมือเราแล้ว → หน้าสถานะเหตุอ่านการ์ดล่าสุดให้
+        go(this.router, 'O09', this.id());
+      } else {
+        this.failed.set(true);
+      }
     } finally {
       this.busy.set(false);
     }
