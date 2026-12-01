@@ -247,8 +247,8 @@ export class AuthService {
 
   async signin(dto: SigninDto, meta: ClientMeta): Promise<SessionResult> {
     // รวมบัญชีที่ผู้ใช้ขอลบ (พัก 7 วัน) ด้วย — เพื่อบอกเหตุเฉพาะคนที่รู้รหัสถูก · หลัง anonymize เบอร์ถูกแทนที่แล้วจึงหาไม่เจอ
-    const { rows } = await this.pool.query<{ user_id: string; password_hash: string; status: string; deleted_date: Date | null }>(
-      `SELECT user_id, password_hash, status, deleted_date FROM app.user_tb WHERE phone = $1`,
+    const { rows } = await this.pool.query<{ user_id: string; password_hash: string; token_version: number; status: string; deleted_date: Date | null }>(
+      `SELECT user_id, password_hash, token_version, status, deleted_date FROM app.user_tb WHERE phone = $1`,
       [dto.phone],
     );
     const user = rows[0];
@@ -270,8 +270,18 @@ export class AuthService {
     if (user.status === 'disabled') {
       throw new AppError(HttpStatus.UNAUTHORIZED, 'ACCOUNT_DISABLED', 'account disabled');
     }
+    const result = await withTx(this.pool, async (db) => {
+      // Keep the verified credential version stable until the session is written.
+      const current = await db.query(
+        `SELECT 1 FROM app.user_tb
+         WHERE user_id = $1 AND token_version = $2 AND status <> 'disabled' AND deleted_date IS NULL
+         FOR UPDATE`,
+        [user.user_id, user.token_version],
+      );
+      if (!current.rowCount) throw invalidCredentials();
+      return this.startSession(db, user.user_id, meta);
+    });
     await this.resetFails(user.user_id);
-    const result = await this.startSession(this.pool, user.user_id, meta);
     await this.checkDevice(user.user_id, meta).catch(() => undefined);
     return result;
   }
@@ -321,29 +331,34 @@ export class AuthService {
    * ยืนยันรหัสผ่านปัจจุบันก่อนทำรายการอันตราย (เปลี่ยนรหัส · ลบบัญชี) — ใช้ตัวนับล็อกเดียวกับล็อกอิน
    * ผิด → 401 INVALID_CREDENTIALS (เว็บไม่ตีเป็น session หมดอายุ) · ผิดซ้ำจนล็อก → 401 ACCOUNT_LOCKED
    */
-  async assertCurrentPassword(userId: string, password: string): Promise<void> {
+  async assertCurrentPassword(userId: string, password: string): Promise<number> {
     if ((await this.failCount(userId)) >= LOCK_MAX_FAILS) {
       throw new AppError(HttpStatus.UNAUTHORIZED, 'ACCOUNT_LOCKED', 'too many failed attempts, try again later');
     }
-    const { rows } = await this.pool.query<{ password_hash: string }>(
-      `SELECT password_hash FROM app.user_tb WHERE user_id = $1`,
+    const { rows } = await this.pool.query<{ password_hash: string; token_version: number }>(
+      `SELECT password_hash, token_version FROM app.user_tb WHERE user_id = $1`,
       [userId],
     );
-    if (!(await this.passwords.verify(rows[0]?.password_hash ?? null, password))) {
+    const user = rows[0];
+    const ok = await this.passwords.verify(user?.password_hash ?? null, password);
+    if (!user || !ok) {
       await this.recordFail(userId);
       throw invalidCredentials();
     }
     await this.resetFails(userId);
+    return user.token_version;
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<void> {
-    await this.assertCurrentPassword(userId, dto.current_password);
+    const version = await this.assertCurrentPassword(userId, dto.current_password);
     const hash = await this.passwords.hash(dto.new_password);
     await withTx(this.pool, async (db) => {
-      await db.query(
-        `UPDATE app.user_tb SET password_hash = $2, must_change_password = false WHERE user_id = $1`,
-        [userId, hash],
+      const updated = await db.query(
+        `UPDATE app.user_tb SET password_hash = $2, must_change_password = false
+         WHERE user_id = $1 AND token_version = $3 AND status <> 'disabled' AND deleted_date IS NULL`,
+        [userId, hash, version],
       );
+      if (!updated.rowCount) throw invalidCredentials();
       await this.sessions.revokeAll(db, userId);
     });
   }
