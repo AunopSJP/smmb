@@ -1,6 +1,22 @@
 import { afterReturn, elapsedLabel, phaseLabel, RETURN_HINT, returnedNote, sosActions, sosPhase, LatestCardRequest } from './officer-sos-state';
 
 describe('LatestCardRequest', () => {
+  it('applies slow responses while newer polls keep starting, including a status change', async () => {
+    const gate = new LatestCardRequest();
+    let first!: (v: string) => void;
+    let second!: (v: string) => void;
+    let third!: (v: string) => void;
+    const a = gate.run(() => new Promise<string>((resolve) => { first = resolve; }));
+    const b = gate.run(() => new Promise<string>((resolve) => { second = resolve; }));
+    first('open');
+    expect(await a).toBe('open');
+    const c = gate.run(() => new Promise<string>((resolve) => { third = resolve; }));
+    second('accepted');
+    expect(await b).toBe('accepted');
+    third('accepted');
+    expect(await c).toBe('accepted');
+  });
+
   it('discards an older open response after a newer accepted response', async () => {
     const gate = new LatestCardRequest();
     let release!: (v: string) => void;

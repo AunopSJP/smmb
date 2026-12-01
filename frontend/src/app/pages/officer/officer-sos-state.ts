@@ -1,18 +1,21 @@
 import type { Tr } from '../../core/i18n';
 import type { SosCard } from '../../core/owner-api';
 
-/** Ignore responses from requests started before a newer request or state change. */
+/** Apply responses in request order, ignoring those superseded by a result or state change. */
 export class LatestCardRequest {
-  private version = 0;
+  private issued = 0;
+  private applied = 0;
 
   invalidate(): void {
-    this.version++;
+    this.applied = ++this.issued;
   }
 
   async run<T>(request: () => Promise<T>): Promise<T | null> {
-    const version = ++this.version;
+    const version = ++this.issued;
     const result = await request();
-    return version === this.version ? result : null;
+    if (version <= this.applied) return null;
+    this.applied = version;
+    return result;
   }
 }
 
