@@ -76,6 +76,7 @@
 }
 .next {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   background: var(--bg);
@@ -84,6 +85,12 @@
   .grow {
     flex: 1;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 390px) {
+  .next .nav-btn {
+    inline-size: 100%;
   }
 }
 /* ปุ่ม "นำทาง" ในแถวหลังถัดไป — ปุ่มรอง ไม่แย่งความเด่นจากปุ่มสแกน */

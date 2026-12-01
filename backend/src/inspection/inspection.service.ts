@@ -13,6 +13,7 @@ import { badgeToken, readBadge } from '../box/box-crypto.js';
 import { BoxJobService, type AttemptBody, type Verdict } from '../box/box-job.service.js';
 import { QrIssueService } from '../box/qr-issue.service.js';
 import { SosService, type SosCardDto } from '../sos/sos.service.js';
+import { pickNextHouse } from './next-house.js';
 
 /** QR ประจำตัวอายุ 30 วิ (✅ ผู้ใช้สั่ง 2026-11-19 เพิ่มจาก 15 วิ เพื่อให้กล้องตู้จับทัน · เดิม 15 วิ ตาม 2026-11-06 "ไม่เร็วเกินไปจนตู้อ่านไม่ทัน") */
 export const BADGE_TTL_S = 30;
@@ -413,14 +414,8 @@ export class InspectionService implements OnModuleInit {
       status: status.get(r.box_id) ?? ('offline' as BoxStatus),
       has_pin: r.has_pin,
     }));
-    // หลังถัดไป: ข้ามตู้ที่ตรวจไม่ได้ตอนนี้ (ออฟไลน์/ปิดบริการ) · ถ้าที่เหลือตรวจไม่ได้ทุกหลัง ก็ยังชี้หลังแรก (ยังไม่ครบ ไม่ใช่ null)
-    const unchecked = houses.filter((h) => !h.checked_at);
-    // ในเวลาตรวจ ตู้ที่ตื่นอยู่มาก่อนตู้พัก (ตู้พักสแกนตอนนั้นไม่ได้)
-    const next =
-      (current ? unchecked.find((h) => h.status === 'online') : undefined) ??
-      unchecked.find((h) => h.status === 'online' || h.status === 'sleeping') ??
-      unchecked[0] ??
-      null;
+    // หลังถัดไป: แนะนำเฉพาะตู้ที่ยืนยันได้ว่าตรวจได้ตอนนี้ (ออนไลน์ + อยู่ในเวลาตรวจ) · ไม่มี = null ไม่เดา
+    const next = pickNextHouse(houses, !!current);
     return {
       in_window: !!current,
       window: current

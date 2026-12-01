@@ -3,8 +3,9 @@ import { RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
 import { DisplaySettings } from '../../core/display-settings';
 import { HouseNav } from '../../core/house-nav';
-import { I18n, type Tr } from '../../core/i18n';
+import { I18n } from '../../core/i18n';
 import { hhmm, InspectionApi, type MyLog, type OfficerSummary } from '../../core/inspection-api';
+import { houseHead, houseRest, noneReadyNow, notReadyLabel, orderHouses } from './officer-summary';
 import { Session } from '../../core/session';
 import { fmtWhen } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
@@ -93,7 +94,6 @@ const toMinutes = (hhmm: string): number | null => {
               <p class="muted small">{{ i18n.t({ th: 'วันนี้ไม่มีรอบตรวจแล้ว', en: 'No more rounds today' }) }}</p>
             }
           </section>
-          <button type="button" class="btn big" disabled>{{ i18n.t({ th: 'สแกนได้เมื่อถึงเวลาตรวจ', en: 'Scanning opens at patrol time' }) }}</button>
           <p class="sos-note"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'SOS ยังรับได้ตลอด 24 ชม.', en: 'SOS still comes in 24/7' }) }}</p>
         } @else if (s.houses_total > 0 && s.houses_checked === s.houses_total) {
           <!-- O01-e -->
@@ -101,7 +101,7 @@ const toMinutes = (hhmm: string): number | null => {
             <span class="done-ic"><app-icon name="check" [size]="26" /></span>
             <div>
               <h2>{{ i18n.t({ th: 'ตรวจครบทุกหลังแล้ว', en: 'Every house checked' }) }}</h2>
-              <p class="small">{{ s.houses_total }} / {{ s.houses_total }} {{ i18n.t({ th: 'หลัง · รอบ', en: 'houses · round' }) }} {{ windowText() }}</p>
+              <p class="small">{{ s.houses_total }} / {{ s.houses_total }} {{ i18n.t({ th: 'หลัง · ตรวจครบวันนี้', en: 'houses · all checked today' }) }} {{ windowText() }}</p>
             </div>
           </section>
           <a class="btn secondary" [routerLink]="url('O02')">{{ i18n.t({ th: 'สแกนตรวจซ้ำ', en: 'Scan again' }) }}</a>
@@ -119,28 +119,33 @@ const toMinutes = (hhmm: string): number | null => {
                   </button>
                 }
               </div>
+            } @else if (noReady()) {
+              <!-- เซิร์ฟเวอร์ยืนยันได้ว่าทุกตู้ที่ค้างยังสแกนไม่ได้ → บอกตรง ๆ ไม่ชี้ตู้ผิด -->
+              <p class="muted small">{{ i18n.t({ th: 'ตอนนี้ยังไม่มีตู้พร้อมสแกน — ดูเหตุผลของแต่ละตู้ด้านล่าง', en: 'No box is ready to scan right now — see the reason for each below' }) }}</p>
             }
             <span class="chip ok window">{{ i18n.t({ th: 'อยู่ในเวลาตรวจ', en: 'Patrol hours' }) }} {{ windowText() }}</span>
+            <a class="btn big" [routerLink]="url('O02')">
+              <app-icon name="scan" [size]="26" />
+              {{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan mailbox QR' }) }}
+            </a>
             <p class="count">
               <strong>{{ s.houses_checked }}</strong>
-              <span class="muted">/ {{ s.houses_total }} {{ i18n.t({ th: 'หลัง ตรวจแล้ว', en: 'houses checked' }) }} · {{ percent() }}%</span>
+              <span class="muted">/ {{ s.houses_total }} {{ i18n.t({ th: 'หลัง · ตรวจแล้ววันนี้', en: 'houses · checked today' }) }}<span class="easy-hide"> · {{ percent() }}%</span></span>
             </p>
-            <span class="bar" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'บ้านที่ตรวจแล้ว', en: 'Houses checked' })" [attr.aria-valuenow]="s.houses_checked" [attr.aria-valuemax]="s.houses_total">
+            <span class="bar easy-hide" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'บ้านที่ตรวจแล้ววันนี้', en: 'Houses checked today' })" [attr.aria-valuenow]="s.houses_checked" [attr.aria-valuemax]="s.houses_total">
               <span [style.width.%]="percent()"></span>
             </span>
           </section>
-          <a class="btn big" [routerLink]="url('O02')">
-            <app-icon name="scan" [size]="26" />
-            {{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan mailbox QR' }) }}
-          </a>
         }
 
         <h2 class="section-title easy-hide">
-          {{ pending() ? i18n.t({ th: 'ตู้ที่ยังไม่ได้ตรวจ', en: 'Boxes not checked yet' }) : i18n.t({ th: 'บ้านในโซนของฉัน', en: 'Houses in my zone' }) }}
+          {{ pending() ? i18n.t({ th: 'ยังไม่ตรวจวันนี้', en: 'Not checked today' }) : i18n.t({ th: 'บ้านในโซนของฉัน', en: 'Houses in my zone' }) }}
           <span class="muted small"> · {{ pending() ? pending() : s.houses_total }}</span>
         </h2>
         @if (!s.houses.length) {
-          <app-empty-state class="easy-hide" [title]="i18n.t({ th: 'ยังไม่มีบ้านในโซนของคุณ', en: 'No houses in your zone yet' })" [hint]="i18n.t({ th: 'หัวหน้าเป็นคนใส่บ้านและเจ้าหน้าที่เข้าโซน — ติดต่อหัวหน้าของคุณ', en: 'Your head assigns houses and officers — contact your head' })" />
+          @if (s.window) {
+            <app-empty-state [title]="i18n.t({ th: 'ยังไม่มีบ้านในโซนของคุณ', en: 'No houses in your zone yet' })" [hint]="i18n.t({ th: 'หัวหน้าเป็นคนใส่บ้านและเจ้าหน้าที่เข้าโซน — ติดต่อหัวหน้าของคุณ', en: 'Your head assigns houses and officers — contact your head' })" />
+          }
         } @else {
           <ul class="list easy-hide">
             @for (h of orderedHouses(); track h.box_id) {
@@ -206,15 +211,11 @@ export class OfficerHome {
     return s ? Math.max(0, s.houses_total - s.houses_checked) : 0;
   });
   /** ยังไม่ตรวจขึ้นก่อน แล้วค่อยของที่ตรวจแล้ว (ใหม่ → เก่า) — ตามแคนวาส "เรียงตามที่ควรไปก่อน" */
-  protected readonly orderedHouses = computed(() => {
-    const list = this.s()?.houses ?? [];
-    return [...list].sort((a, b) => {
-      if (!a.checked_at && b.checked_at) return -1;
-      if (a.checked_at && !b.checked_at) return 1;
-      // ยังไม่ตรวจทั้งคู่: ตู้ที่ตรวจได้ขึ้นก่อน ตู้ออฟไลน์/ปิดบริการไปท้ายกลุ่ม
-      if (!a.checked_at && !b.checked_at) return Number(!!this.notReady(a.status)) - Number(!!this.notReady(b.status));
-      return (b.checked_at ?? '').localeCompare(a.checked_at ?? '');
-    });
+  protected readonly orderedHouses = computed(() => orderHouses(this.s()?.houses ?? []));
+  /** ยืนยันได้ว่าตอนนี้ยังไม่มีตู้ให้สแกน (ทุกตู้ที่ค้างบอกเหตุผลได้ว่าไม่พร้อม) */
+  protected readonly noReady = computed(() => {
+    const s = this.s();
+    return !!s && noneReadyNow(s.houses, s.in_window);
   });
   /** ช่วงเวลาตรวจบนแถบ 24 ชม. (รอบข้ามเที่ยงคืน = สองช่วง) */
   protected readonly windowSegments = computed(() => {
@@ -254,25 +255,12 @@ export class OfficerHome {
   }
 
   /** ป้ายของตู้ที่ตรวจไม่ได้ตอนนี้ (null = ตรวจได้ · backend รุ่นเก่าที่ยังไม่ส่ง status ก็ถือว่าตรวจได้) */
-  protected notReady(status: OfficerSummary['houses'][number]['status'] | undefined): Tr | null {
-    if (status === 'offline') return { th: 'ตู้ไม่ออนไลน์', en: 'Offline' };
-    if (status === 'sleeping') return { th: 'ตู้พัก', en: 'Box resting' };
-    if (status === 'service_closed' || status === 'unbound') return { th: 'ปิดบริการ', en: 'Closed' };
-    return null;
-  }
+  protected readonly notReady = notReadyLabel;
 
   /** แยกเลขที่บ้านออกจากชื่อหมู่บ้าน/รายละเอียด (ข้อมูลจริงอาจมาเป็น "110/55 หมู่บ้าน…") */
-  protected houseHead(houseNo: string | null | undefined): string {
-    const text = (houseNo ?? '').trim();
-    if (!text) return '—';
-    return text.split(/\s+/)[0];
-  }
+  protected readonly houseHead = houseHead;
 
-  protected houseRest(houseNo: string | null | undefined): string {
-    const text = (houseNo ?? '').trim();
-    const at = text.search(/\s/);
-    return at < 0 ? '' : text.slice(at).trim();
-  }
+  protected readonly houseRest = houseRest;
 
   /** เวลาเต็ม (วันที่ + เวลา) สำหรับโหมดละเอียด */
   protected fullStamp(iso: string | null): string {
