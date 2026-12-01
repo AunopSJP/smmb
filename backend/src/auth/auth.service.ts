@@ -345,7 +345,6 @@ export class AuthService {
       await this.recordFail(userId);
       throw invalidCredentials();
     }
-    await this.resetFails(userId);
     return user.token_version;
   }
 
@@ -361,6 +360,7 @@ export class AuthService {
       if (!updated.rowCount) throw invalidCredentials();
       await this.sessions.revokeAll(db, userId);
     });
+    await this.resetFails(userId);
   }
 
   // ── ตัวช่วย ────────────────────────────────────────────────────────────
@@ -421,11 +421,11 @@ export class AuthService {
     });
   }
 
-  private async resetFails(userId: string): Promise<void> {
+  async resetFails(userId: string): Promise<void> {
     await this.counters.reset(this.failKey(userId)).catch(() => undefined);
   }
 }
 
-const invalidCredentials = () =>
+export const invalidCredentials = () =>
   new AppError(HttpStatus.UNAUTHORIZED, 'INVALID_CREDENTIALS', 'phone or password is incorrect');
 const roleExists = () => new AppError(HttpStatus.CONFLICT, 'ROLE_EXISTS', 'role already exists');

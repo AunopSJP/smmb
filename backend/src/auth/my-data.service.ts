@@ -4,7 +4,7 @@ import { AppError } from '../common/http-exception.filter.js';
 import { AuditService } from '../common/audit.service.js';
 import { PG_POOL } from '../db/db.module.js';
 import { withTx, type Db } from '../db/tx.js';
-import { AuthService, deviceLabel } from './auth.service.js';
+import { AuthService, deviceLabel, invalidCredentials } from './auth.service.js';
 import { ipHint } from './ip-hint.js';
 import { SessionService } from './session.service.js';
 
@@ -242,10 +242,15 @@ export class MyDataService {
    * ยืนยันด้วยรหัสผ่านปัจจุบันก่อน (ตัวนับล็อกเดียวกับล็อกอิน) · มี blocker → 409 พร้อมรายการ
    */
   async deleteAccount(userId: string, password: string): Promise<{ ok: true; recovery_until: string }> {
-    await this.auth.assertCurrentPassword(userId, password);
+    const version = await this.auth.assertCurrentPassword(userId, password);
     const recoveryUntil = await withTx(this.pool, async (db) => {
-      const { rows } = await db.query(`SELECT 1 FROM app.user_tb WHERE user_id = $1 AND deleted_date IS NULL FOR UPDATE`, [userId]);
-      if (!rows[0]) throw new NotFoundException();
+      const { rows } = await db.query<{ token_version: number; status: string }>(
+        `SELECT token_version, status FROM app.user_tb WHERE user_id = $1 AND deleted_date IS NULL FOR UPDATE`,
+        [userId],
+      );
+      const user = rows[0];
+      if (!user) throw new NotFoundException();
+      if (user.token_version !== version || user.status === 'disabled') throw invalidCredentials();
       // ตรวจซ้ำใน transaction เดียวกับที่ล็อกแถวผู้ใช้ — กันรับ SOS/ผูกตู้แทรกระหว่างตรวจกับลบ
       const preview = await this.deletePreview(userId, db);
       if (preview.blockers.length) {
@@ -260,6 +265,7 @@ export class MyDataService {
       await db.query(`DELETE FROM app.push_subscription_tb WHERE user_id = $1`, [userId]);
       return out[0].until;
     });
+    await this.auth.resetFails(userId);
     await this.audit.log(userId, 'user.self_delete', 'user', userId, { recovery_days: DELETE_RECOVERY_DAYS });
     return { ok: true, recovery_until: recoveryUntil.toISOString() };
   }
