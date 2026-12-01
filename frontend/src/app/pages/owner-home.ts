@@ -185,7 +185,6 @@ const REFRESH_MS = 10_000;
           <section class="card easy-last">
             <span class="label">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจล่าสุด', en: 'Last officer check' }) }}</span>
             <strong>{{ lastCheck(b) }}</strong>
-            <span class="muted small">{{ i18n.t({ th: 'ตู้ส่งผลมาทุกครั้งที่มีคนมาตรวจ', en: 'The mailbox reports every check' }) }}</span>
           </section>
           <div class="easy-two">
             <a class="btn secondary easy-big" [routerLink]="url('H12')">
@@ -194,7 +193,7 @@ const REFRESH_MS = 10_000;
             </a>
             <a class="btn secondary easy-big" [routerLink]="url('H12')" [queryParams]="{ type: 'delivered' }">
               <app-icon name="box" [size]="26" />
-              <span>{{ i18n.t({ th: 'ของมาส่ง', en: 'Parcels' }) }}<small>{{ i18n.t({ th: 'วันนี้ ', en: 'today ' }) }}{{ deliveriesToday(b) }} {{ i18n.t({ th: 'ครั้ง', en: '' }) }}</small></span>
+              <span>{{ i18n.t({ th: 'ดูประวัติส่งของ', en: 'See deliveries' }) }}<small>{{ i18n.t({ th: 'วันนี้ ', en: 'Today: ' }) }}{{ deliveriesToday(b) }} {{ i18n.t({ th: 'ครั้ง', en: '' }) }}</small></span>
             </a>
           </div>
         } @else {
@@ -326,7 +325,7 @@ const REFRESH_MS = 10_000;
             <small>
               {{ easy() ? i18n.t({ th: 'แตะ แล้วยืนยันอีกครั้ง', en: 'Tap, then confirm' }) : i18n.t({ th: 'กดค้างไว้ 3 วินาที', en: 'Press and hold 3 seconds' }) }}
               @if (b.status === 'offline') {
-                · {{ i18n.t({ th: 'ใช้ได้แม้ตู้ไม่ออนไลน์', en: 'works while offline' }) }}
+                · {{ i18n.t({ th: 'ใช้ได้แม้ตู้ไม่ออนไลน์', en: 'Works when the mailbox is offline' }) }}
               }
             </small>
           </span>
