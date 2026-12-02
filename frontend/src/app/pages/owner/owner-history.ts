@@ -448,8 +448,10 @@ function useEvent(type: BoxEvent['type']) {
   const store = inject(OwnerHistoryStore);
   const router = inject(Router);
   const event = signal<BoxEvent | null>(null);
+  const missing = signal(false);
   return {
     event,
+    missing,
     load: async (id: string | undefined, boxId?: string) => {
       if (!id) {
         void router.navigateByUrl(screenUrl('H12'));
@@ -462,7 +464,7 @@ function useEvent(type: BoxEvent['type']) {
         e = store.events().find((x) => x.id === id) ?? null;
       }
       if (e && e.type === type) event.set(e);
-      else void router.navigateByUrl(screenUrl('H12'));
+      else missing.set(true);
     },
   };
 }
@@ -477,12 +479,19 @@ function useEvent(type: BoxEvent['type']) {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
+        @if (h.has_photo) {
+          <section class="card stack photo-card">
+            <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
+            <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
+          </section>
+        }
         @if (display.easyMode()) {
           <section class="ok-hero">
             <span class="okc"><app-icon name="check" [size]="28" /></span>
             <div>
               <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
               <span class="muted small block">{{ when(h.at) }}</span>
+              @if (h.officer?.display_name; as n) { <span class="small block">{{ n }}</span> }
             </div>
           </section>
         } @else {
@@ -493,37 +502,47 @@ function useEvent(type: BoxEvent['type']) {
                 <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
                 <span class="muted small block">{{ when(h.at) }}</span>
               </div>
-              <span class="chip ok">{{ i18n.t({ th: 'ผ่าน', en: 'Passed' }) }}</span>
             </div>
             <dl class="kv">
-              <dt>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}</dt><dd>{{ h.officer?.display_name }}</dd>
-              <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ h.officer?.agency_name }}</dd>
+              <dt>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}</dt><dd>{{ h.officer?.display_name || '—' }}</dd>
+              <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ h.officer?.agency_name || '—' }}</dd>
             </dl>
           </section>
         }
-        @if (h.has_photo) {
-          <section class="card stack">
-            <strong>{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่', en: 'Officer confirmation photo' }) }}</strong>
-            <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
-          </section>
-        } @else {
-          <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูปยืนยัน (เจ้าหน้าที่ไม่ได้ถ่าย หรือเกิน 30 วันแล้ว)', en: 'No confirmation photo (not taken, or older than 30 days).' }) }}</p>
+        @if (!h.has_photo) {
+          <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูปยืนยันสำหรับการตรวจนี้ ผลตรวจยังใช้ได้ตามปกติ', en: 'No photo for this check. The result is still valid.' }) }}</p>
         }
-        <p class="muted small">{{ i18n.t({ th: 'ตู้ยืนยันด้วยการสแกน QR ประจำตัวของเจ้าหน้าที่ — ปลอมไม่ได้', en: 'The mailbox verified the officer’s personal QR — it cannot be faked' }) }}</p>
-        <p class="muted small">{{ i18n.t({ th: 'ข้อมูลนี้เห็นได้เฉพาะคุณและผู้ดูแลระบบ รูปจะถูกลบอัตโนมัติเมื่อครบ 30 วัน', en: 'Only you and the admin can see this. Photos are deleted automatically after 30 days.' }) }}</p>
+        <p class="muted small foot">
+          <span class="easy-hide">{{ i18n.t({ th: 'ตู้อ่าน QR ประจำตัวเจ้าหน้าที่ได้ → ตรวจผ่าน · เห็นเฉพาะคุณและผู้ดูแลระบบ · ', en: 'Box read the officer’s personal QR → passed · Visible only to you and the admin · ' }) }}</span>{{ i18n.t({ th: 'รูปลบเองใน 30 วัน', en: 'Photos are deleted after 30 days' }) }}
+        </p>
       </div>
+    } @else if (ev.missing()) {
+      <p class="card muted" role="status">{{ i18n.t({ th: 'ไม่พบรายการนี้ อาจถูกลบหรือเก่ากว่าที่เก็บไว้ — กลับไปที่ประวัติได้เลย', en: 'This entry was not found. It may be older than what we keep — go back to History.' }) }}</p>
     }
   `,
   styles: `
     .ok-hero {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 18px;
+      gap: 16px;
+      padding: 20px;
       border-radius: var(--radius-lg);
       background: var(--ok-bg);
       color: var(--ok);
       strong { font-size: var(--fs-md); }
+    }
+    .photo-card {
+      padding: 12px;
+      gap: 8px;
+    }
+    .foot {
+      order: 2;
+    }
+    /* จอแคบ: ตอบก่อนว่า "ผ่านไหม" แล้วค่อยเลื่อนไปดูรูป */
+    @media (max-width: 767px) {
+      .photo-card {
+        order: 1;
+      }
     }
     .okc {
       display: grid;
@@ -619,6 +638,8 @@ export class OwnerInspection {
         <p class="muted small">{{ i18n.t({ th: 'ระบบไม่เก็บข้อมูลตัวตนของไรเดอร์', en: 'No rider identity is stored' }) }}</p>
         <p class="muted small">{{ i18n.t({ th: 'ไม่ได้สั่งของ? ถ้าไม่มีของในตู้ แจ้งผู้ดูแลได้ — ระบบเก็บบันทึกไว้แก้ไม่ได้', en: 'Not expecting a parcel? If the box is empty, tell the admin — the log cannot be edited.' }) }}</p>
       </div>
+    } @else if (ev.missing()) {
+      <p class="card muted" role="status">{{ i18n.t({ th: 'ไม่พบรายการนี้ อาจถูกลบหรือเก่ากว่าที่เก็บไว้ — กลับไปที่ประวัติได้เลย', en: 'This entry was not found. It may be older than what we keep — go back to History.' }) }}</p>
     }
   `,
   styles: `
