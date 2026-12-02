@@ -16,6 +16,9 @@
   --action-fg: #fff;
   --sos-bg: #9e2227;
   --sos-fg: #fff;
+  /* วงโปร่งหลังไอคอนในปุ่ม SOS + เงาปุ่มที่ลอยเหนือเนื้อหา */
+  --sos-fg-soft: rgb(255 255 255 / 16%);
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 16%);
   --icon-bg: #efefef;
 
   --bg: #f5f5f5;

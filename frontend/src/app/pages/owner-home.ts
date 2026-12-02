@@ -14,7 +14,6 @@ import { PageHeader } from '../shared/page-header';
 import { PushStatus } from '../shared/push-status';
 import { LoadingRows } from '../shared/state-view';
 import { Toast } from '../core/toast';
-import { Session } from '../core/session';
 import { liveRefresh } from '../core/live-refresh';
 import { SelectedBox } from '../core/selected-box';
 import { CallButtons } from './owner/call-buttons';
@@ -105,7 +104,7 @@ const REFRESH_MS = 10_000;
         <ng-template #tSos let-b>
           @let s = b.open_sos!;
           <a class="card sos-open" [routerLink]="url(s.status === 'accepted' ? 'H11' : 'H09')" [queryParams]="{ id: s.id }">
-            <app-icon name="alert" [size]="22" />
+            <app-icon name="alert" [size]="18" />
             <strong class="grow">{{ s.status === 'accepted' ? i18n.t({ th: 'มีเจ้าหน้าที่รับ SOS แล้ว', en: 'An officer took your SOS' }) : i18n.t({ th: 'SOS ของคุณยังเปิดอยู่', en: 'Your SOS is still open' }) }}</strong>
             <span>{{ i18n.t({ th: 'เปิด', en: 'Open' }) }}</span>
           </a>
@@ -137,6 +136,26 @@ const REFRESH_MS = 10_000;
             <strong>{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this house yet' }) }}</strong><br />
             <span class="small">{{ i18n.t({ th: 'รอหน่วยงานขอเพิ่มบ้านเข้าโซน — เมื่อมีคำขอจะขึ้นที่นี่ให้กดยอมรับ · ระหว่างนี้กด SOS ระบบจะบอกให้โทร 191 / 1669 ทันที', en: 'Waiting for an agency to add your house to a zone — the request will show here for you to accept · until then SOS tells you to call 191 / 1669' }) }}</span>
           </p>
+        </ng-template>
+        <!-- ภาพตู้แสดงสถานะบนตัวตู้: คลื่น Wi-Fi ชัด = ออนไลน์ · จาง = พัก/ปิดบริการ (ตู้จริงไม่มีไฟ LED) -->
+        <ng-template #tUnit let-b let-size="size">
+          <svg viewBox="40 4 160 160" class="art unit" [class.lg]="size === 'lg'" aria-hidden="true">
+            <rect x="72" y="8" width="96" height="16" rx="7" class="solar" />
+            <rect x="46" y="18" width="148" height="140" rx="20" class="frame" />
+            <rect x="56" y="54" width="128" height="94" rx="10" class="panel" />
+            <circle cx="76" cy="36" r="8.5" class="lens" />
+            <circle cx="76" cy="36" r="4.5" class="lens-in" />
+            <g class="wifi" [class.dim]="b.status !== 'online'">
+              <path d="M158.3 30.3a8 8 0 0 1 11.4 0" />
+              <path d="M152.7 24.7a16 16 0 0 1 22.6 0" />
+              <circle cx="164" cy="38" r="3" />
+            </g>
+            <g class="qr" transform="translate(94 64)">
+              <rect width="52" height="52" rx="8" class="qr-bg" />
+              <path transform="translate(9 9)" d="M0 0h13v13H0zM21 0h13v13H21zM0 21h13v13H0zM22 22h5v5h-5zM29 22h5v5h-5zM22 29h5v5h-5zM29 29h5v5h-5z" class="qr-ink" />
+            </g>
+            <rect x="82" y="130" width="76" height="10" rx="4" class="slot" />
+          </svg>
         </ng-template>
         <!-- คำขอเข้าโซน (เดิมมีเฉพาะ H13) — ไม่ยอมรับ = บ้านไม่เข้าโซน ไม่มีใครมาตรวจ จึงต้องเห็นที่หน้าหลัก -->
         <ng-template #tZone let-b>
@@ -174,11 +193,9 @@ const REFRESH_MS = 10_000;
           <!-- H03-L โหมดง่าย: สถานะใหญ่ + เวลาตรวจล่าสุด + ปุ่มใหญ่ 2 ปุ่ม (ตาม HomeEasy)
                ตู้ offline มีการ์ดแดงด้านบนแล้ว — ไม่ต้องพูดซ้ำอีกใบ -->
           @if (b.status !== 'offline') {
-            <section class="card easy-hero" [class.warn]="b.status === 'service_closed'" role="status">
-              <span class="big-ok" [class.warn]="b.status === 'service_closed'">
-                <app-icon [name]="b.status === 'service_closed' ? 'alert' : 'check'" [size]="42" />
-              </span>
-              <strong>{{ easyHeadline(b) }}</strong>
+            <section class="card easy-hero" role="status">
+              <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'lg' }" />
+              <strong><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ easyHeadline(b) }}</strong>
               <span class="easy-sub">{{ easySubtitle(b) }}</span>
             </section>
           }
@@ -197,13 +214,13 @@ const REFRESH_MS = 10_000;
             </a>
           </div>
         } @else {
-        <section class="card stack status-card" [class.warn]="b.status === 'service_closed'" [class.off]="b.status === 'offline'">
+        <section class="card stack status-card" [class.off]="b.status === 'offline'">
           @if (b.status !== 'offline') {
             <div class="hero-row">
-              <span class="live" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>
+              <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'sm' }" />
               <span class="hero-txt">
                 <span class="k">{{ i18n.t({ th: 'ตู้หน้าบ้านของคุณ', en: 'Your front-gate mailbox' }) }}</span>
-                <b>{{ statusTitle(b) }}</b>
+                <b><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ statusTitle(b) }}</b>
               </span>
             </div>
           }
@@ -219,7 +236,7 @@ const REFRESH_MS = 10_000;
             }
           </div>
           <div class="cover easy-hide">
-            <span class="k"><app-icon name="shield" [size]="14" />{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
+            <span class="k">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
             @if (b.coverage.agency_names.length) {
               <span class="agency-chips">
                 @for (n of b.coverage.agency_names; track n) {
@@ -227,14 +244,9 @@ const REFRESH_MS = 10_000;
                 }
               </span>
             } @else {
-              <a class="see-all find" [routerLink]="url('H16')">{{ i18n.t({ th: 'ยังไม่มี · ดูหน่วยงานใกล้บ้าน', en: 'None yet · find an agency' }) }}<app-icon name="chevronRight" [size]="14" /></a>
+              <a class="see-all find" [routerLink]="url('H16')">{{ i18n.t({ th: 'ยังไม่มี · ดูหน่วยงานใกล้บ้าน', en: 'None yet · find an agency' }) }}<app-icon name="chevronRight" [size]="18" /></a>
             }
           </div>
-          <!-- HomeAdv: ตัวเลขทางเทคนิคที่ API ส่งมาจริง -->
-          @if (b.patrol.windows.length) {
-          }
-          @if (b.coverage.agency_names.length) {
-          }
         </section>
         }
 
@@ -255,23 +267,20 @@ const REFRESH_MS = 10_000;
           <ul class="list">
             @for (e of g.items; track e.id) {
               <li>
-               <a class="row" [routerLink]="url(e.type === 'inspected' ? 'H12-b' : 'H12-c')" [queryParams]="{ id: e.id, box: b.id }">
+               <a class="row log" [routerLink]="url(e.type === 'inspected' ? 'H12-b' : 'H12-c')" [queryParams]="{ id: e.id, box: b.id }">
+                <span class="when">{{ time(e.at) }}</span>
+                <span class="rail" [class.ok]="e.type === 'inspected'" aria-hidden="true"></span>
                 @if (e.type === 'inspected') {
-                  <span class="icon-bubble"><app-icon name="shield" [size]="20" /></span>
                   <span class="grow">
                     <strong>{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' }) }}</strong>
                     <span class="muted small block">{{ e.officer?.agency_name }} · {{ e.officer?.display_name }}</span>
-                    @if (e.has_photo) {
-                    }
                   </span>
                 } @else {
-                  <span class="icon-bubble warn"><app-icon name="box" [size]="20" /></span>
                   <span class="grow">
                     <strong>{{ i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' }) }}</strong>
                     <span class="muted small block">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
                   </span>
                 }
-                  <span class="when">{{ time(e.at) }}</span>
                </a>
               </li>
             }
@@ -315,7 +324,7 @@ const REFRESH_MS = 10_000;
             <small>
               {{ easy() ? i18n.t({ th: 'แตะ แล้วยืนยันอีกครั้ง', en: 'Tap, then confirm' }) : (b.coverage.agency_names.length ? i18n.t({ th: 'กดค้าง 3 วินาที · แจ้งเจ้าหน้าที่ทันที', en: 'Hold 3 seconds · alerts officers at once' }) : i18n.t({ th: 'กดค้าง 3 วินาที · ระบบบอกเบอร์ฉุกเฉิน', en: 'Hold 3 seconds · shows emergency numbers' })) }}
               @if (b.status === 'offline') {
-                · {{ i18n.t({ th: 'ใช้ได้แม้ตู้ไม่ออนไลน์', en: 'Works when the mailbox is offline' }) }}
+                <br />{{ i18n.t({ th: 'ใช้ได้แม้ตู้ไม่ออนไลน์', en: 'Works even if the mailbox is offline' }) }}
               }
             </small>
           </span>
@@ -362,7 +371,7 @@ const REFRESH_MS = 10_000;
     .sos-open {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       background: var(--sos-bg);
       color: var(--sos-fg);
       text-decoration: none;
@@ -393,7 +402,9 @@ const REFRESH_MS = 10_000;
       box-shadow: none;
     }
     .status-card {
-      gap: 14px;
+      gap: 0;
+      padding: 0;
+      overflow: hidden;
     }
     @media (min-width: 1024px) {
       .page:has(.hist) {
@@ -415,20 +426,19 @@ const REFRESH_MS = 10_000;
         gap: var(--gap);
       }
     }
-    .live {
-      flex: none;
-      inline-size: 10px;
-      block-size: 10px;
-      border-radius: 50%;
-      background: var(--ok);
+    /* จุดสถานะ: เขียว = ปกติ · ส้ม = ต้องดู — สีอยู่ที่จุดเล็กเท่านั้น พื้นการ์ดเป็นกลาง */
+    .dot {
+      margin-inline-end: 8px;
+      vertical-align: middle;
     }
-    .live.warn {
+    .dot.warn {
       background: var(--warn);
     }
     .hero-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 16px;
+      padding: 20px 20px 0;
     }
     .hero-row b {
       font-size: var(--fs-lg);
@@ -437,8 +447,10 @@ const REFRESH_MS = 10_000;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      padding-block-start: 14px;
-      border-block-start: 1px solid var(--line);
+      padding: 16px 20px 0;
+    }
+    .kpis:first-child {
+      padding-block-start: 20px;
     }
     .kpis strong {
       font-size: var(--fs-lg);
@@ -457,7 +469,7 @@ const REFRESH_MS = 10_000;
     .k {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       color: var(--text-muted);
       font-size: var(--fs-xs);
     }
@@ -466,51 +478,78 @@ const REFRESH_MS = 10_000;
       flex-direction: column;
       align-items: flex-start;
       gap: 8px;
-      padding: 0 2px;
+      align-self: stretch;
+      margin-block-start: 16px;
+      padding: 16px 20px 20px;
+      border-block-start: 1px solid var(--line);
     }
     .agency-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
     }
+    /* ชื่อหน่วยงาน = ข้อความธรรมดาในกรอบเส้นบาง ไม่ใช่ปุ่ม */
     .agency-chip {
-      padding: 6px 12px;
-      border-radius: var(--radius-lg);
-      background: var(--brand-lighter);
-      color: var(--brand-text);
+      padding: 4px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--text);
       font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
     }
     .find {
-      min-block-size: 0;
-      gap: 2px;
-    }
-    .status-card.off {
-      background: var(--surface);
-    }
-    .status-card .cover-cell .label {
-      display: inline-flex;
-      align-items: center;
       gap: 4px;
+    }
+    /* รางบันทึกเวร: เวลา · จุดบนเส้นตั้ง · เหตุการณ์ — จุดเขียว = เจ้าหน้าที่มาตรวจ */
+    .row.log {
+      display: grid;
+      grid-template-columns: 4.5em 12px minmax(0, 1fr);
+      gap: 12px;
+    }
+    .rail {
+      position: relative;
+      align-self: stretch;
+      margin-block: -14px;
+    }
+    .rail::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(50% - 0.5px);
+      inline-size: 1px;
+      background: color-mix(in srgb, var(--text-muted) 35%, transparent);
+    }
+    .rail::after {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - 4px);
+      inset-inline-start: calc(50% - 4px);
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      box-shadow: 0 0 0 4px var(--surface);
+    }
+    .rail.ok::after {
+      background: var(--ok);
+    }
+    li:first-child > .row.log .rail::before {
+      inset-block-start: 50%;
+    }
+    li:last-child > .row.log .rail::before {
+      inset-block-end: 50%;
     }
     .when {
       white-space: nowrap;
+      font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
       font-variant-numeric: tabular-nums;
-      font-weight: var(--fw-strong);
-      font-size: var(--fs-base);
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
     }
     .day {
       margin: 8px 4px -4px;
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
       color: var(--text-muted);
-    }
-    .cover {
-      align-self: flex-start;
-      gap: 6px;
-      font-size: var(--fs-sm);
-      font-weight: 400;
-      padding: 6px 12px;
     }
     .offline {
       /* ตู้ออนไลน์ไม่ได้ = ต้องดู ไม่ใช่เหตุฉุกเฉิน → วงขอบบางสีเตือนอ่อนครบทุกด้าน + ไอคอนสีเตือนที่หัวข้อ (แดงเก็บไว้ให้ SOS) */
@@ -534,7 +573,7 @@ const REFRESH_MS = 10_000;
       .two {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        gap: 12px;
       }
       /* โหมดง่ายตัวอักษรใหญ่ — สองปุ่มเคียงกันทำให้คำถูกตัดกลาง ("Wi-/Fi") จึงเรียงแนวตั้ง */
       :host-context(:root[data-mode='easy']) & .two {
@@ -550,7 +589,7 @@ const REFRESH_MS = 10_000;
       .two {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 10px;
+        gap: 12px;
       }
       :host-context(:root[data-mode='easy']) & .two {
         grid-template-columns: 1fr;
@@ -597,11 +636,6 @@ export class OwnerHome implements OnDestroy {
   /** คำขอที่เก่ากว่าห้ามเขียนทับคำขอใหม่ (สลับตู้เร็ว ๆ / รีเฟรชอัตโนมัติทับกัน) */
   private loadSeq = 0;
   protected readonly noBox = signal(false);
-  private readonly me = inject(Session).me;
-  protected readonly greeting = computed(() => {
-    const n = this.me()?.display_name;
-    return n ? this.i18n.t({ th: `สวัสดี คุณ${n}`, en: `Hello, ${n}` }) : '';
-  });
   /** หน้าหลักแบบง่าย: โหมดง่าย หรือผู้ใช้เปิด "หน้าหลักแบบเรียบง่าย" ไว้เดิม */
   protected readonly easy = computed(() => this.display.easyMode() || this.display.simpleHome());
   protected readonly error = signal(false);
@@ -744,7 +778,7 @@ export class OwnerHome implements OnDestroy {
     if (b.status === 'service_closed') return this.i18n.t({ th: 'ตู้ปิดบริการอยู่', en: 'The mailbox is not in service' });
     if (!b.coverage.has_officer) return this.i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this home yet' });
     if (b.status === 'sleeping') return this.i18n.t({ th: 'ตู้พัก ปกติดี', en: 'Box resting · all good' });
-    return this.i18n.t({ th: 'บ้านคุณปลอดภัยดี', en: 'Your home is safe' });
+    return this.i18n.t({ th: 'ตู้หน้าบ้านออนไลน์', en: 'Your mailbox is online' });
   }
 
   protected easySubtitle(b: BoxDetail): string {
@@ -759,6 +793,10 @@ export class OwnerHome implements OnDestroy {
     }
     if (b.status === 'sleeping') {
       return this.i18n.t({ th: 'ตู้พักเพื่อประหยัดพลังงาน จะตื่นเองในช่วงตรวจถัดไป', en: 'Resting to save power — it wakes by itself for the next patrol' });
+    }
+    if (b.last_seen_at) {
+      const t = this.lastSeenText(b.last_seen_at);
+      return this.i18n.t({ th: 'ส่งสัญญาณล่าสุด ' + t, en: 'Last signal ' + t });
     }
     return this.i18n.t({ th: b.name + ' ทำงานปกติ', en: b.name + ' is working normally' });
   }

@@ -3,76 +3,27 @@
      เพื่อให้เลื่อนแถวสุดท้ายพ้นปุ่ม SOS ได้ โดยปุ่มยังลอยเห็นตลอด */
   padding-block-end: calc(224px + env(safe-area-inset-bottom));
 }
-.status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: var(--fw-strong);
-  color: var(--ok);
-  font-size: var(--fs-md);
-
-  &.big {
-    font-size: var(--fs-xl);
-    .dot {
-      inline-size: 16px;
-      block-size: 16px;
-    }
-  }
-}
-.simple {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 20px;
-  text-decoration: none;
-  color: inherit;
-}
-.big-text {
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-strong);
-  margin-block-start: 8px;
-}
-.big-when {
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-strong);
-  line-height: 1.25;
-}
-
 /* ── HomeEasy: สถานะใหญ่ + ปุ่มใหญ่ 2 ปุ่ม ── */
 .easy-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-align: center;
-  padding: 26px 20px;
-  background: var(--ok-bg);
+  padding: 24px 20px;
   strong {
     font-size: var(--fs-xl);
     line-height: 1.25;
-    color: var(--ok);
   }
-  &.warn {
-    background: var(--ib-warn-bg);
-    strong { color: var(--ib-warn-fg); }
+  .dot {
+    inline-size: 16px;
+    block-size: 16px;
   }
 }
 .easy-sub {
   font-size: var(--fs-md);
   line-height: 1.45;
   color: var(--text-muted);
-}
-.big-ok {
-  display: grid;
-  place-items: center;
-  inline-size: 76px;
-  block-size: 76px;
-  border-radius: 50%;
-  background: var(--ok);
-  color: var(--surface);
-  &.warn {
-    background: var(--warn);
-  }
 }
 .easy-last {
   display: flex;
@@ -86,7 +37,7 @@
 .easy-two {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 .easy-big {
   display: flex;
@@ -102,6 +53,8 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+    /* ไทยไม่มีเว้นวรรค — balance กันตัดกลางคำ เช่น "ส่ง/ของ" */
+    text-wrap: balance;
   }
   small {
     font-size: var(--fs-base);
@@ -110,77 +63,9 @@
   }
 }
 
-/* ── HomeAdv: ตารางตัวเลขเทคนิค ── */
-/* A5: ชั้นในของการ์ดใช้คอลัมน์ + เส้นคั่น ไม่มีพื้น/เงาของตัวเอง */
-.cell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0 10px;
-  border-inline-start: 1px solid var(--line);
-  .value {
-    font-size: var(--fs-base);
-  }
-}
-.cell:nth-child(3n + 1) {
-  padding-inline-start: 0;
-  border-inline-start: 0;
-}
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-block-start: 2px;
-}
-/* A5: การ์ดในการ์ด → ใช้เส้นคั่นบางและคอลัมน์ ไม่มีพื้น/เงาซ้อน */
-.mini {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-inline-size: 0;
-  padding: 0 12px;
-  border: 0;
-  border-inline-start: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-}
-.mini:first-child {
-  padding-inline-start: 0;
-  border-inline-start: 0;
-}
-.cover-cell {
-  grid-column: 1 / -1;
-  margin-block-start: 10px;
-  padding: 10px 0 0;
-  border-block-start: 1px solid var(--line);
-  border-inline-start: 0;
-}
-.agency {
-  font-size: var(--fs-base);
-  line-height: 1.35;
-  overflow-wrap: break-word;
-}
-.value.muted {
-  color: var(--text-muted);
-  font-weight: 600;
-}
 .label {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--text-muted);
-}
-.value {
-  font-size: var(--fs-md);
-}
-.bar {
-  block-size: 6px;
-  border-radius: var(--radius-xs);
-  background: var(--line);
-  overflow: hidden;
-  span {
-    display: block;
-    block-size: 100%;
-    background: var(--ok);
-  }
 }
 .title-row {
   display: flex;
@@ -216,6 +101,12 @@
   /* ฉากจาง ๆ หลังปุ่ม: รายการที่เลื่อนผ่านไม่ชนขอบปุ่ม และปุ่มไม่ดูติดแถบเมนูล่าง */
   pointer-events: none;
 }
+/* จอกว้าง: ปุ่มไม่ต้องกว้างทั้งเนื้อหา — ลดพื้นที่ที่ทับรายการ */
+@media (min-width: 1024px) {
+  .sos-bar {
+    inline-size: min(100%, 480px);
+  }
+}
 .sos-bar > * {
   pointer-events: auto;
 }
@@ -236,12 +127,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
   min-block-size: 76px;
   inline-size: 100%;
   border-radius: var(--radius);
   background: var(--sos-bg);
-  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
+  box-shadow: var(--shadow-float);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -257,9 +148,9 @@
   }
 
   &.simple-sos {
-    min-block-size: 100px;
+    min-block-size: 96px;
     .sos-text {
-      font-size: var(--fs-xl);
+      font-size: var(--fs-lg);
     }
   }
 }
@@ -267,6 +158,10 @@
   display: grid;
   place-items: center;
   flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 50%;
+  background: var(--sos-fg-soft);
   color: var(--sos-fg);
 }
 .sos-text {
@@ -368,19 +263,20 @@
 
 /* ── ยังไม่มีตู้ (เริ่มใช้งาน) ── */
 .onboard {
-  gap: 18px;
+  gap: 16px;
 }
 .hero {
   display: grid;
   place-items: center;
-  padding: 18px 0 6px;
+  padding: 16px 0 4px;
 }
 /* ภาพตู้ตามของจริง (กรอบดำ แผงแดง ช่องหยอด) — สีทั้งหมดมาจากโทเคน ไม่มีไล่สี/จุดประกาย */
 .art {
   inline-size: min(240px, 68%);
   block-size: auto;
   .solar { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); }
-  .frame { fill: var(--call-bg); stroke: var(--line); stroke-width: 1; }
+  /* เส้นขอบสีข้อความรอง: โหมดมืดกรอบตู้ (#111827) กลืนกับการ์ด 1.11:1 ถ้าไม่มีเส้นนี้ */
+  .frame { fill: var(--call-bg); stroke: var(--text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
   .panel { fill: var(--action-bg); }
   .lens { fill: var(--on-dark); opacity: 0.85; }
   .lens-in { fill: var(--brand-dark); }
@@ -390,11 +286,25 @@
   .qr-bg { fill: var(--qr-bg); }
   .qr-ink { fill: var(--qr-ink); }
 }
+.art.unit {
+  flex: none;
+  inline-size: 72px;
+  &.lg {
+    inline-size: 128px;
+    /* จอเตี้ย (เช่น iPhone SE): ย่อภาพให้ "ตรวจล่าสุด" โผล่ในจอแรก */
+    @media (max-height: 700px) {
+      inline-size: 96px;
+    }
+  }
+  .wifi.dim {
+    opacity: 0.4;
+  }
+}
 .intro {
   text-align: center;
   h2 {
     font-size: var(--fs-lg);
-    margin-block-end: 6px;
+    margin-block-end: 8px;
   }
   p {
     max-inline-size: 34ch;
@@ -406,14 +316,14 @@
   text-align: start;
   list-style: none;
   margin: 0;
-  padding: 6px 16px;
+  padding: 8px 16px;
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
   li {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
     padding: 12px 0;
     & + li {
       border-block-start: 1px solid var(--line);
@@ -444,14 +354,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   min-block-size: 56px;
   font-size: var(--fs-md);
 }
 
 @media (max-width: 359px) {
   .sos {
-    gap: 10px;
+    gap: 8px;
     padding-inline: 12px;
   }
   .sos-text {
