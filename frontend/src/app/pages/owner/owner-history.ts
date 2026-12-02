@@ -143,15 +143,18 @@ const clockSec = bkkClock;
       @if (store.boxes().length > 1) {
         <app-box-picker [boxes]="store.boxes()" [value]="store.boxId()" (pick)="store.load($event)" />
       }
-      <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ช่วงเวลา', en: 'Period' })">
-        @for (r of ranges; track r.v) {
-          <button type="button" [attr.aria-pressed]="range() === r.v" (click)="pick(r.v)">{{ i18n.t(r.label) }}</button>
-        }
-      </div>
       <div class="segmented chips easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
         @for (t of types; track t.v) {
           <button type="button" [attr.aria-pressed]="typeFilter() === t.v" (click)="typeFilter.set(t.v)">{{ i18n.t(t.label) }}</button>
         }
+      </div>
+      <div class="meta easy-hide">
+        <p class="sum" role="status">{{ items().length ? summary() : '' }}</p>
+        <select class="period" [attr.aria-label]="i18n.t({ th: 'ช่วงเวลา', en: 'Period' })" (change)="pick($any($event.target).value)">
+          @for (r of ranges; track r.v) {
+            <option [value]="r.v" [selected]="range() === r.v">{{ i18n.t(r.label) }}</option>
+          }
+        </select>
       </div>
       @if (range() === 'custom') {
         <form class="dates card easy-hide" (submit)="$event.preventDefault(); applyCustom()">
@@ -170,69 +173,34 @@ const clockSec = bkkClock;
         </form>
       }
 
-      @if (items().length) {
-        <div class="tiles easy-hide" role="status">
-          <span class="tile"><b>{{ count().inspected }}</b><small>{{ i18n.t({ th: 'ครั้งที่เจ้าหน้าที่ตรวจ', en: 'officer checks' }) }}</small></span>
-          <span class="tile"><b>{{ count().delivered }}</b><small>{{ i18n.t({ th: 'ครั้งที่มีของมาส่ง', en: 'parcel drop-offs' }) }}</small></span>
-        </div>
-      }
-
-      @if (display.easyMode()) {
-        <!-- OwnHistory_E: การ์ดใหญ่ อ่านง่าย ไม่มีตัวกรอง -->
-        @for (h of items(); track h.id) {
-          @let k = kind[h.type];
-          <a class="row easy-ev" [routerLink]="url(k.detail)" [queryParams]="{ id: h.id, box: store.boxId() }">
-            <span class="icon-bubble" [class.warn]="k.tone === 'warn'"><app-icon [name]="k.icon" [size]="26" /></span>
-            <span class="grow">
-              <strong>{{ i18n.t(k.title) }}</strong>
-              <span class="muted small block">{{ whenDay(h.at) }} {{ time(h.at) }}</span>
-            </span>
-            <app-icon name="chevronRight" [size]="22" />
-          </a>
-        } @empty {
-          @if (store.loading()) {
-            <app-loading-rows [rows]="4" [label]="i18n.t({ th: 'กำลังโหลดประวัติ', en: 'Loading history' })" />
-          } @else if (store.loadFailed()) {
-            <app-load-error (retry)="store.load()" />
-          } @else {
-            <app-empty-state
-              icon="list"
-              [title]="i18n.t({ th: 'ยังไม่มีเหตุการณ์ในช่วงนี้', en: 'No activity in this period' })"
-              [hint]="i18n.t({ th: 'ลองเลือกช่วงเวลากว้างขึ้น หรือรอเจ้าหน้าที่มาตรวจครั้งถัดไป', en: 'Try a wider date range, or wait for the next patrol check.' })"
-            />
+      <!-- สมุดบันทึกรายวัน: เวลา · จุดบนเส้น · เรื่อง — ใช้ร่วมทั้งโหมดง่ายและปกติ (โหมดง่ายขยายตัวอักษร/แถว) -->
+      @for (g of groups(); track g.key) {
+        <h2 class="day">{{ g.label }}</h2>
+        <nav class="list log" [class.easy]="display.easyMode()">
+          @for (h of g.items; track h.id) {
+            @let k = kind[h.type];
+            <a class="ev" [routerLink]="url(k.detail)" [queryParams]="{ id: h.id, box: store.boxId() }">
+              <time class="when" [attr.datetime]="h.at">{{ time(h.at) }}</time>
+              <span class="pin" [class.warn]="k.tone === 'warn'" aria-hidden="true"></span>
+              <span class="grow">
+                <strong>{{ i18n.t(k.title) }}</strong>
+                <span class="muted small block easy-hide">{{ sub(h) }}</span>
+              </span>
+              <app-icon class="chev" name="chevronRight" [size]="16" />
+            </a>
           }
-        }
-      } @else {
-        @for (g of groups(); track g.key) {
-          <h2 class="day">{{ g.label }} <span class="n">· {{ g.items.length }} {{ i18n.t({ th: 'รายการ', en: g.items.length === 1 ? 'event' : 'events' }) }}</span></h2>
-          <nav class="list">
-            @for (h of g.items; track h.id) {
-              @let k = kind[h.type];
-              <a class="row" [routerLink]="url(k.detail)" [queryParams]="{ id: h.id, box: store.boxId() }">
-                <span class="icon-bubble" [class.warn]="k.tone === 'warn'">
-                  <app-icon [name]="k.icon" [size]="20" />
-                </span>
-                <span class="grow">
-                  <strong>{{ i18n.t(k.title) }}</strong>
-                  <span class="muted small block">{{ sub(h) }}</span>
-                </span>
-                <span class="when">{{ time(h.at) }}</span>
-                <app-icon class="chev" name="chevronRight" [size]="16" />
-              </a>
-            }
-          </nav>
-        } @empty {
-          @if (store.loading()) {
-            <app-loading-rows [rows]="5" [label]="i18n.t({ th: 'กำลังโหลดประวัติ', en: 'Loading history' })" />
-          } @else if (store.loadFailed()) {
-            <app-load-error (retry)="store.load()" />
-          } @else {
-            <app-empty-state
-              icon="list"
-              [title]="i18n.t({ th: 'ยังไม่มีเหตุการณ์ในช่วงนี้', en: 'No activity in this period' })"
-              [hint]="i18n.t({ th: 'ลองเลือกช่วงเวลากว้างขึ้น หรือรอเจ้าหน้าที่มาตรวจครั้งถัดไป', en: 'Try a wider date range, or wait for the next patrol check.' })"
-            />
-          }
+        </nav>
+      } @empty {
+        @if (store.loading()) {
+          <app-loading-rows [rows]="5" [label]="i18n.t({ th: 'กำลังโหลดประวัติ', en: 'Loading history' })" />
+        } @else if (store.loadFailed()) {
+          <app-load-error (retry)="store.load()" />
+        } @else {
+          <app-empty-state
+            icon="list"
+            [title]="i18n.t({ th: 'ยังไม่มีเหตุการณ์ในช่วงนี้', en: 'No activity in this period' })"
+            [hint]="i18n.t({ th: 'ลองเลือกช่วงเวลากว้างขึ้น หรือรอเจ้าหน้าที่มาตรวจครั้งถัดไป', en: 'Try a wider date range, or wait for the next patrol check.' })"
+          />
         }
       }
       @if (store.more()) {
@@ -272,31 +240,118 @@ const clockSec = bkkClock;
       flex: none;
       color: var(--text-muted);
     }
-    .day .n {
-      font-weight: 400;
+    /* ปุ่มประเภทอยู่แถวเดียวเสมอ — จอแคบเลื่อนแนวนอน ไม่ตกบรรทัด */
+    .segmented.chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      min-inline-size: 0;
     }
-    .tiles {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .segmented.chips button {
+      min-block-size: 44px;
     }
-    .tile {
+    .meta {
       display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 12px 16px;
-      border-radius: var(--radius);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .period {
+      flex: 0 0 auto;
+      min-block-size: 44px;
+      padding-inline: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
       background: var(--surface);
-      box-shadow: var(--shadow);
-    }
-    .tile b {
-      font-size: var(--fs-xl);
-      line-height: 1.1;
-      color: var(--brand-text);
-    }
-    .tile small {
-      color: var(--text-muted);
+      color: var(--text);
+      font: inherit;
       font-size: var(--fs-sm);
+    }
+    .sum {
+      margin: 0 4px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    /* สมุดบันทึกรายวัน — เส้นเวลาเป็นพื้นของแถว ไม่ใช่ขอบกล่อง */
+    .log {
+      --tc: 48px;
+      --dot: 10px;
+      --gx: 12px;
+      --px: 16px;
+    }
+    .log.easy {
+      --tc: 64px;
+      --dot: 14px;
+      --gx: 18px;
+    }
+    .log > * + * {
+      border-block-start: 0;
+    }
+    .ev {
+      position: relative;
+      display: grid;
+      grid-template-columns: var(--tc) var(--dot) minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--gx);
+      padding: 14px var(--px);
+      min-block-size: 56px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .ev:active {
+      background: var(--brand-lighter);
+    }
+    .ev::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: calc(var(--px) + var(--tc) + var(--gx) + var(--dot) / 2 - 1px);
+      inline-size: 2px;
+      background: var(--line);
+    }
+    .ev:first-child::before {
+      inset-block-start: 50%;
+    }
+    .ev:last-child::before {
+      inset-block-end: 50%;
+    }
+    .ev:only-child::before {
+      display: none;
+    }
+    .pin {
+      position: relative;
+      inline-size: var(--dot);
+      block-size: var(--dot);
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 3px var(--surface);
+    }
+    .ev:active .pin {
+      box-shadow: 0 0 0 3px var(--brand-lighter);
+    }
+    .pin.warn {
+      background: var(--warn);
+    }
+    .log.easy .ev {
+      padding-block: 20px;
+      min-block-size: 72px;
+    }
+    .log.easy strong {
+      font-size: var(--fs-lg);
+    }
+    .log.easy .when {
+      font-size: var(--fs-md);
+    }
+    @media (min-width: 768px) {
+      .log {
+        --tc: 56px;
+        --px: 20px;
+        --gx: 16px;
+      }
+      .log.easy {
+        --tc: 72px;
+      }
     }
     .counts {
       display: flex;
@@ -305,21 +360,6 @@ const clockSec = bkkClock;
       padding-inline: 4px;
       font-size: var(--fs-xs);
       color: var(--text-muted);
-    }
-    /* OwnHistory_E: การ์ดใหญ่ กดง่าย */
-    .easy-ev {
-      background: var(--surface);
-      border-radius: var(--radius);
-      padding: 18px;
-      box-shadow: var(--shadow);
-      text-decoration: none;
-      color: inherit;
-      strong {
-        font-size: var(--fs-lg);
-      }
-      .muted {
-        font-size: var(--fs-base);
-      }
     }
   `,
 })
@@ -354,6 +394,10 @@ export class OwnerHistory {
   protected readonly count = computed(() => {
     const ev = this.items();
     return { inspected: ev.filter((e) => e.type === 'inspected').length, delivered: ev.filter((e) => e.type === 'delivered').length };
+  });
+  protected readonly summary = computed(() => {
+    const c = this.count();
+    return this.i18n.t({ th: `ตรวจ ${c.inspected} · ส่งของ ${c.delivered}`, en: `${c.inspected} checks · ${c.delivered} parcels` });
   });
   /** แบ่งหัววัน: วันนี้ / เมื่อวาน / วันที่ */
   protected readonly groups = computed(() => {
@@ -635,8 +679,7 @@ export class OwnerInspection {
             </dl>
           </section>
         }
-        <p class="muted small">{{ i18n.t({ th: 'ระบบไม่เก็บข้อมูลตัวตนของไรเดอร์', en: 'No rider identity is stored' }) }}</p>
-        <p class="muted small">{{ i18n.t({ th: 'ไม่ได้สั่งของ? ถ้าไม่มีของในตู้ แจ้งผู้ดูแลได้ — ระบบเก็บบันทึกไว้แก้ไม่ได้', en: 'Not expecting a parcel? If the box is empty, tell the admin — the log cannot be edited.' }) }}</p>
+        <p class="muted small">{{ i18n.t({ th: 'ไม่เก็บข้อมูลตัวตนไรเดอร์ · ไม่ได้สั่งของหรือไม่มีของในตู้ แจ้งผู้ดูแลได้ บันทึกนี้แก้ไม่ได้', en: 'No rider identity is stored. Not expecting a parcel, or the box is empty? Tell the admin; this log cannot be edited.' }) }}</p>
       </div>
     } @else if (ev.missing()) {
       <p class="card muted" role="status">{{ i18n.t({ th: 'ไม่พบรายการนี้ อาจถูกลบหรือเก่ากว่าที่เก็บไว้ — กลับไปที่ประวัติได้เลย', en: 'This entry was not found. It may be older than what we keep — go back to History.' }) }}</p>
