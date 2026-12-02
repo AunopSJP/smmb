@@ -112,8 +112,11 @@
 }
 .sos-bar::before {
   content: '';
+  /* ฉากกว้างเต็มจอ (ไม่ใช่เท่าปุ่ม) ไม่งั้นจอกว้างจะเห็นเป็นแผ่นสี่เหลี่ยมตัดการ์ดข้างหลัง */
   position: absolute;
-  inset-inline: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 100vw;
   inset-block: -32px -16px;
   z-index: -1;
   background: linear-gradient(to bottom, transparent, var(--bg) 40%);
