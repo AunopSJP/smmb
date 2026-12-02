@@ -14,6 +14,13 @@
       "port": 3000
     },
     {
+      "name": "backend-mock-ux",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "backend", "run", "dev:mock"],
+      "port": 3000,
+      "env": { "SMMB_MOCK_DATA_DIR": ".mockdb-ux" }
+    },
+    {
       "name": "e2e-backend",
       "runtimeExecutable": "node",
       "runtimeArgs": ["frontend/e2e/scripts/start-backend.mjs"],

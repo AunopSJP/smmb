@@ -175,7 +175,7 @@ const km = (a: LatLng, b: LatLng): number => {
     dl {
       display: grid;
       grid-template-columns: max-content 1fr;
-      gap: 6px 14px;
+      gap: 8px 16px;
       margin: 0;
       font-size: var(--fs-sm);
     }
@@ -208,7 +208,7 @@ const km = (a: LatLng, b: LatLng): number => {
     .ag-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .ag {
       padding: 0;
@@ -225,7 +225,7 @@ const km = (a: LatLng, b: LatLng): number => {
       align-items: center;
       gap: 12px;
       inline-size: 100%;
-      padding: 14px 16px;
+      padding: 16px 16px;
       border: 0;
       background: transparent;
       color: inherit;
@@ -255,14 +255,14 @@ const km = (a: LatLng, b: LatLng): number => {
     .ag-body {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       padding: 0 16px 16px;
       border-block-start: 1px solid var(--line);
       padding-block-start: 12px;
     }
     .ag-body .two {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       margin-block-start: 8px;
     }
     .ag-body .two .btn {
@@ -270,7 +270,7 @@ const km = (a: LatLng, b: LatLng): number => {
     }
     :host-context([data-mode='easy']) .ag-head {
       min-block-size: 84px;
-      padding: 18px;
+      padding: 20px;
     }
     :host-context([data-mode='easy']) .ag-head strong {
       font-size: var(--fs-lg);

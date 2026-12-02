@@ -95,6 +95,9 @@ import { bkkClock, fmtWhen } from '../../core/time';
         <button type="button" class="btn" [disabled]="sending() || !boxId() || !reason()" (click)="submit()">
           {{ sending() ? i18n.t({ th: 'กำลังส่ง…', en: 'Sending…' }) : i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}
         </button>
+        @if (!reason() && !sending()) {
+          <p class="muted small" role="status">{{ i18n.t({ th: 'เลือกเหตุผลก่อน จึงจะส่งคำขอได้', en: 'Pick a reason to send the request' }) }}</p>
+        }
         @if (lastDone(); as done) {
           <!-- งานครั้งก่อนอยู่ใต้ฟอร์ม: ไม่แย่งความสนใจ/UPS กับการส่งคำขอใหม่ -->
           <h2 class="section-title">{{ i18n.t({ th: 'งานครั้งก่อน', en: 'Previous request' }) }}</h2>
@@ -165,19 +168,19 @@ import { bkkClock, fmtWhen } from '../../core/time';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px 10px;
+      gap: 8px 12px;
     }
     .reasons {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
     .rcard {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       min-block-size: 72px;
-      padding: 14px 16px;
+      padding: 16px 16px;
       border: 2px solid transparent;
       border-radius: var(--radius);
       background: var(--surface);
@@ -232,11 +235,11 @@ import { bkkClock, fmtWhen } from '../../core/time';
     .st {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       justify-content: center;
       span {
         font-size: var(--fs-xs);
-        padding: 3px 10px;
+        padding: 3px 12px;
         border-radius: var(--radius-lg);
         background: var(--icon-bg);
         color: var(--text-muted);
@@ -250,7 +253,7 @@ import { bkkClock, fmtWhen } from '../../core/time';
     .appt {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       border: 2px solid var(--brand);
       box-shadow: none;
       .when { font-size: var(--fs-lg); }
@@ -314,7 +317,7 @@ import { bkkClock, fmtWhen } from '../../core/time';
       inline-size: fit-content;
     }
     .confirm-row {
-      margin-block-start: 10px;
+      margin-block-start: 12px;
       inline-size: 100%;
     }
     .done-ic {

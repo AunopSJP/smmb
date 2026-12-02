@@ -118,7 +118,7 @@ import { bkkClock } from '../../core/time';
       margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
       li {
         display: flex;
         gap: 12px;
@@ -145,7 +145,7 @@ import { bkkClock } from '../../core/time';
       font-weight: var(--fw-strong);
     }
     .easy-steps {
-      gap: 18px;
+      gap: 20px;
       .num {
         inline-size: 48px;
         block-size: 48px;
@@ -159,7 +159,7 @@ import { bkkClock } from '../../core/time';
       margin-block-start: auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
   `,
 })

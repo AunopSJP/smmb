@@ -134,14 +134,14 @@ import { PageHeader } from '../../shared/page-header';
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
     }
     .mode {
       display: flex;
-      gap: 14px;
+      gap: 16px;
       align-items: flex-start;
       inline-size: 100%;
-      padding: 14px;
+      padding: 16px;
       border: 2px solid transparent;
       border-radius: var(--radius);
       background: var(--surface);
@@ -182,7 +182,7 @@ import { PageHeader } from '../../shared/page-header';
       flex: none;
       inline-size: 68px;
       block-size: 92px;
-      padding: 6px;
+      padding: 8px;
       border-radius: var(--radius-sm);
       background: var(--bg);
       border: 1px solid var(--line);
@@ -262,7 +262,7 @@ import { PageHeader } from '../../shared/page-header';
       margin: 0;
       background: var(--bg);
       border-radius: var(--radius-sm);
-      padding: 12px 14px;
+      padding: 12px 16px;
     }
     .sample {
       font-weight: var(--fw-strong);

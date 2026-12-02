@@ -678,6 +678,15 @@ button.row:active {
   flex: none;
   color: var(--text-muted);
 }
+
+/* โหมดง่าย: แถวเมนูใหญ่ทุกแถว (รวมแถวจาก shared component) */
+:root[data-mode='easy'] .menu-row {
+  min-block-size: 72px;
+  gap: 16px;
+}
+:root[data-mode='easy'] .menu-row strong {
+  font-size: var(--fs-md);
+}
 /* แถวที่ "ควรทำก่อน": พื้นแถวอมสีแบรนด์อ่อน + ไอคอนสีแบรนด์ — ไม่มีขอบ/แถบ (เดิมเป็นแถบสีหนาด้านซ้าย ผู้ใช้สั่งเลิก 2026-11-18 ·
    วงขอบถูกลองแล้วแต่ขอบการ์ดแม่ตัดด้านข้าง เหลือเป็นเส้นแดงบน-ล่างคล้ายเส้นคั่น) */
 .menu-row.priority {

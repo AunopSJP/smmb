@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OwnerApi, type BoxAddress, type BoxAgency, type BoxDetail, type BoxSummary, type PlanInfo, type ZoneRequest } from '../../core/owner-api';
@@ -25,7 +26,7 @@ import { bkkClock, fmtDate } from '../../core/time';
 
 @Component({
   selector: 'app-owner-settings',
-  imports: [RouterLink, PageHeader, Icon, AccountActions, PushStatus, MapPin, PlacePicker, ProfileExtras, BoxPicker, LoadError, MyDataLink],
+  imports: [NgTemplateOutlet, RouterLink, PageHeader, Icon, AccountActions, PushStatus, MapPin, PlacePicker, ProfileExtras, BoxPicker, LoadError, MyDataLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header
@@ -62,52 +63,10 @@ import { bkkClock, fmtDate } from '../../core/time';
         <app-box-picker [boxes]="boxes()" [value]="box()?.id ?? null" (pick)="switchBox($event)" />
       }
 
-      @if (display.easyMode()) {
-        <!-- SettingsEasy: เมนูสั้น 4 อย่าง -->
-        <h2 class="group">{{ i18n.t({ th: 'เมนู', en: 'Menu' }) }}</h2>
-        <!-- A3: แถวเด่นไม่เกิน 2 แถว — แจ้งเตือนที่ยังไม่เปิด และที่อยู่ที่ยังกรอกไม่ครบ -->
-        <nav class="menu easy-menu">
-          <a class="menu-row" [class.priority]="!pushOn()" routerLink="/settings/notifications">
-            <app-icon class="mi" name="bell" [size]="22" />
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' }) }}</strong>
-              @if (!pushOn()) {
-                <span class="sub">{{ i18n.t({ th: 'ยังไม่เปิดบนเครื่องนี้ — แตะเพื่อเปิด', en: 'Off on this device — tap to turn on' }) }}</span>
-              }
-            </span>
-            <span class="chip" [class.ok]="pushOn()" [class.warn]="!pushOn()">{{ pushOn() ? i18n.t({ th: 'เปิดอยู่', en: 'On' }) : i18n.t({ th: 'ยังไม่เปิด', en: 'Off' }) }}</span>
-          </a>
-          <app-my-data-link />
-          <a class="menu-row" [routerLink]="url('H13-d')">
-            <app-icon class="mi" name="monitor" [size]="22" />
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'แบบการใช้งาน', en: 'Display mode' }) }}</strong>
-              <span class="sub">{{ i18n.t(displaySummary()) }}</span>
-            </span>
-            <app-icon class="chev" name="chevronRight" [size]="20" />
-          </a>
-          <a class="menu-row" [routerLink]="url('H13-c')" [queryParams]="boxQuery()">
-            <app-icon class="mi" name="wrench" [size]="22" />
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'ขอให้ช่างมาดู', en: 'Ask a technician' }) }}</strong>
-            </span>
-            <app-icon class="chev" name="chevronRight" [size]="20" />
-          </a>
-          <button type="button" class="menu-row" [class.priority]="!addressReady()" (click)="openDetails()">
-            <app-icon class="mi" name="pin" [size]="22" />
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'ที่อยู่บ้านและผู้อยู่อาศัย', en: 'Home address and residents' }) }}</strong>
-              <span class="sub">{{ addressReady() ? i18n.t({ th: 'กรอกครบแล้ว', en: 'Complete' }) : i18n.t({ th: 'ยังกรอกไม่ครบ — แตะเพื่อเติม', en: 'Not complete — tap to finish' }) }}</span>
-            </span>
-            <app-icon class="chev" name="chevronRight" [size]="20" />
-          </button>
-        </nav>
-      }
-
       <!-- 2) ตู้ของฉัน -->
       @if (box(); as b) {
         <!-- 2) ตู้และบ้าน (พับเก็บ แตะเพื่อดู/แก้) -->
-        <h2 class="group" id="owner-details">{{ i18n.t({ th: 'ตู้และบ้าน', en: 'Mailbox and home' }) }}</h2>
+        <h2 class="group">{{ i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</h2>
         <div class="folds">
           <details class="fold easy-hide">
             <summary>
@@ -125,8 +84,8 @@ import { bkkClock, fmtDate } from '../../core/time';
                   @if (renaming()) {
                     <input class="name-input" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
                     <span class="rename-actions">
-                      <button type="button" class="link" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                      <button type="button" class="link strong" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                      <button type="button" class="btn-compact" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                      <button type="button" class="btn-compact" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                     </span>
                   } @else {
                     {{ b.name }} <button type="button" class="link" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
@@ -137,8 +96,8 @@ import { bkkClock, fmtDate } from '../../core/time';
                   @if (editingArea()) {
                     <input class="name-input" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
                     <span class="rename-actions">
-                      <button type="button" class="link" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                      <button type="button" class="link strong" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                      <button type="button" class="btn-compact" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                      <button type="button" class="btn-compact" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                     </span>
                   } @else {
                     {{ b.area || '—' }} <button type="button" class="link" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
@@ -232,35 +191,48 @@ import { bkkClock, fmtDate } from '../../core/time';
         </div>
       }
 
-      <!-- 4) เมนูตั้งค่า -->
-      <h2 class="group easy-hide">{{ i18n.t({ th: 'ตั้งค่าและบริการ', en: 'Settings and services' }) }}</h2>
-      <nav class="menu easy-hide">
-        @for (m of menu(); track m.code) {
-          @if (m.needsBox && loaded() && !boxes().length) {
-            <div class="menu-row disabled" aria-disabled="true">
-              <app-icon class="mi" [name]="m.icon" [size]="20" />
-              <span class="grow">
-                <strong>{{ i18n.t(m.title) }}</strong>
-                <span class="sub">{{ i18n.t({ th: 'ผูกตู้ก่อนจึงจะใช้ได้', en: 'Link a mailbox first' }) }}</span>
-              </span>
-            </div>
-          } @else {
-          <a class="menu-row" [routerLink]="url(m.code)" [queryParams]="m.needsBox ? boxQuery() : null">
-            <app-icon class="mi" [name]="m.icon" [size]="20" />
-            <span class="grow">
-              <strong>{{ i18n.t(m.title) }}</strong>
-              @if (m.sub) {
-                <span class="sub">{{ i18n.t(m.sub) }}</span>
-              }
-            </span>
-            @if (m.badge) {
-              <span class="chip ok">{{ i18n.t(m.badge) }}</span>
-            } @else {
-              <app-icon class="chev" name="chevronRight" [size]="18" />
-            }
-          </a>
+      <!-- ตู้ของฉัน: Wi-Fi อยู่ต่อจากข้อมูลตู้ -->
+      @if (box()) {
+        <nav class="menu">
+          @for (m of menuOf('box'); track m.code) {
+            <ng-container *ngTemplateOutlet="row; context: { $implicit: m }" />
           }
+        </nav>
+      }
+
+      <!-- คนที่ดูแลบ้าน: ถอนความยินยอมได้เอง (ทุกโหมด) -->
+      <h2 class="group">{{ i18n.t({ th: 'คนที่ดูแลบ้าน', en: 'Who looks after your home' }) }}</h2>
+      @if (box(); as b) {
+        @if (agencies().length) {
+          <div class="menu">
+            @for (a of agencies(); track a.id) {
+              <div class="menu-row agency">
+                <app-icon class="mi" name="shield" [size]="20" />
+                <span class="grow">
+                  <strong>{{ a.name }}</strong>
+                  @if (a.suspended) {
+                    <span class="sub">{{ i18n.t({ th: 'ถูกระงับชั่วคราว · ตอนนี้ไม่ได้ตรวจและไม่รับ SOS ของบ้านนี้ · ฉุกเฉินโทร 191 / 1669', en: 'Suspended · not inspecting or receiving SOS for this house now · in an emergency call 191 / 1669' }) }}</span>
+                  } @else {
+                    <span class="sub easy-hide">{{ i18n.t({ th: 'โซน ', en: 'Zone ' }) }}{{ a.zone_names.join(', ') }}</span>
+                  }
+                </span>
+                <button type="button" class="btn-compact" [disabled]="leaving() !== null" (click)="leave(b, a)">
+                  {{ i18n.t({ th: 'เลิกให้หน่วยงานนี้ดูแล', en: 'Stop this agency covering me' }) }}
+                </button>
+              </div>
+            }
+          </div>
         }
+      }
+      <nav class="menu">
+        @for (m of menuOf('care'); track m.code) {
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: m }" />
+        }
+      </nav>
+
+      <!-- แอป -->
+      <h2 class="group">{{ i18n.t({ th: 'แอป', en: 'App' }) }}</h2>
+      <nav class="menu">
         <a class="menu-row" [class.priority]="!pushOn()" routerLink="/settings/notifications">
           <app-icon class="mi" name="bell" [size]="20" />
           <span class="grow">
@@ -272,36 +244,14 @@ import { bkkClock, fmtDate } from '../../core/time';
           <span class="chip" [class.ok]="pushOn()" [class.warn]="!pushOn()">{{ pushOn() ? i18n.t({ th: 'เปิด', en: 'On' }) : i18n.t({ th: 'ปิด', en: 'Off' }) }}</span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
+        @for (m of menuOf('app'); track m.code) {
+          <ng-container *ngTemplateOutlet="row; context: { $implicit: m }" />
+        }
         <app-my-data-link />
       </nav>
 
-      <!-- 5) บัญชี -->
+      <!-- บัญชี -->
       <app-account-actions class="easy-hide" current="owner" from="H13" />
-
-      <!-- หน่วยงานที่ดูแลบ้าน: ถอนความยินยอมได้เอง (ทุกโหมด) -->
-      @if (box(); as b) {
-        @if (agencies().length) {
-          <h2 class="group">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้าน', en: 'Agencies covering your house' }) }}</h2>
-          <div class="menu">
-            @for (a of agencies(); track a.id) {
-              <div class="menu-row">
-                <app-icon class="mi" name="shield" [size]="20" />
-                <span class="grow">
-                  <strong>{{ a.name }}</strong>
-                  @if (a.suspended) {
-                    <span class="sub">{{ i18n.t({ th: 'ถูกระงับชั่วคราว · ตอนนี้ไม่ได้ตรวจและไม่รับ SOS ของบ้านนี้ · ฉุกเฉินโทร 191 / 1669', en: 'Suspended · not inspecting or receiving SOS for this house now · in an emergency call 191 / 1669' }) }}</span>
-                  } @else {
-                    <span class="sub easy-hide">{{ i18n.t({ th: 'โซน ', en: 'Zone ' }) }}{{ a.zone_names.join(', ') }}</span>
-                  }
-                </span>
-                <button type="button" class="btn-compact" [disabled]="leaving() !== null" (click)="leave(b, a)">
-                  {{ i18n.t({ th: 'เลิกรับ', en: 'End' }) }}
-                </button>
-              </div>
-            }
-          </div>
-        }
-      }
 
       <!-- C2: การกระทำที่ย้อนกลับไม่ได้อยู่ท้ายหน้า แยกกลุ่มชัดเจน + ยังมีขั้นยืนยัน -->
       <div class="menu danger-menu">
@@ -321,13 +271,34 @@ import { bkkClock, fmtDate } from '../../core/time';
         </button>
       </div>
     </div>
+
+    <!-- แถวเมนูเดียวใช้ทุกกลุ่ม ทั้งโหมดง่ายและปกติ -->
+    <ng-template #row let-m>
+      @if (m.needsBox && loaded() && !boxes().length) {
+        <div class="menu-row disabled" aria-disabled="true">
+          <app-icon class="mi" [name]="m.icon" [size]="20" />
+          <span class="grow">
+            <strong>{{ i18n.t(m.title) }}</strong>
+            <span class="sub">{{ i18n.t({ th: 'ผูกตู้ก่อนจึงจะใช้ได้', en: 'Link a mailbox first' }) }}</span>
+          </span>
+        </div>
+      } @else {
+        <a class="menu-row" [class.easy-hide]="m.easyHide" [routerLink]="url(m.code)" [queryParams]="m.needsBox ? boxQuery() : null">
+          <app-icon class="mi" [name]="m.icon" [size]="20" />
+          <span class="grow">
+            <strong>{{ i18n.t(m.title) }}</strong>
+            @if (m.sub) {
+              <span class="sub">{{ i18n.t(m.sub) }}</span>
+            }
+          </span>
+          <app-icon class="chev" name="chevronRight" [size]="18" />
+        </a>
+      }
+    </ng-template>
   `,
   styles: `
     .request {
-      border: 2px solid var(--brand);
-    }
-    .sec {
-      font-size: var(--fs-base);
+      border: 1px solid var(--brand);
     }
     .group {
       margin: 12px 4px 0;
@@ -344,16 +315,19 @@ import { bkkClock, fmtDate } from '../../core/time';
       box-shadow: var(--shadow);
       overflow: hidden;
     }
-    /* SettingsEasy: แถวใหญ่ กดง่าย (A3 — แถวเมนูธรรมดา ไม่มีกล่องไอคอน) */
-    .easy-menu .menu-row {
-      min-block-size: 72px;
-      gap: 16px;
+    /* หน่วยงาน: ปุ่มเลิกดูแลขึ้นบรรทัดใหม่เต็มความกว้างบนมือถือ กดพลาดยาก */
+    .agency {
+      flex-wrap: wrap;
     }
-    .easy-menu .menu-row strong {
-      font-size: var(--fs-md);
+    .agency .btn-compact {
+      flex: 1 0 100%;
+      min-block-size: 44px;
+      font-size: var(--fs-base);
     }
-    .easy-menu .menu-row .chip {
-      margin-inline-start: 4px;
+    @media (min-width: 640px) {
+      .agency .btn-compact {
+        flex: none;
+      }
     }
     .btn-compact {
       flex: none;
@@ -378,21 +352,6 @@ import { bkkClock, fmtDate } from '../../core/time';
     .btn-compact[disabled] {
       opacity: 0.5;
       cursor: not-allowed;
-    }
-    /* C2: กลุ่มการกระทำที่ย้อนกลับไม่ได้ — กรอบแดงอ่อน แยกจากปุ่มทั่วไป */
-    /* แถวที่เป็นปุ่ม (เดิมใช้ <a href="#...">) — ให้หน้าตาเหมือนลิงก์แถวเดิม */
-    .easy-menu button.row {
-      inline-size: 100%;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    /* เผื่อหัวข้อถูก header บังตอนเลื่อนด้วย scrollIntoView */
-    #owner-details {
-      scroll-margin-block-start: 16px;
     }
     .fold + .fold {
       border-block-start: 1px solid var(--line);
@@ -421,7 +380,7 @@ import { bkkClock, fmtDate } from '../../core/time';
     .two {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px;
     }
     .copied {
       display: flex;
@@ -437,7 +396,7 @@ import { bkkClock, fmtDate } from '../../core/time';
       gap: 8px;
       border-color: var(--brand-text);
     }
-    .row.disabled {
+    .menu-row.disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
@@ -477,11 +436,6 @@ import { bkkClock, fmtDate } from '../../core/time';
     }
     .link.strong {
       font-weight: var(--fw-strong);
-    }
-    .signout {
-      margin-block-start: auto;
-      color: var(--brand-text);
-      box-shadow: inset 0 0 0 1.5px var(--line);
     }
   `,
 })
@@ -655,17 +609,6 @@ export class OwnerSettings {
   /** เวลาแบบมีวินาที (โหมดละเอียด) */
   protected exact(iso: string): string {
     return bkkClock(iso);
-  }
-
-  /**
-   * โหมดง่าย: แตะ "ที่อยู่และข้อมูลของฉัน" แล้วเลื่อนไปส่วนข้อมูลในหน้าเดิม
-   * ห้ามใช้ href="#owner-details" — Angular router ตีความเป็น path ว่าง (+fragment)
-   * แล้ว route '' (homeRedirect) จะพาไปหน้าหลัก
-   */
-  protected openDetails(): void {
-    this.showAddr.set(true);
-    // ไม่ใช้ behavior:'smooth' — บาง WebView/เบราว์เซอร์ฝังตัวยกเลิก smooth scroll เงียบ ๆ
-    document.getElementById('owner-details')?.scrollIntoView({ block: 'start' });
   }
 
   protected startRename(): void {
@@ -897,15 +840,16 @@ export class OwnerSettings {
    * เมนูตั้งค่า (A3/A4/C1): ชื่อไม่ซ้ำ · ไอคอน 1 ตัว = 1 ความหมาย
    * sub แสดงเฉพาะเมื่อชื่อเมนูยังไม่บอกสิ่งที่ได้ (เช่นค่าปัจจุบันของการแสดงผล)
    */
-  protected readonly menu = computed<{ code: string; icon: IconName; title: Tr; sub?: Tr; badge?: Tr; needsBox?: boolean }[]>(() => {
-    return [
-    { code: 'H16', icon: 'pin', title: { th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' } },
-    { code: 'H13-b', icon: 'wifi', title: { th: 'เปลี่ยน Wi-Fi บ้าน', en: 'Change home Wi-Fi' }, needsBox: true },
-    { code: 'H13-c', icon: 'wrench', title: { th: 'แจ้งช่าง', en: 'Request a technician' }, needsBox: true },
-    { code: 'H14', icon: 'list', title: { th: 'แจ้งเตือนย้อนหลัง', en: 'Notification history' } },
-    { code: 'H13-d', icon: 'monitor', title: { th: 'การแสดงผล', en: 'Display' }, sub: { th: 'ธีม · ภาษา · ขนาดตัวอักษร', en: 'Theme · language · text size' } },
-  ];
-  });
+  protected readonly menu = computed<{ code: string; group: 'box' | 'care' | 'app'; icon: IconName; title: Tr; sub?: Tr; needsBox?: boolean; easyHide?: boolean }[]>(() => [
+    { code: 'H13-b', group: 'box', icon: 'wifi', title: { th: 'เปลี่ยน Wi-Fi บ้าน', en: 'Change home Wi-Fi' }, needsBox: true },
+    { code: 'H13-c', group: 'care', icon: 'wrench', title: { th: 'ขอให้ช่างมาดู', en: 'Ask a technician' }, needsBox: true },
+    { code: 'H16', group: 'care', icon: 'pin', title: { th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' }, easyHide: true },
+    { code: 'H13-d', group: 'app', icon: 'monitor', title: { th: 'แบบการใช้งาน', en: 'Display mode' }, sub: this.displaySummary() },
+    { code: 'H14', group: 'app', icon: 'list', title: { th: 'แจ้งเตือนย้อนหลัง', en: 'Notification history' }, easyHide: true },
+  ]);
+  protected menuOf(g: 'box' | 'care' | 'app') {
+    return this.menu().filter((m) => m.group === g);
+  }
 }
 
 // ── H13-b · เปลี่ยน Wi-Fi บ้าน (สั่งจากเว็บ → ตู้ตัด Wi-Fi เดิมแล้วกลับเข้าโหมดตั้งค่า) ─────────────
