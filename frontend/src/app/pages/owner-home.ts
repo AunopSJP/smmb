@@ -312,6 +312,7 @@ const REFRESH_MS = 10_000;
           (keyup.space)="stopHold()"
           (contextmenu)="$event.preventDefault()"
         >
+          <span class="sos-ic" aria-hidden="true"><app-icon name="alert" [size]="26" /></span>
           <span class="sos-text">
             {{ sending() ? i18n.t({ th: 'กำลังส่ง SOS…', en: 'Sending SOS…' }) : i18n.t({ th: 'SOS ขอความช่วยเหลือ', en: 'SOS — Get help' }) }}
             <small>
