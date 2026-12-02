@@ -128,7 +128,7 @@ const MOCK_SCREENS = new Set<string>();
   imports: [RouterOutlet, RouterLink, RouterLinkActive, TabBar, ToastHost, Icon, ConfirmDialog, SosBanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="frame" [class.admin-layout]="isAdmin" [class.auth-layout]="area === 'auth'" [class.nav-mini]="mini()" [attr.data-area]="area">
+    <div class="frame" [class.admin-layout]="isAdmin" [class.auth-layout]="frameArea() === 'auth'" [class.nav-mini]="mini()" [attr.data-area]="frameArea()">
       <button type="button" class="skip-link" (click)="skipToMain()">{{ i18n.t({ th: 'ข้ามไปเนื้อหา', en: 'Skip to content' }) }}</button>
       @if (isAdmin) {
         <aside class="side" [class.mini]="mini()" [attr.aria-label]="i18n.t({ th: 'เมนูแอดมิน', en: 'Admin menu' })">
@@ -240,7 +240,7 @@ const MOCK_SCREENS = new Set<string>();
       <app-confirm-dialog />
       @if (tabs(); as t) {
         @if (!hideTabs()) {
-          <app-tab-bar [tabs]="t" />
+          <app-tab-bar [tabs]="t" [force]="forceTab()" />
         }
       }
     </div>
@@ -756,7 +756,22 @@ export class AreaShell {
     this.display.theme.set(v);
   }
   /** แท็บล่างชุดเดียวกันทุกโหมด (easy/default/advanced) — ผู้ใช้ย้ายโหมดแล้วเมนูไม่หาย */
-  protected readonly tabs = computed(() => TABS[this.area]);
+  protected readonly tabs = computed(() => TABS[this.frameArea()]);
+  /** A14–A16 เปิดจากตั้งค่าของบทบาทไหน → ใช้กรอบ/แท็บล่าง/ความกว้างของบทบาทนั้น ไม่ใช่กรอบ auth 440 (บังคับเปลี่ยนรหัส = คงกรอบ auth) */
+  private readonly accountFrom = computed(() => {
+    const c = this.code();
+    if (this.area !== 'auth' || !c || !['A14', 'A15', 'A16'].includes(c) || location.search.includes('forced=1')) return null;
+    try {
+      const from = (history.state as { from?: string } | null)?.from ?? new URLSearchParams(location.search).get('from') ?? '';
+      const a = screen(from).area;
+      return a === 'owner' || a === 'officer' || a === 'head' ? { from, area: a } : null;
+    } catch {
+      return null;
+    }
+  });
+  protected readonly frameArea = computed<Area>(() => this.accountFrom()?.area ?? this.area);
+  /** แท็บ "ตั้งค่า" ของบทบาทนั้นเรืองอยู่ตอนอยู่หน้าย่อย */
+  protected readonly forceTab = computed(() => this.accountFrom()?.from);
   /** แถบ "ต้นแบบ" เฉพาะหน้าที่ยังเป็นข้อมูลจำลอง — ที่เหลือใช้ API จริงทั้งหมด */
   protected readonly mock = computed(() => MOCK_SCREENS.has(this.code() ?? ''));
 

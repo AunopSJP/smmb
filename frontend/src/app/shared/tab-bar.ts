@@ -19,7 +19,8 @@ import { Icon } from './icon';
           routerLinkActive="active"
           [routerLinkActiveOptions]="activeOptions(tab.code)"
           #rla="routerLinkActive"
-          [attr.aria-current]="rla.isActive ? 'page' : null"
+          [class.forced]="tab.code === force()"
+          [attr.aria-current]="rla.isActive || tab.code === force() ? 'page' : null"
         >
           <app-icon [name]="tab.icon" [size]="24" />
           <span>
@@ -56,7 +57,8 @@ import { Icon } from './icon';
       text-align: center;
       overflow-wrap: break-word;
     }
-    a.active {
+    a.active,
+    a.forced {
       color: var(--brand-text);
       font-weight: var(--fw-strong);
     }
@@ -66,6 +68,8 @@ export class TabBar {
   protected readonly i18n = inject(I18n);
   protected readonly badges = inject(TabBadges);
   readonly tabs = input.required<TabDef[]>();
+  /** แท็บที่ถือว่าเปิดอยู่ แม้หน้าปัจจุบันเป็นหน้าย่อยนอกแท็บ (เช่น เปลี่ยนรหัสผ่านใต้ตั้งค่า) */
+  readonly force = input<string>();
   protected readonly url = screenUrl;
   /**
    * แท็บแรก (path ว่าง) ต้องตรง path ทั้งหมด ไม่งั้นติดสถานะเปิดตลอด

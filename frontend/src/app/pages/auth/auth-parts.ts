@@ -105,6 +105,9 @@ export class PasswordField {
       flex: none;
     }
     a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
       color: var(--brand-text);
       font-weight: var(--fw-strong);
     }

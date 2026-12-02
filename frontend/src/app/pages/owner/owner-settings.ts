@@ -251,7 +251,7 @@ import { bkkClock, fmtDate } from '../../core/time';
       </nav>
 
       <!-- บัญชี -->
-      <app-account-actions class="easy-hide" current="owner" from="H13" />
+      <app-account-actions current="owner" from="H13" />
 
       <!-- C2: การกระทำที่ย้อนกลับไม่ได้อยู่ท้ายหน้า แยกกลุ่มชัดเจน + ยังมีขั้นยืนยัน -->
       <div class="menu danger-menu">
@@ -331,7 +331,7 @@ import { bkkClock, fmtDate } from '../../core/time';
     }
     .btn-compact {
       flex: none;
-      min-block-size: 40px;
+      min-block-size: 44px;
       padding: 0 16px;
       border: 1px solid var(--line);
       border-radius: var(--radius-sm);
@@ -381,6 +381,11 @@ import { bkkClock, fmtDate } from '../../core/time';
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
+    }
+    @media (max-width: 479px) {
+      .two {
+        grid-template-columns: 1fr;
+      }
     }
     .copied {
       display: flex;

@@ -1571,11 +1571,16 @@ details.opt {
     min-block-size: 48px;
     padding: 10px 14px;
     border-radius: var(--radius-sm);
-    border: 1.5px solid color-mix(in srgb, var(--text-muted) 38%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--text-muted) 70%, transparent);
     /* ช่องกรอกลึกกว่าการ์ด (พื้นหลังหน้า) เพื่อให้เห็นว่าเป็นช่องที่พิมพ์ได้ */
     background: var(--bg);
     color: var(--text);
     font: inherit;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
   }
   textarea {
     min-block-size: 88px;

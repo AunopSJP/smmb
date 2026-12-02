@@ -150,15 +150,15 @@ export class AccountActions {
 
 @Component({
   selector: 'app-auth-change-password',
-  imports: [PageHeader, PasswordField],
+  imports: [PageHeader, PasswordField, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (forced()) {
       <app-page-header [caption]="i18n.t({ th: 'ต้องทำก่อนใช้งาน', en: 'Required before you continue' })" [title]="i18n.t({ th: 'ตั้งรหัสผ่านใหม่', en: 'Set a new password' })" />
     } @else {
-      <app-page-header [title]="i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' })" [back]="backUrl()" />
+      <app-page-header [caption]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' })" [back]="backUrl()" />
     }
-    <form class="stack grow" (submit)="$event.preventDefault(); submit()">
+    <form class="stack" (submit)="$event.preventDefault(); submit()">
       @if (forced()) {
         <p class="info-box">
           <strong>{{ i18n.t({ th: 'หัวหน้าหรือผู้ดูแลระบบรีเซ็ตรหัสให้คุณ', en: 'Your head or the admin reset your password' }) }}</strong><br />
@@ -180,8 +180,8 @@ export class AccountActions {
         <app-password-field [label]="{ th: 'รหัสผ่านใหม่', en: 'New password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="next" [invalid]="tried() && !nextOk()" />
         <app-password-field [label]="{ th: 'ยืนยันรหัสผ่านใหม่', en: 'Repeat new password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="confirm" [invalid]="tried() && !match()" />
         <ul class="rules" aria-live="polite">
-          <li [class.ok]="nextOk()"><span class="mark" aria-hidden="true">{{ nextOk() ? '✓' : '' }}</span>{{ i18n.t({ th: 'ยาว 8–128 ตัว · ไม่ต้องมีอักขระพิเศษ', en: '8–128 characters · no special characters needed' }) }}</li>
-          <li [class.ok]="match() && !!next()"><span class="mark" aria-hidden="true">{{ match() && next() ? '✓' : '' }}</span>{{ i18n.t({ th: 'รหัสใหม่สองช่องตรงกัน', en: 'Both new passwords match' }) }}</li>
+          <li [class.ok]="nextOk()"><span class="mark" aria-hidden="true">@if (nextOk()) {<app-icon name="check" [size]="14" />}</span>{{ i18n.t({ th: 'ยาว 8–128 ตัว · ไม่ต้องมีอักขระพิเศษ', en: '8–128 characters · no special characters needed' }) }}</li>
+          <li [class.ok]="match() && !!next()"><span class="mark" aria-hidden="true">@if (match() && next()) {<app-icon name="check" [size]="14" />}</span>{{ i18n.t({ th: 'รหัสใหม่สองช่องตรงกัน', en: 'Both new passwords match' }) }}</li>
         </ul>
       </section>
       @if (tried() && !current()) {
@@ -193,8 +193,8 @@ export class AccountActions {
       } @else if (tried() && same()) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'ใช้รหัสเดิมไม่ได้ ตั้งรหัสใหม่', en: 'Choose a different password' }) }}</p>
       }
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'เปลี่ยนแล้ว ทุกเครื่องจะออกจากระบบ ต้องเข้าสู่ระบบใหม่ด้วยรหัสใหม่', en: 'After changing, every device is signed out — sign in again with the new password' }) }}</p>
-      <div class="stack push-end">
+      <p class="muted small">{{ i18n.t({ th: 'เปลี่ยนแล้ว ทุกเครื่องจะออกจากระบบ ต้องเข้าสู่ระบบใหม่ด้วยรหัสใหม่', en: 'After changing, every device is signed out — sign in again with the new password' }) }}</p>
+      <div class="stack">
         <button type="submit" class="btn" [disabled]="busy()">{{ i18n.t({ th: 'บันทึกรหัสใหม่', en: 'Save new password' }) }}</button>
         @if (forced()) {
           <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
@@ -206,7 +206,7 @@ export class AccountActions {
     .rules {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -324,7 +324,7 @@ export class AuthChangePassword {
       }
       @if (step() === 1) {
         <p class="info-box muted small easy-hide">{{ i18n.t({ th: 'ใช้บัญชีนี้ต่อ ไม่ต้องสมัครใหม่ · ได้แพ็กฟรีอัตโนมัติ · ขั้นต่อไปสแกน QR เปิดใช้ตู้', en: 'Keep using this account — no new sign-up · you get the Free plan · next you scan the activation QR' }) }}</p>
-        <p class="small easy-only">{{ i18n.t({ th: 'ใช้บัญชีเดิม · ได้แพ็กฟรี · ขั้นต่อไปสแกน QR เปิดใช้ตู้', en: 'Same account · Free plan · next you scan the activation QR' }) }}</p>
+        <p class="small muted">{{ i18n.t({ th: 'ใช้บัญชีเดิม · ได้แพ็กฟรี · ขั้นต่อไปสแกน QR เปิดใช้ตู้', en: 'Same account · Free plan · next you scan the activation QR' }) }}</p>
         <app-signup-address-step [houseNo]="f().house_no" (houseNoChange)="set('house_no', $event)" [(house)]="house" [tried]="tried()" />
       }
       @if (step() === 2) {
@@ -455,19 +455,14 @@ export class AuthAddOwner {
   imports: [PageHeader, TermsCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'บัญชีเดิม · ', en: 'Your account · ' }) + phone()" [title]="i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Join an agency' })" [back]="backUrl()" />
-    <form class="stack grow" (submit)="$event.preventDefault(); submit()">
-      <ol class="flow easy-hide" [attr.aria-label]="i18n.t({ th: 'ขั้นตอน', en: 'Steps' })">
-        <li class="now"><span class="n">1</span>{{ i18n.t({ th: 'กรอกรหัสกลุ่ม', en: 'Enter group code' }) }}</li>
-        <li><span class="n">2</span>{{ i18n.t({ th: 'หัวหน้าอนุมัติ', en: 'Head approves' }) }}</li>
-        <li><span class="n">3</span>{{ i18n.t({ th: 'ใช้หน้าเจ้าหน้าที่ได้', en: 'Officer screens unlock' }) }}</li>
-      </ol>
-      <p class="small easy-only">{{ i18n.t({ th: 'ใช้บัญชีเดิม · หัวหน้าต้องอนุมัติก่อน · ระหว่างรอใช้งานแบบเดิมได้', en: 'Same account · your head must approve first · everything else still works while you wait' }) }}</p>
+    <app-page-header [caption]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Join an agency' })" [back]="backUrl()" />
+    <form class="stack" (submit)="$event.preventDefault(); submit()">
+      <p class="small muted">{{ i18n.t({ th: 'ใช้บัญชีเดิม · หัวหน้าต้องอนุมัติก่อน · ระหว่างรอใช้งานแบบเดิมได้', en: 'Same account · your head must approve first · everything else still works while you wait' }) }}</p>
       <section class="card stack">
         <label class="field" [class.invalid]="(joinTried() && !f().group_code.trim()) || errorCode() === 'GROUP_CODE_INVALID'">
           <span>{{ i18n.t({ th: 'รหัสกลุ่มจากหัวหน้า', en: 'Group code from your head' }) }}</span>
           <input class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
-          <small class="muted easy-hide">{{ i18n.t({ th: 'ขอรหัสนี้จากหัวหน้าหน่วยงานของคุณ', en: 'Ask your agency head for this code' }) }}</small>
+          <small class="muted">{{ i18n.t({ th: 'ขอรหัสนี้จากหัวหน้าหน่วยงานของคุณ · ตัวอักษรและตัวเลข 8 ตัว ใส่ขีดหรือไม่ก็ได้', en: 'Ask your agency head · 8 letters and digits, dash optional' }) }}</small>
         </label>
         <label class="field" [class.invalid]="joinTried() && !f().position.trim()">
           <span>{{ i18n.t({ th: 'ตำแหน่ง / ยศ', en: 'Position / rank' }) }}</span>
@@ -483,45 +478,12 @@ export class AuthAddOwner {
       @if (errorCode(); as e) {
         <p class="danger-text small" role="alert">{{ i18n.t(errors[e]) }}</p>
       }
-      <button type="submit" class="btn push-end" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
+      <button type="submit" class="btn" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
     </form>
   `,
   styles: `
     .grow {
       flex: 1;
-    }
-    .flow {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 18px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-    }
-    .flow li {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .flow .n {
-      display: grid;
-      place-items: center;
-      inline-size: 22px;
-      block-size: 22px;
-      border-radius: 50%;
-      background: var(--icon-bg);
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-strong);
-    }
-    .flow .now {
-      color: var(--text);
-      font-weight: var(--fw-strong);
-    }
-    .flow .now .n {
-      background: var(--action-bg);
-      color: var(--action-fg);
     }
     .code {
       font-family: var(--font-mono, ui-monospace, monospace);
