@@ -130,7 +130,7 @@ interface Segment {
           </span>
           <app-icon name="chevronRight" [size]="18" />
         </a>
-        <a class="row" [routerLink]="url('A14')" [queryParams]="{ from: 'D01' }">
+        <a class="row" [routerLink]="url('A14')" [state]="{ from: 'D01' }">
           <span class="icon-bubble"><app-icon name="user" [size]="22" /></span>
           <span class="grow">
             <strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่านของฉัน', en: 'Change my password' }) }}</strong>

@@ -23,6 +23,7 @@ import { PageHeader } from '../../shared/page-header';
     <div class="stack">
       <p class="muted easy-only">{{ i18n.t({ th: 'ให้แอปเป็นแบบไหน เลือกแบบที่อ่านง่ายที่สุดสำหรับคุณ', en: 'How should the app look? Pick what is easiest to read.' }) }}</p>
 
+      <h2 class="group easy-hide">{{ i18n.t({ th: 'รูปแบบหน้าจอ', en: 'Screen style' }) }}</h2>
       <div class="modes" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'โหมดการแสดงผล', en: 'Display mode' })">
         @for (m of modeOptions; track m.value) {
           <button type="button" role="radio" class="mode" [class.on]="display.mode() === m.value" [attr.aria-checked]="display.mode() === m.value" (click)="display.setMode(m.value)">
@@ -37,6 +38,7 @@ import { PageHeader } from '../../shared/page-header';
       </div>
 
       <!-- ภาษาเห็นทุกโหมด: โหมดง่ายซ่อนเฉพาะตัวเลือกการแสดงผล แต่ผู้ใช้ที่อ่านไทยไม่ได้ต้องเปลี่ยนภาษาได้ -->
+      <h2 class="group">{{ i18n.t({ th: 'ภาษา · ตัวอักษร · สี', en: 'Language, text and colour' }) }}</h2>
       <section class="card stack">
         <span class="lbl">{{ i18n.t({ th: 'ภาษา', en: 'Language' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ภาษา', en: 'Language' })">
@@ -49,15 +51,24 @@ import { PageHeader } from '../../shared/page-header';
       <!-- ไม่ซ่อนในโหมดง่าย — ผู้ใช้โหมดง่ายต้องปรับขนาดตัวอักษร/ธีมเองได้ (U-04) -->
       <section class="card stack">
         <span class="lbl">{{ i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' }) }}</span>
-        <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' })">
+        <div class="segmented sizes" role="group" [attr.aria-label]="i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' })">
           @for (o of sizes; track o.v) {
-            <button type="button" [attr.aria-pressed]="display.textSize() === o.v" (click)="display.textSize.set(o.v)">{{ i18n.t(o.label) }}</button>
+            <button type="button" [attr.aria-pressed]="display.textSize() === o.v" (click)="display.textSize.set(o.v)">
+              <span class="ko" [style.font-size.px]="o.px" aria-hidden="true">ก</span>
+              <span class="small">{{ i18n.t(o.label) }}</span>
+            </button>
           }
         </div>
+        <p class="preview" aria-live="polite">
+          <strong>{{ i18n.t({ th: 'ตัวอย่างข้อความ', en: 'Sample text' }) }}</strong>
+          <span class="muted block">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจเมื่อ 16:17 น. ตู้ปกติดี', en: 'An officer inspected at 16:17. Mailbox is fine.' }) }}</span>
+        </p>
         <span class="lbl">{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
           @for (o of themes; track o.v) {
-            <button type="button" [attr.aria-pressed]="display.theme() === o.v" (click)="display.theme.set(o.v)">{{ i18n.t(o.label) }}</button>
+            <button type="button" class="with-ic" [attr.aria-pressed]="display.theme() === o.v" (click)="display.theme.set(o.v)">
+              <app-icon [name]="o.icon" [size]="18" />{{ i18n.t(o.label) }}
+            </button>
           }
         </div>
       </section>
@@ -96,10 +107,34 @@ import { PageHeader } from '../../shared/page-header';
       font-size: var(--fs-sm);
       color: var(--text-muted);
     }
+    .group {
+      margin: 8px 4px 0;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-strong);
+      color: var(--text-muted);
+    }
     .modes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .sizes button {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 2px;
+      min-block-size: 76px;
+    }
+    .sizes .ko {
+      line-height: 1.1;
+      font-weight: var(--fw-strong);
+    }
+    .with-ic {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
     .mode {
       display: flex;
@@ -221,9 +256,13 @@ import { PageHeader } from '../../shared/page-header';
       font-weight: var(--fw-strong);
     }
     .preview {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 0;
       background: var(--bg);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
+      padding: 12px 14px;
     }
     .sample {
       font-weight: var(--fw-strong);
@@ -268,19 +307,19 @@ export class OwnerDisplay {
     if (roles.includes('officer')) return screenUrl('O13');
     return screenUrl('H13');
   });
-  protected readonly themes: { v: Theme; label: Tr }[] = [
-    { v: 'light', label: { th: 'สว่าง', en: 'Light' } },
-    { v: 'dark', label: { th: 'มืด', en: 'Dark' } },
-    { v: 'system', label: { th: 'ตามเครื่อง', en: 'System' } },
+  protected readonly themes: { v: Theme; label: Tr; icon: 'sun' | 'moon' | 'monitor' }[] = [
+    { v: 'light', label: { th: 'สว่าง', en: 'Light' }, icon: 'sun' },
+    { v: 'dark', label: { th: 'มืด', en: 'Dark' }, icon: 'moon' },
+    { v: 'system', label: { th: 'ตามเครื่อง', en: 'System' }, icon: 'monitor' },
   ];
   protected readonly langs: { v: Lang; label: string }[] = [
     { v: 'th', label: 'ไทย' },
     { v: 'en', label: 'English' },
   ];
-  protected readonly sizes: { v: TextSize; label: Tr }[] = [
-    { v: 'normal', label: { th: 'ปกติ', en: 'Normal' } },
-    { v: 'large', label: { th: 'ใหญ่', en: 'Large' } },
-    { v: 'xlarge', label: { th: 'ใหญ่มาก', en: 'Extra large' } },
+  protected readonly sizes: { v: TextSize; label: Tr; px: number }[] = [
+    { v: 'normal', label: { th: 'ปกติ', en: 'Normal' }, px: 16 },
+    { v: 'large', label: { th: 'ใหญ่', en: 'Large' }, px: 21 },
+    { v: 'xlarge', label: { th: 'ใหญ่มาก', en: 'Extra large' }, px: 27 },
   ];
 
   /** แจ้งเตือนที่ปิดรับได้ ตามบทบาทของหน้านี้ (type ต้องตรงกับ MUTABLE_NOTIFICATION_TYPES ของ backend) */
@@ -294,7 +333,6 @@ export class OwnerDisplay {
       : [
           { type: 'inspected', label: { th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer inspection' }, hint: { th: 'ทุกครั้งที่ตรวจผ่านหน้าตู้', en: 'Each time the mailbox is checked' } },
           { type: 'delivered', label: { th: 'มีของมาส่ง', en: 'Parcel delivered' }, hint: { th: 'เมื่อไรเดอร์แจ้งส่งของที่ตู้', en: 'When a rider reports a drop-off' } },
-          { type: 'low_battery', label: { th: 'แบตเตอรี่ตู้ใกล้หมด', en: 'Low mailbox battery' }, hint: { th: 'เตือนก่อนตู้ดับ', en: 'Warning before the box goes dark' } },
           { type: 'technician_scheduled', label: { th: 'นัดช่างแล้ว', en: 'Technician scheduled' }, hint: { th: 'วันเวลาที่ช่างจะมา', en: 'When the technician will visit' } },
           { type: 'technician_done', label: { th: 'ช่างทำงานเสร็จ', en: 'Technician finished' }, hint: { th: 'ผลการซ่อมหรือติดตั้ง', en: 'Repair or install result' } },
           { type: 'box_service_opened', label: { th: 'ตู้เปิดให้บริการอีกครั้ง', en: 'Mailbox service resumed' }, hint: { th: 'หลังหยุดให้บริการชั่วคราว', en: 'After a temporary pause' } },

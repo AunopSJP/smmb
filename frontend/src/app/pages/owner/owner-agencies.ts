@@ -37,7 +37,10 @@ const km = (a: LatLng, b: LatLng): number => {
   template: `
     <app-page-header [title]="i18n.t({ th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' })" [back]="url('H13')" />
     <div class="stack grow">
-      <p class="muted small">{{ i18n.t({ th: 'ติดต่อหน่วยงานที่ต้องการ แล้วกดยอมรับคำขอดูแลบ้าน', en: 'Contact an agency, then accept its request to cover your house' }) }}</p>
+      <ol class="steps">
+        <li><span class="n">1</span>{{ i18n.t({ th: 'โทรหาหน่วยงานที่ต้องการ', en: 'Call the agency you want' }) }}</li>
+        <li><span class="n">2</span>{{ i18n.t({ th: 'กดยอมรับคำขอดูแลบ้านที่หน้าหลัก', en: 'Accept its request on your home page' }) }}</li>
+      </ol>
       @if (!home() && agencies().length) {
         <p class="info-box small easy-hide" role="status">{{ i18n.t({ th: 'ปักหมุดบ้านของคุณที่หน้าตั้งค่าตู้ จะเห็นระยะห่างจากแต่ละหน่วยงาน', en: 'Pin your house in the mailbox settings to see the distance to each agency' }) }}</p>
       }
@@ -64,27 +67,42 @@ const km = (a: LatLng, b: LatLng): number => {
           }
         </app-empty-state>
       }
+      @if (sorted().length) {
+        <h2 class="list-title">
+          {{ i18n.t({ th: 'พบ ' + sorted().length + ' หน่วยงาน', en: sorted().length + ' agencies' }) }}
+          @if (home()) { <span class="muted"> · {{ i18n.t({ th: 'เรียงตามระยะจากบ้านคุณ', en: 'nearest first' }) }}</span> }
+        </h2>
+      }
       <div class="ag-list">
         @for (a of sorted(); track a.item.id; let i = $index) {
           <article class="ag card" [class.on]="selected() === a.item.id">
-            <button type="button" class="ag-head" (click)="selected.set(a.item.id)" [attr.aria-expanded]="selected() === a.item.id">
+            <button type="button" class="ag-head" (click)="toggle(a.item.id)" [attr.aria-expanded]="selected() === a.item.id">
               <span class="num" aria-hidden="true">{{ i + 1 }}</span>
               <span class="grow">
                 <strong>{{ a.item.name }}</strong>
-                <span class="muted small block">{{ typeLabel(a.item.type) }}{{ a.item.locality ? ' · ' + a.item.locality : '' }}</span>
+                <span class="meta">
+                  <span class="chip">{{ typeLabel(a.item.type) }}</span>
+                  @if (i === 0 && a.km !== null) { <span class="chip ok">{{ i18n.t({ th: 'ใกล้ที่สุด', en: 'Nearest' }) }}</span> }
+                  @if (a.item.locality) { <span class="muted small">{{ a.item.locality }}</span> }
+                </span>
               </span>
               @if (a.km !== null) {
-                <span class="chip">{{ a.km < 10 ? a.km.toFixed(1) : a.km.toFixed(0) }} {{ i18n.t({ th: 'กม.', en: 'km' }) }}</span>
+                <span class="dist"><b>{{ a.km < 10 ? a.km.toFixed(1) : a.km.toFixed(0) }}</b><small>{{ i18n.t({ th: 'กม.', en: 'km' }) }}</small></span>
               }
+              <app-icon class="chev" [name]="selected() === a.item.id ? 'chevronUp' : 'chevronDown'" [size]="18" />
             </button>
             @if (selected() === a.item.id) {
               <div class="ag-body">
-                @if (a.item.address) { <span class="small">{{ a.item.address }}</span> }
-                @if (a.item.coverage_note) { <span class="small">{{ i18n.t({ th: 'พื้นที่ดูแล: ', en: 'Covers: ' }) }}{{ a.item.coverage_note }}</span> }
-                @if (a.item.contact) { <span class="small">{{ i18n.t({ th: 'ติดต่อ: ', en: 'Contact: ' }) }}{{ a.item.contact }}</span> }
+                @if (a.item.address || a.item.coverage_note || a.item.contact) {
+                  <dl>
+                    @if (a.item.address) { <dt>{{ i18n.t({ th: 'ที่อยู่', en: 'Address' }) }}</dt><dd>{{ a.item.address }}</dd> }
+                    @if (a.item.coverage_note) { <dt>{{ i18n.t({ th: 'พื้นที่ดูแล', en: 'Covers' }) }}</dt><dd>{{ a.item.coverage_note }}</dd> }
+                    @if (a.item.contact) { <dt>{{ i18n.t({ th: 'ผู้ประสาน', en: 'Contact' }) }}</dt><dd>{{ a.item.contact }}</dd> }
+                  </dl>
+                }
                 <div class="two">
                   @if (a.item.phone) {
-                    <a class="btn" [href]="'tel:' + a.item.phone">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
+                    <a class="btn" [href]="'tel:' + a.item.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ a.item.phone }}</a>
                   }
                   <a class="btn secondary" [href]="dir(a.item)" target="_blank" rel="noopener">{{ i18n.t({ th: 'นำทาง', en: 'Directions' }) }}</a>
                 </div>
@@ -97,8 +115,75 @@ const km = (a: LatLng, b: LatLng): number => {
   `,
   styles: `
     /* บรรทัดประเภท/ย่านขึ้นบรรทัดใหม่ใต้ชื่อหน่วยงาน — เดิมไม่มีกฎนี้ ชื่อกับประเภทต่อกันเป็นพืด */
-    .block {
-      display: block;
+    .steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+    }
+    .steps li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .steps .n {
+      display: grid;
+      place-items: center;
+      inline-size: 22px;
+      block-size: 22px;
+      border-radius: 50%;
+      background: var(--icon-bg);
+      color: var(--brand-text);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-strong);
+    }
+    .list-title {
+      margin: 4px 4px 0;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-strong);
+      color: var(--text);
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      margin-block-start: 4px;
+    }
+    .dist {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.1;
+      color: var(--brand-text);
+    }
+    .dist b {
+      font-size: var(--fs-lg);
+    }
+    .dist small {
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+    }
+    .chev {
+      flex: none;
+      color: var(--text-muted);
+    }
+    dl {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 6px 14px;
+      margin: 0;
+      font-size: var(--fs-sm);
+    }
+    dt {
+      color: var(--text-muted);
+    }
+    dd {
+      margin: 0;
     }
     .map-toggle {
       display: flex;
@@ -225,14 +310,30 @@ export class OwnerAgencies {
     void this.owner
       .boxes()
       .then(async (b) => (b[0] ? this.owner.box(b[0].id) : null))
-      .then((d) => this.home.set(d?.location ?? null))
+      .then((d) => {
+        this.home.set(d?.location ?? null);
+        this.openFirst();
+      })
       .catch(() => undefined);
+  }
+
+  private touched = false;
+  /** เปิดอันดับแรกให้เองจนกว่าผู้ใช้จะแตะเอง (ลำดับเปลี่ยนเมื่อพิกัดบ้านมาถึงทีหลัง) */
+  private openFirst(): void {
+    if (!this.touched) this.selected.set(this.sorted()[0]?.item.id ?? null);
+  }
+
+  protected toggle(id: string): void {
+    this.touched = true;
+    this.selected.set(this.selected() === id ? null : id);
   }
 
   protected async load(): Promise<void> {
     this.failed.set(false);
     try {
       this.agencies.set(await firstValueFrom(this.http.get<AgencyMapItem[]>('/api/v1/agencies/map')));
+      // เปิดรายละเอียดของอันดับแรกไว้เลย — ปุ่มโทร/นำทางเห็นทันที
+      this.openFirst();
     } catch {
       this.failed.set(true);
     } finally {

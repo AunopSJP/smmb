@@ -30,7 +30,7 @@ import { screenUrl } from '../../screens/registry';
           {{ show() ? i18n.t({ th: 'ซ่อน', en: 'Hide' }) : i18n.t({ th: 'แสดง', en: 'Show' }) }}
         </button>
       </span>
-      @if (isNew()) {
+      @if (isNew() && showHint()) {
         @if (display.easyMode()) {
           <!-- B3: โหมดง่ายเหลือบรรทัดเดียว -->
           <small [class.muted]="!(hint() && invalid())" [class.danger-text]="hint() && invalid()">{{ i18n.t({ th: 'อย่างน้อย ' + min + ' ตัว', en: 'At least ' + min + ' characters' }) }}</small>
@@ -65,6 +65,8 @@ export class PasswordField {
   readonly label = input<Tr>({ th: 'รหัสผ่าน', en: 'Password' });
   /** ช่องยืนยัน = ไม่ต้องบอกความยาวซ้ำ */
   readonly hint = input(true);
+  /** false = ไม่แสดงบรรทัดใบ้ความยาว (หน้าที่มีรายการเช็กของตัวเองอยู่แล้ว) */
+  readonly showHint = input(true);
   /** สมัครใหม่ = บอกความยาวขั้นต่ำ */
   readonly isNew = input(false);
   readonly invalid = input(false);

@@ -144,8 +144,6 @@ import { bkkClock, fmtDate } from '../../core/time';
                     {{ b.area || '—' }} <button type="button" class="link" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
                   }
                 </dd>
-                <dt class="easy-hide">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</dt>
-                <dd class="easy-hide">{{ b.battery ? b.battery.pct + '%' : '—' }}{{ b.battery?.charging ? i18n.t({ th: ' · ชาร์จอยู่', en: ' · charging' }) : '' }}</dd>
                 <dt>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</dt>
                 <dd>{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</dd>
                 <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
@@ -284,35 +282,44 @@ import { bkkClock, fmtDate } from '../../core/time';
       @if (box(); as b) {
         @if (agencies().length) {
           <h2 class="group">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้าน', en: 'Agencies covering your house' }) }}</h2>
-          @for (a of agencies(); track a.id) {
-            <section class="card stack">
-              <strong>{{ a.name }}</strong>
-              @if (a.suspended) {
-                <span class="chip warn">{{ i18n.t({ th: 'ถูกระงับชั่วคราว', en: 'Suspended' }) }}</span>
-                <span class="small">{{ i18n.t({ th: 'ตอนนี้ไม่ได้ตรวจและไม่รับ SOS ของบ้านนี้ · ฉุกเฉินโทร 191 / 1669', en: 'Not inspecting or receiving SOS for this house now · in an emergency call 191 / 1669' }) }}</span>
-              }
-              <span class="muted small easy-hide">{{ i18n.t({ th: 'โซน ', en: 'Zone ' }) }}{{ a.zone_names.join(', ') }}</span>
-              <button type="button" class="btn secondary" [disabled]="leaving() !== null" (click)="leave(b, a)">
-                {{ i18n.t({ th: 'เลิกรับการดูแล', en: 'End coverage' }) }}
-              </button>
-            </section>
-          }
+          <div class="menu">
+            @for (a of agencies(); track a.id) {
+              <div class="menu-row">
+                <app-icon class="mi" name="shield" [size]="20" />
+                <span class="grow">
+                  <strong>{{ a.name }}</strong>
+                  @if (a.suspended) {
+                    <span class="sub">{{ i18n.t({ th: 'ถูกระงับชั่วคราว · ตอนนี้ไม่ได้ตรวจและไม่รับ SOS ของบ้านนี้ · ฉุกเฉินโทร 191 / 1669', en: 'Suspended · not inspecting or receiving SOS for this house now · in an emergency call 191 / 1669' }) }}</span>
+                  } @else {
+                    <span class="sub easy-hide">{{ i18n.t({ th: 'โซน ', en: 'Zone ' }) }}{{ a.zone_names.join(', ') }}</span>
+                  }
+                </span>
+                <button type="button" class="btn-compact" [disabled]="leaving() !== null" (click)="leave(b, a)">
+                  {{ i18n.t({ th: 'เลิกรับ', en: 'End' }) }}
+                </button>
+              </div>
+            }
+          </div>
         }
       }
 
       <!-- C2: การกระทำที่ย้อนกลับไม่ได้อยู่ท้ายหน้า แยกกลุ่มชัดเจน + ยังมีขั้นยืนยัน -->
-      @if (box(); as b) {
-        <section class="danger-zone easy-hide">
-          <button type="button" class="btn outline-danger" [disabled]="releasing()" (click)="release(b)">
-            {{ i18n.t({ th: 'ยกเลิกการผูกตู้นี้', en: 'Unlink this mailbox' }) }}
+      <div class="menu danger-menu">
+        @if (box(); as b) {
+          <button type="button" class="menu-row easy-hide" [disabled]="releasing()" (click)="release(b)">
+            <app-icon class="mi" name="box" [size]="20" />
+            <span class="grow">
+              <strong>{{ i18n.t({ th: 'ยกเลิกการผูกตู้นี้', en: 'Unlink this mailbox' }) }}</strong>
+              <span class="sub">{{ i18n.t({ th: 'ใช้เมื่อขายบ้านหรือย้ายออก · ต้องทำก่อนลบบัญชี', en: 'For when you sell or move out · needed before deleting your account' }) }}</span>
+            </span>
+            <app-icon class="chev" name="chevronRight" [size]="18" />
           </button>
-          <p class="muted small">{{ i18n.t({ th: 'ใช้เมื่อขายบ้านหรือย้ายออก · ต้องทำก่อนลบบัญชี', en: 'For when you sell or move out · needed before deleting your account' }) }}</p>
-        </section>
-      }
-
-      <button type="button" class="btn secondary signout" (click)="signout()">
-        {{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}
-      </button>
+        }
+        <button type="button" class="menu-row" (click)="signout()">
+          <app-icon class="mi" name="signout" [size]="20" />
+          <span class="grow"><strong>{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</strong></span>
+        </button>
+      </div>
     </div>
   `,
   styles: `
@@ -348,16 +355,31 @@ import { bkkClock, fmtDate } from '../../core/time';
     .easy-menu .menu-row .chip {
       margin-inline-start: 4px;
     }
-    /* C2: กลุ่มการกระทำที่ย้อนกลับไม่ได้ — กรอบแดงอ่อน แยกจากปุ่มทั่วไป */
-    .danger-zone {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 16px;
-      border: 1px solid color-mix(in srgb, var(--sos) 35%, var(--line));
-      border-radius: var(--radius);
+    .btn-compact {
+      flex: none;
+      min-block-size: 40px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
       background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-strong);
+      cursor: pointer;
     }
+    .danger-menu .menu-row:first-child:not(:last-child) strong,
+    .danger-menu .menu-row:first-child:not(:last-child) .mi {
+      color: var(--sos);
+    }
+    .danger-menu .menu-row:last-child strong {
+      color: var(--brand-text);
+    }
+    .btn-compact[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    /* C2: กลุ่มการกระทำที่ย้อนกลับไม่ได้ — กรอบแดงอ่อน แยกจากปุ่มทั่วไป */
     /* แถวที่เป็นปุ่ม (เดิมใช้ <a href="#...">) — ให้หน้าตาเหมือนลิงก์แถวเดิม */
     .easy-menu button.row {
       inline-size: 100%;

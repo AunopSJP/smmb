@@ -171,6 +171,10 @@ const clockSec = bkkClock;
       }
 
       @if (items().length) {
+        <div class="tiles easy-hide" role="status">
+          <span class="tile"><b>{{ count().inspected }}</b><small>{{ i18n.t({ th: 'ครั้งที่เจ้าหน้าที่ตรวจ', en: 'officer checks' }) }}</small></span>
+          <span class="tile"><b>{{ count().delivered }}</b><small>{{ i18n.t({ th: 'ครั้งที่มีของมาส่ง', en: 'parcel drop-offs' }) }}</small></span>
+        </div>
       }
 
       @if (display.easyMode()) {
@@ -200,7 +204,7 @@ const clockSec = bkkClock;
         }
       } @else {
         @for (g of groups(); track g.key) {
-          <h2 class="day">{{ g.label }}</h2>
+          <h2 class="day">{{ g.label }} <span class="n">· {{ g.items.length }} {{ i18n.t({ th: 'รายการ', en: g.items.length === 1 ? 'event' : 'events' }) }}</span></h2>
           <nav class="list">
             @for (h of g.items; track h.id) {
               @let k = kind[h.type];
@@ -212,7 +216,8 @@ const clockSec = bkkClock;
                   <strong>{{ i18n.t(k.title) }}</strong>
                   <span class="muted small block">{{ sub(h) }}</span>
                 </span>
-                <span class="muted small when">{{ time(h.at) }}</span>
+                <span class="when">{{ time(h.at) }}</span>
+                <app-icon class="chev" name="chevronRight" [size]="16" />
               </a>
             }
           </nav>
@@ -259,6 +264,39 @@ const clockSec = bkkClock;
     }
     .when {
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--fw-strong);
+      color: var(--text);
+    }
+    .chev {
+      flex: none;
+      color: var(--text-muted);
+    }
+    .day .n {
+      font-weight: 400;
+    }
+    .tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .tile b {
+      font-size: var(--fs-xl);
+      line-height: 1.1;
+      color: var(--brand-text);
+    }
+    .tile small {
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
     }
     .counts {
       display: flex;
@@ -313,6 +351,10 @@ export class OwnerHistory {
           : e.type === this.typeFilter(),
     ),
   );
+  protected readonly count = computed(() => {
+    const ev = this.items();
+    return { inspected: ev.filter((e) => e.type === 'inspected').length, delivered: ev.filter((e) => e.type === 'delivered').length };
+  });
   /** แบ่งหัววัน: วันนี้ / เมื่อวาน / วันที่ */
   protected readonly groups = computed(() => {
     const out: { key: string; label: string; items: BoxEvent[] }[] = [];
@@ -837,8 +879,7 @@ export class OwnerOffline {
   protected readonly lastText = computed(() => {
     const b = this.box();
     if (!b?.last_seen_at) return '—';
-    const batt = b.battery ? ' · ' + this.i18n.t({ th: 'แบต ', en: 'battery ' }) + b.battery.pct + '%' : '';
-    return fmtWhen(b.last_seen_at, this.i18n.lang()) + batt;
+    return fmtWhen(b.last_seen_at, this.i18n.lang());
   });
 
   protected exact(iso: string): string {

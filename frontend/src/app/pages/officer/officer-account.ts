@@ -58,7 +58,7 @@ import { PushStatus } from '../../shared/push-status';
       </nav>
       <div class="easy-hide"><app-account-actions current="officer" from="O13" /></div>
       <nav class="menu easy-only">
-        <a class="menu-row" [routerLink]="url('A14')" [queryParams]="{ from: 'O13' }">
+        <a class="menu-row" [routerLink]="url('A14')" [state]="{ from: 'O13' }">
           <app-icon class="mi" name="key" [size]="20" />
           <span class="grow">
             <strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong>

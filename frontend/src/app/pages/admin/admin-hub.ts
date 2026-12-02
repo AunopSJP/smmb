@@ -133,7 +133,7 @@ const SETTINGS: HubItem[] = [
         </a>
       </nav>
       <nav class="menu">
-        <a class="menu-row" [routerLink]="url('A14')" [queryParams]="{ from: 'D01' }">
+        <a class="menu-row" [routerLink]="url('A14')" [state]="{ from: 'D01' }">
           <app-icon class="mi" name="key" [size]="20" />
           <span class="grow"><strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong></span>
           <app-icon class="chev" name="chevronRight" [size]="18" />

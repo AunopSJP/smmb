@@ -197,52 +197,44 @@ const REFRESH_MS = 10_000;
             </a>
           </div>
         } @else {
-        <section class="card stack">
+        <section class="card stack status-card" [class.warn]="b.status === 'service_closed'" [class.off]="b.status === 'offline'">
           @if (b.status !== 'offline') {
             <div class="hero-row">
               <span class="okc" [class.warn]="b.status === 'service_closed'">
                 <app-icon [name]="b.status === 'service_closed' ? 'alert' : 'check'" [size]="28" />
               </span>
-              <div>
-                <b>{{ statusTitle(b) }}</b>
-                @if (lastInspection(b); as li) {
-                  <span>{{ i18n.t({ th: 'เจ้าหน้าที่ตรวจล่าสุด ', en: 'Last officer check ' }) }}{{ li }}</span>
-                }
-              </div>
+              <b>{{ statusTitle(b) }}</b>
             </div>
           }
-          <div class="stats easy-hide">
-            <div class="mini adv-hide">
-              <span class="label">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</span>
-              @if (b.battery) {
-                <strong class="value">{{ b.battery.pct }}%</strong>
-                <span class="bar"><span [style.width.%]="b.battery.pct"></span></span>
+          <div class="kpis easy-hide">
+            <div class="kpi">
+              <span class="k">{{ i18n.t({ th: 'เจ้าหน้าที่ตรวจล่าสุด', en: 'Last officer check' }) }}</span>
+              @if (lastInspection(b); as li) {
+                <strong>{{ li }}</strong>
               } @else {
-                <strong class="value muted">{{ i18n.t({ th: 'รอข้อมูล', en: 'No report yet' }) }}</strong>
-                <span class="label">{{ i18n.t({ th: 'ตู้ยังไม่ส่งระดับแบต', en: 'The mailbox has not reported yet' }) }}</span>
+                <strong class="muted">{{ i18n.t({ th: 'ยังไม่มี', en: 'None yet' }) }}</strong>
               }
             </div>
-            <div class="mini adv-hide">
-              <span class="label">{{ i18n.t({ th: 'ติดต่อล่าสุด', en: 'Last contact' }) }}</span>
+            <div class="kpi">
+              <span class="k">{{ i18n.t({ th: 'ตู้ติดต่อล่าสุด', en: 'Mailbox last online' }) }}</span>
               @if (b.last_seen_at) {
-                <!-- C7: รวม "11 นาที" + "ที่แล้ว" เป็นบรรทัดเดียว -->
-                <strong class="value">{{ lastSeenText(b.last_seen_at) }}</strong>
+                <strong>{{ lastSeenText(b.last_seen_at) }}</strong>
               } @else {
-                <strong class="value muted">{{ i18n.t({ th: 'รอข้อมูล', en: 'No report yet' }) }}</strong>
-                <span class="label">{{ i18n.t({ th: 'ยังไม่เคยติดต่อ', en: 'Never connected' }) }}</span>
-              }
-              @if (b.last_seen_at) {
+                <strong class="muted">{{ i18n.t({ th: 'ยังไม่เคยติดต่อ', en: 'Never connected' }) }}</strong>
               }
             </div>
-            <div class="mini cover-cell">
-              <span class="label">{{ i18n.t({ th: 'ดูแลโดย', en: 'Covered by' }) }}</span>
-              @if (b.coverage.agency_names.length) {
-                <strong class="value agency">{{ b.coverage.agency_names.join(' · ') }}</strong>
-              } @else {
-                <strong class="value muted">{{ i18n.t({ th: 'ยังไม่มีหน่วยงาน', en: 'No agency yet' }) }}</strong>
-                <a class="see-all" [routerLink]="url('H16')">{{ i18n.t({ th: 'ดูหน่วยงานใกล้บ้าน', en: 'Find an agency' }) }}</a>
-              }
-            </div>
+          </div>
+          <div class="cover easy-hide">
+            <span class="k"><app-icon name="shield" [size]="14" />{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
+            @if (b.coverage.agency_names.length) {
+              <span class="agency-chips">
+                @for (n of b.coverage.agency_names; track n) {
+                  <span class="agency-chip">{{ n }}</span>
+                }
+              </span>
+            } @else {
+              <a class="see-all find" [routerLink]="url('H16')">{{ i18n.t({ th: 'ยังไม่มี · ดูหน่วยงานใกล้บ้าน', en: 'None yet · find an agency' }) }}<app-icon name="chevronRight" [size]="14" /></a>
+            }
           </div>
           <!-- HomeAdv: ตัวเลขทางเทคนิคที่ API ส่งมาจริง -->
           @if (b.patrol.windows.length) {
@@ -282,7 +274,7 @@ const REFRESH_MS = 10_000;
                     <span class="muted small block">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
                   </span>
                 }
-                  <span class="muted small">{{ day(e.at) }} {{ time(e.at) }}</span>
+                  <span class="when"><b>{{ time(e.at) }}</b><small>{{ day(e.at) }}</small></span>
                 
                 <app-icon name="chevronRight" [size]="18" />
                </a>
@@ -402,13 +394,100 @@ const REFRESH_MS = 10_000;
       color: var(--sos);
       box-shadow: none;
     }
+    .status-card {
+      gap: 14px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 12%, var(--surface)), var(--surface) 62%);
+    }
+    .status-card.warn {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 14%, var(--surface)), var(--surface) 62%);
+    }
+    .status-card .okc {
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 14%, transparent);
+      margin: 6px;
+    }
+    .status-card.warn .okc {
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--warn) 16%, transparent);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .kpi {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-inline-size: 0;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
+    }
+    .kpi strong {
+      font-size: var(--fs-md);
+      line-height: 1.3;
+    }
+    .k {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-muted);
+      font-size: var(--fs-xs);
+    }
+    .status-card .cover {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 0 2px;
+    }
+    .agency-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .agency-chip {
+      padding: 6px 12px;
+      border-radius: var(--radius-lg);
+      background: var(--brand-lighter);
+      color: var(--brand-text);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-strong);
+    }
+    .find {
+      min-block-size: 0;
+      gap: 2px;
+    }
+    .status-card.off {
+      background: var(--surface);
+    }
+    .status-card .cover-cell .label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .when {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.25;
+      white-space: nowrap;
+      b {
+        font-variant-numeric: tabular-nums;
+        font-size: var(--fs-base);
+      }
+      small {
+        color: var(--text-muted);
+        font-size: var(--fs-xs);
+      }
+    }
     .hero-row {
       display: flex;
       align-items: center;
       gap: 14px;
       b {
         display: block;
-        font-size: var(--fs-md);
+        font-size: var(--fs-lg);
       }
       span:not(.okc) {
         font-size: var(--fs-sm);

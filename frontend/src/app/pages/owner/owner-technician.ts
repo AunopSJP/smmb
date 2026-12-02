@@ -69,19 +69,30 @@ import { bkkClock, fmtWhen } from '../../core/time';
           </button>
         }
       } @else {
-        <p class="muted">{{ i18n.t({ th: 'ช่างจะนัดวันมาให้ ฟรีช่วงทดลอง', en: 'A technician books a visit, free during the trial' }) }}</p>
-        <h2 class="section-title">{{ i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' }) }}</h2>
-        <section class="card stack">
-          @for (option of reasons; track option.value) {
-            <label class="choice"><input type="radio" name="reason" [value]="option.value" [checked]="reason() === option.value" (change)="reason.set(option.value)" />{{ i18n.t(option.label) }}</label>
-          }
-          <label class="field">
-            <span>{{ i18n.t({ th: 'รายละเอียดเพิ่มเติม (ถ้ามี)', en: 'Details (optional)' }) }}</span>
-            <textarea maxlength="1000" rows="3" [value]="note()" (input)="setNote($event)"></textarea>
-          </label>
+        <section class="intro card" aria-label="info">
+          <span class="chip ok">{{ i18n.t({ th: 'ฟรีช่วงทดลอง', en: 'Free during the trial' }) }}</span>
+          <span class="muted small">{{ i18n.t({ th: 'ทีมงานจะโทรกลับเพื่อนัดวันมาหา', en: 'The team will call you back to book a visit' }) }}@if (phone) { · {{ phone }} }</span>
         </section>
+        <h2 class="section-title">{{ i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' }) }}</h2>
+        <div class="reasons" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' })">
+          @for (option of reasons; track option.value) {
+            <label class="rcard" [class.on]="reason() === option.value">
+              <input type="radio" name="reason" class="sr" [value]="option.value" [checked]="reason() === option.value" (change)="reason.set(option.value)" />
+              <span class="ric"><app-icon [name]="option.icon" [size]="22" /></span>
+              <span class="grow">
+                <strong>{{ i18n.t(option.title) }}</strong>
+                <span class="muted small block">{{ i18n.t(option.hint) }}</span>
+              </span>
+              <span class="radio" aria-hidden="true"></span>
+            </label>
+          }
+        </div>
+        <label class="field card">
+          <span>{{ i18n.t({ th: 'รายละเอียดเพิ่มเติม (ถ้ามี)', en: 'Details (optional)' }) }}</span>
+          <textarea maxlength="1000" rows="3" [placeholder]="i18n.t({ th: 'เช่น เกิดขึ้นตั้งแต่เมื่อไร หรือช่วงเวลาที่สะดวก', en: 'e.g. when it started, or a convenient time' })" [value]="note()" (input)="setNote($event)"></textarea>
+        </label>
         @if (error()) { <p class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดหรือส่งคำขอไม่สำเร็จ อาจมีคำขอที่ยังเปิดอยู่แล้ว โหลดหน้าใหม่', en: 'Could not load or send the request. An open request may already exist; reload the page.' }) }}</p> }
-        <button type="button" class="btn" [disabled]="sending() || !boxId()" (click)="submit()">
+        <button type="button" class="btn" [disabled]="sending() || !boxId() || !reason()" (click)="submit()">
           {{ sending() ? i18n.t({ th: 'กำลังส่ง…', en: 'Sending…' }) : i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}
         </button>
         @if (lastDone(); as done) {
@@ -149,6 +160,66 @@ import { bkkClock, fmtWhen } from '../../core/time';
         background: var(--icon-bg);
         color: var(--text);
       }
+    }
+    .intro {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+    }
+    .reasons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rcard {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-block-size: 72px;
+      padding: 14px 16px;
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .rcard.on {
+      border-color: var(--brand-text);
+      background: color-mix(in srgb, var(--surface) 94%, var(--brand) 6%);
+    }
+    .rcard:has(.sr:focus-visible) {
+      outline: 3px solid var(--brand-text);
+      outline-offset: 2px;
+    }
+    .rcard .grow {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .ric {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: 44px;
+      block-size: 44px;
+      border-radius: 50%;
+      background: var(--icon-bg);
+      color: var(--brand-text);
+    }
+    .radio {
+      flex: none;
+      inline-size: 22px;
+      block-size: 22px;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+    }
+    .rcard.on .radio {
+      border: 7px solid var(--brand-text);
+    }
+    .sr {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
     }
     .field { display: flex; flex-direction: column; gap: 8px; }
     .field select, .field textarea { inline-size: 100%; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); font: inherit; }
@@ -275,7 +346,7 @@ export class OwnerTechnician {
   protected readonly boxes = signal<{ id: string; name: string; house_no: string }[]>([]);
   protected readonly boxId = signal('');
   protected readonly requests = signal<TechnicianRequest[]>([]);
-  protected readonly reason = signal<TechnicianRequest['reason']>('wifi_change');
+  protected readonly reason = signal<TechnicianRequest['reason'] | null>(null);
   protected readonly note = signal('');
   protected readonly sending = signal(false);
   protected readonly error = signal(false);
@@ -289,9 +360,9 @@ export class OwnerTechnician {
   protected readonly confirming = signal<string | null>(null);
   protected readonly cancelling = signal(false);
   protected readonly reasons = [
-    { value: 'repair' as const, label: { th: 'ตู้ไม่ออนไลน์ / ต่อ Wi-Fi ไม่ได้', en: 'Mailbox offline / cannot connect to Wi-Fi' } },
-    { value: 'wifi_change' as const, label: { th: 'ย้ายตู้ / เปลี่ยน Wi-Fi บ้าน', en: 'Move the box / change home Wi-Fi' } },
-    { value: 'other' as const, label: { th: 'QR หน้าตู้เสีย กล้องหรือเสียงปี๊บผิดปกติ หรือเรื่องอื่น', en: 'Damaged QR, camera or beeper problem, or something else' } },
+    { value: 'repair' as const, icon: 'wifi' as const, title: { th: 'ตู้ไม่ออนไลน์', en: 'Mailbox is offline' }, hint: { th: 'ต่อ Wi-Fi ไม่ได้ หรือตู้ขึ้นสถานะไม่ออนไลน์', en: 'Cannot connect to Wi-Fi or shows offline' }, label: { th: 'ตู้ไม่ออนไลน์ / ต่อ Wi-Fi ไม่ได้', en: 'Mailbox offline / cannot connect to Wi-Fi' } },
+    { value: 'wifi_change' as const, icon: 'box' as const, title: { th: 'ย้ายตู้ หรือเปลี่ยน Wi-Fi', en: 'Move box or change Wi-Fi' }, hint: { th: 'ย้ายบ้าน หรือเปลี่ยนเราเตอร์/รหัส Wi-Fi', en: 'Moving house, or a new router / Wi-Fi password' }, label: { th: 'ย้ายตู้ / เปลี่ยน Wi-Fi บ้าน', en: 'Move the box / change home Wi-Fi' } },
+    { value: 'other' as const, icon: 'wrench' as const, title: { th: 'ปัญหาอื่น ๆ', en: 'Something else' }, hint: { th: 'QR หน้าตู้เสีย กล้องหรือเสียงปี๊บผิดปกติ', en: 'Damaged QR, camera or beeper problem' }, label: { th: 'QR หน้าตู้เสีย กล้องหรือเสียงปี๊บผิดปกติ หรือเรื่องอื่น', en: 'Damaged QR, camera or beeper problem, or something else' } },
   ];
 
   /** โหลดรายการตู้เสร็จแล้ว — ยังไม่มีตู้ = แจ้งช่างไม่ได้ ให้ผูกตู้ก่อน */
@@ -333,11 +404,12 @@ export class OwnerTechnician {
 
   protected async submit(): Promise<void> {
     const id = this.boxId();
-    if (!id || this.sending()) return;
+    const reason = this.reason();
+    if (!id || !reason || this.sending()) return;
     this.sending.set(true);
     this.error.set(false);
     try {
-      await this.api.requestTechnician(id, this.reason(), this.note().trim());
+      await this.api.requestTechnician(id, reason, this.note().trim());
       await this.loadRequests(id);
     } catch {
       this.error.set(true);

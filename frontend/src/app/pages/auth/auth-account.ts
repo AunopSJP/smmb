@@ -78,7 +78,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
           <span class="chip warn">{{ i18n.t({ th: 'รอ', en: 'Waiting' }) }}</span>
         </a>
       } @else if (canJoin()) {
-        <a class="menu-row" [routerLink]="url('A16')" [queryParams]="{ from: from() }">
+        <a class="menu-row" [routerLink]="url('A16')" [state]="{ from: from() }">
           <app-icon class="mi" name="shield" [size]="20" />
           <span class="grow">
             <strong>{{ i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Join an agency' }) }}</strong>
@@ -87,7 +87,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
         </a>
       }
       @if (canAddOwner()) {
-        <a class="menu-row" [routerLink]="url('A15')" [queryParams]="{ from: from() }">
+        <a class="menu-row" [routerLink]="url('A15')" [state]="{ from: from() }">
           <app-icon class="mi" name="home" [size]="20" />
           <span class="grow">
             <strong>{{ i18n.t({ th: 'เพิ่มบทบาทเจ้าของบ้าน', en: 'Add the homeowner role' }) }}</strong>
@@ -95,7 +95,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
       }
-      <a class="menu-row" [routerLink]="url('A14')" [queryParams]="{ from: from() }">
+      <a class="menu-row" [routerLink]="url('A14')" [state]="{ from: from() }">
         <app-icon class="mi" name="key" [size]="20" />
         <span class="grow">
           <strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong>
@@ -169,13 +169,21 @@ export class AccountActions {
       @if (error(); as e) {
         <p class="card err" role="alert">{{ i18n.t(e) }}</p>
       }
-      <app-password-field
-        [label]="forced() ? { th: 'รหัสชั่วคราว', en: 'Temporary password' } : { th: 'รหัสผ่านปัจจุบัน', en: 'Current password' }"
-        [(value)]="current"
-        [invalid]="tried() && !current()"
-      />
-      <app-password-field [label]="{ th: 'รหัสผ่านใหม่', en: 'New password' }" [isNew]="true" [(value)]="next" [invalid]="tried() && !nextOk()" />
-      <app-password-field [label]="{ th: 'ยืนยันรหัสผ่านใหม่', en: 'Repeat new password' }" [isNew]="true" [hint]="false" [(value)]="confirm" [invalid]="tried() && !match()" />
+      <section class="card stack">
+        <app-password-field
+          [label]="forced() ? { th: 'รหัสชั่วคราว', en: 'Temporary password' } : { th: 'รหัสผ่านปัจจุบัน', en: 'Current password' }"
+          [(value)]="current"
+          [invalid]="tried() && !current()"
+        />
+      </section>
+      <section class="card stack">
+        <app-password-field [label]="{ th: 'รหัสผ่านใหม่', en: 'New password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="next" [invalid]="tried() && !nextOk()" />
+        <app-password-field [label]="{ th: 'ยืนยันรหัสผ่านใหม่', en: 'Repeat new password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="confirm" [invalid]="tried() && !match()" />
+        <ul class="rules" aria-live="polite">
+          <li [class.ok]="nextOk()"><span class="mark" aria-hidden="true">{{ nextOk() ? '✓' : '' }}</span>{{ i18n.t({ th: 'ยาว 8–128 ตัว · ไม่ต้องมีอักขระพิเศษ', en: '8–128 characters · no special characters needed' }) }}</li>
+          <li [class.ok]="match() && !!next()"><span class="mark" aria-hidden="true">{{ match() && next() ? '✓' : '' }}</span>{{ i18n.t({ th: 'รหัสใหม่สองช่องตรงกัน', en: 'Both new passwords match' }) }}</li>
+        </ul>
+      </section>
       @if (tried() && !current()) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'กรอกรหัสผ่านปัจจุบัน (หรือรหัสชั่วคราว) ก่อน', en: 'Enter your current (or temporary) password first' }) }}</p>
       } @else if (tried() && !nextOk()) {
@@ -195,6 +203,40 @@ export class AccountActions {
     </form>
   `,
   styles: `
+    .rules {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+    }
+    .rules li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rules .mark {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: 20px;
+      block-size: 20px;
+      border: 1.5px solid var(--line);
+      border-radius: 50%;
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-strong);
+    }
+    .rules .ok {
+      color: var(--ok);
+    }
+    .rules .ok .mark {
+      border-color: var(--ok);
+      background: var(--ok);
+      color: var(--surface);
+    }
     .grow {
       flex: 1;
     }
@@ -214,7 +256,8 @@ export class AuthChangePassword {
   readonly forcedParam = input<string | undefined>(undefined, { alias: 'forced' });
   readonly from = input<string>();
   protected readonly forced = computed(() => this.forcedParam() === '1');
-  protected readonly backUrl = computed(() => backTo(this.from(), 'A04'));
+  protected readonly origin = computed(() => this.from() ?? ((history.state as { from?: string } | null)?.from));
+  protected readonly backUrl = computed(() => backTo(this.origin(), 'A04'));
 
   protected readonly current = signal('');
   protected readonly next = signal('');
@@ -298,7 +341,7 @@ export class AuthChangePassword {
             <button type="button" class="btn secondary" (click)="step.set(2)">{{ i18n.t({ th: 'แก้รายละเอียดบ้าน', en: 'Edit house details' }) }}</button>
           </div>
         </section>
-        <app-terms-check from="A15" [returnTo]="from()" [checked]="f().terms" (checkedChange)="set('terms', $event)" [showError]="termsTried() && !f().terms" />
+        <app-terms-check from="A15" [returnTo]="origin()" [checked]="f().terms" (checkedChange)="set('terms', $event)" [showError]="termsTried() && !f().terms" />
       }
       @if (errorCode(); as e) {
         <p class="danger-text small" role="alert">{{ i18n.t(errors[e]) }}</p>
@@ -329,7 +372,8 @@ export class AuthAddOwner {
   protected readonly phone = computed(() => formatPhone(this.realSession.me()?.phone ?? ''));
   protected readonly version = TERMS_VERSION;
   readonly from = input<string>();
-  protected readonly backUrl = computed(() => backTo(this.from(), 'O13'));
+  protected readonly origin = computed(() => this.from() ?? ((history.state as { from?: string } | null)?.from));
+  protected readonly backUrl = computed(() => backTo(this.origin(), 'O13'));
   protected readonly f = this.demo.forms.addOwner;
   protected readonly errorCode = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -395,7 +439,7 @@ export class AuthAddOwner {
       this.house.set(emptyHouseProfile());
       this.demo.addOwnerHouseForm.set(null);
       this.step.set(1);
-      void this.router.navigate([screenUrl('A07')], { queryParams: { from: this.from() ?? 'O13' }, replaceUrl: true });
+      void this.router.navigate([screenUrl('A07')], { queryParams: { from: this.origin() ?? 'O13' }, replaceUrl: true });
     } catch (err) {
       this.errorCode.set(addRoleErrorKey(apiError(err)));
     } finally {
@@ -413,9 +457,18 @@ export class AuthAddOwner {
   template: `
     <app-page-header [caption]="i18n.t({ th: 'บัญชีเดิม · ', en: 'Your account · ' }) + phone()" [title]="i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Join an agency' })" [back]="backUrl()" />
     <form class="stack grow" (submit)="$event.preventDefault(); submit()">
-      <p class="info-box muted small easy-hide">{{ i18n.t({ th: 'ใช้บัญชีนี้ต่อ · หัวหน้าต้องยืนยันก่อนจึงจะใช้หน้าเจ้าหน้าที่ได้ · ระหว่างรอใช้งานแบบเดิมได้ตามปกติ', en: 'Keep this account · your head must approve before you get officer screens · meanwhile everything else works as before' }) }}</p>
+      <ol class="flow easy-hide" [attr.aria-label]="i18n.t({ th: 'ขั้นตอน', en: 'Steps' })">
+        <li class="now"><span class="n">1</span>{{ i18n.t({ th: 'กรอกรหัสกลุ่ม', en: 'Enter group code' }) }}</li>
+        <li><span class="n">2</span>{{ i18n.t({ th: 'หัวหน้าอนุมัติ', en: 'Head approves' }) }}</li>
+        <li><span class="n">3</span>{{ i18n.t({ th: 'ใช้หน้าเจ้าหน้าที่ได้', en: 'Officer screens unlock' }) }}</li>
+      </ol>
       <p class="small easy-only">{{ i18n.t({ th: 'ใช้บัญชีเดิม · หัวหน้าต้องอนุมัติก่อน · ระหว่างรอใช้งานแบบเดิมได้', en: 'Same account · your head must approve first · everything else still works while you wait' }) }}</p>
-      <div class="two-col">
+      <section class="card stack">
+        <label class="field" [class.invalid]="(joinTried() && !f().group_code.trim()) || errorCode() === 'GROUP_CODE_INVALID'">
+          <span>{{ i18n.t({ th: 'รหัสกลุ่มจากหัวหน้า', en: 'Group code from your head' }) }}</span>
+          <input class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
+          <small class="muted easy-hide">{{ i18n.t({ th: 'ขอรหัสนี้จากหัวหน้าหน่วยงานของคุณ', en: 'Ask your agency head for this code' }) }}</small>
+        </label>
         <label class="field" [class.invalid]="joinTried() && !f().position.trim()">
           <span>{{ i18n.t({ th: 'ตำแหน่ง / ยศ', en: 'Position / rank' }) }}</span>
           <input maxlength="100" [placeholder]="i18n.t({ th: 'เช่น ผบ.หมู่ / หัวหน้าเวร', en: 'e.g. Sergeant / shift lead' })" [value]="f().position" (input)="set('position', $any($event.target).value)" />
@@ -424,12 +477,8 @@ export class AuthAddOwner {
           <span>{{ i18n.t({ th: 'เลขประจำตัว (ไม่บังคับ)', en: 'Staff no. (optional)' }) }}</span>
           <input maxlength="50" autocomplete="off" [value]="f().staff_no" (input)="set('staff_no', $any($event.target).value)" />
         </label>
-      </div>
-      <label class="field" [class.invalid]="(joinTried() && !f().group_code.trim()) || errorCode() === 'GROUP_CODE_INVALID'">
-        <span>{{ i18n.t({ th: 'รหัสกลุ่มจากหัวหน้า', en: 'Group code from your head' }) }}</span>
-        <input autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
-      </label>
-      <app-terms-check from="A16" [returnTo]="from()" [checked]="f().terms" (checkedChange)="set('terms', $event)" [showError]="termsTried() && !f().terms" />
+      </section>
+      <app-terms-check from="A16" [returnTo]="origin()" [checked]="f().terms" (checkedChange)="set('terms', $event)" [showError]="termsTried() && !f().terms" />
       
       @if (errorCode(); as e) {
         <p class="danger-text small" role="alert">{{ i18n.t(errors[e]) }}</p>
@@ -438,13 +487,46 @@ export class AuthAddOwner {
     </form>
   `,
   styles: `
-    .two-col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
     .grow {
       flex: 1;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+    }
+    .flow li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .flow .n {
+      display: grid;
+      place-items: center;
+      inline-size: 22px;
+      block-size: 22px;
+      border-radius: 50%;
+      background: var(--icon-bg);
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-strong);
+    }
+    .flow .now {
+      color: var(--text);
+      font-weight: var(--fw-strong);
+    }
+    .flow .now .n {
+      background: var(--action-bg);
+      color: var(--action-fg);
+    }
+    .code {
+      font-family: var(--font-mono, ui-monospace, monospace);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
   `,
 })
@@ -458,7 +540,8 @@ export class AuthJoinAgency {
   protected readonly phone = computed(() => formatPhone(this.realSession.me()?.phone ?? ''));
   protected readonly version = TERMS_VERSION;
   readonly from = input<string>();
-  protected readonly backUrl = computed(() => backTo(this.from(), 'H13'));
+  protected readonly origin = computed(() => this.from() ?? ((history.state as { from?: string } | null)?.from));
+  protected readonly backUrl = computed(() => backTo(this.origin(), 'H13'));
   protected readonly f = this.demo.forms.join;
   protected readonly errorCode = signal<string | null>(null);
   protected readonly busy = signal(false);
