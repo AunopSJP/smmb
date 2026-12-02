@@ -200,29 +200,23 @@ const REFRESH_MS = 10_000;
         <section class="card stack status-card" [class.warn]="b.status === 'service_closed'" [class.off]="b.status === 'offline'">
           @if (b.status !== 'offline') {
             <div class="hero-row">
-              <span class="okc" [class.warn]="b.status === 'service_closed'">
-                <app-icon [name]="b.status === 'service_closed' ? 'alert' : 'check'" [size]="28" />
+              <span class="live" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>
+              <span class="hero-txt">
+                <span class="k">{{ i18n.t({ th: 'ตู้หน้าบ้านของคุณ', en: 'Your front-gate mailbox' }) }}</span>
+                <b>{{ statusTitle(b) }}</b>
               </span>
-              <b>{{ statusTitle(b) }}</b>
             </div>
           }
           <div class="kpis easy-hide">
-            <div class="kpi">
-              <span class="k">{{ i18n.t({ th: 'เจ้าหน้าที่ตรวจล่าสุด', en: 'Last officer check' }) }}</span>
-              @if (lastInspection(b); as li) {
-                <strong>{{ li }}</strong>
-              } @else {
-                <strong class="muted">{{ i18n.t({ th: 'ยังไม่มี', en: 'None yet' }) }}</strong>
-              }
-            </div>
-            <div class="kpi">
-              <span class="k">{{ i18n.t({ th: 'ตู้ติดต่อล่าสุด', en: 'Mailbox last online' }) }}</span>
-              @if (b.last_seen_at) {
-                <strong>{{ lastSeenText(b.last_seen_at) }}</strong>
-              } @else {
-                <strong class="muted">{{ i18n.t({ th: 'ยังไม่เคยติดต่อ', en: 'Never connected' }) }}</strong>
-              }
-            </div>
+            <span class="k">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจตู้ล่าสุด', en: 'Last officer visit' }) }}</span>
+            @if (lastInspection(b); as li) {
+              <strong>{{ li }}</strong>
+            } @else {
+              <strong class="muted">{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่มาตรวจ', en: 'No officer visit yet' }) }}</strong>
+            }
+            @if (b.status !== 'sleeping' && b.last_seen_at) {
+              <span class="k foot">{{ i18n.t({ th: 'ตู้ส่งสัญญาณล่าสุด ', en: 'Mailbox last signal ' }) }}{{ lastSeenText(b.last_seen_at) }}</span>
+            }
           </div>
           <div class="cover easy-hide">
             <span class="k"><app-icon name="shield" [size]="14" />{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
@@ -245,8 +239,9 @@ const REFRESH_MS = 10_000;
         }
 
         @if (!easy()) {
+        <div class="hist">
         <div class="title-row">
-          <h2 class="section-title">{{ i18n.t({ th: 'เหตุการณ์ล่าสุด', en: 'Recent activity' }) }}</h2>
+          <h2 class="section-title">{{ i18n.t({ th: 'ล่าสุดที่ตู้หน้าบ้าน', en: 'Latest at your mailbox' }) }}</h2>
           <a class="see-all" [routerLink]="url('H12')">{{ i18n.t({ th: 'ดูทั้งหมด', en: 'See all' }) }}</a>
         </div>
         @if (!b.latest_events.length) {
@@ -255,8 +250,10 @@ const REFRESH_MS = 10_000;
             <span class="muted small">{{ i18n.t({ th: 'การตรวจและการส่งของจะขึ้นที่นี่', en: 'Inspections and deliveries will show here' }) }}</span>
           </section>
         } @else {
+          @for (g of eventGroups(b); track g.key) {
+          <h3 class="day">{{ g.label }}</h3>
           <ul class="list">
-            @for (e of eventsFor(b); track e.id) {
+            @for (e of g.items; track e.id) {
               <li>
                <a class="row" [routerLink]="url(e.type === 'inspected' ? 'H12-b' : 'H12-c')" [queryParams]="{ id: e.id, box: b.id }">
                 @if (e.type === 'inspected') {
@@ -274,14 +271,14 @@ const REFRESH_MS = 10_000;
                     <span class="muted small block">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
                   </span>
                 }
-                  <span class="when"><b>{{ time(e.at) }}</b><small>{{ day(e.at) }}</small></span>
-                
-                <app-icon name="chevronRight" [size]="18" />
+                  <span class="when">{{ time(e.at) }}</span>
                </a>
               </li>
             }
           </ul>
+          }
         }
+        </div>
         }
         @if (error()) {
           <p class="muted small center">{{ i18n.t({ th: 'อัปเดตไม่สำเร็จ · กำลังลองอีกครั้ง', en: 'Couldn’t refresh · retrying' }) }}</p>
@@ -312,11 +309,11 @@ const REFRESH_MS = 10_000;
           (keyup.space)="stopHold()"
           (contextmenu)="$event.preventDefault()"
         >
-          <span class="sos-ic" aria-hidden="true"><app-icon name="alert" [size]="26" /></span>
+          <span class="sos-ic" aria-hidden="true"><app-icon name="alert" [size]="28" /></span>
           <span class="sos-text">
             {{ sending() ? i18n.t({ th: 'กำลังส่ง SOS…', en: 'Sending SOS…' }) : i18n.t({ th: 'SOS ขอความช่วยเหลือ', en: 'SOS — Get help' }) }}
             <small>
-              {{ easy() ? i18n.t({ th: 'แตะ แล้วยืนยันอีกครั้ง', en: 'Tap, then confirm' }) : i18n.t({ th: 'กดค้างไว้ 3 วินาที', en: 'Press and hold 3 seconds' }) }}
+              {{ easy() ? i18n.t({ th: 'แตะ แล้วยืนยันอีกครั้ง', en: 'Tap, then confirm' }) : (b.coverage.agency_names.length ? i18n.t({ th: 'กดค้าง 3 วินาที · แจ้งเจ้าหน้าที่ทันที', en: 'Hold 3 seconds · alerts officers at once' }) : i18n.t({ th: 'กดค้าง 3 วินาที · ระบบบอกเบอร์ฉุกเฉิน', en: 'Hold 3 seconds · shows emergency numbers' })) }}
               @if (b.status === 'offline') {
                 · {{ i18n.t({ th: 'ใช้ได้แม้ตู้ไม่ออนไลน์', en: 'Works when the mailbox is offline' }) }}
               }
@@ -397,36 +394,65 @@ const REFRESH_MS = 10_000;
     }
     .status-card {
       gap: 14px;
-      background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 12%, var(--surface)), var(--surface) 62%);
     }
-    .status-card.warn {
-      background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 14%, var(--surface)), var(--surface) 62%);
+    @media (min-width: 1024px) {
+      .page:has(.hist) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+        gap: var(--gap) 24px;
+      }
+      .page:has(.hist) > * {
+        grid-column: 1 / -1;
+      }
+      .page:has(.hist) > .status-card {
+        grid-column: 1;
+      }
+      .page:has(.hist) > .hist {
+        grid-column: 2;
+        display: flex;
+        flex-direction: column;
+        gap: var(--gap);
+      }
     }
-    .status-card .okc {
-      box-shadow: 0 0 0 6px color-mix(in srgb, var(--ok) 14%, transparent);
-      margin: 6px;
+    .live {
+      flex: none;
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      background: var(--ok);
     }
-    .status-card.warn .okc {
-      box-shadow: 0 0 0 6px color-mix(in srgb, var(--warn) 16%, transparent);
+    .live.warn {
+      background: var(--warn);
     }
-    .kpis {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+    .hero-row {
+      display: flex;
+      align-items: center;
       gap: 10px;
     }
-    .kpi {
+    .hero-row b {
+      font-size: var(--fs-lg);
+    }
+    .kpis {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      min-inline-size: 0;
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: color-mix(in srgb, var(--surface) 78%, transparent);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 80%, transparent);
+      padding-block-start: 14px;
+      border-block-start: 1px solid var(--line);
     }
-    .kpi strong {
-      font-size: var(--fs-md);
+    .kpis strong {
+      font-size: var(--fs-lg);
       line-height: 1.3;
+    }
+    .kpis .foot {
+      margin-block-start: 4px;
+    }
+    .hero-txt {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-inline-size: 0;
     }
     .k {
       display: inline-flex;
@@ -468,46 +494,16 @@ const REFRESH_MS = 10_000;
       gap: 4px;
     }
     .when {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      line-height: 1.25;
       white-space: nowrap;
-      b {
-        font-variant-numeric: tabular-nums;
-        font-size: var(--fs-base);
-      }
-      small {
-        color: var(--text-muted);
-        font-size: var(--fs-xs);
-      }
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--fw-strong);
+      font-size: var(--fs-base);
     }
-    .hero-row {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      b {
-        display: block;
-        font-size: var(--fs-lg);
-      }
-      span:not(.okc) {
-        font-size: var(--fs-sm);
-        color: var(--text-muted);
-      }
-    }
-    .okc {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 52px;
-      block-size: 52px;
-      border-radius: 50%;
-      background: var(--ib-ok-bg);
-      color: var(--ib-ok-fg);
-      &.warn {
-        background: var(--ib-warn-bg);
-        color: var(--ib-warn-fg);
-      }
+    .day {
+      margin: 8px 4px -4px;
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-strong);
+      color: var(--text-muted);
     }
     .cover {
       align-self: flex-start;
@@ -784,6 +780,25 @@ export class OwnerHome implements OnDestroy {
   }
 
   /** เวลาแบบมีวินาทีสำหรับโหมดละเอียด — รูปแบบกลาง (A8) */
+  /** แบ่งเหตุการณ์ตามวัน (เวลาไทย): วันนี้ / เมื่อวาน / วันที่ */
+  protected eventGroups(b: BoxDetail): { key: string; label: string; items: BoxDetail['latest_events'] }[] {
+    const out: { key: string; label: string; items: BoxDetail['latest_events'] }[] = [];
+    const now = new Date();
+    const today = bkkDay(now);
+    const yesterday = bkkDay(new Date(now.getTime() - 86_400_000));
+    for (const e of this.eventsFor(b)) {
+      const key = bkkDay(new Date(e.at));
+      let g = out.find((x) => x.key === key);
+      if (!g) {
+        const label = key === today ? this.i18n.t({ th: 'วันนี้', en: 'Today' }) : key === yesterday ? this.i18n.t({ th: 'เมื่อวาน', en: 'Yesterday' }) : this.day(e.at);
+        g = { key, label, items: [] };
+        out.push(g);
+      }
+      g.items.push(e);
+    }
+    return out;
+  }
+
   protected timeSec(iso: string): string {
     return fmtWhenSec(iso, this.i18n.lang());
   }

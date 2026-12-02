@@ -49,7 +49,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       <!-- C4: หน้าอื่น (compact) = แถบบรรทัดเดียว + ปุ่ม "เปิด" · หน้าหลัก/ตั้งค่าการแจ้งเตือน = แบบเต็ม -->
       @if (compact()) {
         <div class="card status warn bar" role="status">
-          <strong class="grow lead"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
+          <strong class="grow lead"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
           <!-- เครื่องนี้กดเปิดตรง ๆ ไม่ได้ (iPhone ยังไม่ติดตั้ง / LINE / เคยปฏิเสธสิทธิ์) → พาไปหน้าที่มีคำแนะนำเต็ม -->
           @if (blocker()) {
             <a class="btn secondary" routerLink="/settings/notifications">{{ i18n.t({ th: 'ดูวิธีเปิด', en: 'How to turn on' }) }}</a>
@@ -57,7 +57,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
             <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on' }) }}</button>
           }
           @if (dismissible() && !required()) {
-            <button type="button" class="x" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
+            <button type="button" class="x" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })"><app-icon name="close" [size]="16" /></button>
           }
         </div>
       } @else {
@@ -177,8 +177,17 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
         inline-size: auto;
         flex: none;
         min-block-size: 44px;
-        padding: 8px 16px;
+        padding: 8px 12px;
+        border: 0;
+        background: none;
+        box-shadow: none;
+        color: var(--brand-text);
         font-size: var(--fs-sm);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      &.bar.warn {
+        box-shadow: var(--shadow);
       }
     }
     .warn-head {

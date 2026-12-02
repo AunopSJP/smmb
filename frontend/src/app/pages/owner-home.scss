@@ -1,7 +1,7 @@
 .page {
   /* C3: เผื่อที่ท้ายรายการ = ความสูงปุ่ม SOS (สูงสุด 96px ในโหมดง่าย) + แท็บล่าง 68px + ระยะหายใจ
      เพื่อให้เลื่อนแถวสุดท้ายพ้นปุ่ม SOS ได้ โดยปุ่มยังลอยเห็นตลอด */
-  padding-block-end: calc(210px + env(safe-area-inset-bottom));
+  padding-block-end: calc(224px + env(safe-area-inset-bottom));
 }
 .status {
   display: flex;
@@ -223,9 +223,9 @@
   content: '';
   position: absolute;
   inset-inline: 0;
-  inset-block: -28px -16px;
+  inset-block: -32px -16px;
   z-index: -1;
-  background: linear-gradient(to bottom, transparent, var(--bg) 55%);
+  background: linear-gradient(to bottom, transparent, var(--bg) 40%);
   pointer-events: none;
 }
 /* ระหว่างนับถอยหลัง ซ่อนปุ่มด้วย opacity (ไม่ใช้ visibility/display เพื่อไม่ให้ pointer capture หลุด) */
@@ -241,9 +241,7 @@
   inline-size: 100%;
   border-radius: var(--radius);
   background: var(--sos-bg);
-  box-shadow:
-    0 10px 24px rgb(158 34 39 / 34%),
-    inset 0 1px 0 rgb(255 255 255 / 18%);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -269,10 +267,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 18%);
+  color: var(--sos-fg);
 }
 .sos-text {
   display: flex;
@@ -282,8 +277,9 @@
   font-size: var(--fs-lg);
   font-weight: var(--fw-strong);
   small {
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     font-weight: 400;
+    opacity: 0.92;
   }
 }
 
@@ -451,4 +447,14 @@
   gap: 10px;
   min-block-size: 56px;
   font-size: var(--fs-md);
+}
+
+@media (max-width: 359px) {
+  .sos {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+  .sos-text {
+    font-size: var(--fs-md);
+  }
 }
