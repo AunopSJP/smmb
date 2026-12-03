@@ -1,9 +1,0 @@
-node_modules
-dist
-.mockdb
-.mockdb-*
-.mockdb.vapid.json
-.mockstate
-.env
-.env.*
-coverage
