@@ -247,10 +247,16 @@ export const careLabel = (v: string, i18n: I18n): string => {
     details.opt[open] > summary {
       margin-block-end: 12px;
     }
-    .opt-tag {
+    details.opt > summary > span.opt-tag {
+      order: 2;
+      margin-inline-start: 0;
+      flex: 1 0 100%;
       font-size: var(--fs-sm);
       font-weight: 500;
       color: var(--text-muted);
+    }
+    details.opt > summary::after {
+      order: 1;
     }
     .chips {
       display: flex;
@@ -303,7 +309,7 @@ export class ProfileExtras {
   template: `
     @if (d(); as x) {
       <dl class="kv">
-        @if (x.house_type) { <dt>{{ i18n.t({ th: 'ประเภทบ้าน', en: 'House type' }) }}</dt><dd>{{ type(x.house_type) }}</dd> }
+        @if (type(x.house_type); as ht) { <dt>{{ i18n.t({ th: 'ประเภทบ้าน', en: 'House type' }) }}</dt><dd>{{ ht }}</dd> }
         @if (x.village) { <dt>{{ i18n.t({ th: 'หมู่บ้าน/อาคาร', en: 'Village/building' }) }}</dt><dd>{{ x.village }}</dd> }
         @if (x.residents) { <dt>{{ i18n.t({ th: 'ผู้อยู่อาศัย', en: 'Residents' }) }}</dt><dd>{{ x.residents }} {{ i18n.t({ th: 'คน', en: 'people' }) }}</dd> }
         @if (x.care.length) { <dt>{{ i18n.t({ th: 'ต้องดูแลพิเศษ', en: 'Needs extra care' }) }}</dt><dd class="care">{{ careText(x.care) }}</dd> }
@@ -326,7 +332,7 @@ export class SosHouseDetails {
     const x = this.house()?.details;
     return x && (x.house_type || x.village || x.residents || x.care.length || x.landmark || x.contact_time) ? x : null;
   });
-  protected type(v: string): string {
+  protected type(v: string | null): string {
     return houseTypeLabel(v, this.i18n);
   }
   protected careText(list: string[]): string {

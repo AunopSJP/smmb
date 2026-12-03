@@ -7,6 +7,7 @@ import { DisplaySettings } from '../../core/display-settings';
 import { I18n } from '../../core/i18n';
 import { EmptyState, LoadError } from '../../shared/state-view';
 import { OwnerApi } from '../../core/owner-api';
+import { SelectedBox } from '../../core/selected-box';
 import { screenUrl } from '../../screens/registry';
 import { AgencyMap, type AgencyMapItem } from '../../shared/agency-map';
 import { directionsUrl, type LatLng } from '../../shared/map-pin';
@@ -37,14 +38,16 @@ const km = (a: LatLng, b: LatLng): number => {
   template: `
     <app-page-header [title]="i18n.t({ th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' })" [back]="url('H13')" />
     <div class="stack grow">
-      <ol class="steps">
-        <li><span class="n">1</span>{{ i18n.t({ th: 'โทรหาหน่วยงานที่ต้องการ', en: 'Call the agency you want' }) }}</li>
-        <li><span class="n">2</span>{{ i18n.t({ th: 'กดยอมรับคำขอดูแลบ้านที่หน้าหลัก', en: 'Accept its request on your home page' }) }}</li>
-      </ol>
+      <p class="muted">{{ i18n.t({ th: 'โทรหาหน่วยงานที่ต้องการ แล้วกดยอมรับคำขอดูแลบ้านที่หน้าหลัก', en: 'Call the agency you want, then accept its request on your home page' }) }}</p>
       @if (!home() && agencies().length) {
-        <p class="info-box small easy-hide" role="status">{{ i18n.t({ th: 'ปักหมุดบ้านของคุณที่หน้าตั้งค่าตู้ จะเห็นระยะห่างจากแต่ละหน่วยงาน', en: 'Pin your house in the mailbox settings to see the distance to each agency' }) }}</p>
+        <p class="info-box small easy-hide" role="status">
+          {{ i18n.t({ th: 'ปักหมุดบ้านของคุณ จะเห็นระยะห่างจากแต่ละหน่วยงาน', en: 'Pin your house to see the distance to each agency' }) }}
+          <a class="tap" [routerLink]="url('H13')">{{ i18n.t({ th: 'ไปปักหมุด', en: 'Pin it' }) }}</a>
+        </p>
       }
       <!-- แผนที่พับไว้ก่อน (ผู้ใช้เลือก 2026-11-18): รายการเรียงตามระยะคือข้อมูลหลัก · ไม่มีหน่วยงาน = ไม่แสดงแผนที่ว่าง ๆ -->
+      <div class="cols">
+      <div class="map-col">
       @if (loaded() && !failed() && agencies().length) {
         <button type="button" class="map-toggle" (click)="mapOpen.set(!mapOpen())" [attr.aria-expanded]="mapOpen()">
           <span>{{ mapOpen() ? i18n.t({ th: 'ซ่อนแผนที่', en: 'Hide map' }) : i18n.t({ th: 'ดูแผนที่', en: 'Show map' }) }}</span>
@@ -54,6 +57,7 @@ const km = (a: LatLng, b: LatLng): number => {
           <app-agency-map [agencies]="items()" [home]="home()" [(selected)]="selected" [height]="display.easyMode() ? 200 : 240" />
         }
       }
+      </div>
       @if (failed()) {
         <app-load-error (retry)="load()" />
       } @else if (loaded() && !agencies().length) {
@@ -67,6 +71,7 @@ const km = (a: LatLng, b: LatLng): number => {
           }
         </app-empty-state>
       }
+      <div class="list-col">
       @if (sorted().length) {
         <h2 class="list-title">
           {{ i18n.t({ th: 'พบ ' + sorted().length + ' หน่วยงาน', en: sorted().length + ' agencies' }) }}
@@ -82,7 +87,8 @@ const km = (a: LatLng, b: LatLng): number => {
                 <strong>{{ a.item.name }}</strong>
                 <span class="meta">
                   <span class="chip">{{ typeLabel(a.item.type) }}</span>
-                  @if (i === 0 && a.km !== null) { <span class="chip ok">{{ i18n.t({ th: 'ใกล้ที่สุด', en: 'Nearest' }) }}</span> }
+                  @if (a.cov) { <span class="chip"><app-icon name="check" [size]="14" />{{ i18n.t({ th: 'ดูแลบ้านคุณอยู่', en: 'Covers your home' }) }}</span> }
+                  @if (a.item.id === nearestId()) { <span class="chip">{{ i18n.t({ th: 'ใกล้ที่สุด', en: 'Nearest' }) }}</span> }
                   @if (a.item.locality) { <span class="muted small">{{ a.item.locality }}</span> }
                 </span>
               </span>
@@ -111,35 +117,49 @@ const km = (a: LatLng, b: LatLng): number => {
           </article>
         }
       </div>
+      </div>
+      </div>
     </div>
   `,
   styles: `
     /* บรรทัดประเภท/ย่านขึ้นบรรทัดใหม่ใต้ชื่อหน่วยงาน — เดิมไม่มีกฎนี้ ชื่อกับประเภทต่อกันเป็นพืด */
-    .steps {
+    /* มือถือ/แท็บเล็ต: แผนที่(พับได้) แล้วตามด้วยรายการ · จอกว้าง ≥1024: รายการซ้าย แผนที่ขวา ติดบนจอ เปิดอยู่เสมอ */
+    .cols {
       display: flex;
-      flex-wrap: wrap;
-      gap: 8px 20px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
+      flex-direction: column;
+      gap: 16px;
     }
-    .steps li {
+    .map-col,
+    .list-col {
       display: flex;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      gap: 16px;
+      min-inline-size: 0;
     }
-    .steps .n {
-      display: grid;
-      place-items: center;
-      inline-size: 22px;
-      block-size: 22px;
-      border-radius: 50%;
-      background: var(--icon-bg);
-      color: var(--brand-text);
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-strong);
+    @media (min-width: 1024px) {
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+        align-items: start;
+      }
+      .cols > :not(.map-col):not(.list-col) {
+        grid-column: 1 / -1;
+      }
+      .list-col {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      .map-col {
+        grid-column: 2;
+        grid-row: 2;
+        position: sticky;
+        inset-block-start: 16px;
+      }
+      /* เฉพาะเจาะจงกว่ากฎ .map-toggle ด้านล่าง (ไม่งั้นถูกทับ — เห็นปุ่มซ่อนแผนที่บนจอกว้าง) */
+      .map-col .map-toggle {
+        display: none;
+      }
     }
     .list-title {
       margin: 4px 4px 0;
@@ -158,15 +178,21 @@ const km = (a: LatLng, b: LatLng): number => {
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      line-height: 1.1;
-      color: var(--brand-text);
+      line-height: 1.3;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
     .dist b {
       font-size: var(--fs-lg);
     }
     .dist small {
-      font-size: var(--fs-xs);
+      font-size: var(--fs-sm);
       color: var(--text-muted);
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .chev {
       flex: none;
@@ -214,11 +240,9 @@ const km = (a: LatLng, b: LatLng): number => {
       padding: 0;
       overflow: hidden;
     }
+    /* เลือกอยู่ = ขอบกลางบาง ๆ ชั้นเดียว (ไม่ใช้พื้นผสมแดง/วงแดง/เงาซ้อนกัน) */
     .ag.on {
-      background: color-mix(in srgb, var(--surface) 94%, var(--brand) 6%);
-      box-shadow:
-        inset 0 0 0 2px var(--brand-text),
-        var(--shadow);
+      box-shadow: inset 0 0 0 1.5px var(--text-muted);
     }
     .ag-head {
       display: flex;
@@ -249,8 +273,8 @@ const km = (a: LatLng, b: LatLng): number => {
       font-weight: var(--fw-strong);
     }
     .ag.on .num {
-      background: var(--action-bg);
-      color: var(--action-fg);
+      background: var(--text);
+      color: var(--surface);
     }
     .ag-body {
       display: flex;
@@ -272,6 +296,14 @@ const km = (a: LatLng, b: LatLng): number => {
       min-block-size: 84px;
       padding: 20px;
     }
+    /* โหมดง่าย: ปุ่มโทร/นำทางซ้อนแนวตั้ง เบอร์โทรจะได้อยู่บรรทัดเดียว */
+    :host-context([data-mode='easy']) .ag-body .two {
+      flex-direction: column;
+    }
+    :host-context([data-mode='easy']) .ag-body .two .btn {
+      flex: none;
+      inline-size: 100%;
+    }
     :host-context([data-mode='easy']) .ag-head strong {
       font-size: var(--fs-lg);
     }
@@ -291,16 +323,26 @@ export class OwnerAgencies {
   protected readonly agencies = signal<AgencyMapItem[]>([]);
   protected readonly home = signal<LatLng | null>(null);
   protected readonly selected = signal<string | null>(null);
-  protected readonly mapOpen = signal(false);
+  /** จอกว้างเปิดแผนที่ไว้ข้างรายการ · มือถือพับไว้ก่อน (ผู้ใช้เลือก 2026-11-18) */
+  protected readonly mapOpen = signal(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
+  private readonly remembered = inject(SelectedBox);
+  /** ชื่อหน่วยงานที่ดูแลตู้ที่เลือกอยู่แล้ว */
+  protected readonly covering = signal<string[]>([]);
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
   protected readonly dir = (a: AgencyMapItem) => directionsUrl({ lat: a.lat, lng: a.lng });
 
   protected readonly sorted = computed(() => {
     const h = this.home();
+    const cov = this.covering();
     return this.agencies()
-      .map((item) => ({ item, km: h ? km(h, { lat: item.lat, lng: item.lng }) : null }))
-      .sort((a, b) => (a.km !== null && b.km !== null ? a.km - b.km : a.item.name.localeCompare(b.item.name)));
+      .map((item) => ({ item, cov: cov.includes(item.name), km: h ? km(h, { lat: item.lat, lng: item.lng }) : null }))
+      // หน่วยงานที่ดูแลอยู่ขึ้นก่อน แล้วเรียงตามระยะ (ไม่มีหมุด = ตามชื่อ)
+      .sort((a, b) => Number(b.cov) - Number(a.cov) || (a.km !== null && b.km !== null ? a.km - b.km : a.item.name.localeCompare(b.item.name)));
+  });
+  protected readonly nearestId = computed(() => {
+    const withKm = this.sorted().filter((a) => a.km !== null);
+    return withKm.length ? withKm.reduce((m, a) => (a.km! < m.km! ? a : m)).item.id : null;
   });
   /** ส่งให้แผนที่ตามลำดับเดียวกับลิสต์ — หมุดมีเลข 1,2,3 ตรงกัน */
   protected readonly items = computed(() => this.sorted().map((a) => a.item));
@@ -309,9 +351,14 @@ export class OwnerAgencies {
     void this.load();
     void this.owner
       .boxes()
-      .then(async (b) => (b[0] ? this.owner.box(b[0].id) : null))
+      // หมุดบ้าน/ผู้ดูแลของตู้ที่เลือกอยู่ (ไม่ใช่ตู้แรกเสมอ)
+      .then(async (b) => {
+        const pick = b.find((x) => x.id === this.remembered.id()) ?? b[0];
+        return pick ? this.owner.box(pick.id) : null;
+      })
       .then((d) => {
         this.home.set(d?.location ?? null);
+        this.covering.set(d?.coverage.agency_names ?? []);
         this.openFirst();
       })
       .catch(() => undefined);

@@ -239,8 +239,8 @@ export const routes: Routes = [
     path: 'settings/my-data',
     canActivate: [requireSignedIn],
     loadComponent: () => import('./pages/my-data').then((m) => m.MyData),
-    data: { titleTr: { th: 'ข้อมูลของฉัน', en: 'My data' } },
-    title: 'ข้อมูลของฉัน · Smart Mailbox',
+    data: { titleTr: { th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' } },
+    title: 'บัญชีและความเป็นส่วนตัว · Smart Mailbox',
   },
   // ลิงก์ผิด/หน้าที่ถูกถอด → บอกว่าไม่พบ (เดิมเด้งไปหน้าแรกเงียบ ๆ ผู้ใช้ไม่รู้ว่าลิงก์เสีย)
   { path: '**', redirectTo: 'error/not-found' },

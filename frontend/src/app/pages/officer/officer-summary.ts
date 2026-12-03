@@ -1,7 +1,7 @@
 import type { OfficerSummary } from '../../core/inspection-api';
 import { type Tr } from '../../core/i18n';
 
-// O01 หน้าสรุปเจ้าหน้าที่ — กติกาการอ่านข้อมูลสรุปที่แยกไว้ให้เทสต์ได้ (แบบเดียวกับ admin-box-shared)
+// O01 หน้าหลักเจ้าหน้าที่ — กติกาการอ่านข้อมูลสรุปที่แยกไว้ให้เทสต์ได้ (แบบเดียวกับ admin-box-shared)
 
 export type OfficerHouse = OfficerSummary['houses'][number];
 

@@ -169,9 +169,11 @@ export class AuthSignupOwner implements OnInit {
     if (!this.tried()) return null;
     const f = this.f();
     if (this.step() === 1) {
-      if (!f.name.trim()) return { th: 'กรอกชื่อ - นามสกุล', en: 'Enter your full name' };
-      if (!normalizePhone(f.phone)) return { th: 'กรอกเบอร์โทร 10 หลักให้ถูกต้อง', en: 'Enter a valid 10-digit phone number' };
-      if (f.password.length < this.min) return { th: `รหัสผ่านต้องมีอย่างน้อย ${this.min} ตัว`, en: `Password must be at least ${this.min} characters` };
+      const miss: Tr[] = [];
+      if (!f.name.trim()) miss.push({ th: 'ชื่อ - นามสกุล', en: 'full name' });
+      if (!normalizePhone(f.phone)) miss.push({ th: 'เบอร์โทร 10 หลัก', en: 'a 10-digit phone number' });
+      if (f.password.length < this.min) miss.push({ th: `รหัสผ่านอย่างน้อย ${this.min} ตัว`, en: `a password of at least ${this.min} characters` });
+      if (miss.length) return { th: 'กรอกให้ครบ: ' + miss.map((m) => m.th).join(' · '), en: 'Please fill in: ' + miss.map((m) => m.en).join(', ') };
     }
     if (this.step() === 2) {
       if (!f.house_no.trim()) return { th: 'กรอกบ้านเลขที่', en: 'Enter the house number' };

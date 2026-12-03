@@ -20,13 +20,13 @@ import { PasswordField } from './auth-parts';
 
 @Component({
   selector: 'app-auth-line',
-  imports: [Brand],
+  imports: [Brand, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-brand />
     <div class="stack grow">
       <div class="result">
-        <span class="big-icon warn" aria-hidden="true">!</span>
+        <span class="big-icon warn" aria-hidden="true"><app-icon name="info" [size]="32" /></span>
         <h1>{{ i18n.t({ th: 'โปรดเปิดในเบราว์เซอร์', en: 'Please open this in your browser' }) }}</h1>
         <p class="muted small">
           {{ i18n.t({ th: 'ถ้าเปิดใน LINE จะไม่ได้รับแจ้งเตือน', en: 'Inside LINE you will not get notifications' }) }}<br />
@@ -35,7 +35,7 @@ import { PasswordField } from './auth-parts';
       </div>
       <p class="info-box easy-hide">
         <strong>{{ i18n.t({ th: 'ถ้าปุ่มไม่ทำงาน', en: 'If the button does nothing' }) }}</strong><br />
-        <span class="muted small">{{ i18n.t({ th: 'กดจุด 3 จุดมุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์"', en: 'Tap the ⋮ menu at the top right and choose “Open in browser”' }) }}</span>
+        <span class="muted small">{{ i18n.t({ th: 'กดเมนู 3 จุดมุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์"', en: 'Tap the three-dot menu at the top right and choose “Open in browser”' }) }}</span>
       </p>
       
       <div class="stack push-end">
@@ -116,7 +116,7 @@ export class AuthLine {
       </ol>
       <p class="small muted">{{ i18n.t({ th: 'ใช้ Safari เท่านั้น · หลังติดตั้ง เปิดจากไอคอนแล้วเข้าสู่ระบบใหม่', en: 'Safari only · after installing, open from the icon and sign in again' }) }}</p>
       
-      <a class="btn push-end" [routerLink]="url('A03')">{{ i18n.t({ th: 'ทำแล้ว ไปต่อ', en: 'Done, continue' }) }}</a>
+      <a class="btn push-end" [routerLink]="url('A04')">{{ i18n.t({ th: 'ทำแล้ว ไปต่อ', en: 'Done, continue' }) }}</a>
     </div>
   `,
   styles: `
@@ -310,11 +310,11 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
       <form class="stack grow" (submit)="$event.preventDefault(); submit()">
         <h1>{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</h1>
         @if (asRole(); as r) {
-          <p class="info-box">{{ i18n.t(r) }}</p>
+          <p class="role-line">{{ i18n.t(r) }}</p>
         }
         
         @if (error(); as e) {
-          <p class="card err" role="alert">
+          <p class="card err" id="signin-error" role="alert" data-testid="signin-error">
             <strong>{{ i18n.t(e.title) }}</strong><br />
             <span class="small">{{ i18n.t(e.sub) }}</span>
           </p>
@@ -325,26 +325,39 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
             <button type="button" class="link center" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบเพื่อใช้บัญชีอื่น', en: 'Sign out to use another account' }) }}</button>
           }
         }
-        <label class="field">
+        <label class="field" [class.invalid]="phoneMissing()">
           <span>{{ i18n.t({ th: 'เบอร์โทรศัพท์', en: 'Phone number' }) }}</span>
-          <input type="tel" data-testid="signin-phone" inputmode="numeric" autocomplete="tel" placeholder="0__-___-____" [value]="phone()" (input)="phone.set(bindPhone($any($event.target)))" />
+          <input type="tel" data-testid="signin-phone" inputmode="numeric" autocomplete="tel" enterkeyhint="next" placeholder="0__-___-____" [attr.aria-describedby]="error() ? 'signin-error' : null" [value]="phone()" (input)="phone.set(bindPhone($any($event.target))); phoneMissing.set(false)" />
         </label>
-        <app-password-field [(value)]="password" [invalid]="!!error()" />
+        <app-password-field [value]="password()" (valueChange)="password.set($event); passwordMissing.set(false)" [invalid]="passwordMissing() || (!!error() && !!errorInfo())" />
         <!-- B2: ปุ่มข้อความกดได้จริง เปิดคำอธิบายทุกโหมด (เดิมเป็นตัวแดงที่กดไม่ได้และถูกซ่อนในโหมดง่าย) -->
         <button type="button" class="forgot-link" [attr.aria-expanded]="forgotOpen()" (click)="forgotOpen.set(!forgotOpen())">
           {{ i18n.t({ th: 'ลืมรหัสผ่าน?', en: 'Forgot your password?' }) }}
         </button>
         @if (forgotOpen()) {
           <div class="info-box forgot-box" role="status">
-            <p><strong>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }}</strong> — {{ i18n.t({ th: 'ขอให้หัวหน้าหน่วยงานรีเซ็ตรหัสให้', en: 'ask your agency head to reset it' }) }}</p>
-            <p><strong>{{ i18n.t({ th: 'เจ้าของบ้าน / หัวหน้า / แอดมิน', en: 'Homeowners / heads / admins' }) }}</strong> — {{ i18n.t({ th: 'ติดต่อผู้ดูแลระบบ', en: 'contact the system admin' }) }}@if (support(); as contact) {<span> · <strong>{{ contact }}</strong></span>}</p>
+            @if (showOfficerHelp()) {
+              <p><strong>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }}</strong> — {{ i18n.t({ th: 'ขอให้หัวหน้าหน่วยงานรีเซ็ตรหัสให้', en: 'ask your agency head to reset it' }) }}</p>
+            }
+            @if (showAdminHelp()) {
+              <p>
+                <strong>{{ i18n.t({ th: 'เจ้าของบ้าน / หัวหน้า / ช่าง / แอดมิน', en: 'Homeowners / heads / installers / admins' }) }}</strong> — {{ i18n.t({ th: 'ติดต่อผู้ดูแลระบบ', en: 'contact the system admin' }) }}
+              </p>
+              @if (support(); as contact) {
+                @if (phoneHref(contact); as tel) {
+                  <a class="btn secondary" [href]="tel">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ contact }}</a>
+                } @else {
+                  <p><strong>{{ contact }}</strong></p>
+                }
+              }
+            }
             <p class="muted small">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
           </div>
         }
 
         <div class="stack auth-actions">
-          <button type="submit" class="btn" data-testid="signin-submit" [disabled]="busy()">{{ error() ? i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) : i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</button>
-          <p class="center small">
+          <button type="submit" class="btn" data-testid="signin-submit" [disabled]="busy()">{{ errorInfo() ? i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) : i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</button>
+          <p class="center no-account">
             {{ i18n.t({ th: 'ยังไม่มีบัญชี? ', en: 'No account? ' }) }}<a class="link" [routerLink]="url('A05')">{{ i18n.t({ th: 'สมัครสมาชิก', en: 'Sign up' }) }}</a>
           </p>
         </div>
@@ -368,8 +381,14 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
       box-shadow: none;
     }
     .link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
       color: var(--brand-text);
       font-weight: var(--fw-strong);
+    }
+    .no-account {
+      font-size: var(--fs-base);
     }
     /* B2: ปุ่มข้อความ (ไม่ใช่ตัวแดงลอย) — พื้นที่แตะ 44px */
     .forgot-link {
@@ -388,7 +407,13 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
     .forgot-box {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 12px;
+    }
+    /* บทบาทที่กำลังเข้า: บรรทัดบริบทใต้หัวข้อ ไม่ใช่กล่องเตือน */
+    .role-line {
+      margin: -8px 0 0;
+      color: var(--text-muted);
+      font-size: var(--fs-base);
     }
     .forgot-box p {
       margin: 0;
@@ -433,8 +458,19 @@ export class AuthSignin implements OnInit {
   /** ?as=officer — มาจากลิงก์เข้าตรงของบทบาท (/in/officer) */
   readonly as = input<string>();
   protected readonly asRole = computed(() => AS_ROLE[this.as() ?? ''] ?? null);
+  /** ลืมรหัสผ่าน: มาจากลิงก์ของบทบาทไหนก็แสดงเฉพาะวิธีของบทบาทนั้น · ไม่รู้บทบาท = แสดงทั้งสองแบบ */
+  protected readonly showOfficerHelp = computed(() => !this.asRole() || this.as() === 'officer');
+  protected readonly showAdminHelp = computed(() => !this.asRole() || this.as() !== 'officer');
+  /** ช่องทางติดต่อที่เป็นเบอร์โทร → ปุ่มโทรได้เลย · อย่างอื่นแสดงเป็นข้อความ */
+  protected phoneHref(contact: string): string | null {
+    const digits = contact.replace(/[^\d+]/g, '');
+    return /^\+?\d{8,}$/.test(digits) && /^[\d\s+\-()]+$/.test(contact) ? `tel:${digits}` : null;
+  }
   protected readonly phone = signal('');
   protected readonly password = signal('');
+  /** กดเข้าสู่ระบบทั้งที่ช่องว่าง — ขึ้นแดงทุกช่องที่ขาด (ไม่ใช่เฉพาะช่องสุดท้าย) */
+  protected readonly phoneMissing = signal(false);
+  protected readonly passwordMissing = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<{ title: Tr; sub: Tr } | null>(null);
   /** รหัส/สถานะจริงของ error — แสดงเฉพาะโหมดละเอียด (กฎข้อ 10: ผู้ใช้ทั่วไปเห็นข้อความ ไม่ใช่ code) */
@@ -454,7 +490,10 @@ export class AuthSignin implements OnInit {
     if (this.busy()) return;
     // ช่องยังไม่ครบ: บอกว่าขาดอะไร แทนปุ่มเทาที่กดไม่ได้ (ไม่ยิง API ไม่นับเข้าโควตาลองรหัส)
     if (!this.ready()) {
-      this.error.set({ title: { th: 'กรอกเบอร์โทรศัพท์และรหัสผ่านก่อน', en: 'Enter your phone number and password first' }, sub: { th: 'เบอร์โทร 10 หลัก และรหัสผ่านที่ตั้งไว้', en: 'A 10-digit phone number and your password' } });
+      this.revealError();
+      this.phoneMissing.set(!normalizePhone(this.phone()));
+      this.passwordMissing.set(this.password().length === 0);
+      this.error.set({ title: { th: 'กรอกเบอร์โทรและรหัสผ่านก่อน', en: 'Enter your phone number and password first' }, sub: { th: 'เบอร์โทร 10 หลัก และรหัสผ่านของคุณ', en: 'A 10-digit phone number and your password' } });
       this.errorInfo.set(null);
       return;
     }
@@ -462,6 +501,7 @@ export class AuthSignin implements OnInit {
     const r = await this.session.signin(normalizePhone(this.phone()) ?? this.phone(), this.password());
     this.busy.set(false);
     if (!r.ok) {
+      this.revealError();
       // ล้างรหัสเฉพาะเมื่อรหัสผิดจริง — ถูกจำกัด/เน็ตหลุด ไม่ต้องให้พิมพ์ใหม่บนมือถือ
       if (r.code === 'INVALID_CREDENTIALS' || r.code === 'ACCOUNT_LOCKED') this.password.set('');
       this.error.set(this.errorText(r.code, r.status));
@@ -502,6 +542,11 @@ export class AuthSignin implements OnInit {
     else this.error.set({ title: { th: 'บัญชีนี้ยังไม่มีบทบาทที่ใช้ได้', en: 'This account has no usable role yet' }, sub: { th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' } });
   }
 
+  private revealError(): void {
+    // ให้ Angular วาดกล่อง error ก่อน แล้วเลื่อนมากลางจอ (แป้นพิมพ์มือถือมักบังกล่อง)
+    setTimeout(() => document.getElementById('signin-error')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+  }
+
   private errorText(code: string | null, status: number): { title: Tr; sub: Tr } {
     switch (code) {
       case 'ACCOUNT_LOCKED':
@@ -540,8 +585,8 @@ export class AuthSignin implements OnInit {
     <app-brand />
     <div class="stack grow">
       <div>
-        <h1>{{ i18n.t({ th: 'สมัครเป็น…', en: 'Sign up as…' }) }}</h1>
-        <p class="muted small">{{ i18n.t({ th: 'เลือกให้ตรงกับคุณ', en: 'Pick the one that fits you' }) }}</p>
+        <h1>{{ i18n.t({ th: 'สมัครเป็นใคร', en: 'Who is signing up' }) }}</h1>
+        <p class="muted small">{{ i18n.t({ th: 'เลือกอย่างเดียวที่ตรงกับคุณ', en: 'Pick the one that fits you' }) }}</p>
       </div>
       <!-- A3/A5: แถวเมนูธรรมดาในลิสต์เดียว ไม่ใช่การ์ดซ้อนกันต่อรายการ -->
       <nav class="menu">
@@ -550,12 +595,13 @@ export class AuthSignin implements OnInit {
             <app-icon class="mi" [name]="c.icon" [size]="20" />
             <span class="grow">
               <strong>{{ i18n.t(c.title) }}</strong>
+              <span class="sub">{{ i18n.t(c.sub) }}</span>
             </span>
             <app-icon class="chev" name="chevronRight" [size]="18" />
           </a>
         }
       </nav>
-      <p class="center small push-end easy-hide">
+      <p class="center push-end have-account">
         {{ i18n.t({ th: 'มีบัญชีแล้ว? ', en: 'Have an account? ' }) }}<a class="link" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
       </p>
       
@@ -570,8 +616,14 @@ export class AuthSignin implements OnInit {
       margin-block-start: 8px;
     }
     .link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
       color: var(--brand-text);
       font-weight: var(--fw-strong);
+    }
+    .have-account {
+      font-size: var(--fs-base);
     }
   `,
 })

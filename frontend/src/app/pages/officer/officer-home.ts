@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
@@ -15,7 +16,7 @@ import { PushStatus } from '../../shared/push-status';
 import { EmptyState, LoadingRows } from '../../shared/state-view';
 import { liveRefresh } from '../../core/live-refresh';
 
-/** SOS ต้องขึ้นเร็ว — ดึงหน้าสรุปใหม่ทุก 5 วิ (และทันทีเมื่อมีแจ้งเตือนเข้า/กลับมาที่แอป) */
+/** SOS ต้องขึ้นเร็ว — ดึงหน้าหลักใหม่ทุก 5 วิ (และทันทีเมื่อมีแจ้งเตือนเข้า/กลับมาที่แอป) */
 const REFRESH_MS = 5_000;
 
 /** นาทีของวันเวลาไทย (0–1439) — ใช้วาดแถบเวลาตรวจในโหมดละเอียด */
@@ -32,13 +33,13 @@ const toMinutes = (hhmm: string): number | null => {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
 
-/** O01 หน้าสรุปเจ้าหน้าที่ (api.md §6.1) · O01-d นอกเวลาตรวจ · O01-e ตรวจครบแล้ว — ข้อมูลจริง */
+/** O01 หน้าหลักเจ้าหน้าที่ (api.md §6.1) · O01-d นอกเวลาตรวจ · O01-e ตรวจครบแล้ว — ข้อมูลจริง */
 @Component({
   selector: 'app-officer-home',
-  imports: [RouterLink, PageHeader, Icon, LoadingRows, EmptyState, PushStatus],
+  imports: [NgTemplateOutlet, RouterLink, PageHeader, Icon, LoadingRows, EmptyState, PushStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'หน้าสรุป', en: 'Summary' })" [bell]="url('O14')" />
+    <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'หน้าหลัก', en: 'Home' })" [bell]="url('O14')" />
 
 
     <div class="stack">
@@ -74,7 +75,7 @@ const toMinutes = (hhmm: string): number | null => {
         @if (!s.window) {
           <!-- ยังไม่ถูกใส่เข้าโซน — ต้องบอกให้ชัด ไม่ใช่ "นอกเวลาตรวจ" (looks like the box is asleep) -->
           <section class="card center stack">
-            <span class="zz" aria-hidden="true">Zz</span>
+            <span class="zz" aria-hidden="true"><app-icon name="pin" [size]="24" /></span>
             <h2>{{ i18n.t({ th: 'ยังไม่ได้อยู่ในโซน', en: 'You’re not in a zone yet' }) }}</h2>
             <p class="muted small">{{ i18n.t({ th: 'หัวหน้าต้องใส่คุณเข้าโซนก่อน จึงจะเริ่มตรวจตู้ได้', en: 'Your head must add you to a zone before you can inspect mailboxes' }) }}</p>
             <p class="sos-note"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'SOS ยังรับได้ตลอด 24 ชม.', en: 'SOS still comes in 24/7' }) }}</p>
@@ -130,51 +131,70 @@ const toMinutes = (hhmm: string): number | null => {
             </a>
             <p class="count">
               <strong>{{ s.houses_checked }}</strong>
-              <span class="muted">/ {{ s.houses_total }} {{ i18n.t({ th: 'หลัง · ตรวจแล้ววันนี้', en: 'houses · checked today' }) }}<span class="easy-hide"> · {{ percent() }}%</span></span>
+              <span class="muted">/ {{ s.houses_total }} {{ i18n.t({ th: 'หลัง · ตรวจแล้ววันนี้', en: 'houses · checked today' }) }}</span>
             </p>
+            <p class="muted easy-only remain">{{ i18n.t({ th: 'เหลืออีก', en: 'Left:' }) }} {{ pending() }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</p>
             <span class="bar easy-hide" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'บ้านที่ตรวจแล้ววันนี้', en: 'Houses checked today' })" [attr.aria-valuenow]="s.houses_checked" [attr.aria-valuemax]="s.houses_total">
               <span [style.width.%]="percent()"></span>
             </span>
           </section>
         }
 
-        <h2 class="section-title easy-hide">
-          {{ pending() ? i18n.t({ th: 'ยังไม่ตรวจวันนี้', en: 'Not checked today' }) : i18n.t({ th: 'บ้านในโซนของฉัน', en: 'Houses in my zone' }) }}
-          <span class="muted small"> · {{ pending() ? pending() : s.houses_total }}</span>
-        </h2>
-        @if (!s.houses.length) {
-          @if (s.window) {
-            <app-empty-state [title]="i18n.t({ th: 'ยังไม่มีบ้านในโซนของคุณ', en: 'No houses in your zone yet' })" [hint]="i18n.t({ th: 'หัวหน้าเป็นคนใส่บ้านและเจ้าหน้าที่เข้าโซน — ติดต่อหัวหน้าของคุณ', en: 'Your head assigns houses and officers — contact your head' })" />
+        @if (s.houses.length) {
+          <h2 class="section-title easy-hide">
+            {{ pendingList().length ? i18n.t({ th: 'ยังไม่ตรวจวันนี้', en: 'Not checked today' }) : i18n.t({ th: 'ตรวจครบแล้ววันนี้', en: 'All checked today' }) }}
+            <span class="muted small"> · {{ pendingList().length || s.houses_total }}</span>
+          </h2>
+          @if (pendingList().length) {
+            <ul class="list easy-hide">
+              @for (h of pendingList(); track h.box_id) {
+                <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: h }" />
+              }
+            </ul>
           }
-        } @else {
-          <ul class="list easy-hide">
-            @for (h of orderedHouses(); track h.box_id) {
-              <li>
-                <a class="row" [routerLink]="['/officer/box', h.box_id]">
-                <span class="hn" [attr.title]="h.house_no">{{ houseHead(h.house_no) }}</span>
-                <span class="grow">
-                  <strong class="block name">{{ h.box_name }}</strong>
-                  <span class="muted small block">
-                    @if (houseRest(h.house_no); as area) {
-                      {{ area }}
-                    } @else {
-                      {{ i18n.t({ th: 'ในโซนของคุณ', en: 'In your zone' }) }}
-                    }
-                  </span>
-                </span>
-                @if (h.checked_at) {
-                  <span class="stamp"><span>{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Checked' }) }}</span><span class="stamp-t">{{ time(h.checked_at) }}</span></span>
-                } @else if (notReady(h.status); as why) {
-                  <!-- ตู้ตรวจไม่ได้ตอนนี้ — บอกก่อนเดินไป (สถานะจาก server) -->
-                  <span class="chip" [class.danger]="h.status !== 'sleeping'">{{ i18n.t(why) }}</span>
-                } @else {
-                  <span class="chip warn">{{ i18n.t({ th: 'ยังไม่ตรวจ', en: 'Not yet' }) }}</span>
+          @if (doneList().length) {
+            @if (pendingList().length) {
+              <!-- ตรวจแล้วพับไว้ ตัวเลขในหัวข้อจึงตรงกับรายการที่เห็น -->
+              <details class="done-group easy-hide">
+                <summary>{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Checked' }) }} · {{ doneList().length }}</summary>
+                <ul class="list">
+                  @for (h of doneList(); track h.box_id) {
+                    <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: h }" />
+                  }
+                </ul>
+              </details>
+            } @else {
+              <ul class="list easy-hide">
+                @for (h of doneList(); track h.box_id) {
+                  <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: h }" />
                 }
-                </a>
-              </li>
+              </ul>
             }
-          </ul>
+          }
+        } @else if (s.window) {
+          <app-empty-state [title]="i18n.t({ th: 'ยังไม่มีบ้านในโซนของคุณ', en: 'No houses in your zone yet' })" [hint]="i18n.t({ th: 'หัวหน้าเป็นคนใส่บ้านและเจ้าหน้าที่เข้าโซน — ติดต่อหัวหน้าของคุณ', en: 'Your head assigns houses and officers — contact your head' })" />
         }
+        <ng-template #row let-h>
+          <li>
+            <a class="row" [routerLink]="['/officer/box', h.box_id]">
+              <span class="hn" [attr.title]="h.house_no">{{ houseHead(h.house_no) }}</span>
+              <span class="grow">
+                <strong class="block name">{{ h.box_name }}</strong>
+                @if (houseRest(h.house_no); as area) {
+                  <span class="muted small block">{{ area }}</span>
+                }
+              </span>
+              @if (h.checked_at) {
+                <span class="stamp"><span>{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Checked' }) }}</span><span class="stamp-t">{{ time(h.checked_at) }}</span></span>
+              } @else if (notReady(h.status); as why) {
+                <!-- ตู้ตรวจไม่ได้ตอนนี้ — บอกก่อนเดินไป · เฉพาะ "ไม่ออนไลน์" เป็นสีเตือน (พัก/ปิดบริการเป็นสถานะตามแผน) -->
+                <span class="chip" [class.danger]="h.status === 'offline'">{{ i18n.t(why) }}</span>
+              } @else {
+                <span class="chip warn">{{ i18n.t({ th: 'ยังไม่ตรวจ', en: 'Not yet' }) }}</span>
+              }
+            </a>
+          </li>
+        </ng-template>
       } @else if (!error()) {
         <app-loading-rows [rows]="4" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
       }
@@ -212,6 +232,8 @@ export class OfficerHome {
   });
   /** ยังไม่ตรวจขึ้นก่อน แล้วค่อยของที่ตรวจแล้ว (ใหม่ → เก่า) — ตามแคนวาส "เรียงตามที่ควรไปก่อน" */
   protected readonly orderedHouses = computed(() => orderHouses(this.s()?.houses ?? []));
+  protected readonly pendingList = computed(() => this.orderedHouses().filter((h) => !h.checked_at));
+  protected readonly doneList = computed(() => this.orderedHouses().filter((h) => !!h.checked_at));
   /** ยืนยันได้ว่าตอนนี้ยังไม่มีตู้ให้สแกน (ทุกตู้ที่ค้างบอกเหตุผลได้ว่าไม่พร้อม) */
   protected readonly noReady = computed(() => {
     const s = this.s();

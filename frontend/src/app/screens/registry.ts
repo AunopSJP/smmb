@@ -61,7 +61,7 @@ export const TABS: Partial<Record<Area, TabDef[]>> = {
     { code: 'H13', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
   ],
   officer: [
-    { code: 'O01', icon: 'home', label: { th: 'หน้าสรุป', en: 'Summary' } },
+    { code: 'O01', icon: 'home', label: { th: 'หน้าหลัก', en: 'Home' } },
     { code: 'O15', icon: 'list', label: { th: 'ประวัติ', en: 'History' } },
     { code: 'O12', icon: 'alert', label: { th: 'SOS', en: 'SOS' } },
     { code: 'O13', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
@@ -122,8 +122,8 @@ export const SCREENS: ScreenDef[] = [
   s('H15-c', 'owner', 'family/member-home', 'หน้าหลักของสมาชิก', 'Member home', { proposal: true }),
 
   // ── เจ้าหน้าที่ ─────────────────────────────────────────────
-  // สถานะหน้าสรุป O01-b/c/d/e: /officer?state=sos_incoming|handling|off_hours|all_done
-  s('O01', 'officer', '', 'หน้าสรุป', 'Summary', { states: ['O01-b', 'O01-c', 'O01-d', 'O01-e', 'O01-N'], next: ['O02', 'O09'] }),
+  // สถานะหน้าหลัก O01-b/c/d/e: /officer?state=sos_incoming|handling|off_hours|all_done
+  s('O01', 'officer', '', 'หน้าหลัก', 'Home', { states: ['O01-b', 'O01-c', 'O01-d', 'O01-e', 'O01-N'], next: ['O02', 'O09'] }),
   s('O02', 'officer', 'scan', 'สแกน QR หน้าตู้', 'Scan the mailbox QR', { fullscreen: true, next: ['O02-b', 'O05', 'O04', 'O04-b'] }),
   s('O02-b', 'officer', 'scan/code', 'พิมพ์รหัสใต้ QR', 'Type the code under the QR', { fullscreen: true, next: ['O03'] }),
   s('O02-c', 'officer', 'scan/camera', 'ขอสิทธิ์กล้อง', 'Camera permission', { fullscreen: true, next: ['O02', 'O02-b'] }),
@@ -152,7 +152,7 @@ export const SCREENS: ScreenDef[] = [
   s('O13', 'officer', 'account', 'ตั้งค่า', 'Settings', { next: ['O13-b'] }),
   s('O15', 'officer', 'history', 'ประวัติการสแกน', 'My scan history'),
   s('O16', 'officer', 'box/:id', 'รายละเอียดตู้', 'Mailbox details', { noTabs: true }),
-  s('O13-b', 'officer', 'account/display', 'การแสดงผล', 'Display'),
+  s('O13-b', 'officer', 'account/display', 'แบบการใช้งาน', 'Display mode'),
   s('O14', 'officer', 'notifications', 'แจ้งเตือน', 'Notifications', { noTabs: true }),
 
   // ── หัวหน้าหน่วยงาน ────────────────────────────────────────

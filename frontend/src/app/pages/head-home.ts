@@ -2,11 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DisplaySettings } from '../core/display-settings';
-import { HeadApi, showGroupCode, zoneMissing } from '../core/head-api';
+import { HeadApi, zoneMissing } from '../core/head-api';
 import { I18n, type Tr } from '../core/i18n';
 import { liveRefresh } from '../core/live-refresh';
-import { fmtWhenSec } from '../core/time';
+import { fmtTime } from '../core/time';
 import { screenUrl } from '../screens/registry';
 import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
@@ -14,34 +13,29 @@ import { PushStatus } from '../shared/push-status';
 import { EmptyState, LoadError } from '../shared/state-view';
 
 /** api.md §8.1 GET /agency/today */
+interface ZoneToday {
+  id: string;
+  name: string;
+  is_mine: boolean;
+  windows: [string, string][];
+  houses_total: number;
+  houses_checked: number;
+  houses_offline: number;
+  officers: { id: string; display_name: string }[];
+}
 interface Today {
   date: string;
-  zones: {
-    id: string;
-    name: string;
-    is_mine: boolean;
-    windows: [string, string][];
-    houses_total: number;
-    houses_checked: number;
-    houses_offline: number;
-    officers: { id: string; display_name: string }[];
-  }[];
+  zones: ZoneToday[];
   sos_today: number;
   sos_open: number;
   members_pending: number;
 }
 
-/** api.md §8 GET /agency/logs — เฉพาะไม่กี่แถวล่าสุดสำหรับโหมดละเอียด */
-interface RecentLog {
-  id: string;
-  at: string;
-  officer: { id: string; display_name: string } | null;
-  box_id: string | null;
-  house_no: string | null;
-  result: string;
-}
-
-/** L04 หน้าหลักหัวหน้า — ภาพรวมทีมวันนี้ (ตัวกรองโซนของฉัน/ทุกโซน) · ใช้ API จริง · 3 โหมดตามแคนวาส */
+/**
+ * L04 หน้าหลักหัวหน้า — ภาพรวมทีมวันนี้ · ใช้ API จริง
+ * ลำดับเดียวกันทุกโหมดเรียงตามความเร่งด่วน: SOS → ต้องจัดการ → ความคืบหน้า → โซน
+ * โหมดง่ายซ่อนตัวกรองกับรายการโซน (.easy-hide) · ตัวเลขขณะโหลด/โหลดพลาดเป็น "—" เสมอ (ห้ามแสดง 0 แทนไม่รู้)
+ */
 @Component({
   selector: 'app-head-home',
   imports: [RouterLink, PageHeader, Icon, LoadError, EmptyState, PushStatus],
@@ -55,165 +49,136 @@ interface RecentLog {
         <app-load-error (retry)="retry()" />
       }
 
-      <!-- โหมดง่าย: ตัวเลขใหญ่ 3 ตัว + คำขอรออนุมัติ (ตาม HeadEasy) -->
-      <div class="easy-only stack">
-        <section class="hero">
-          <p class="hero-n">{{ checked() }} <small>{{ i18n.t({ th: 'จาก ' + total() + ' ตู้', en: 'of ' + total() }) }} · {{ pctTotal() }}%</small></p>
-          <p class="hero-label">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
-          <span class="hero-bar" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' })" [attr.aria-valuenow]="checked()" [attr.aria-valuemax]="total()"><span [style.width.%]="pctTotal()"></span></span>
-        </section>
-
-        <a class="big" [class.warn]="offline() > 0" [routerLink]="url('L06')">
-          <span class="big-ic"><app-icon name="alert" [size]="26" /></span>
-          <span class="grow">
-            <b>{{ i18n.t({ th: 'ตู้ที่ต้องดู', en: 'Boxes to check' }) }}</b>
-            <span>{{ i18n.t({ th: 'ออฟไลน์หรือยังไม่ได้ตรวจ', en: 'Offline or not checked yet' }) }}</span>
-          </span>
-          <span class="big-n">{{ offline() }}</span>
-        </a>
-
-        <a class="big" [class.sos]="(today()?.sos_open ?? 0) > 0" [routerLink]="url('O12')" [queryParams]="{ from: 'L04' }">
-          <span class="big-ic"><app-icon name="shield" [size]="26" /></span>
-          <span class="grow">
-            <b>SOS</b>
-            <span>{{ failed() ? i18n.t({ th: 'โหลดสถานะ SOS ไม่ได้', en: 'Could not load SOS status' }) : (today()?.sos_open ?? 0) > 0 ? i18n.t({ th: 'มีเคสเปิดอยู่ตอนนี้', en: 'A case is open now' }) : i18n.t({ th: 'ตอนนี้ไม่มีเคสเปิดอยู่', en: 'No case open right now' }) }}</span>
-          </span>
-          <span class="big-n">{{ today() ? (today()!.sos_open) : '—' }}</span>
-        </a>
-
-        @if (notReady().length) {
-          <a class="big warn" [routerLink]="url('L06')">
-            <span class="big-ic"><app-icon name="alert" [size]="26" /></span>
-            <span class="grow">
-              <b>{{ i18n.t({ th: 'โซนยังตรวจไม่ได้', en: 'Zones not ready' }) }}</b>
-              <span>{{ i18n.t({ th: 'กดเพื่อดูว่าขาดอะไร', en: 'Open to see what is missing' }) }}</span>
-            </span>
-            <span class="big-n">{{ notReady().length }}</span>
-          </a>
-        }
-
-        @if ((today()?.members_pending ?? 0) > 0) {
-          <a class="big" [routerLink]="url('L05')">
-            <span class="big-ic"><app-icon name="user" [size]="26" /></span>
-            <span class="grow">
-              <b>{{ i18n.t({ th: 'คนรออนุมัติ', en: 'Waiting for approval' }) }}</b>
-              <span>{{ i18n.t({ th: 'เจ้าหน้าที่ขอเข้าหน่วยงาน', en: 'Officers asking to join' }) }}</span>
-            </span>
-            <span class="big-n">{{ today()?.members_pending }}</span>
-          </a>
+      <div class="top">
+        <label class="field easy-hide">
+          <span>{{ i18n.t({ th: 'ดูข้อมูลของ', en: 'Show' }) }}</span>
+          <select [value]="scope()" (change)="scope.set($any($event.target).value)">
+            <option value="mine" [selected]="scope() === 'mine'">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</option>
+            <option value="all" [selected]="scope() === 'all'">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</option>
+            @if (zoneOptions().length > 1) {
+              <optgroup [label]="i18n.t({ th: 'เลือกโซนเดียว', en: 'One zone' })">
+                @for (z of zoneOptions(); track z.id) {
+                  <option [value]="z.id" [selected]="scope() === z.id">{{ z.name }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </label>
+        @if (updated(); as at) {
+          <p class="stamp"><span class="dot" [class.off]="failed()" aria-hidden="true"></span>{{ i18n.t({ th: 'อัปเดต ', en: 'Updated ' }) }}{{ fmtTime(at) }}</p>
         }
       </div>
 
       <div class="cols">
-      <div class="col">
-      <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
-        <button type="button" [attr.aria-pressed]="!zoneId() && filter() === 'mine'" (click)="zoneId.set(''); filter.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
-        <button type="button" [attr.aria-pressed]="!zoneId() && filter() === 'all'" (click)="zoneId.set(''); filter.set('all')">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</button>
-      </div>
-      @if (zoneOptions().length > 1) {
-        <label class="field easy-hide">
-          <span>{{ i18n.t({ th: 'เลือกโซนเดียว', en: 'Pick one zone' }) }}</span>
-          <select [value]="zoneId()" (change)="pickZone($any($event.target).value)">
-            <option value="">{{ i18n.t({ th: '— ดูตามตัวกรองด้านบน —', en: '— follow the filter above —' }) }}</option>
-            @for (z of zoneOptions(); track z.id) {
-              <option [value]="z.id">{{ z.name }}</option>
-            }
-          </select>
-        </label>
-      }
-
-        <div class="stats3 easy-hide">
-          <div class="stat">
-            <p class="value">{{ checked() }} / {{ total() }}</p>
-            <p class="label">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
-          </div>
-          <div class="stat">
-            <p class="value" [class.warn]="offline() > 0">{{ offline() }}</p>
-            <p class="label">{{ i18n.t({ th: 'ตู้ออฟไลน์', en: 'Offline boxes' }) }}</p>
-          </div>
-          <a class="stat link" [routerLink]="url('O12')" [queryParams]="{ from: 'L04' }">
-            <p class="value" [class.sos]="(today()?.sos_open ?? 0) > 0">{{ today() ? (today()!.sos_open) : '—' }}</p>
-            <p class="label">{{ i18n.t({ th: 'SOS เปิดอยู่', en: 'Open SOS' }) }}</p>
+        <div class="col">
+          <a class="big" [class.sos]="sosOpen() > 0" [routerLink]="url('O12')" [queryParams]="{ from: 'L04' }">
+            <span class="big-ic"><app-icon name="shield" [size]="26" /></span>
+            <span class="grow">
+              <b>SOS</b>
+              <span role="status">{{ i18n.t(sosText()) }}</span>
+            </span>
+            <span class="big-n">{{ ready() ? sosOpen() : '—' }}</span>
           </a>
+
+          @if (hasActions()) {
+            <section class="acts stack" [attr.aria-label]="i18n.t({ th: 'ต้องจัดการ', en: 'Needs attention' })">
+              <h2 class="section-title">{{ i18n.t({ th: 'ต้องจัดการ', en: 'Needs attention' }) }}</h2>
+              @for (n of notReadyTop(); track n.id) {
+                <a class="big warn" [routerLink]="url('L07')" [queryParams]="{ zone: n.id, tab: n.tab }">
+                  <span class="big-ic"><app-icon name="alert" [size]="26" /></span>
+                  <span class="grow">
+                    <b>{{ n.name }}</b>
+                    <span>{{ i18n.t({ th: 'ยังตรวจไม่ได้: ', en: 'Can’t be inspected: ' }) }}{{ i18n.t(n.why) }}</span>
+                  </span>
+                  <app-icon name="chevronRight" [size]="18" />
+                </a>
+              }
+              @if (notReadyMore() > 0) {
+                <a class="big warn" [routerLink]="url('L06')">
+                  <span class="big-ic"><app-icon name="alert" [size]="26" /></span>
+                  <span class="grow"><b>{{ i18n.t({ th: 'อีก ' + notReadyMore() + ' โซนที่ยังตรวจไม่ได้', en: notReadyMore() + ' more zones can’t be inspected' }) }}</b></span>
+                  <app-icon name="chevronRight" [size]="18" />
+                </a>
+              }
+              @if (offline() > 0) {
+                <a class="big warn" [routerLink]="url('L06')">
+                  <span class="big-ic"><app-icon name="alert" [size]="26" /></span>
+                  <span class="grow">
+                    <b>{{ i18n.t({ th: 'ตู้ออฟไลน์', en: 'Offline boxes' }) }}</b>
+                    <span>{{ i18n.t({ th: 'ตรวจไม่ได้จนกว่าตู้จะกลับมาออนไลน์', en: 'Can’t be inspected until back online' }) }}</span>
+                  </span>
+                  <span class="big-n">{{ offline() }}</span>
+                </a>
+              }
+              @if (pending() > 0) {
+                <a class="big" [routerLink]="url('L05')">
+                  <span class="big-ic"><app-icon name="user" [size]="26" /></span>
+                  <span class="grow">
+                    <b>{{ i18n.t({ th: 'คนรออนุมัติ', en: 'Waiting for approval' }) }}</b>
+                    <span>{{ i18n.t({ th: 'เจ้าหน้าที่ขอเข้าหน่วยงาน', en: 'Officers asking to join' }) }}</span>
+                  </span>
+                  <span class="big-n">{{ pending() }}</span>
+                </a>
+              }
+            </section>
+          }
+
+          <section class="hero">
+            <p class="hero-n">{{ ready() ? checked() : '—' }} <small>{{ ready() ? i18n.t({ th: 'จาก ' + total() + ' บ้าน · ' + pctTotal() + '%', en: 'of ' + total() + ' houses · ' + pctTotal() + '%' }) : '' }}</small></p>
+            <p class="hero-label">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
+            <span class="hero-bar" role="progressbar" [attr.aria-hidden]="ready() ? null : 'true'" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' })" [attr.aria-valuenow]="checked()" [attr.aria-valuemax]="total()"><span [style.width.%]="pctTotal()"></span></span>
+          </section>
         </div>
-      
 
-      @if ((today()?.members_pending ?? 0) > 0) {
-        <a class="card pend easy-hide" [routerLink]="url('L05')">
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'คนรอให้คุณอนุมัติ', en: 'Waiting for your approval' }) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'เจ้าหน้าที่ขอเข้าหน่วยงาน', en: 'Officers asking to join' }) }}</span>
-          </span>
-          <span class="count">{{ today()?.members_pending }}</span>
-        </a>
-      }
+        <div class="col">
+          @if (today(); as t) {
+            <h2 class="section-title easy-hide">{{ i18n.t({ th: 'โซนวันนี้', en: 'Zones today' }) }}</h2>
+            <nav class="list zones easy-hide" [attr.aria-label]="i18n.t({ th: 'โซนวันนี้', en: 'Zones today' })">
+              @for (z of t.zones; track z.id) {
+                <a class="row zone" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">
+                  <span class="grow">
+                    <span class="zt">
+                      <span class="zn"><span class="dot" [attr.data-s]="zoneState(z)" aria-hidden="true"></span><strong>{{ z.name }}</strong></span>
+                      <span class="zc">{{ z.houses_checked }}/{{ z.houses_total }}</span>
+                    </span>
+                    <span class="bar" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'บ้านที่ตรวจแล้วในโซน', en: 'Houses checked in zone' })" [attr.aria-valuenow]="z.houses_checked" [attr.aria-valuemax]="z.houses_total"><span [style.width.%]="pct(z)"></span></span>
+                    <span class="zm small">
+                      @if (z.windows.length) {
+                        <span>{{ windows(z.windows) }}</span>
+                      }
+                      <span>{{ officersText(z) }}</span>
+                      @if (z.houses_offline) {
+                        <span class="warn">{{ i18n.t({ th: 'ออฟไลน์ ' + z.houses_offline + ' ตู้', en: z.houses_offline + ' offline' }) }}</span>
+                      }
+                    </span>
+                  </span>
+                  <app-icon name="chevronRight" [size]="18" />
+                </a>
+              } @empty {
+                <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีโซน', en: 'No zones yet' })" [hint]="i18n.t({ th: 'สร้างโซนแรกเพื่อให้เจ้าหน้าที่เริ่มตรวจ', en: 'Create the first zone so officers can start checking' })">
+                  <a class="btn secondary" [routerLink]="url('L06')">{{ i18n.t({ th: 'สร้างโซน', en: 'Create a zone' }) }}</a>
+                </app-empty-state>
+              }
+            </nav>
+          }
+        </div>
+      </div>
 
-      <!-- หัวหน้าตรวจตู้เองได้ (เฉพาะโซนที่ตัวเองอยู่) — เดิมต้องเข้าไปหาในหน้าตั้งค่า -->
-      <a class="btn secondary" [routerLink]="url('O02')">
+      <!-- หัวหน้าตรวจตู้เองได้ (เฉพาะโซนที่ตัวเองอยู่) · ปุ่มรองอยู่ท้ายสุดเสมอ -->
+      <a class="btn secondary scan" [routerLink]="url('O02')">
         <app-icon name="scan" [size]="20" />
         {{ i18n.t({ th: 'สแกนตรวจตู้เอง', en: 'Inspect a box myself' }) }}
       </a>
-
-      </div>
-      <div class="col">
-      @if (notReady().length) {
-        <nav class="list easy-hide" [attr.aria-label]="i18n.t({ th: 'โซนยังตรวจไม่ได้', en: 'Zones not ready' })">
-          @for (n of notReady(); track n.id) {
-            <a class="row zone" [routerLink]="url('L07')" [queryParams]="{ zone: n.id, tab: n.tab }">
-              <span class="grow">
-                <strong>{{ n.name }}</strong>
-                <span class="small block not-ready">{{ i18n.t({ th: 'ยังตรวจไม่ได้: ', en: 'Can’t be inspected: ' }) }}{{ i18n.t(n.why) }}</span>
-              </span>
-              <app-icon name="chevronRight" [size]="18" />
-            </a>
-          }
-        </nav>
-      }
-      <div class="sec easy-hide">
-        <h2 class="section-title">{{ i18n.t({ th: 'โซนวันนี้', en: 'Zones today' }) }}</h2>
-        @if (windowsText()) {
-          <span class="muted small">{{ i18n.t({ th: 'เวลาตรวจ ', en: 'Patrol hours ' }) }}{{ windowsText() }}</span>
-        }
-      </div>
-      <nav class="list easy-hide">
-        @for (z of today()?.zones ?? []; track z.id) {
-          <a class="row zone" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">
-            <span class="grow">
-              <span class="zt">
-                <strong>{{ z.name }}</strong>
-                <span class="muted small">{{ z.houses_checked }} / {{ z.houses_total }} · {{ pct(z) }}%</span>
-              </span>
-              <span class="bar" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'บ้านที่ตรวจแล้วในโซน', en: 'Houses checked in zone' })" [attr.aria-valuenow]="z.houses_checked" [attr.aria-valuemax]="z.houses_total"><span [style.width.%]="pct(z)"></span></span>
-              <span class="muted small block">
-                @if (z.officers.length) {
-                  {{ i18n.t({ th: 'เจ้าหน้าที่ ', en: 'Officers ' }) }}{{ z.officers.length }}{{ i18n.t({ th: ' คน', en: '' }) }}{{ z.houses_offline ? ' · ' + i18n.t({ th: 'ออฟไลน์ ', en: 'offline ' }) + z.houses_offline + i18n.t({ th: ' ตู้', en: '' }) : '' }}
-                } @else {
-                  {{ i18n.t({ th: 'ยังไม่มีคน', en: 'No officers yet' }) }}
-                }
-              </span>
-            </span>
-          </a>
-        } @empty {
-          <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีโซน', en: 'No zones yet' })" [hint]="i18n.t({ th: 'สร้างโซนแรกเพื่อให้เจ้าหน้าที่เริ่มตรวจ', en: 'Create the first zone so officers can start checking' })">
-            <a class="btn secondary" [routerLink]="url('L06')">{{ i18n.t({ th: 'สร้างโซน', en: 'Create a zone' }) }}</a>
-          </app-empty-state>
-        }
-      </nav>
-
-      </div>
-      </div>
     </div>
   `,
   styles: `
-    .not-ready {
-      display: block;
-      color: var(--orange);
-      font-weight: var(--fw-strong);
-    }
-    /* ≥1280px (คอม): ซ้าย = ตัวเลข/ตัวกรอง/ปุ่ม · ขวา = โซนวันนี้/บันทึกล่าสุด · ต่ำกว่านั้นเรียงเหมือนเดิม (display: contents) */
+    /* ≥1280px (คอม): ซ้าย = SOS/ต้องจัดการ/ความคืบหน้า · ขวา = โซนวันนี้ · ต่ำกว่านั้นเรียงต่อกัน (display: contents) */
     .cols,
     .col {
       display: contents;
+    }
+    .col > * {
+      min-inline-size: 0;
     }
     @media (min-width: 1280px) {
       .cols {
@@ -229,92 +194,59 @@ interface RecentLog {
         min-inline-size: 0;
       }
     }
-    /* สถิติของเวร = แถบเดียว เส้นคั่นบาง ๆ (ผู้ใช้เลือก 2026-11-18) · ช่องกว้างเท่ากัน ตัวเลขอยู่เหนือป้ายเสมอ (เดิมช่อง SOS ตัวเลขกับป้ายติดกัน) */
-    .stats3,
-    .stats4 {
-      display: grid;
-      gap: 1px;
-      background: var(--line-strong, var(--line));
-      border: 1px solid var(--line-strong, var(--line));
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .stats3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .stats4 {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .stats3 .stat,
-    .stats4 .stat {
+    /* ตัวกรอง + เวลาอัปเดตล่าสุด */
+    .top {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      min-inline-size: 0;
-      padding: 12px;
-      border-radius: 0;
-      box-shadow: none;
-      text-align: start;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 8px 16px;
     }
-    .stats4 .stat {
-      padding: 8px 10px;
+    .top .field {
+      flex: 1 1 220px;
     }
-    .stats3 .value,
-    .stats4 .value {
-      font-size: var(--fs-xl);
-      font-weight: var(--fw-strong);
-      line-height: 1.2;
-    }
-    .stats4 .value {
-      font-size: var(--fs-md);
-    }
-    .stats3 .label,
-    .stats4 .label {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
-    .stats3 .value.warn,
-    .stats4 .value.warn {
-      color: var(--ib-warn-fg);
-    }
-    /* ตัวเลข 0 = ปกติ ใช้สีตัวอักษรธรรมดา (ไม่ใช่สีลิงก์/สีเตือน) · มี SOS เปิดอยู่จึงเป็นสี SOS */
-    .stats3 a.stat .value,
-    .stats4 a.stat .value {
-      color: var(--text);
-    }
-    .stats3 a.stat .value.sos,
-    .stats4 a.stat .value.sos {
-      color: var(--sos);
-    }
-    .code-row {
+    .stamp {
+      margin: 0 0 0 auto;
       display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      margin: 0 2px;
+      align-items: center;
+      gap: 6px;
       color: var(--text-muted);
-      font-size: var(--fs-xs);
+      font-size: var(--fs-sm);
+      font-variant-numeric: tabular-nums;
+    }
+    .dot.off,
+    .dot[data-s='warn'] {
+      background: var(--ib-warn-fg);
+    }
+    .dot[data-s='idle'],
+    .dot[data-s='run'] {
+      background: var(--text-muted);
+    }
+    /* ตัวเลขขอบเขตเดียวกันทั้งหน้า */
+    .hero-n,
+    .big-n,
+    .zc {
+      font-variant-numeric: tabular-nums;
     }
     .hero {
       background: var(--surface);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 22px 20px;
+      padding: 20px;
     }
     .hero-n {
+      margin: 0;
       font-size: var(--fs-3xl);
       font-weight: var(--fw-strong);
       line-height: 1;
-      /* A9: ตัวเลขความคืบหน้าใช้สีข้อความ ไม่ใช่แดงแบรนด์ */
       color: var(--text);
     }
     .hero-n small {
       font-size: var(--fs-lg);
       color: var(--text-muted);
-      font-weight: 600;
+      font-weight: var(--fw-strong);
     }
     .hero-label {
-      margin-block-start: 6px;
+      margin: 8px 0 0;
       color: var(--text-muted);
       font-size: var(--fs-md);
     }
@@ -323,26 +255,38 @@ interface RecentLog {
       block-size: 10px;
       border-radius: var(--radius-xs);
       background: var(--line);
-      margin-block-start: 14px;
+      margin-block-start: 16px;
       overflow: hidden;
     }
-    /* A9: ความคืบหน้า = เขียว (สำเร็จ/ครบ) ไม่ใช้แดงแบรนด์ */
+    /* ความคืบหน้า = เขียว --ok (ผ่าน 3:1 กับรางทั้งสองธีม · --success-bg ในโหมดมืดได้แค่ 2.3:1) ไม่ใช้แดงแบรนด์ */
     .hero-bar > span {
       display: block;
       block-size: 100%;
-      background: var(--success-bg);
+      background: var(--ok);
+    }
+    .acts {
+      gap: 8px;
+    }
+    .acts .section-title {
+      margin-block-end: 0;
     }
     .big {
       display: flex;
       align-items: center;
-      gap: 14px;
-      min-block-size: 88px;
-      padding: 16px 18px;
+      gap: 12px;
+      min-block-size: 72px;
+      padding: 12px 16px;
       border-radius: var(--radius);
       background: var(--surface);
       box-shadow: var(--shadow);
       text-decoration: none;
       color: inherit;
+    }
+    :root[data-mode='easy'] .big {
+      min-block-size: 88px;
+    }
+    a.big:not(.sos):active {
+      background: var(--brand-lighter);
     }
     .big-ic {
       display: grid;
@@ -358,28 +302,25 @@ interface RecentLog {
       background: var(--ib-warn-bg);
       color: var(--ib-warn-fg);
     }
-    .big.sos .big-ic {
-      background: var(--danger-bg);
-      color: var(--sos);
-    }
     .big b {
       display: block;
       font-size: var(--fs-lg);
+      overflow-wrap: anywhere;
     }
     .big .grow > span {
       display: block;
       color: var(--text-muted);
       font-size: var(--fs-base);
     }
+    /* จำนวนนับ = ข้อมูล ไม่ใช่ปุ่ม → พื้นกลาง · แดงสงวนให้ SOS ที่เปิดอยู่เท่านั้น */
     .big-n {
       margin-inline-start: auto;
       display: grid;
       place-items: center;
       min-inline-size: 40px;
       block-size: 40px;
-      padding: 0 6px;
+      padding: 0 8px;
       border-radius: var(--radius-lg);
-      /* A9: จำนวนนับ = ข้อมูล ไม่ใช่ปุ่ม → พื้นกลาง ไม่ใช้แดงแบรนด์ */
       background: var(--icon-bg);
       color: var(--text);
       font-size: var(--fs-lg);
@@ -389,95 +330,142 @@ interface RecentLog {
       background: var(--ib-warn-bg);
       color: var(--ib-warn-fg);
     }
-    .big.sos .big-n {
+    .big.sos {
       background: var(--sos-bg);
       color: var(--sos-fg);
+      box-shadow: none;
     }
-    .pend {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      border: 1.5px solid var(--brand);
-      text-decoration: none;
+    .big.sos .grow > span {
       color: inherit;
     }
-    .count {
-      display: grid;
-      place-items: center;
-      min-inline-size: 28px;
-      block-size: 28px;
-      border-radius: var(--radius-sm);
-      background: var(--sos-bg);
+    .big.sos .big-ic {
+      background: var(--sos-fg-soft);
       color: var(--sos-fg);
-      font-weight: var(--fw-strong);
-      font-size: var(--fs-sm);
     }
-    .sec {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      margin-block-start: 6px;
+    .big.sos .big-n {
+      background: var(--sos-fg);
+      color: var(--sos-bg);
     }
     .zone {
       align-items: stretch;
+    }
+    .zone > app-icon {
+      align-self: center;
+      color: var(--text-muted);
     }
     .zt {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
+      gap: 12px;
+    }
+    .zn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+    .zn strong {
+      overflow-wrap: anywhere;
+    }
+    .zc {
+      flex: none;
+      font-weight: var(--fw-strong);
     }
     .zone .bar {
       display: block;
       block-size: 8px;
       border-radius: var(--radius-xs);
       background: var(--line);
-      margin-block: 8px 6px;
+      margin-block: 8px;
       overflow: hidden;
     }
-    /* A9: แถบความคืบหน้าของโซนเป็นเขียวเช่นเดียวกับหน้าหลักเจ้าหน้าที่ */
     .zone .bar > span {
       display: block;
       block-size: 100%;
-      background: var(--success-bg);
+      background: var(--ok);
     }
-    .zone-meta {
-      overflow-wrap: break-word;
+    .zm {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 12px;
+      color: var(--text-muted);
     }
-    .feed {
-      list-style: none;
-      margin: 0;
-      padding: 8px 12px;
-      background: var(--surface);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      font-size: var(--fs-xs);
-      line-height: 1.75;
-      overflow-wrap: break-word;
+    .zm .warn {
+      color: var(--ib-warn-fg);
+      font-weight: var(--fw-strong);
+    }
+    /* แท็บเล็ต: โซนเรียง 2 คอลัมน์ (เส้นคั่นบางด้วย gap 1px) · คอมกลับเป็นคอลัมน์เดียวเพราะคอลัมน์ขวาแคบ */
+    @media (min-width: 768px) and (max-width: 1279px) {
+      .zones {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+      }
+      .zones > * {
+        background: var(--surface);
+      }
+      .zones > * + * {
+        border-block-start: 0;
+      }
+      .zones > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
+    }
+    .scan {
+      order: 1;
     }
     .grow {
       flex: 1;
       min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    .link {
-      text-decoration: none;
-      color: inherit;
     }
   `,
 })
 export class HeadHome {
   protected readonly i18n = inject(I18n);
   protected readonly api = inject(HeadApi);
-  protected readonly display = inject(DisplaySettings);
   private readonly http = inject(HttpClient);
   protected readonly url = screenUrl;
-  protected readonly filter = signal<'mine' | 'all'>('all');
-  /** เลือกโซนเดียว ('' = ใช้ตัวกรอง โซนของฉัน/ทุกโซน) */
-  protected readonly zoneId = signal('');
+  protected readonly fmtTime = fmtTime;
+  /** 'mine' | 'all' | รหัสโซนเดียว — ตัวกรองเดียวของหน้า */
+  protected readonly scope = signal('all');
   /** โซนของหน่วยงานที่ยังตรวจไม่ได้ (ทุกโซน ไม่ขึ้นกับตัวกรอง) */
   protected readonly notReady = signal<{ id: string; name: string; tab: string; why: Tr }[]>([]);
+  protected readonly notReadyTop = computed(() => this.notReady().slice(0, 3));
+  protected readonly notReadyMore = computed(() => Math.max(0, this.notReady().length - 3));
+  /** รายชื่อโซนทั้งหมดไว้ให้เลือก (ไม่เปลี่ยนตามตัวกรอง) */
+  protected readonly zoneOptions = signal<{ id: string; name: string }[]>([]);
+  protected readonly today = signal<Today | null>(null);
+  protected readonly failed = signal(false);
+  /** เวลาโหลดสำเร็จล่าสุด (ISO) */
+  protected readonly updated = signal<string | null>(null);
+  protected readonly ready = computed(() => this.today() !== null);
+  private readonly zones = computed(() => this.today()?.zones ?? []);
+  protected readonly checked = computed(() => this.zones().reduce((n, z) => n + z.houses_checked, 0));
+  protected readonly total = computed(() => this.zones().reduce((n, z) => n + z.houses_total, 0));
+  protected readonly offline = computed(() => this.zones().reduce((n, z) => n + z.houses_offline, 0));
+  protected readonly sosOpen = computed(() => this.today()?.sos_open ?? 0);
+  protected readonly pending = computed(() => this.today()?.members_pending ?? 0);
+  protected readonly hasActions = computed(() => this.notReady().length > 0 || this.offline() > 0 || this.pending() > 0);
+  protected readonly sosText = computed<Tr>(() => {
+    if (!this.today()) {
+      return this.failed() ? { th: 'โหลดสถานะ SOS ไม่ได้', en: 'Could not load SOS status' } : { th: 'กำลังโหลด…', en: 'Loading…' };
+    }
+    return this.sosOpen() > 0 ? { th: 'มีเคสเปิดอยู่ตอนนี้', en: 'A case is open now' } : { th: 'ตอนนี้ไม่มีเคสเปิดอยู่', en: 'No case open right now' };
+  });
+
+  constructor() {
+    void this.api.loadAgency().catch(() => undefined);
+    void this.loadReadiness();
+    effect(() => {
+      const f = this.scope();
+      untracked(() => void this.load(f));
+    });
+    // SOS / ตรวจแล้ว / คำขอเข้าทีม ของทั้งหน่วยงาน ขึ้นเองโดยไม่ต้องรีเฟรช
+    liveRefresh(() => this.refreshAll(), 10_000);
+  }
+
   private async loadReadiness(): Promise<void> {
     // โหลดไม่ได้ = คงค่าเดิมไว้
     const zones = await this.api.zones('all').catch(() => null);
@@ -490,33 +478,6 @@ export class HeadHome {
       }),
     );
   }
-  /** รายชื่อโซนทั้งหมดไว้ให้เลือก (ไม่เปลี่ยนตามตัวกรอง) */
-  protected readonly zoneOptions = signal<{ id: string; name: string }[]>([]);
-  protected readonly today = signal<Today | null>(null);
-  protected readonly failed = signal(false);
-  protected readonly recent = signal<RecentLog[]>([]);
-  protected readonly checked = computed(() => (this.today()?.zones ?? []).reduce((n, z) => n + z.houses_checked, 0));
-  protected readonly total = computed(() => (this.today()?.zones ?? []).reduce((n, z) => n + z.houses_total, 0));
-  protected readonly offline = computed(() => (this.today()?.zones ?? []).reduce((n, z) => n + z.houses_offline, 0));
-  /** ออนไลน์ = ตู้ทั้งหมด − ออฟไลน์ (ค่าที่เซิร์ฟเวอร์ส่งมา ไม่ได้เดาเพิ่ม) */
-  protected readonly online = computed(() => Math.max(0, this.total() - this.offline()));
-  protected readonly code = computed(() => showGroupCode(this.api.agency()?.group_code ?? null));
-
-  constructor() {
-    void this.api.loadAgency().catch(() => undefined);
-    void this.loadReadiness();
-    effect(() => {
-      const f = this.zoneId() || this.filter();
-      untracked(() => void this.load(f));
-    });
-    // SOS / ตรวจแล้ว / คำขอเข้าทีม ของทั้งหน่วยงาน ขึ้นเองโดยไม่ต้องรีเฟรช
-    liveRefresh(() => this.refreshAll(), 10_000);
-  }
-
-  protected readonly windowsText = computed(() => {
-    const w = this.today()?.zones.find((z) => z.windows.length)?.windows ?? [];
-    return w.map((x) => x.join('–')).join(' · ');
-  });
 
   protected pct(z: { houses_checked: number; houses_total: number }): number {
     return z.houses_total ? Math.round((z.houses_checked / z.houses_total) * 100) : 0;
@@ -526,30 +487,31 @@ export class HeadHome {
     return this.total() ? Math.round((this.checked() / this.total()) * 100) : 0;
   }
 
-  protected pickZone(id: string): void {
-    this.zoneId.set(id);
-  }
-
   protected windows(w: [string, string][]): string {
-    return w.map((x) => x.join('–')).join(' · ') || '—';
+    return w.map((x) => x.join('–')).join(' · ');
   }
 
-  protected officerNames(z: { officers: { display_name: string }[] }): string {
-    return z.officers.map((o) => o.display_name).join(', ');
+  protected officersText(z: ZoneToday): string {
+    const n = z.officers.length;
+    return this.i18n.t(n ? { th: `เจ้าหน้าที่ ${n} คน`, en: n === 1 ? '1 officer' : `${n} officers` } : { th: 'ยังไม่มีเจ้าหน้าที่', en: 'No officers yet' });
   }
 
-  protected exactTime(iso: string): string {
-    return fmtWhenSec(iso, this.i18n.lang());
+  /** จุดสถานะโซน: ส้ม = มีตู้ออฟไลน์ · เขียว = ตรวจครบ · เทา = อื่น ๆ (ข้อความในแถวบอกเหตุเสมอ ไม่พึ่งสีอย่างเดียว) */
+  protected zoneState(z: ZoneToday): 'warn' | 'ok' | 'idle' | 'run' {
+    if (z.houses_offline > 0) return 'warn';
+    if (!z.officers.length) return 'idle';
+    return z.houses_total > 0 && z.houses_checked >= z.houses_total ? 'ok' : 'run';
   }
 
   private async refreshAll(): Promise<void> {
-    await Promise.all([this.load(this.zoneId() || this.filter()), this.loadReadiness()]);
+    await Promise.all([this.load(this.scope()), this.loadReadiness()]);
   }
 
   private async load(f: string): Promise<void> {
     try {
       this.today.set(await firstValueFrom(this.http.get<Today>(`/api/v1/agency/today?zone=${f}`)));
       this.failed.set(false);
+      this.updated.set(new Date().toISOString());
     } catch {
       // คงข้อมูลเดิมไว้ — ห้ามแทนด้วย 0/“ไม่มี SOS” เพราะหัวหน้าอาจตัดสินใจผิด
       this.failed.set(true);

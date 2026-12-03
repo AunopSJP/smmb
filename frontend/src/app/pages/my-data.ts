@@ -32,7 +32,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
   imports: [RouterLink, PageHeader, Icon, EmptyState, LoadingRows, ConfirmDialog, ToastHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t(roleLabel())" [title]="i18n.t({ th: 'ข้อมูลของฉัน', en: 'My data' })" [back]="back()" />
+    <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' })" [back]="back()" />
 
     <div class="stack grow">
       @if (api.availability() === 'no') {
@@ -247,6 +247,8 @@ export class MyData {
         return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
     }
   });
+  /** เจ้าหน้าที่/หัวหน้า: บรรทัดบนเป็นชื่อหน่วยงานเหมือนหน้าตั้งค่า */
+  protected readonly caption = computed(() => (this.role() === 'officer' || this.role() === 'head' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
   protected readonly back = computed(() => screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : 'H13'));
 
   constructor() {

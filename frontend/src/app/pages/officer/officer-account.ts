@@ -9,6 +9,7 @@ import { Icon } from '../../shared/icon';
 import { MyDataLink } from '../../shared/my-data-link';
 import { PageHeader } from '../../shared/page-header';
 import { PushStatus } from '../../shared/push-status';
+import { Confirm } from '../../shared/confirm-dialog';
 
 /** O13 บัญชีเจ้าหน้าที่ — ใช้ session, ข้อมูลโซน และ Web Push จริง */
 @Component({
@@ -42,16 +43,15 @@ import { PushStatus } from '../../shared/push-status';
           <span class="grow">
             <strong>{{ i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' }) }}</strong>
             @if (!pushOn()) {
-              <span class="sub">{{ i18n.t({ th: 'ต้องเปิดเพื่อรับ SOS — แตะเพื่อเปิด', en: 'Must be on to receive SOS — tap to turn on' }) }}</span>
+              <span class="sub">{{ i18n.t({ th: 'แตะเพื่อเปิด', en: 'Tap to turn on' }) }}</span>
             }
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
-        <app-my-data-link />
         <a class="menu-row" [routerLink]="url('O13-b')">
           <app-icon class="mi" name="monitor" [size]="20" />
           <span class="grow">
-            <strong>{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</strong>
+            <strong>{{ i18n.t({ th: 'แบบการใช้งาน', en: 'Display mode' }) }}</strong>
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
@@ -66,12 +66,15 @@ import { PushStatus } from '../../shared/push-status';
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
       </nav>
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'ลืมรหัสผ่าน ติดต่อหัวหน้าให้รีเซ็ต', en: 'Forgot your password? Ask your head to reset it' }) }}</p>
+      <nav class="menu mydata"><app-my-data-link /></nav>
+      <p class="muted small">{{ i18n.t({ th: 'ลืมรหัสผ่าน ติดต่อหัวหน้าให้รีเซ็ต', en: 'Forgot your password? Ask your head to reset it' }) }}</p>
       <button type="button" class="btn secondary signout push-end" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
   `,
   styles: `
     .grow { flex: 1; min-inline-size: 0; }
+    /* ลิงก์ซ่อนตัวเองเมื่อ backend ยังไม่พร้อม — กันการ์ดเมนูว่าง */
+    .mydata:not(:has(.menu-row)) { display: none; }
     .who { display: flex; flex-direction: column; gap: 4px; }
     .zone { font-weight: var(--fw-strong); }
     .block { display: block; }
@@ -85,6 +88,7 @@ export class OfficerAccount {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(InspectionApi);
   private readonly router = inject(Router);
+  private readonly confirmDialog = inject(Confirm);
   protected readonly session = inject(Session);
   protected readonly me = this.session.me;
   protected readonly url = screenUrl;
@@ -104,7 +108,14 @@ export class OfficerAccount {
     void this.api.summary().then((summary) => this.summary.set(summary)).catch(() => this.error.set(true)).finally(() => this.loading.set(false));
   }
 
-  protected signout(): void {
+  /** เจ้าหน้าที่รีเซ็ตรหัสเองไม่ได้ — ถามก่อนออกจากระบบกันกดพลาด */
+  protected async signout(): Promise<void> {
+    const ok = await this.confirmDialog.ask({
+      title: { th: 'ออกจากระบบใช่ไหม?', en: 'Sign out?' },
+      body: { th: 'ถ้าจำรหัสผ่านไม่ได้ ต้องให้หัวหน้ารีเซ็ตให้', en: 'If you forget your password, your head has to reset it.' },
+      confirm: { th: 'ออกจากระบบ', en: 'Sign out' },
+    });
+    if (!ok) return;
     void this.session.signout().then(() => this.router.navigateByUrl(screenUrl('A04'), { replaceUrl: true }));
   }
 }

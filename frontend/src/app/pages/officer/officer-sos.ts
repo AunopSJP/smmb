@@ -39,27 +39,29 @@ const go = (router: Router, code: string, id?: string) =>
       @if (failed()) {
         <app-load-error (retry)="reload()" />
       } @else if (view() === 'open' && !open().length) {
-        <p class="card muted">{{ i18n.t({ th: 'ไม่มี SOS ที่เปิดอยู่ตอนนี้', en: 'No open SOS right now' }) }}</p>
+        <app-empty-state kind="cleared" icon="check" [title]="i18n.t({ th: 'ไม่มี SOS ที่เปิดอยู่ตอนนี้', en: 'No open SOS right now' })" [hint]="i18n.t({ th: 'มีเหตุใหม่เมื่อไรจะขึ้นที่นี่และแจ้งเตือนทันที', en: 'New alerts appear here and notify you right away' })" />
       }
       @for (c of open(); track c.id) {
         @if (view() === 'open' || display.easyMode()) {
         @if (c.mine) {
-          <h2 class="section-title danger-text">{{ i18n.t({ th: 'กำลังดูแล', en: 'Handling' }) }}</h2>
-          <a class="card current" [routerLink]="url('O10')" [queryParams]="{ id: c.id }">
+          <h2 class="section-title">{{ i18n.t({ th: 'กำลังดูแล', en: 'Handling' }) }}</h2>
+          <a class="card current mine" [routerLink]="url('O10')" [queryParams]="{ id: c.id }">
             <span class="grow">
               <strong class="big">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</strong>
               <span class="muted small block">{{ c.owner?.name }}</span>
             </span>
-            <span class="chip danger">{{ i18n.t({ th: 'รับแล้วโดยคุณ', en: 'Yours' }) }}</span>
+            <span class="chip">{{ i18n.t({ th: 'รับแล้วโดยคุณ', en: 'Yours' }) }}</span>
+            <app-icon class="go" name="chevronRight" [size]="20" />
           </a>
         } @else {
           <h2 class="section-title danger-text">{{ i18n.t(c.returned_at ? { th: 'SOS ถูกคืน รอคนรับ', en: 'Returned SOS, waiting' } : { th: 'SOS ใหม่ รอรับเรื่อง', en: 'New SOS — waiting' }) }}</h2>
           <a class="card current" [routerLink]="url('O09')" [queryParams]="{ id: c.id }">
             <span class="grow">
               <strong class="big">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</strong>
-              <span class="muted small block">{{ time(c.created_at) }} · {{ c.owner?.name }}</span>
+              <span class="muted small block">{{ i18n.t(waited(c)) }} · {{ c.owner?.name }}</span>
             </span>
             <span class="chip danger">{{ i18n.t(c.returned_by_me ? { th: 'คุณคืนแล้ว', en: 'You returned it' } : { th: 'ยังไม่มีคนรับ', en: 'Not accepted' }) }}</span>
+            <app-icon class="go" name="chevronRight" [size]="20" />
           </a>
         }
       }
@@ -73,9 +75,9 @@ const go = (router: Router, code: string, id?: string) =>
       <ul class="list">
         @for (h of closed(); track h.id) {
           <li class="row">
-            <span class="icon-bubble"><app-icon name="alert" [size]="20" /></span>
+            <span class="icon-bubble" [class.ok]="h.status === 'closed'"><app-icon [name]="h.status === 'closed' ? 'check' : 'close'" [size]="20" /></span>
             <span class="grow">
-              <strong>{{ h.house_no }} · {{ day(h.created_at) }}</strong>
+              <strong>{{ i18n.t({ th: 'บ้าน ', en: 'House ' }) }}{{ h.house_no }} · {{ day(h.created_at) }}</strong>
               <span class="muted small block">
                 @if (h.status === 'closed') {
                   {{ i18n.t({ th: 'รับโดย ', en: 'By ' }) }}{{ h.accepted_by?.display_name }} · {{ i18n.t({ th: 'ปิดเรื่องแล้ว', en: 'closed' }) }}
@@ -101,6 +103,14 @@ const go = (router: Router, code: string, id?: string) =>
       border: 2px solid var(--sos);
       text-decoration: none;
       color: inherit;
+    }
+    /* เรื่องที่คุณรับแล้วไม่เร่งเท่าเรื่องที่ยังไม่มีคนรับ — ขอบบาง สีปกติ */
+    .current.mine {
+      border: 1px solid var(--line);
+    }
+    .go {
+      flex: none;
+      color: var(--text-muted);
     }
     .big {
       font-size: var(--fs-md);
@@ -130,6 +140,10 @@ export class OfficerSosList {
   private readonly api = inject(OfficerSosApi);
   protected readonly url = screenUrl;
   protected readonly time = hhmm;
+  /** เวลารอของเรื่องที่ยังไม่มีคนรับ ("3 นาทีที่แล้ว") — เปลี่ยนทุกรอบที่โหลดรายการใหม่ */
+  protected waited(c: SosCard): Tr {
+    return elapsedLabel(secondsSince(c.created_at));
+  }
   protected readonly open = signal<SosCard[]>([]);
   protected readonly view = signal<'open' | 'closed'>('open');
   protected readonly closed = signal<SosCard[]>([]);
@@ -162,7 +176,8 @@ export class OfficerSosList {
     @if (card(); as c) {
       @switch (phase()) {
         @case ('waiting') {
-          <div class="pad incoming" role="alert">
+          <div class="pad incoming">
+            <span class="sr-only" role="alert">{{ i18n.t({ th: 'SOS บ้านเลขที่ ', en: 'SOS at house ' }) }}{{ c.house_no }}{{ i18n.t({ th: ' ยังไม่มีคนรับ', en: ' — nobody has accepted yet' }) }}</span>
             <header class="case-head">
               <div class="toprow">
                 <span class="pill">{{ i18n.t(label()) }}</span>
@@ -200,25 +215,24 @@ export class OfficerSosList {
               <section class="card"><app-map-pin [value]="loc" [height]="180" /></section>
             }
 
-            @if (failed()) {
-              <p class="card on-red danger-text" role="alert">{{ i18n.t({ th: 'รับเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t accept — try again' }) }}</p>
-            }
-
             <div class="actions push-end">
-              @if (actions().accept) {
-                <button type="button" class="btn on-color big" [disabled]="busy()" (click)="accept()">{{ i18n.t({ th: 'รับเรื่อง', en: 'Accept' }) }}</button>
+              @if (failed()) {
+                <p class="card on-red danger-text" role="alert">{{ i18n.t({ th: 'รับเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t accept — try again' }) }}</p>
               }
-              <a class="btn outline-light" [routerLink]="url('O01')">{{ i18n.t({ th: 'ไว้ก่อน กลับหน้าสรุป', en: 'Not now — back to summary' }) }}</a>
+              @if (actions().accept) {
+                <button type="button" class="btn on-color big" [disabled]="busy()" (click)="accept()">{{ i18n.t(busy() ? { th: 'กำลังรับเรื่อง…', en: 'Accepting…' } : { th: 'รับเรื่อง', en: 'Accept' }) }}</button>
+              }
+              <a class="btn outline-light" [routerLink]="url('O01')">{{ i18n.t({ th: 'ไว้ก่อน กลับหน้าหลัก', en: 'Not now — back to home' }) }}</a>
             </div>
           </div>
         }
         @case ('taken') {
           <div class="pad">
-            <header class="case-head">
-              <span class="chip">{{ i18n.t(label()) }}</span>
-              <h1>{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</h1>
-              <p class="sub muted">{{ i18n.t({ th: 'เจ้าหน้าที่คนอื่นรับเรื่องนี้แล้ว · คุณไม่ต้องเข้าไป', en: 'Another officer accepted this case · you don’t need to go' }) }}</p>
-            </header>
+            <div class="result">
+              <span class="big-icon info"><app-icon name="info" [size]="30" /></span>
+              <h1>{{ i18n.t({ th: 'มีคนรับเรื่องแล้ว · บ้านเลขที่ ', en: 'Already accepted · House ' }) }}{{ c.house_no }}</h1>
+              <p class="muted small">{{ i18n.t({ th: 'เจ้าหน้าที่คนอื่นรับเรื่องนี้แล้ว · คุณไม่ต้องเข้าไป', en: 'Another officer accepted this case · you don’t need to go' }) }}</p>
+            </div>
             <section class="card">
               <dl class="kv">
                 <dt>{{ i18n.t({ th: 'รับโดย', en: 'Accepted by' }) }}</dt>
@@ -231,7 +245,7 @@ export class OfficerSosList {
                 <dt>{{ i18n.t({ th: 'แจ้งเมื่อ', en: 'Reported at' }) }}</dt><dd>{{ time(c.created_at) }}</dd>
               </dl>
             </section>
-            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
           </div>
         }
         @case ('closed') {
@@ -255,7 +269,7 @@ export class OfficerSosList {
         @case ('cancelled') {
           <div class="pad">
             <div class="result">
-              <span class="big-icon">×</span>
+              <span class="big-icon"><app-icon name="close" [size]="30" /></span>
               <h1>{{ i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว', en: 'The owner cancelled the SOS' }) }}</h1>
               <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องไปที่บ้านนี้แล้ว', en: 'You no longer need to go' }) }}</p>
             </div>
@@ -264,7 +278,7 @@ export class OfficerSosList {
                 <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
               </dl>
             </section>
-            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
           </div>
         }
         @case ('mine') {
@@ -283,12 +297,12 @@ export class OfficerSosList {
       }
     } @else if (phase() === 'taken') {
       <div class="pad">
-        <header class="case-head">
-          <span class="chip">{{ i18n.t(label()) }}</span>
+        <div class="result">
+          <span class="big-icon info"><app-icon name="info" [size]="30" /></span>
           <h1>{{ i18n.t({ th: 'มีเจ้าหน้าที่รับเรื่องแล้ว', en: 'Another officer accepted' }) }}</h1>
-          <p class="sub muted">{{ i18n.t({ th: 'คุณไม่ต้องเข้าไป ทำงานต่อได้ตามปกติ', en: 'You don’t need to go — carry on' }) }}</p>
-        </header>
-        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+          <p class="muted small">{{ i18n.t({ th: 'คุณไม่ต้องเข้าไป ทำงานต่อได้ตามปกติ', en: 'You don’t need to go — carry on' }) }}</p>
+        </div>
+        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       </div>
     } @else {
       <p class="pad muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
@@ -298,6 +312,17 @@ export class OfficerSosList {
     .incoming {
       background: var(--sos-bg);
       color: var(--sos-fg);
+    }
+    /* จอกว้าง: พื้นแดงเต็มความกว้างจอ (ขยายซ้าย-ขวาเท่านั้น) · ปุ่มไม่ยืดเกิน 560px */
+    @media (min-width: 768px) {
+      .incoming {
+        box-shadow: 0 0 0 100vmax var(--sos-bg);
+        clip-path: inset(0 -100vmax);
+      }
+      .incoming .actions {
+        inline-size: min(100%, 560px);
+        margin-inline: auto;
+      }
     }
     .case-head {
       display: flex;
@@ -320,7 +345,8 @@ export class OfficerSosList {
       font-size: var(--fs-sm);
       padding: 2px 10px;
       border-radius: var(--radius-lg);
-      background: rgb(255 255 255 / 20%);
+      /* พื้นเข้มกว่าแถบแดง (ไม่ใช่ขาวโปร่ง) — ตัวอักษรขาวผ่าน 4.5:1 ทั้งสองธีม */
+      background: rgb(0 0 0 / 24%);
     }
     .sub {
       margin: 0;
@@ -465,7 +491,7 @@ export class OfficerSosCase {
   template: `
     @let c = card();
     <header class="head">
-      <a [routerLink]="url('O01')" class="back"><app-icon name="chevronLeft" [size]="16" />{{ i18n.t({ th: 'หน้าสรุป', en: 'Summary' }) }}</a>
+      <a [routerLink]="url('O01')" class="back"><app-icon name="chevronLeft" [size]="16" />{{ i18n.t({ th: 'หน้าหลัก', en: 'Home' }) }}</a>
       <div class="toprow">
         <span class="pill">{{ i18n.t(label()) }}</span>
         @if (c) {
@@ -477,7 +503,7 @@ export class OfficerSosCase {
     <div class="pad">
       @if (c?.status === 'cancelled') {
         <p class="card" role="alert">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว — ไม่ต้องเข้าไป', en: 'The owner cancelled the SOS — no need to go' }) }}</p>
-        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       } @else if (phase() === 'mine') {
         <section class="card">
           <dl class="kv">
@@ -499,7 +525,7 @@ export class OfficerSosCase {
           <section class="card"><app-map-pin [value]="loc" [height]="200" /></section>
         }
         @if (c?.owner?.phone; as p) {
-          <a class="btn big" [href]="'tel:' + p">{{ i18n.t({ th: 'โทรหาเจ้าของบ้าน ', en: 'Call the owner ' }) }}{{ p }}</a>
+          <a class="btn secondary big" [href]="'tel:' + p">{{ i18n.t({ th: 'โทรหาเจ้าของบ้าน ', en: 'Call the owner ' }) }}{{ p }}</a>
         }
         @if (failed()) {
           <p class="danger-text small" role="alert">{{ i18n.t({ th: 'คืนเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t return the case. Try again.' }) }}</p>
@@ -515,7 +541,7 @@ export class OfficerSosCase {
         @if (actions().giveBack) {
           <section class="return-zone">
             <p class="hint">{{ i18n.t(returnHint) }}</p>
-            <button type="button" class="btn secondary" [disabled]="busy() || !c" (click)="giveBack()">{{ i18n.t({ th: 'ไปไม่ได้ คืนเรื่อง', en: 'Can’t go, return the case' }) }}</button>
+            <button type="button" class="btn secondary" [disabled]="busy() || !c" (click)="giveBack()">{{ i18n.t(busy() ? { th: 'กำลังคืนเรื่อง…', en: 'Returning…' } : { th: 'ไปไม่ได้ คืนเรื่อง', en: 'Can’t go, return the case' }) }}</button>
           </section>
         }
       }
@@ -544,7 +570,8 @@ export class OfficerSosCase {
       font-size: var(--fs-sm);
       padding: 2px 10px;
       border-radius: var(--radius-lg);
-      background: rgb(255 255 255 / 20%);
+      /* พื้นเข้มกว่าแถบแดง (ไม่ใช่ขาวโปร่ง) — ตัวอักษรขาวผ่าน 4.5:1 ทั้งสองธีม */
+      background: rgb(0 0 0 / 24%);
     }
     .sub {
       margin: 0;
@@ -554,7 +581,9 @@ export class OfficerSosCase {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      color: var(--sos-fg);
+      min-block-size: 44px;
+      /* กฎลิงก์ของธีมมืดทาสีชมพู (2.83:1 บนแถบแดง) — ต้องชนะด้วย !important */
+      color: var(--sos-fg) !important;
       font-weight: var(--fw-strong);
       font-size: var(--fs-sm);
       text-decoration: none;
@@ -612,7 +641,6 @@ export class OfficerSosHandling implements OnInit {
   protected readonly phase = computed(() => sosPhase(this.card()));
   protected readonly label = computed(() => phaseLabel(this.phase()));
   protected readonly actions = computed(() => sosActions(this.phase()));
-
   /**
    * POST /sos/:id/return — ไม่ต้องยืนยัน (คำอธิบายใต้ปุ่มบอกผลแล้ว)
    * ใช้สถานะที่เซิร์ฟเวอร์ตอบเป็นตัวตั้ง: ยังรอคนรับ → กลับรายการ · สถานะอื่น → หน้าเหตุ
@@ -658,7 +686,7 @@ export class OfficerSosHandling implements OnInit {
     const tick = async () => {
       const c = await this.api.card(this.id()).catch(() => null);
       if (c) this.card.set(c);
-      // ปิดเรื่องแล้ว (เปิดจากลิงก์/แจ้งเตือนเก่า) → หน้าสรุปเรื่องที่ปิดแล้ว ไม่ให้กดปิดซ้ำ
+      // ปิดเรื่องแล้ว (เปิดจากลิงก์/แจ้งเตือนเก่า) → หน้าหลักเรื่องที่ปิดแล้ว ไม่ให้กดปิดซ้ำ
       // ถูกคืน (จากเครื่องอื่นหรือโดยระบบ) → ไม่ได้ดูแลแล้ว กลับไปหน้ารับเรื่อง
       if (c && !this.leaving && !this.busy() && (c.status === 'closed' || (c.status !== 'cancelled' && !c.mine))) go(this.router, 'O09', c.id);
     };
@@ -684,7 +712,10 @@ const OUTCOMES: { v: string; label: Tr }[] = [
     <form class="pad" (submit)="close($event)">
       <a class="back" [routerLink]="url('O10')" [queryParams]="{ id: id() }"><app-icon name="chevronLeft" [size]="16" />{{ i18n.t({ th: 'กลับ', en: 'Back' }) }}</a>
       <h1>{{ i18n.t({ th: 'ปิดเรื่อง SOS', en: 'Close the SOS' }) }}</h1>
-      <p class="muted small">{{ i18n.t({ th: 'ปิดแล้วเรื่องจะจบ และเจ้าของบ้านจะเห็นหมายเหตุนี้', en: 'Closing ends the case; the owner will see this note.' }) }}</p>
+      @if (house()) {
+        <p class="ctx">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ house() }}</p>
+      }
+      <p class="muted small">{{ i18n.t({ th: 'ปิดแล้วเรื่องจะจบ', en: 'Closing ends the case' }) }}</p>
       <fieldset class="options">
         <legend>{{ i18n.t({ th: 'เกิดอะไรขึ้น', en: 'What happened' }) }}</legend>
         @for (o of outcomes; track o.v) {
@@ -698,17 +729,23 @@ const OUTCOMES: { v: string; label: Tr }[] = [
       @if (failed()) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'ปิดเรื่องไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t close — try again' }) }}</p>
       }
-      <button type="submit" class="btn green big push-end" [disabled]="busy()">{{ i18n.t({ th: 'ยืนยันปิดเรื่อง', en: 'Confirm and close' }) }}</button>
+      <button type="submit" class="btn green big push-end" [disabled]="busy()">{{ i18n.t(busy() ? { th: 'กำลังปิดเรื่อง…', en: 'Closing…' } : { th: 'ยืนยันปิดเรื่อง', en: 'Confirm and close' }) }}</button>
     </form>
   `,
   styles: `
     h1 {
-      font-size: var(--fs-lg);
+      font-size: var(--fs-xl);
+    }
+    .ctx {
+      margin: 0;
+      font-size: var(--fs-md);
+      font-weight: var(--fw-strong);
     }
     .back {
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      min-block-size: 44px;
       color: var(--brand-text);
       font-weight: var(--fw-strong);
       font-size: var(--fs-sm);
@@ -747,6 +784,7 @@ export class OfficerSosClose {
   protected readonly url = screenUrl;
   readonly id = input<string>('');
   protected readonly outcomes = OUTCOMES;
+  protected readonly house = signal('');
   protected readonly outcome = signal('safe');
   protected readonly note = signal('');
   protected readonly busy = signal(false);
@@ -758,6 +796,7 @@ export class OfficerSosClose {
       void this.api
         .card(this.id())
         .then((c) => {
+          this.house.set(c.house_no);
           if (c.status !== 'accepted' || !c.mine) go(this.router, 'O09', c.id);
         })
         .catch(() => undefined),

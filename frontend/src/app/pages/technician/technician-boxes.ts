@@ -57,7 +57,7 @@ const houseText = (houseNo: string | null): Tr =>
       <nav class="list">
         <a class="menu-row" routerLink="/settings/display"><app-icon name="sun" [size]="20" /><span class="grow">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</span></a>
         <a class="menu-row" [routerLink]="url('A14')"><app-icon name="user" [size]="20" /><span class="grow">{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</span></a>
-        <a class="menu-row" routerLink="/settings/my-data"><app-icon name="list" [size]="20" /><span class="grow">{{ i18n.t({ th: 'ข้อมูลของฉัน', en: 'My data' }) }}</span></a>
+        <a class="menu-row" routerLink="/settings/my-data"><app-icon name="list" [size]="20" /><span class="grow">{{ i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' }) }}</span></a>
         <button type="button" class="menu-row" (click)="signout()"><app-icon name="signout" [size]="20" /><span class="grow">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</span></button>
       </nav>
     </div>

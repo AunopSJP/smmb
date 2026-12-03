@@ -38,6 +38,7 @@ import { PageHeader } from '../../shared/page-header';
         <span>{{ i18n.t({ th: 'ช่องทางติดต่อ (แสดงให้คนที่ขอเข้าหน่วยงานเห็น)', en: 'Contact (shown to people asking to join)' }) }}</span>
         <input maxlength="200" [value]="contact()" (input)="contact.set($any($event.target).value)" />
       </label>
+      <h2 class="section-title">{{ i18n.t({ th: 'ที่ตั้งและพื้นที่ดูแล', en: 'Location and coverage' }) }}</h2>
       <label class="field">
         <span>{{ i18n.t({ th: 'ที่ตั้งหน่วยงาน', en: 'Agency address' }) }}</span>
         <input maxlength="300" autocomplete="street-address" [value]="address()" (input)="address.set($any($event.target).value)" />
@@ -46,7 +47,9 @@ import { PageHeader } from '../../shared/page-header';
       @if (api.agency()?.status !== 'approved') {
         <p class="muted small">{{ i18n.t({ th: 'หมุดจะขึ้นบนแผนที่ของเจ้าของบ้านหลังแอดมินอนุมัติหน่วยงาน', en: 'The pin appears on the owners’ map after the admin approves your agency' }) }}</p>
       }
-      <button type="button" class="btn push-end" [disabled]="busy() || failed()" (click)="save()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+      <div class="savebar">
+        <button type="button" class="btn" [disabled]="busy() || failed()" (click)="save()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+      </div>
     </div>
   `,
   styles: `
@@ -66,6 +69,17 @@ import { PageHeader } from '../../shared/page-header';
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+    h2.section-title {
+      margin-inline: 0;
+    }
+    /* ฟอร์มยาว: ปุ่มบันทึกติดล่างจอ มีฉากทึบหลังปุ่มไม่ให้ช่องกรอกโผล่ข้างปุ่ม · อยู่ท้ายหน้าตามลำดับปกติ จึงไม่บังช่องสุดท้าย */
+    .savebar {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 2;
+      padding-block: 12px;
+      background: linear-gradient(to bottom, transparent, var(--bg) 30%);
     }
     .meta {
       margin: 0 2px;

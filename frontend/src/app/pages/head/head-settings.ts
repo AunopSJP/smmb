@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { DisplaySettings } from '../../core/display-settings';
 import { HeadApi, showGroupCode } from '../../core/head-api';
 import { I18n, type Tr } from '../../core/i18n';
 import { Session } from '../../core/session';
@@ -14,20 +13,24 @@ interface Row {
   code: string;
   icon: IconName;
   title: Tr;
-  hint: Tr;
+  /** หน้านอก registry (เช่น /settings/display) */
+  path?: string;
+  /** ส่ง state.from ให้หน้าปลายทางรู้ว่าต้องกลับมาหน้านี้ */
+  from?: string;
+  easy?: boolean;
 }
 
-/* A3/A4: เมนูแถวเดียว ไม่มีกล่องไอคอน · 1 ไอคอน = 1 ความหมาย
-   กระดิ่งเหลือแถวเดียว (L09) — ประวัติ/ตั้งค่า/เครื่องใหม่ รวมอยู่หน้าย่อยเดียวกัน */
+/* A3/A4: เมนูแถวเดียว ไม่มีกล่องไอคอน · 1 ไอคอน = 1 ความหมาย · ไม่มีคำอธิบายรอง (ยกเว้นรหัสกลุ่มของ L10)
+   แบ่งตามเจ้าของเรื่อง: หน่วยงาน = ของทีม · ของฉัน = ของบัญชีตัวเอง (ทุกแถวของ "ของฉัน" อยู่ใต้เส้นทางหัวหน้า ไม่เด้งไปแท็บเจ้าหน้าที่) */
 const AGENCY: Row[] = [
-  { code: 'O02', icon: 'scan', title: { th: 'ตรวจตู้เอง', en: 'Inspect a box myself' }, hint: { th: 'ตรวจได้เฉพาะโซนที่คุณอยู่', en: 'Only zones you belong to' } },
-  { code: 'L10', icon: 'pin', title: { th: 'ข้อมูลหน่วยงาน', en: 'Agency details' }, hint: { th: 'ที่อยู่ ช่องทางติดต่อ และรหัสกลุ่ม', en: 'Address, contact and group code' } },
-  { code: 'L08', icon: 'list', title: { th: 'ประวัติการสแกน', en: 'Scan log' }, hint: { th: 'ทุกการสแกนของทีม ลบหรือแก้ไม่ได้', en: 'Every scan by your team, cannot be edited' } },
-  { code: 'L09', icon: 'bell', title: { th: 'การแจ้งเตือน', en: 'Notifications' }, hint: { th: 'ประวัติ · ตั้งค่า · เครื่องใหม่ของเจ้าหน้าที่', en: 'History · settings · officer new devices' } },
+  { code: 'O02', icon: 'scan', title: { th: 'ตรวจตู้เอง', en: 'Inspect a box myself' } },
+  { code: 'L10', icon: 'pin', title: { th: 'ข้อมูลหน่วยงาน', en: 'Agency details' }, easy: true },
+  { code: 'L08', icon: 'list', title: { th: 'ประวัติการสแกน', en: 'Scan log' } },
 ];
 const ACCOUNT: Row[] = [
-  { code: 'O13-b', icon: 'monitor', title: { th: 'แบบการใช้งานและการแสดงผล', en: 'Mode and display' }, hint: { th: 'โหมด ง่าย / ปกติ / ละเอียด ธีม ภาษา ขนาดตัวอักษร', en: 'Easy / normal / detailed, theme, language, text size' } },
-  { code: 'O13', icon: 'key', title: { th: 'บัญชีและรหัสผ่าน', en: 'Account and password' }, hint: { th: 'เปลี่ยนรหัสผ่าน บทบาทของฉัน', en: 'Change password, my roles' } },
+  { code: 'L09', icon: 'bell', title: { th: 'การแจ้งเตือน', en: 'Notifications' } },
+  { code: 'display', icon: 'monitor', path: '/settings/display', title: { th: 'แบบการใช้งาน', en: 'Display mode' }, easy: true },
+  { code: 'A14', icon: 'key', from: 'L11', title: { th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }, easy: true },
 ];
 
 /** L11 ตั้งค่า (หัวหน้า) — ตามแคนวาสดีไซน์: รวมทางเข้าข้อมูลหน่วยงาน/ประวัติ/แจ้งเตือน/บัญชีไว้ที่เดียว · ใช้หน้าเดิมทั้งหมด */
@@ -39,37 +42,40 @@ const ACCOUNT: Row[] = [
     <app-page-header [caption]="session.me()?.agency?.name ?? ''" [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" />
     <div class="stack grow">
       <app-push-status [required]="true" deviceLabel="head" />
-      <h2 class="section-title">{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</h2>
-      <nav class="menu">
-        @for (r of agency; track r.code) {
-          <a class="menu-row" [class.easy-hide]="r.code !== 'L10'" [routerLink]="url(r.code)">
-            <app-icon class="mi" [name]="r.icon" [size]="20" />
-            <span class="grow">
-              <strong>{{ i18n.t(r.title) }}</strong>
-              @if (r.code === 'L10') {
-                <span class="sub">{{ code() }}</span>
-              } @else if (r.code === 'L09') {
-                <span class="sub">{{ i18n.t(r.hint) }}</span>
-              }
-            </span>
-            <app-icon class="chev" name="chevronRight" [size]="18" />
-          </a>
-        }
-        <app-my-data-link />
-      </nav>
-      <h2 class="section-title">{{ i18n.t({ th: 'บัญชี', en: 'Account' }) }}</h2>
-      <nav class="menu">
-        @for (r of account; track r.code) {
-          <a class="menu-row" [routerLink]="url(r.code)">
-            <app-icon class="mi" [name]="r.icon" [size]="20" />
-            <span class="grow">
-              <strong>{{ i18n.t(r.title) }}</strong>
-            </span>
-            <app-icon class="chev" name="chevronRight" [size]="18" />
-          </a>
-        }
-      </nav>
-      <!-- โหมดละเอียด: ข้อมูลบัญชี/หน่วยงานจริงจาก Me + /agency (ตาม SetHead_A) -->
+      <div class="cols">
+        <section class="stack">
+          <h2 class="section-title">{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</h2>
+          <nav class="menu">
+            @for (r of agency; track r.code) {
+              <a class="menu-row" [class.easy-hide]="!r.easy" [routerLink]="r.path ?? url(r.code)">
+                <app-icon class="mi" [name]="r.icon" [size]="20" />
+                <span class="grow">
+                  <strong>{{ i18n.t(r.title) }}</strong>
+                  @if (r.code === 'L10') {
+                    <span class="sub">{{ i18n.t({ th: 'รหัสกลุ่ม', en: 'Group code' }) }} {{ code() }}</span>
+                  }
+                </span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
+            }
+          </nav>
+        </section>
+        <section class="stack">
+          <h2 class="section-title">{{ i18n.t({ th: 'ของฉัน', en: 'Mine' }) }}</h2>
+          <nav class="menu">
+            @for (r of account; track r.code) {
+              <a class="menu-row" [class.easy-hide]="!r.easy" [routerLink]="r.path ?? url(r.code)" [state]="r.from ? { from: r.from } : undefined">
+                <app-icon class="mi" [name]="r.icon" [size]="20" />
+                <span class="grow">
+                  <strong>{{ i18n.t(r.title) }}</strong>
+                </span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
+            }
+            <app-my-data-link />
+          </nav>
+        </section>
+      </div>
       <button type="button" class="btn secondary push-end" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
   `,
@@ -78,8 +84,18 @@ const ACCOUNT: Row[] = [
       flex: 1;
       min-inline-size: 0;
     }
-    .block {
-      display: block;
+    /* จอกว้าง: หน่วยงาน | ของฉัน วางข้างกัน แถวไม่ยืดสุดจอ */
+    .cols {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (min-width: 1024px) {
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+      }
     }
   `,
 })
@@ -87,32 +103,14 @@ export class HeadSettings {
   protected readonly i18n = inject(I18n);
   protected readonly session = inject(Session);
   protected readonly api = inject(HeadApi);
-  protected readonly display = inject(DisplaySettings);
   private readonly router = inject(Router);
   protected readonly url = screenUrl;
   protected readonly agency = AGENCY;
   protected readonly account = ACCOUNT;
-  protected readonly rawCode = computed(() => this.api.agency()?.group_code ?? '');
   protected readonly code = computed(() => showGroupCode(this.api.agency()?.group_code ?? null));
-  protected readonly roles = computed(() => (this.session.me()?.roles ?? []).join(' · ') || '—');
-  protected readonly modeLabel = computed(() => {
-    const m = this.display.mode();
-    return m === 'easy'
-      ? this.i18n.t({ th: 'ง่าย', en: 'Easy' })
-      : this.i18n.t({ th: 'ปกติ', en: 'Normal' });
-  });
 
   constructor() {
     void this.api.loadAgency().catch(() => undefined);
-  }
-
-  /** ชื่อเครื่องจาก user agent จริง (ไม่มี API รายการเครื่อง — ไม่ประดิษฐ์ข้อมูล) */
-  protected device(): string {
-    if (typeof navigator === 'undefined') return '—';
-    const ua = navigator.userAgent;
-    const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
-    const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '—';
-    return `${browser} · ${os}`;
   }
 
   protected signout(): void {

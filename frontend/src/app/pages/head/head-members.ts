@@ -10,7 +10,7 @@ import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { Confirm } from '../../shared/confirm-dialog';
 import { PageHeader } from '../../shared/page-header';
-import { LoadError } from '../../shared/state-view';
+import { LoadError, LoadingRows } from '../../shared/state-view';
 import { liveRefresh } from '../../core/live-refresh';
 
 // หัวหน้า: L05 สมาชิก (คำขอรอยืนยันอยู่บนสุด) · L05-b รายละเอียดสมาชิก — ใช้ API จริง (api.md §8.2)
@@ -50,31 +50,34 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       }
       @if (pending().length && (view() === 'pending' || display.easyMode())) {
         <h2 class="section-title">{{ i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Asking to join' }) }}</h2>
+        <div class="pend-grid">
         @for (m of pending(); track m.id) {
-          <section class="card pending">
+          <section class="card">
             <strong>{{ m.display_name }}</strong>
-            @if (m.position || m.staff_no) {
-              <p class="small">
-                {{ m.position }}
-              </p>
+            @if (who(m); as w) {
+              <p class="small">{{ w }}</p>
             }
-            <p class="muted small">{{ i18n.t({ th: 'เบอร์ ', en: 'Phone ' }) }}{{ m.phone }} · {{ i18n.t({ th: 'ขอเมื่อ ', en: 'asked ' }) }}{{ when(m.joined_at) }}</p>
+            <p class="muted small">{{ i18n.t({ th: 'ขอเมื่อ ', en: 'Asked ' }) }}{{ when(m.joined_at) }}</p>
+            <!-- โทรยืนยันตัวตนก่อนอนุมัติ -->
+            <a class="btn secondary call" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
             <div class="two">
               <button type="button" class="btn secondary" [disabled]="busy()" (click)="decide(m, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
               <button type="button" class="btn" [disabled]="busy()" (click)="decide(m, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
             </div>
           </section>
         }
+        </div>
       }
 
       <!-- โหมดง่าย: หลังรายการคำขอ แสดงทีมแบบสั้น + ปุ่มโทร (ตาม HeadMembers_E) -->
       @if (display.easyMode() && team().length) {
         <h2 class="section-title">{{ i18n.t({ th: 'ทีมตอนนี้', en: 'Your team' }) }} ({{ team().length }})</h2>
-        @for (m of showAllTeam() ? team() : team().slice(0, 3); track m.id) {
+        @for (m of showAllTeam() ? easyTeam() : easyTeam().slice(0, 3); track m.id) {
           <div class="card easy-member">
             <span class="grow">
               <strong>{{ m.display_name }}</strong>
               <span class="muted small block">{{ m.position || zones(m) }}</span>
+              @if (m.status === 'disabled') { <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span> }
             </span>
             <a class="btn secondary call" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
           </div>
@@ -94,14 +97,12 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
           <a class="row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
             <span class="grow">
               <strong>{{ m.display_name }}@if (m.id === meId()) { <span class="muted small"> ({{ i18n.t({ th: 'คุณ', en: 'you' }) }})</span> }</strong>
-              <span class="muted small block">{{ zones(m) }}</span>
+              @if (m.zones.length) { <span class="muted small block">{{ zones(m) }}</span> }
             </span>
+            <span class="muted small desk-only">{{ m.phone }}</span>
+            <!-- หัวกลุ่มบอกหัวหน้า/ใช้งานอยู่แล้ว · ชิปเหลือเฉพาะสถานะผิดปกติ -->
             @if (m.status === 'disabled') {
               <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span>
-            } @else if (m.is_head) {
-              <span class="chip danger">{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</span>
-            } @else {
-              <span class="chip ok">{{ i18n.t({ th: 'ใช้งาน', en: 'Active' }) }}</span>
             }
           </a>
         } @empty {
@@ -129,21 +130,39 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       display: flex;
       justify-content: space-between;
       margin: 0;
-      padding: 10px 16px;
+      padding: 12px 16px;
       border-block-start: 1px solid var(--line);
       background: var(--icon-bg);
       color: var(--text-muted);
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
     }
+    .pend-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    @media (min-width: 1024px) {
+      .pend-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+    }
+    .segmented button {
+      min-block-size: 44px;
+    }
     .two {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 12px;
       margin-block-start: 8px;
     }
-    .pending {
-      box-shadow: inset 0 0 0 2px var(--brand);
+    .tel {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      font-weight: var(--fw-strong);
     }
     .easy-member {
       display: flex;
@@ -172,6 +191,7 @@ export class HeadMembers implements OnInit {
   protected readonly api = inject(HeadApi);
   protected readonly display = inject(DisplaySettings);
   private readonly toast = inject(Toast);
+  private readonly confirm = inject(Confirm);
   protected readonly url = screenUrl;
   private readonly session = inject(Session);
   protected readonly meId = computed(() => this.session.me()?.id ?? null);
@@ -184,6 +204,8 @@ export class HeadMembers implements OnInit {
   protected readonly showAllTeam = signal(false);
   private initialViewSet = false;
   protected readonly team = computed(() => this.all().filter((m) => m.status !== 'pending'));
+  /** โหมดง่าย: คนที่ปิดสิทธิ์ไว้ท้ายสุด ไม่ให้โทรหาผิดคน */
+  protected readonly easyTeam = computed(() => [...this.team()].sort((a, b) => Number(a.status === 'disabled') - Number(b.status === 'disabled')));
   /** D5: กลุ่มของทีมตามสถานะ — หัวหน้า / ใช้งาน / ปิดสิทธิ์ */
   protected readonly teamGroups = computed(() => {
     const list = this.team();
@@ -233,8 +255,22 @@ export class HeadMembers implements OnInit {
     return m.zones.map((z) => z.name).join(', ') || this.i18n.t({ th: 'ยังไม่อยู่โซนไหน', en: 'not in any zone' });
   }
 
+  /** ตำแหน่ง · รหัสเจ้าหน้าที่ (เฉพาะที่กรอกไว้) */
+  protected who(m: Member): string {
+    return [m.position, m.staff_no].filter(Boolean).join(' · ');
+  }
+
   /** POST /agency/members/:id/approve|reject → ได้บทบาท officer + แจ้งเตือน */
   protected async decide(m: Member, ok: boolean): Promise<void> {
+    if (!ok) {
+      const yes = await this.confirm.ask({
+        title: { th: `ปฏิเสธ ${m.display_name}?`, en: `Decline ${m.display_name}?` },
+        body: { th: 'ย้อนกลับในแอปไม่ได้ — ถ้าต้องการเข้าทีม คนนี้ต้องส่งคำขอใหม่', en: 'This can’t be undone in the app — they would have to ask to join again' },
+        confirm: { th: 'ปฏิเสธ', en: 'Decline' },
+        danger: true,
+      });
+      if (!yes) return;
+    }
     this.busy.set(true);
     try {
       await (ok ? this.api.approve(m.id) : this.api.reject(m.id));
@@ -252,7 +288,7 @@ export class HeadMembers implements OnInit {
 
 @Component({
   selector: 'app-head-member',
-  imports: [PageHeader],
+  imports: [PageHeader, LoadingRows, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (member(); as m) {
@@ -268,41 +304,57 @@ export class HeadMembers implements OnInit {
         <section class="card easy-hide">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</dt><dd>{{ m.name }}</dd>
-            <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt><dd><a [href]="'tel:' + m.phone">{{ m.phone }}</a></dd>
+            <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt><dd>{{ m.phone }}</dd>
             <dt>{{ i18n.t({ th: 'ตำแหน่ง / ยศ', en: 'Position' }) }}</dt><dd>{{ m.position || '—' }}</dd>
             <dt>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</dt>
-            <dd>{{ m.status === 'active' ? i18n.t({ th: 'ใช้งาน', en: 'Active' }) : i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}{{ m.is_head ? ' · ' + i18n.t({ th: 'หัวหน้า', en: 'Head' }) : '' }}</dd>
-            <dt>{{ i18n.t({ th: 'โซน', en: 'Zones' }) }}</dt><dd>{{ zones(m) }}</dd>
+            <dd>{{ m.status === 'active' ? i18n.t({ th: 'ใช้งาน', en: 'Active' }) : m.status === 'pending' ? i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) : i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}{{ m.is_head ? ' · ' + i18n.t({ th: 'หัวหน้า', en: 'Head' }) : '' }}</dd>
+            <dt>{{ i18n.t({ th: 'โซน', en: 'Zones' }) }}</dt>
+            <dd>@for (z of m.zones; track z.id) { <a class="zl" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">{{ z.name }}</a> } @empty { — }</dd>
             <dt>{{ i18n.t({ th: 'ตรวจล่าสุด', en: 'Last inspection' }) }}</dt><dd>{{ when(m.last_inspection_at) }}</dd>
           </dl>
         </section>
-        @if (temp(); as t) {
-          <div class="info-box">
-            <span class="small">{{ i18n.t({ th: 'รหัสชั่วคราว (แสดงครั้งเดียว — ให้ลูกทีมเปลี่ยนตอนเข้าสู่ระบบ)', en: 'Temporary password (shown once — they change it at sign-in)' }) }}</span>
-            <p class="temp">{{ t }}</p>
-          </div>
+        @if (m.status === 'active' && !m.zones.length) {
+          <p class="info-box small" role="status">
+            {{ i18n.t({ th: 'ยังไม่ได้ใส่เข้าโซน', en: 'Not in any zone yet' }) }}
+            <a class="zl" [routerLink]="url('L06')">{{ i18n.t({ th: 'ไปที่โซน', en: 'Go to zones' }) }}</a>
+          </p>
         }
+        <a class="btn secondary call-btn easy-hide" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
         @if (self()) {
           <p class="muted small">{{ i18n.t({ th: 'นี่คือบัญชีของคุณ — เปลี่ยนรหัสที่ "บัญชีของฉัน"', en: 'This is you — change your password in “My account”' }) }}</p>
         } @else {
-          <div class="stack push-end">
-            @if (m.status === 'active') {
+          <div class="stack">
+            @if (m.status === 'pending') {
+              <div class="two">
+                <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('reject')">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
+                <button type="button" class="btn" [disabled]="busy()" (click)="run('approve')">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+              </div>
+            } @else if (m.status === 'active') {
               @if (m.is_head) {
                 <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('unhead')">{{ i18n.t({ th: 'ถอดจากหัวหน้า', en: 'Remove as head' }) }}</button>
               } @else {
                 <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('head')">{{ i18n.t({ th: 'ตั้งเป็นหัวหน้า', en: 'Make head' }) }}</button>
               }
               <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('reset')">{{ i18n.t({ th: 'รีเซ็ตรหัสผ่าน', en: 'Reset password' }) }}</button>
+              <!-- การกระทำเสี่ยงแยกกลุ่ม มีหัวข้อ ไม่ปนกับปุ่มปกติ -->
+              <h2 class="risk">{{ i18n.t({ th: 'ต้องระวัง', en: 'Be careful' }) }}</h2>
               <button type="button" class="btn secondary danger-outline" [disabled]="busy()" (click)="run('disable')">{{ i18n.t({ th: 'ปิดสิทธิ์ (ถอดออกจากทุกโซน)', en: 'Disable (removes from all zones)' }) }}</button>
             } @else {
               <button type="button" class="btn" [disabled]="busy()" (click)="run('enable')">{{ i18n.t({ th: 'เปิดสิทธิ์อีกครั้ง', en: 'Re-enable' }) }}</button>
             }
           </div>
         }
+        @if (temp(); as t) {
+          <div class="info-box">
+            <span class="small">{{ i18n.t({ th: 'รหัสชั่วคราว (แสดงครั้งเดียว — ให้ลูกทีมเปลี่ยนตอนเข้าสู่ระบบ)', en: 'Temporary password (shown once — they change it at sign-in)' }) }}</span>
+            <p class="temp">{{ t }}</p>
+            <button type="button" class="btn secondary" (click)="copyTemp(t)">{{ i18n.t({ th: 'คัดลอกรหัส', en: 'Copy password' }) }}</button>
+          </div>
+        }
       </div>
     } @else {
       <app-page-header [title]="i18n.t({ th: 'สมาชิก', en: 'Member' })" [back]="url('L05')" />
-      <p class="muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
+      <app-loading-rows [rows]="3" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
     }
   `,
   styles: `
@@ -330,7 +382,26 @@ export class HeadMembers implements OnInit {
       letter-spacing: 0.06em;
     }
     .danger-outline {
-      color: var(--sos);
+      color: var(--ib-warn-fg);
+    }
+    .risk {
+      margin: 8px 0 0;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+      font-weight: var(--fw-strong);
+    }
+    .zl {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      margin-inline-start: 8px;
+      color: var(--brand-text);
+      font-weight: var(--fw-strong);
+    }
+    .two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
     }
   `,
 })
@@ -373,6 +444,16 @@ export class HeadMember {
     return m.zones.map((z) => z.name).join(', ') || '—';
   }
 
+  /** รหัสชั่วคราวแสดงครั้งเดียว — คัดลอกได้ ไม่ต้องพิมพ์ตาม */
+  protected async copyTemp(t: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(t);
+      this.toast.show({ th: 'คัดลอกแล้ว', en: 'Copied' });
+    } catch {
+      this.toast.show({ th: 'คัดลอกไม่ได้ — จดรหัสบนจอแทน', en: 'Couldn’t copy — write the password down from the screen' }, 'error');
+    }
+  }
+
   private async undoUnhead(id: string): Promise<void> {
     try {
       await this.api.makeHead(id);
@@ -383,7 +464,7 @@ export class HeadMember {
     }
   }
 
-  protected async run(action: 'head' | 'unhead' | 'reset' | 'disable' | 'enable'): Promise<void> {
+  protected async run(action: 'head' | 'unhead' | 'reset' | 'disable' | 'enable' | 'approve' | 'reject'): Promise<void> {
     const m = this.member();
     if (!m) return;
     if (action === 'disable') {
@@ -401,8 +482,33 @@ export class HeadMember {
       });
       if (!ok) return;
     }
+    if (action === 'reset') {
+      const ok = await this.confirm.ask({
+        title: { th: `รีเซ็ตรหัสผ่านของ ${m.display_name}?`, en: `Reset ${m.display_name}'s password?` },
+        body: { th: 'รหัสเดิมจะใช้ไม่ได้ทันที — ระบบจะให้รหัสชั่วคราวแสดงครั้งเดียว', en: 'The old password stops working right away — a temporary one is shown once' },
+        confirm: { th: 'รีเซ็ต', en: 'Reset' },
+      });
+      if (!ok) return;
+    }
+    if (action === 'reject') {
+      const ok = await this.confirm.ask({
+        title: { th: `ปฏิเสธ ${m.display_name}?`, en: `Decline ${m.display_name}?` },
+        body: { th: 'ย้อนกลับในแอปไม่ได้ — ถ้าต้องการเข้าทีม คนนี้ต้องส่งคำขอใหม่', en: 'This can’t be undone in the app — they would need to send a new request' },
+        confirm: { th: 'ปฏิเสธ', en: 'Decline' },
+        danger: true,
+      });
+      if (!ok) return;
+    }
     this.busy.set(true);
     try {
+      if (action === 'approve') await this.api.approve(m.id);
+      if (action === 'reject') {
+        await this.api.reject(m.id);
+        this.toast.show({ th: 'ปฏิเสธแล้ว', en: 'Declined' });
+        void this.router.navigateByUrl(screenUrl('L05'));
+        return;
+      }
+      if (action === 'approve') this.toast.show({ th: 'อนุมัติ ' + m.display_name + ' แล้ว — ใส่เข้าโซนต่อได้', en: 'Approved ' + m.display_name + ' — add them to a zone' });
       if (action === 'head') await this.api.makeHead(m.id);
       if (action === 'unhead') await this.api.removeHead(m.id);
       if (action === 'disable') await this.api.setActive(m.id, false);
@@ -411,7 +517,7 @@ export class HeadMember {
       else if (action === 'unhead') {
         // ย้อนได้จริง: ตั้งกลับเป็นหัวหน้า — ไม่ต้องถามก่อน
         this.toast.showUndo({ th: `ถอด ${m.display_name} จากหัวหน้าแล้ว`, en: `${m.display_name} is no longer a head` }, () => this.undoUnhead(m.id));
-      } else this.toast.show({ th: 'บันทึกแล้ว', en: 'Saved' });
+      } else if (action !== 'approve') this.toast.show({ th: 'บันทึกแล้ว', en: 'Saved' });
       await this.load(m.id);
     } catch (err) {
       this.toast.show(MEMBER_ERROR[apiError(err).code ?? ''] ?? { th: 'ทำรายการไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', en: 'Couldn’t do it — check your connection and try again' });

@@ -22,6 +22,7 @@ const RANGES: { v: Range; label: Tr; days: number | null }[] = [
   { v: 'today', label: { th: 'วันนี้', en: 'Today' }, days: 0 },
   { v: '7d', label: { th: '7 วัน', en: '7 days' }, days: 7 },
   { v: '30d', label: { th: '30 วัน', en: '30 days' }, days: 30 },
+  { v: 'all', label: { th: 'ทั้งหมด', en: 'All time' }, days: null },
   { v: 'custom', label: { th: 'เลือกวันที่', en: 'Pick dates' }, days: null },
 ];
 
@@ -143,7 +144,8 @@ const clockSec = bkkClock;
       @if (store.boxes().length > 1) {
         <app-box-picker [boxes]="store.boxes()" [value]="store.boxId()" (pick)="store.load($event)" />
       }
-      <div class="segmented chips easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
+      <!-- โหมดง่ายซ่อนตัวกรอง แต่ถ้ามีตัวกรองใช้อยู่ (เช่นมาจากปุ่ม "ดูประวัติส่งของ") ต้องเห็นและล้างได้ -->
+      <div class="segmented chips" [class.easy-hide]="typeFilter() === 'all'" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
         @for (t of types; track t.v) {
           <button type="button" [attr.aria-pressed]="typeFilter() === t.v" (click)="typeFilter.set(t.v)">{{ i18n.t(t.label) }}</button>
         }

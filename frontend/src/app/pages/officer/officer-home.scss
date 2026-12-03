@@ -149,9 +149,26 @@ ul {
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: var(--danger-bg);
-  color: var(--sos);
+  /* ข้อมูลปกติ ไม่ใช่เหตุฉุกเฉิน → พื้นกลางของระบบ (แดง/ชมพูสงวนให้ SOS จริง) */
+  background: var(--icon-bg);
+  color: var(--text);
   font-size: var(--fs-sm);
+}
+.done-group {
+  summary {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 4px;
+    font-weight: var(--fw-strong);
+    cursor: pointer;
+  }
+  ul {
+    margin-block-start: 4px;
+  }
+}
+.remain {
+  font-size: var(--fs-md);
 }
 .done-card {
   display: flex;

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal, ty
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { apiError } from '../../core/api';
-import { I18n } from '../../core/i18n';
+import { I18n, type Tr } from '../../core/i18n';
 import { Session } from '../../core/session';
 import { PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT } from '../../core/push-notifications';
 import { bindPhone } from '../../core/phone-input';
@@ -34,13 +34,16 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
     <app-page-header [caption]="i18n.t({ th: 'ขั้น ' + step() + ' จาก 2', en: 'Step ' + step() + ' of 2' })" [title]="i18n.t({ th: 'สมัครเจ้าหน้าที่', en: 'Officer sign-up' })" [back]="step() === 1 ? url('A05') : undefined" />
     <app-step-progress [count]="2" [current]="step()" [label]="{ th: 'ขั้นตอนการสมัคร', en: 'Signup progress' }" />
     <form class="stack grow" (submit)="$event.preventDefault(); step() < 2 ? next() : submit()">
+      @if (stepError(); as e) {
+        <p class="card err" role="alert" id="signup-error">{{ i18n.t(e) }}</p>
+      }
       @if (step() === 1) {
       <!-- B4: ช่องบังคับทั้ง 3 อยู่ใน .form-section เดียวกัน (เดิม 3 ช่องแรกอยู่นอกการ์ด) -->
       <section class="form-section">
       <label class="field" [class.invalid]="errorCode() === 'GROUP_CODE_INVALID'">
         <span>{{ i18n.t({ th: 'รหัสกลุ่มจากหัวหน้า', en: 'Group code from your head' }) }}</span>
-        <input autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
-        <small class="easy-hide">{{ i18n.t({ th: 'ได้จากหัวหน้าหน่วยงาน', en: 'Your agency head gives you this' }) }}</small>
+        <input autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
+        <small>{{ i18n.t({ th: 'ขอจากหัวหน้าหน่วยงานของคุณ', en: 'Ask your agency head for this' }) }}</small>
       </label>
       <label class="field" [class.invalid]="tried() && !f().name.trim()">
         <span>{{ i18n.t({ th: 'ชื่อ - นามสกุล (ยศ)', en: 'Full name (with rank)' }) }}</span>
@@ -164,6 +167,22 @@ export class AuthSignupOfficer {
     const n = this.emName().trim();
     const p = this.emPhone().trim();
     return (!n && !p) || (!!n && !!normalizePhone(p));
+  });
+  /** สรุปว่าขั้นนี้ยังขาดอะไร — แสดงเป็นข้อความ ไม่ใช่แค่ขอบแดง (เหมือนฟอร์มเจ้าของบ้าน) */
+  protected readonly stepError = computed<Tr | null>(() => {
+    if (!this.tried()) return null;
+    const f = this.f();
+    const miss: Tr[] = [];
+    if (this.step() === 1) {
+      if (!f.group_code.trim()) miss.push({ th: 'รหัสกลุ่ม', en: 'group code' });
+      if (!f.name.trim()) miss.push({ th: 'ชื่อ - นามสกุล', en: 'full name' });
+      if (!f.position.trim()) miss.push({ th: 'ตำแหน่ง / ยศ', en: 'position / rank' });
+      if (!this.emergencyOk()) miss.push({ th: 'ผู้ติดต่อฉุกเฉิน (ต้องมีทั้งชื่อและเบอร์ หรือเว้นว่างทั้งคู่)', en: 'emergency contact (name and phone, or neither)' });
+    } else {
+      if (!normalizePhone(f.phone)) miss.push({ th: 'เบอร์โทร 10 หลัก', en: 'a 10-digit phone number' });
+      if (f.password.length < this.min) miss.push({ th: `รหัสผ่านอย่างน้อย ${this.min} ตัว`, en: `a password of at least ${this.min} characters` });
+    }
+    return miss.length ? { th: 'กรอกให้ครบ: ' + miss.map((m) => m.th).join(' · '), en: 'Please fill in: ' + miss.map((m) => m.en).join(', ') } : null;
   });
   protected readonly errorCode = signal<string | null>(null);
   protected readonly phoneOk = computed(() => !!normalizePhone(this.f().phone));

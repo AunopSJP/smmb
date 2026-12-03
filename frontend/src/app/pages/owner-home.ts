@@ -4,11 +4,12 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiError } from '../core/api';
 import { DisplaySettings } from '../core/display-settings';
-import { I18n } from '../core/i18n';
+import { I18n, type Tr } from '../core/i18n';
 import { type BoxDetail, type BoxSummary, minutesAgo, OwnerApi, type Sos, type ZoneRequest } from '../core/owner-api';
 import { bkkDay, fmtDay, fmtTime, fmtWhen, fmtWhenSec } from '../core/time';
 import { screenUrl } from '../screens/registry';
 import { BoxPicker } from '../shared/box-picker';
+import { Confirm } from '../shared/confirm-dialog';
 import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
 import { PushStatus } from '../shared/push-status';
@@ -19,6 +20,14 @@ import { SelectedBox } from '../core/selected-box';
 import { CallButtons } from './owner/call-buttons';
 
 type AlertKey = 'sos' | 'zone' | 'offline' | 'qr' | 'noOfficer';
+
+const HomeAlertNames: Record<AlertKey, Tr> = {
+  sos: { th: 'SOS', en: 'SOS' },
+  zone: { th: 'คำขอเข้าโซน', en: 'Zone request' },
+  offline: { th: 'ตู้ไม่ออนไลน์', en: 'Mailbox offline' },
+  qr: { th: 'QR ชำรุด', en: 'Damaged QR' },
+  noOfficer: { th: 'ยังไม่มีเจ้าหน้าที่', en: 'No officer yet' },
+};
 
 /** ต้องกดค้างกี่วินาทีถึงส่ง SOS (กันกดโดนโดยไม่ตั้งใจ ✅) */
 const HOLD_SEC = 3;
@@ -132,10 +141,12 @@ const REFRESH_MS = 10_000;
           </section>
         </ng-template>
         <ng-template #tNoOfficer let-b>
-          <p class="card warn-card">
-            <strong>{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this house yet' }) }}</strong><br />
+          <section class="card warn-card stack">
+            <strong>{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this house yet' }) }}</strong>
             <span class="small">{{ i18n.t({ th: 'รอหน่วยงานขอเพิ่มบ้านเข้าโซน — เมื่อมีคำขอจะขึ้นที่นี่ให้กดยอมรับ · ระหว่างนี้กด SOS ระบบจะบอกให้โทร 191 / 1669 ทันที', en: 'Waiting for an agency to add your house to a zone — the request will show here for you to accept · until then SOS tells you to call 191 / 1669' }) }}</span>
-          </p>
+            <!-- ทุกโหมด: โหมดง่ายไม่มีทางอื่นไปหาหน่วยงานเอง -->
+            <a class="btn secondary" [routerLink]="url('H16')">{{ i18n.t({ th: 'หาหน่วยงานใกล้บ้าน', en: 'Find agencies near you' }) }}</a>
+          </section>
         </ng-template>
         <!-- ภาพตู้แสดงสถานะบนตัวตู้: คลื่น Wi-Fi ชัด = ออนไลน์ · จาง = พัก/ปิดบริการ (ตู้จริงไม่มีไฟ LED) -->
         <ng-template #tUnit let-b let-size="size">
@@ -163,7 +174,7 @@ const REFRESH_MS = 10_000;
             <section class="card stack zone-req" role="status">
               <strong>{{ i18n.t({ th: 'หน่วยงานขอดูแลบ้านของคุณ', en: 'An agency asks to cover your house' }) }}</strong>
               <span>{{ r.agency.name }} · {{ i18n.t({ th: 'โซน ', en: 'zone ' }) }}{{ r.zone_name }}</span>
-              <span class="muted small easy-hide">{{ i18n.t({ th: 'ยอมรับแล้ว เจ้าหน้าที่ของหน่วยงานนี้จะมาตรวจตู้ในเวลาตรวจ และได้รับ SOS ของบ้านนี้', en: 'If you accept, this agency’s officers will check your mailbox during patrol hours and receive your SOS' }) }}</span>
+              <span class="muted small">{{ i18n.t({ th: 'ถ้ายอมรับ เจ้าหน้าที่ของหน่วยงานนี้จะมาตรวจตู้ในเวลาตรวจ และได้รับ SOS ของบ้านนี้', en: 'If you accept, this agency’s officers will check your mailbox during patrol hours and receive your SOS' }) }}</span>
               <div class="two">
                 <button type="button" class="btn secondary" [disabled]="deciding() === r.id" (click)="decideZone(r.id, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
                 <button type="button" class="btn" [disabled]="deciding() === r.id" (click)="decideZone(r.id, true)">{{ i18n.t({ th: 'ยอมรับ', en: 'Accept' }) }}</button>
@@ -178,7 +189,12 @@ const REFRESH_MS = 10_000;
           <ng-container *ngTemplateOutlet="{ sos: tSos, zone: tZone, offline: tOffline, qr: tQr, noOfficer: tNoOfficer }[alerts[0]]; context: { $implicit: b }" />
           @if (alerts.length > 1) {
             <button type="button" class="more-alerts" [attr.aria-expanded]="alertsOpen()" (click)="alertsOpen.set(!alertsOpen())">
-              <span>{{ alertsOpen() ? i18n.t({ th: 'ซ่อนเรื่องอื่น', en: 'Hide the others' }) : i18n.t({ th: 'มีอีก ' + (alerts.length - 1) + ' เรื่อง', en: (alerts.length - 1) + ' more ' + (alerts.length - 1 === 1 ? 'issue' : 'issues') }) }}</span>
+              <span>
+                {{ alertsOpen() ? i18n.t({ th: 'ซ่อนเรื่องอื่น', en: 'Hide the others' }) : i18n.t({ th: 'มีอีก ' + (alerts.length - 1) + ' เรื่อง', en: (alerts.length - 1) + ' more ' + (alerts.length - 1 === 1 ? 'issue' : 'issues') }) }}
+                @if (!alertsOpen()) {
+                  <small class="muted block">{{ alertNames(alerts.slice(1)) }}</small>
+                }
+              </span>
               <app-icon [name]="alertsOpen() ? 'chevronUp' : 'chevronDown'" [size]="18" />
             </button>
             @if (alertsOpen()) {
@@ -219,7 +235,7 @@ const REFRESH_MS = 10_000;
             <div class="hero-row">
               <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'sm' }" />
               <span class="hero-txt">
-                <span class="k">{{ i18n.t({ th: 'ตู้หน้าบ้านของคุณ', en: 'Your front-gate mailbox' }) }}</span>
+                <span class="k">{{ i18n.t({ th: 'ตู้ของคุณ', en: 'Your mailbox' }) }}</span>
                 <b><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ statusTitle(b) }}</b>
               </span>
             </div>
@@ -454,7 +470,7 @@ const REFRESH_MS = 10_000;
     }
     .kpis strong {
       font-size: var(--fs-lg);
-      line-height: 1.3;
+      line-height: 1.4;
     }
     .kpis .foot {
       margin-block-start: 4px;
@@ -471,7 +487,7 @@ const REFRESH_MS = 10_000;
       align-items: center;
       gap: 4px;
       color: var(--text-muted);
-      font-size: var(--fs-xs);
+      font-size: var(--fs-sm);
     }
     .status-card .cover {
       display: flex;
@@ -643,6 +659,12 @@ export class OwnerHome implements OnDestroy {
   protected readonly sosError = signal(false);
   protected readonly confirmingQr = signal(false);
   protected readonly alertsOpen = signal(false);
+  private readonly confirm = inject(Confirm);
+
+  /** ชื่อเรื่องที่พับอยู่ เช่น "ตู้ไม่ออนไลน์ · QR ชำรุด" */
+  protected alertNames(keys: AlertKey[]): string {
+    return keys.map((k) => this.i18n.t(HomeAlertNames[k])).join(' · ');
+  }
 
   /** เรื่องเร่งของตู้นี้ เรียงจากเร่งสุด — SOS ที่ยังเปิดอยู่ขึ้นก่อนเสมอ */
   protected alertKeys(b: BoxDetail): AlertKey[] {
@@ -673,6 +695,16 @@ export class OwnerHome implements OnDestroy {
   /** ยอมรับ / ปฏิเสธคำขอของหน่วยงาน — เหมือน H13 */
   protected async decideZone(id: string, accept: boolean): Promise<void> {
     if (this.deciding()) return;
+    if (!accept) {
+      const name = this.zoneRequests().find((r) => r.id === id)?.agency.name ?? '';
+      const yes = await this.confirm.ask({
+        title: { th: `ปฏิเสธคำขอของ ${name}?`, en: `Decline the request from ${name}?` },
+        body: { th: 'บ้านของคุณจะไม่เข้าโซนนี้ เจ้าหน้าที่ของหน่วยงานนี้จะไม่มาตรวจตู้และไม่ได้รับ SOS ของบ้านนี้', en: 'Your house will not join this zone — its officers won’t check your mailbox or receive your SOS' },
+        confirm: { th: 'ปฏิเสธ', en: 'Decline' },
+        danger: true,
+      });
+      if (!yes) return;
+    }
     this.deciding.set(id);
     try {
       await this.api.decideZoneRequest(id, accept);
@@ -776,7 +808,8 @@ export class OwnerHome implements OnDestroy {
   protected easyHeadline(b: BoxDetail): string {
     if (b.status === 'offline') return this.i18n.t({ th: 'ตู้ติดต่อไม่ได้', en: 'The mailbox is offline' });
     if (b.status === 'service_closed') return this.i18n.t({ th: 'ตู้ปิดบริการอยู่', en: 'The mailbox is not in service' });
-    if (!b.coverage.has_officer) return this.i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this home yet' });
+    // ไม่มีคำขอรอ = การ์ดเรื่องเร่ง (noOfficer) บอกอยู่แล้ว ไม่พูดซ้ำในการ์ดตู้
+    if (!b.coverage.has_officer && this.zoneRequestsFor(b).length > 0) return this.i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this home yet' });
     if (b.status === 'sleeping') return this.i18n.t({ th: 'ตู้พัก ปกติดี', en: 'Box resting · all good' });
     return this.i18n.t({ th: 'ตู้หน้าบ้านออนไลน์', en: 'Your mailbox is online' });
   }
@@ -788,7 +821,7 @@ export class OwnerHome implements OnDestroy {
     if (b.status === 'service_closed') {
       return this.i18n.t({ th: 'ติดต่อผู้ดูแลระบบหากต้องการเปิดใช้ตู้อีกครั้ง', en: 'Contact the admin if you want the mailbox back in service' });
     }
-    if (!b.coverage.has_officer) {
+    if (!b.coverage.has_officer && this.zoneRequestsFor(b).length > 0) {
       return this.i18n.t({ th: 'กด SOS แล้วระบบจะบอกให้โทร 191 / 1669 ทันที', en: 'If you press SOS, the app will tell you to call 191 / 1669 right away' });
     }
     if (b.status === 'sleeping') {

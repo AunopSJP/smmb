@@ -28,7 +28,7 @@ interface Option {
   imports: [RouterLink, Icon, PageHeader, PushStatus, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t(roleLabel())" [title]="i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' })" [back]="back()" />
+    <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' })" [back]="back()" />
 
     <div class="stack grow">
       <app-push-status [required]="required()" [deviceLabel]="role()" />
@@ -174,6 +174,9 @@ export class NotifSettings {
         return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
     }
   });
+
+  /** หัวหน้า/เจ้าหน้าที่: บรรทัดบนเป็นชื่อหน่วยงาน เหมือน L11/O13 */
+  protected readonly caption = computed(() => (this.role() === 'head' || this.role() === 'officer' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
 
   protected readonly required = computed(() => this.role() === 'officer' || this.role() === 'head');
   protected readonly back = computed(() => screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : 'H13'));

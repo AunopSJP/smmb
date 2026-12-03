@@ -45,7 +45,7 @@ import { bkkClock, fmtDate } from '../../core/time';
           <strong>{{ i18n.t({ th: 'หน่วยงานขอดูแลบ้านของคุณ', en: 'An agency asks to cover your house' }) }}</strong>
           <span>{{ r.agency.name }} · {{ i18n.t({ th: 'โซน ', en: 'zone ' }) }}{{ r.zone_name }}</span>
           <span class="muted small">{{ r.box.name }} · {{ i18n.t({ th: 'บ้านเลขที่ ', en: 'house ' }) }}{{ r.box.house_no }}</span>
-          <span class="muted small">{{ i18n.t({ th: 'ยอมรับแล้ว เจ้าหน้าที่ของหน่วยงานนี้จะมาตรวจตู้ในเวลาตรวจ และได้รับ SOS ของบ้านนี้', en: 'If you accept, this agency’s officers will check your mailbox during patrol hours and receive your SOS' }) }}</span>
+          <span class="muted small">{{ i18n.t({ th: 'ถ้ายอมรับ เจ้าหน้าที่ของหน่วยงานนี้จะมาตรวจตู้ในเวลาตรวจ และได้รับ SOS ของบ้านนี้', en: 'If you accept, this agency’s officers will check your mailbox during patrol hours and receive your SOS' }) }}</span>
           <div class="two">
             <button type="button" class="btn secondary" [disabled]="deciding() === r.id" (click)="decide(r.id, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
             <button type="button" class="btn" [disabled]="deciding() === r.id" (click)="decide(r.id, true)">{{ i18n.t({ th: 'ยอมรับ', en: 'Accept' }) }}</button>
@@ -117,7 +117,7 @@ import { bkkClock, fmtDate } from '../../core/time';
                   }
                 </dd>
               </dl>
-              <a class="btn secondary" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }">{{ i18n.t({ th: '+ ผูกตู้เพิ่ม', en: '+ Link another mailbox' }) }}</a>
+              <a class="btn secondary" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'ผูกตู้เพิ่ม', en: 'Link another mailbox' }) }}</a>
             </div>
           </details>
 
@@ -201,8 +201,13 @@ import { bkkClock, fmtDate } from '../../core/time';
       }
 
       <!-- คนที่ดูแลบ้าน: ถอนความยินยอมได้เอง (ทุกโหมด) -->
-      <h2 class="group">{{ i18n.t({ th: 'คนที่ดูแลบ้าน', en: 'Who looks after your home' }) }}</h2>
+      <h2 class="group">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้าน', en: 'Agencies covering your home' }) }}</h2>
       @if (box(); as b) {
+        @if (!agencies().length) {
+          <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีหน่วยงานดูแลบ้านนี้', en: 'No agency covers this house yet' }) }}</p>
+          <!-- โหมดปกติมีแถว H16 ในเมนูด้านล่างอยู่แล้ว · โหมดง่ายซ่อนแถวนั้น จึงต้องมีทางไปที่นี่ -->
+          <a class="see-all easy-only" [routerLink]="url('H16')">{{ i18n.t({ th: 'หาหน่วยงานใกล้บ้าน', en: 'Find agencies near you' }) }}</a>
+        }
         @if (agencies().length) {
           <div class="menu">
             @for (a of agencies(); track a.id) {
@@ -509,7 +514,7 @@ export class OwnerSettings {
   /** บรรทัดสรุปตอนพับอยู่ — บอกว่ากรอกครบหรือยัง */
   protected readonly extrasSummary = computed(() => {
     const f = this.extras();
-    if (!extrasValid(f, 'owner')) return this.i18n.t({ th: 'ยังกรอกไม่ครบ — แตะ "แก้ไข" เพื่อเติม', en: 'Not complete yet — tap “Edit” to finish' });
+    if (!extrasValid(f, 'owner')) return this.i18n.t({ th: 'ยังกรอกไม่ครบ — แตะเพื่อเติม', en: 'Not complete yet — tap “Edit” to finish' });
     return this.i18n.t({ th: 'กรอกครบแล้ว', en: 'Complete' });
   });
   protected readonly triedExtras = signal(false);
@@ -636,6 +641,16 @@ export class OwnerSettings {
   /** ยอมรับ / ปฏิเสธคำขอของหน่วยงาน (api.md §4.6) */
   protected async decide(id: string, accept: boolean): Promise<void> {
     if (this.deciding()) return;
+    if (!accept) {
+      const name = this.zoneRequests().find((r) => r.id === id)?.agency.name ?? '';
+      const yes = await this.confirm.ask({
+        title: { th: `ปฏิเสธคำขอของ ${name}?`, en: `Decline the request from ${name}?` },
+        body: { th: 'บ้านของคุณจะไม่เข้าโซนนี้ เจ้าหน้าที่ของหน่วยงานนี้จะไม่มาตรวจตู้และไม่ได้รับ SOS ของบ้านนี้', en: 'Your house will not join this zone — its officers won’t check your mailbox or receive your SOS' },
+        confirm: { th: 'ปฏิเสธ', en: 'Decline' },
+        danger: true,
+      });
+      if (!yes) return;
+    }
     this.deciding.set(id);
     try {
       await this.api.decideZoneRequest(id, accept);

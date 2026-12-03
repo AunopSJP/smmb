@@ -236,7 +236,7 @@ const CAMERA_NOTE: Record<string, Tr> = {
   template: `
     <div class="pad">
       <a class="back-link" [routerLink]="url(camera() ? 'O01' : 'O02')"><app-icon name="chevronLeft" [size]="16" />{{
-        camera() ? i18n.t({ th: 'หน้าสรุป', en: 'Summary' }) : i18n.t({ th: 'กลับไปสแกน', en: 'Back to scanning' })
+        camera() ? i18n.t({ th: 'หน้าหลัก', en: 'Home' }) : i18n.t({ th: 'กลับไปสแกน', en: 'Back to scanning' })
       }}</a>
       <h1>{{ i18n.t({ th: 'พิมพ์รหัสใต้ QR', en: 'Type the code under the QR' }) }}</h1>
       <p class="muted small">{{ i18n.t({ th: 'รหัส 8 ตัว อยู่ใต้ QR หน้าตู้', en: 'The 8-character code under the mailbox QR' }) }}</p>
@@ -303,6 +303,10 @@ const CAMERA_NOTE: Record<string, Tr> = {
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+    /* คำแนะนำใต้ช่อง: ไม่หนักเท่าป้ายช่อง (label ตัวหนาส่งต่อมาถึงข้อความนี้) */
+    .field .muted {
+      font-weight: 400;
     }
     input {
       font: inherit;
@@ -504,7 +508,7 @@ export class OfficerQrCondition implements OnInit {
       </div>
       <div class="stack push-end">
         <a class="btn" [routerLink]="url('O02-b')">{{ i18n.t({ th: 'พิมพ์รหัสใต้ QR', en: 'Type the code' }) }}</a>
-        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       </div>
     </div>
   `,
@@ -573,7 +577,7 @@ const DENIED: Record<string, { title: Tr; body: Tr }> = {
       </div>
       <div class="stack push-end">
         <a class="btn" [routerLink]="url(reason() === 'invalid' ? 'O02-b' : 'O02')">{{ i18n.t({ th: 'สแกนหลังอื่น', en: 'Scan another' }) }}</a>
-        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       </div>
     </div>
   `,
@@ -615,7 +619,7 @@ const PROBLEMS: { v: ProblemReason; label: Tr }[] = [
           <h1>{{ i18n.t({ th: 'แจ้งปัญหาตู้แล้ว', en: 'Problem reported' }) }}</h1>
           <p class="muted small">{{ i18n.t({ th: 'แจ้งเจ้าของบ้านและผู้ดูแลระบบแล้ว · บ้านนี้ยังไม่นับว่าตรวจแล้ว', en: 'Owner and admin notified · this house is not counted as checked' }) }}</p>
         </div>
-        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       } @else if (noResponse()) {
         <div class="result">
           <span class="big-icon warn" aria-hidden="true">!</span>
@@ -642,7 +646,7 @@ const PROBLEMS: { v: ProblemReason; label: Tr }[] = [
         <div class="stack push-end">
           <button type="button" class="btn orange" [disabled]="busy() || !problem()" (click)="report()">{{ i18n.t({ th: 'แจ้งปัญหาตู้', en: 'Report a box problem' }) }}</button>
           <a class="btn secondary" [routerLink]="url('O02')">{{ i18n.t({ th: 'สแกนปลุกตู้ใหม่', en: 'Scan to wake it again' }) }}</a>
-          <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าสรุป', en: 'Cancel · back to summary' }) }}</a>
+          <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าหลัก', en: 'Cancel · back to home' }) }}</a>
         </div>
       } @else {
         <div class="result waking" aria-live="polite">
@@ -654,7 +658,7 @@ const PROBLEMS: { v: ProblemReason; label: Tr }[] = [
             {{ i18n.t({ th: 'ได้ยินเสียงปี๊บแล้ว รอ QR ขึ้นบนจอสักครู่', en: 'After the beep, your QR takes a moment to appear' }) }}
           </p>
           <p class="muted small">{{ i18n.t({ th: 'ตู้กำลังเตรียมพร้อม อาจใช้เวลาประมาณ 10 วินาที', en: 'The mailbox is getting ready · this can take about 10 seconds' }) }}</p>
-          <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าสรุป', en: 'Cancel · back to summary' }) }}</a>
+          <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าหลัก', en: 'Cancel · back to home' }) }}</a>
         </div>
       }
     </div>
@@ -874,7 +878,7 @@ interface WakeLockSentinelLike {
       <a class="btn secondary" [routerLink]="url('O05')" [queryParams]="{ id: id(), problem: 1 }">
         {{ i18n.t({ th: 'ตู้ไม่สแกน · แจ้งปัญหาตู้', en: 'Box won’t scan · report a problem' }) }}
       </a>
-      <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าสรุป', en: 'Cancel · back to summary' }) }}</a>
+      <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'ยกเลิก · กลับหน้าหลัก', en: 'Cancel · back to home' }) }}</a>
     </div>
   `,
   styles: `
@@ -1169,7 +1173,7 @@ export class OfficerBadge implements OnInit {
       <div class="stack push-end">
         <a class="btn" [routerLink]="url('O02')">{{ i18n.t({ th: 'สแกน QR หน้าตู้ใหม่', en: 'Scan the front QR again' }) }}</a>
         <a class="btn secondary" [routerLink]="url('O05')" [queryParams]="{ id: id(), problem: 1, reason: 'choose' }">{{ i18n.t({ th: 'ตู้มีปัญหา · แจ้งปัญหาตู้', en: 'Something is wrong with the box' }) }}</a>
-        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       </div>
       } @else {
       <div class="result">
@@ -1247,7 +1251,7 @@ const HOLD_STALE_MS = 120_000;
         </div>
         <div class="stack push-end">
           <button type="button" class="btn" (click)="retry()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) }}</button>
-          <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+          <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
         </div>
       </div>
     } @else {
@@ -1270,13 +1274,13 @@ const HOLD_STALE_MS = 120_000;
         }
       </div>
       <div class="stack push-end">
-        <!-- ครบทุกหลังแล้ว → ปุ่มหลักคือกลับหน้าสรุป (ไม่ชวนสแกน "หลังถัดไป" ที่ไม่มี) -->
+        <!-- ครบทุกหลังแล้ว → ปุ่มหลักคือกลับหน้าหลัก (ไม่ชวนสแกน "หลังถัดไป" ที่ไม่มี) -->
         @if (summary() && !summary()?.next_house) {
-          <a class="btn on-color" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+          <a class="btn on-color" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
           <a class="btn outline-light" [routerLink]="url('O02')">{{ i18n.t({ th: 'สแกนตรวจซ้ำ', en: 'Scan again' }) }}</a>
         } @else {
           <a class="btn on-color" [routerLink]="url('O02')">{{ i18n.t({ th: 'สแกนหลังถัดไป', en: 'Scan the next house' }) }}</a>
-          <a class="btn outline-light" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป', en: 'Back to summary' }) }}</a>
+          <a class="btn outline-light" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
         }
       </div>
     </div>

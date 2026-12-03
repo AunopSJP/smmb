@@ -4,7 +4,7 @@ import { apiError } from '../../core/api';
 import { HeadApi, type HouseHit, type Member, type Zone, type ZoneDetail, type ZoneHouse, zoneMissing } from '../../core/head-api';
 import { DisplaySettings } from '../../core/display-settings';
 import { I18n, type Tr } from '../../core/i18n';
-import { fmtWhen, fmtWhenSec } from '../../core/time';
+import { fmtWhen } from '../../core/time';
 import { Toast } from '../../core/toast';
 import { Confirm } from '../../shared/confirm-dialog';
 import { HousesMap, type HouseMapPoint } from '../../shared/houses-map';
@@ -76,7 +76,7 @@ const ZONE_ERROR: Record<string, Tr> = {
 
 @Component({
   selector: 'app-head-zones',
-  imports: [RouterLink, PageHeader, EmptyState, LoadingRows],
+  imports: [RouterLink, PageHeader, EmptyState, LoadingRows, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'โซน', en: 'Zones' })" [bell]="url('L09')" />
@@ -86,32 +86,41 @@ const ZONE_ERROR: Record<string, Tr> = {
           <button type="button" [attr.aria-pressed]="scope() === 'mine'" (click)="scope.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
           <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</button>
         </div>
-        <a class="btn add" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }">+ {{ i18n.t({ th: 'สร้างโซน', en: 'New zone' }) }}</a>
+        <a class="btn add" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้างโซน', en: 'New zone' }) }}</a>
       </div>
       @if (shown().length) {
-      }
-      @for (z of shown(); track z.id) {
-        @let miss = missing(z);
-        <a class="card zone" [class.warn]="miss.length" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
-          <span class="title-row">
-            <strong>{{ z.name }}</strong>
-            @if (z.is_mine) {
-              <span class="chip ok">{{ i18n.t({ th: 'โซนที่ฉันอยู่', en: 'My zone' }) }}</span>
-            }
-            <span class="chip push">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
-          </span>
-          @if (miss.length) {
-            <span class="warn-text small">{{ i18n.t({ th: 'ยังตรวจไม่ได้: ', en: 'Can’t be inspected: ' }) }}{{ missingText(miss) }}</span>
+        <!-- แถวเดียวกับ L04: จุดสถานะ + ชื่อ + จำนวนบ้าน · ข้อความบอกเหตุเสมอ ไม่พึ่งสีอย่างเดียว -->
+        <nav class="list zones" [attr.aria-label]="i18n.t({ th: 'โซนทั้งหมด', en: 'All zones' })">
+          @for (z of shown(); track z.id) {
+            @let miss = missing(z);
+            <a class="row zone" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
+              <span class="grow">
+                <span class="zt">
+                  <span class="zn">
+                    <span class="dot" [attr.data-s]="miss.length ? 'warn' : z.officers_count ? 'run' : 'idle'" aria-hidden="true"></span>
+                    <strong>{{ z.name }}</strong>
+                    @if (z.is_mine) {
+                      <span class="chip">{{ i18n.t({ th: 'โซนที่ฉันอยู่', en: 'My zone' }) }}</span>
+                    }
+                  </span>
+                  <span class="zc">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
+                </span>
+                @if (miss.length) {
+                  <span class="muted small block">{{ i18n.t({ th: 'ยังตรวจไม่ได้ · ', en: 'Not inspectable · ' }) }}{{ missingText(miss) }}</span>
+                }
+                <span class="zm small">
+                  @if (z.windows.length) { <span>{{ i18n.t({ th: 'เวลาตรวจ ', en: 'Patrol ' }) }}{{ windows(z) }}</span> }
+                  @if (z.officers_count) { <span>{{ z.officers_count }}{{ i18n.t({ th: ' เจ้าหน้าที่', en: ' officers' }) }}</span> }
+                  @if (!z.area) {
+                    <span>{{ i18n.t({ th: 'ยังไม่ได้ตั้งพื้นที่', en: 'No area set yet' }) }}</span>
+                  }
+                </span>
+              </span>
+              <app-icon name="chevronRight" [size]="18" />
+            </a>
           }
-          @if (z.officers_count) {
-            <span class="muted small">{{ z.officers_count }} {{ i18n.t({ th: 'เจ้าหน้าที่', en: 'officers' }) }}</span>
-          }
-          <span class="muted small">{{ i18n.t({ th: 'เวลาตรวจ ', en: 'Patrol ' }) }}{{ windows(z) }}</span>
-          @if (!z.area) {
-            <span class="warn-text small easy-only">{{ i18n.t({ th: 'ยังไม่ได้ตั้งพื้นที่', en: 'No area set yet' }) }}</span>
-          }
-        </a>
-      } @empty {
+        </nav>
+      } @else {
         @if (zonesFailed()) {
           <app-empty-state kind="error" [title]="i18n.t({ th: 'โหลดรายการโซนไม่สำเร็จ', en: 'Couldn’t load zones' })" (retry)="ngOnInit()" />
         } @else if (loading()) {
@@ -127,10 +136,11 @@ const ZONE_ERROR: Record<string, Tr> = {
   styles: `
     .grow {
       flex: 1;
+      min-inline-size: 0;
     }
     .filter-row {
       display: flex;
-      gap: 10px;
+      gap: 12px;
       align-items: center;
     }
     .grow-seg {
@@ -139,36 +149,75 @@ const ZONE_ERROR: Record<string, Tr> = {
     .add {
       inline-size: auto;
       min-block-size: 44px;
-      padding: 6px 14px;
+      padding: 8px 16px;
       font-size: var(--fs-sm);
     }
-    .zone {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      text-decoration: none;
-      color: inherit;
-      &.warn {
-        border: 2px solid var(--orange-line);
-      }
+    .block {
+      display: block;
     }
-    .title-row {
+    .zone {
+      align-items: stretch;
+    }
+    .zone > app-icon {
+      align-self: center;
+      color: var(--text-muted);
+    }
+    .zt {
       display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .zn {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-      strong {
-        font-size: var(--fs-md);
-      }
+      min-inline-size: 0;
     }
-    .push {
-      margin-inline-start: auto;
+    .zn strong {
+      font-size: var(--fs-md);
+      overflow-wrap: anywhere;
+    }
+    .zc {
+      flex: none;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .zm {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 12px;
+      color: var(--text-muted);
     }
     .warn-text {
-      color: var(--orange);
+      color: var(--ib-warn-fg);
       font-weight: var(--fw-strong);
     }
-    .zone-meta {
-      overflow-wrap: break-word;
+    .dot[data-s='warn'] {
+      background: var(--ib-warn-fg);
+    }
+    .dot[data-s='idle'],
+    .dot[data-s='run'] {
+      background: var(--text-muted);
+    }
+    /* แท็บเล็ต: 2 คอลัมน์ (เส้นคั่นบางด้วย gap 1px) · คอมกลับเป็นคอลัมน์เดียว */
+    @media (min-width: 768px) and (max-width: 1279px) {
+      .zones {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--line);
+      }
+      .zones > * {
+        background: var(--surface);
+      }
+      .zones > * + * {
+        border-block-start: 0;
+      }
+      .zones > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+      }
     }
   `,
 })
@@ -179,9 +228,6 @@ export class HeadZones implements OnInit {
   protected readonly zones = signal<Zone[]>([]);
   protected readonly scope = signal<'mine' | 'all'>('all');
   protected readonly shown = computed(() => (this.scope() === 'mine' ? this.zones().filter((z) => z.is_mine) : this.zones()));
-  protected readonly totalHouses = computed(() => this.shown().reduce((n, z) => n + z.houses_count, 0));
-  protected readonly totalOfficers = computed(() => this.shown().reduce((n, z) => n + z.officers_count, 0));
-  protected readonly noOfficerZones = computed(() => this.shown().filter((z) => !z.officers_count).length);
   protected readonly loading = signal(true);
   /** โหลดโซนไม่สำเร็จ (ห้ามขึ้น "ยังไม่มีโซน") */
   protected readonly zonesFailed = signal(false);
@@ -210,15 +256,6 @@ export class HeadZones implements OnInit {
     return z.windows.map((w) => w.join('–')).join(' · ') || '—';
   }
 
-  /** โหมดละเอียด: รหัสพื้นที่ของโซน (จังหวัด/เขต/แขวง) */
-  protected areaText(z: Zone): string {
-    if (!z.area) return this.i18n.t({ th: 'ยังไม่ตั้งพื้นที่', en: 'no area' });
-    return [z.area.subdistrict, z.area.district, z.area.province].filter(Boolean).join(' / ');
-  }
-
-  protected updated(z: Zone): string {
-    return fmtWhen(z.updated_at, this.i18n.lang());
-  }
 }
 
 // ── L07 · แก้โซน / สร้างโซน ──────────────────────────────────────
@@ -234,7 +271,7 @@ export class HeadZones implements OnInit {
       @if (zone(); as z) {
         <div class="tabs" role="tablist" [attr.aria-label]="i18n.t({ th: 'แท็บของโซน', en: 'Zone tabs' })">
           <button type="button" role="tab" [attr.aria-selected]="tab() === 'settings'" [class.active]="tab() === 'settings'" (click)="tab.set('settings')">{{ i18n.t({ th: 'ตั้งค่า', en: 'Settings' }) }}</button>
-          <button type="button" role="tab" [attr.aria-selected]="tab() === 'houses'" [class.active]="tab() === 'houses'" (click)="tab.set('houses')">{{ i18n.t({ th: 'บ้าน', en: 'Houses' }) }} ({{ z.houses.length }})</button>
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'houses'" [class.active]="tab() === 'houses'" (click)="tab.set('houses')">{{ i18n.t({ th: 'บ้าน', en: 'Houses' }) }} ({{ activeCount(z.houses) }})</button>
           <button type="button" role="tab" [attr.aria-selected]="tab() === 'officers'" [class.active]="tab() === 'officers'" (click)="tab.set('officers')">{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }} ({{ z.officers.length }})</button>
         </div>
       }
@@ -312,9 +349,13 @@ export class HeadZones implements OnInit {
       }
       @if (zone(); as z) {
         @if (tab() === 'houses') {
+        <div class="zcols">
         <section class="card stack">
           <div class="head">
             <strong>{{ i18n.t({ th: 'บ้านในโซน', en: 'Houses' }) }} ({{ activeCount(z.houses) }})</strong>
+            @if (z.houses.length - activeCount(z.houses); as wait) {
+              <span class="muted small">{{ i18n.t({ th: 'รอเจ้าของยืนยัน ', en: 'Awaiting owner ' }) }}{{ wait }}</span>
+            }
           </div>
           @if (areaReady()) {
             @if (mapPoints().length) {
@@ -325,7 +366,7 @@ export class HeadZones implements OnInit {
                 <span><i class="lg picked"></i>{{ i18n.t({ th: 'เลือกอยู่', en: 'Selected' }) }}</span>
               </div>
             } @else {
-              <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีบ้านที่ปักหมุดพิกัด — เจ้าของบ้านต้องปักหมุดในหน้าตั้งค่าตู้ก่อน จึงจะเห็นบนแผนที่', en: 'No house has a pin yet — owners must pin their house in the mailbox settings before it appears on the map.' }) }}</p>
+              <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีบ้านที่ปักหมุด — แผนที่จะแสดงเมื่อเจ้าของบ้านปักหมุดแล้ว', en: 'No pinned houses yet — the map shows them once owners pin their house' }) }}</p>
             }
           }
           <div class="house-list">
@@ -333,14 +374,12 @@ export class HeadZones implements OnInit {
               <div class="house-row" [class.pending]="h.pending">
                 <span class="grow">
                   <strong>{{ h.house_no ?? h.box_id }}</strong>
-                  <span class="muted small block">{{ h.box_id }}{{ h.box_name ? ' · ' + h.box_name : '' }}</span>
                   @if (h.area) { <span class="muted small block">{{ h.area }}</span> }
+                  <span class="muted small block nw">{{ h.box_id }}</span>
+                  @if (h.pending) {
+                    <span class="chip warn pend">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
+                  }
                 </span>
-                @if (h.pending) {
-                  <span class="chip warn">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
-                } @else {
-                  <span class="chip ok">{{ i18n.t({ th: 'อยู่ในโซน', en: 'In zone' }) }}</span>
-                }
                 <button type="button" class="icon-btn" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
                   <app-icon name="close" [size]="18" />
                 </button>
@@ -361,14 +400,14 @@ export class HeadZones implements OnInit {
           </div>
           @if (!areaReady()) {
             <p class="info-box small" role="status">
-              {{ i18n.t({ th: 'โซนนี้ยังไม่ได้ตั้งจังหวัด/อำเภอ — ไปที่แท็บ “ตั้งค่า” แล้วบันทึกพื้นที่ก่อน จึงจะค้นหาและเพิ่มบ้านได้', en: 'This zone has no province/district yet. Set the area in the “Settings” tab first, then come back to add houses.' }) }}
+              {{ i18n.t({ th: 'โซนนี้ยังไม่ตั้งจังหวัด/อำเภอ — ตั้งพื้นที่ในแท็บ “ตั้งค่า” ก่อนจึงจะเพิ่มบ้านได้', en: 'Set the area in the “Settings” tab first to add houses' }) }}
               <button type="button" class="see-all" (click)="goArea()">{{ i18n.t({ th: 'ไปตั้งพื้นที่', en: 'Set the area' }) }}</button>
             </p>
           } @else {
           @if (overLimit()) {
             <!-- เซิร์ฟเวอร์จะตีกลับ PATROL_HOURS_LIMIT ตอนส่งคำขอ — บอกก่อนให้แก้ต้นเหตุ ไม่ต้องรอเลือกบ้านแล้วล้ม -->
             <p class="info-box warn-box small" role="status">
-              {{ i18n.t({ th: 'เวลาตรวจของโซนนี้รวมเกินเพดานชั่วโมงของตู้ — ส่งคำขอเพิ่มบ้านจะไม่ผ่านจนกว่าจะลดเวลาตรวจ', en: 'This zone’s patrol hours exceed the box hour limit — requests will fail until you shorten them' }) }}
+              {{ i18n.t({ th: 'เวลาตรวจรวมเกินเพดานของตู้ — ลดเวลาตรวจก่อน ไม่งั้นส่งคำขอเพิ่มบ้านไม่ผ่าน', en: 'Patrol hours exceed the box limit — shorten them or add-house requests will fail' }) }}
               <button type="button" class="see-all" (click)="tab.set('settings')">{{ i18n.t({ th: 'ไปแก้เวลาตรวจ', en: 'Edit patrol hours' }) }}</button>
             </p>
           }
@@ -414,9 +453,9 @@ export class HeadZones implements OnInit {
                     }
                     <strong>{{ h.house_no ?? h.box_id }}</strong>
                     @if (h.area) { <span class="chip">{{ h.area }}</span> }
-                    <span class="muted small block">{{ h.box_id }}{{ h.box_name ? ' · ' + h.box_name : '' }}{{ h.locality ? ' · ' + h.locality : '' }}</span>
+                    <span class="muted small block">@if (h.locality) { {{ h.locality }} · }<span class="nw">{{ h.box_id }}</span></span>
                     @if (h.complete === false) {
-                      <span class="warn-text small block">{{ i18n.t({ th: 'ข้อมูลไม่ครบ — ยังเพิ่มเข้าโซนไม่ได้: ', en: 'Incomplete — cannot be added yet: ' }) }}{{ missingText(h) }}</span>
+                      <span class="warn-text small block">{{ i18n.t({ th: 'เพิ่มไม่ได้ · ขาด ', en: 'Can’t add · missing ' }) }}{{ missingText(h) }}</span>
                     }
                     <span class="muted small block">
                       {{ statusText(h) }} ·
@@ -430,7 +469,7 @@ export class HeadZones implements OnInit {
                   @if (pendingHere(h.box_id)) {
                     <span class="chip warn">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
                   } @else if (inZone(h.box_id)) {
-                    <span class="chip ok">{{ i18n.t({ th: 'อยู่ในโซนนี้แล้ว', en: 'In this zone' }) }}</span>
+                    <span class="chip">{{ i18n.t({ th: 'อยู่ในโซนนี้แล้ว', en: 'In this zone' }) }}</span>
                   }
                 </label>
               }
@@ -446,16 +485,17 @@ export class HeadZones implements OnInit {
             @if (!hits().length) {
               <p class="muted small">
                 {{ mode() === 'suggest'
-                  ? i18n.t({ th: 'ไม่มีบ้านแนะนำเพิ่ม — บ้านที่ข้อมูลครบในพื้นที่นี้อยู่ในโซนหรือรอเจ้าของยืนยันแล้ว (บ้านที่ข้อมูลไม่ครบจะไม่ถูกแนะนำ) · ลองพิมพ์ค้นบ้านเอง', en: 'No more suggestions — complete houses in this area are already in the zone or awaiting the owner (incomplete houses are not suggested) · try searching' })
+                  ? i18n.t({ th: 'ไม่มีบ้านแนะนำเพิ่ม — ลองพิมพ์ค้นบ้านเอง', en: 'No more suggestions — try searching' })
                   : mode() === 'browse'
-                  ? i18n.t({ th: 'ไม่มีบ้านที่รอเพิ่มแล้ว — ทุกหลังที่เจ้าของผูกตู้แล้วมีหน่วยงานดูแลอยู่', en: 'Nothing waiting — every bound house is already covered' })
-                  : i18n.t({ th: 'ไม่พบ — ค้นได้เฉพาะตู้ที่เจ้าของบ้านผูกแล้ว (ตรวจสอบว่าเจ้าของผูกตู้แล้ว และพิมพ์บ้านเลขที่ตรงกับที่เจ้าของกรอก)', en: 'Nothing found — only boxes already bound by an owner (check the owner has bound it and the number matches what they entered)' }) }}
+                  ? i18n.t({ th: 'ไม่มีบ้านที่รอเพิ่ม — ทุกหลังมีหน่วยงานดูแลแล้ว', en: 'Nothing waiting — every house is covered' })
+                  : i18n.t({ th: 'ไม่พบ — ค้นได้เฉพาะบ้านที่เจ้าของผูกตู้แล้ว และเลขที่ต้องตรงกับที่เจ้าของกรอก', en: 'Nothing found — only houses with a bound box, and the number must match what the owner entered' }) }}
               </p>
             }
           }
           <p class="muted small easy-hide">{{ i18n.t({ th: 'เจ้าของบ้านต้องกดยอมรับก่อน', en: 'The owner must accept first' }) }}</p>
           }
         </section>
+        </div>
         }
 
         @if (tab() === 'officers') {
@@ -483,7 +523,9 @@ export class HeadZones implements OnInit {
                     @if (m.is_head) { <span class="chip brand">{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</span> }
                   </span>
                   <span class="muted small block">{{ m.position || i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}@if (m.staff_no) { · {{ m.staff_no }} }</span>
-                  <span class="muted small block">{{ m.zones.length }} {{ i18n.t({ th: 'โซน', en: 'zones' }) }} · {{ i18n.t({ th: 'ตรวจล่าสุด ', en: 'last check ' }) }}{{ m.last_inspection_at ? updated(m.last_inspection_at) : i18n.t({ th: 'ยังไม่มี', en: 'none yet' }) }}</span>
+                  @if (m.zones.length || m.last_inspection_at) {
+                    <span class="muted small block">@if (m.zones.length) {{{ i18n.t({ th: 'อยู่ ', en: 'In ' }) }}{{ m.zones.length }}{{ i18n.t({ th: ' โซน', en: ' zones' }) }}}@if (m.zones.length && m.last_inspection_at) { · }@if (m.last_inspection_at) {{{ i18n.t({ th: 'ตรวจล่าสุด ', en: 'last check ' }) }}{{ updated(m.last_inspection_at) }}}</span>
+                  }
                 </span>
                 <input class="check" type="checkbox" [checked]="inOfficers(m.id)" (change)="toggleOfficer(m.id, $any($event.target).checked, $event)" [attr.aria-label]="m.display_name" />
               </label>
@@ -1059,7 +1101,7 @@ export class HeadZoneEdit {
   }
 
   protected updated(iso: string): string {
-    return fmtWhenSec(iso, this.i18n.lang());
+    return fmtWhen(iso, this.i18n.lang());
   }
 
   protected async remove(): Promise<void> {

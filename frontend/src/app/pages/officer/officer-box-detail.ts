@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HouseNav } from '../../core/house-nav';
+import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { InspectionApi, type OfficerBoxDetail } from '../../core/inspection-api';
 import { Session } from '../../core/session';
@@ -29,6 +30,10 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
     <div class="stack grow">
       @if (loading()) {
         <app-loading-rows [rows]="3" [label]="i18n.t({ th: 'กำลังโหลดรายละเอียดตู้', en: 'Loading mailbox details' })" />
+      } @else if (gone()) {
+        <app-empty-state kind="first" icon="info" [title]="i18n.t({ th: 'บ้านนี้ไม่อยู่ในโซนของคุณแล้ว', en: 'This house is no longer in your zone' })" [hint]="i18n.t({ th: 'ประวัติเดิมยังอยู่ แต่เปิดรายละเอียดตู้ไม่ได้', en: 'Your history is kept, but the mailbox details can’t be opened' })">
+          <a class="btn secondary" [routerLink]="url('O15')">{{ i18n.t({ th: 'กลับไปประวัติ', en: 'Back to history' }) }}</a>
+        </app-empty-state>
       } @else if (error()) {
         <app-load-error (retry)="load()" />
       } @else if (detail(); as d) {
@@ -37,6 +42,10 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
           <div class="grow">
             <strong>{{ i18n.t(s().label) }}</strong>
             <span class="muted small block">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ d.box.house_no }}@if (d.box.area) { · {{ d.box.area }} }</span>
+            <!-- เหตุผลที่ตรวจไม่ได้ อยู่กับสถานะตู้ (ไม่ปนกับประวัติการตรวจด้านล่าง) -->
+            @if (!ready()) {
+              <span class="small block not-ready" role="status">{{ i18n.t(notReadyHint()) }}</span>
+            }
           </div>
           <!-- โหมดง่ายซ่อนตารางด้านล่าง จึงโชว์แบตที่นี่แทน (โหมดอื่นมีในตารางแล้ว ไม่ซ้ำ) -->
           @if (d.box.battery) {
@@ -70,7 +79,7 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
             }
           </ul>
         } @else {
-          <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีประวัติการตรวจ', en: 'No inspection history yet' })" />
+          <app-empty-state compact icon="list" [title]="i18n.t({ th: 'ยังไม่มีการตรวจ', en: 'No inspections yet' })" />
         }
 
         <!-- นำทาง: เฉพาะบ้านที่เจ้าของปักหมุดไว้ · server ให้พิกัดเฉพาะในเวลาตรวจ (นอกเวลา = แจ้งเป็นข้อความ) -->
@@ -88,9 +97,8 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
           </a>
         } @else {
           <!-- ตู้ยังตรวจไม่ได้: ไม่ชวนสแกน (สแกนแล้วก็ไม่ผ่าน) · ปุ่มหลัก = ไปหลังอื่น · ยังลองสแกนได้เผื่อตู้เพิ่งกลับมา -->
-          <p class="muted small not-ready" role="status">{{ i18n.t(notReadyHint()) }}</p>
           <div class="stack push-end">
-            <a class="btn" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าสรุป ไปหลังอื่น', en: 'Back to summary — go to another house' }) }}</a>
+            <a class="btn" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก ไปหลังอื่น', en: 'Back to home — go to another house' }) }}</a>
             <a class="btn secondary" [routerLink]="url('O02')">
               <app-icon name="scan" [size]="20" />
               {{ i18n.t({ th: 'ลองสแกนอีกครั้ง', en: 'Try scanning anyway' }) }}
@@ -119,7 +127,7 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
     .status-card.warn .status-icon { background: var(--warn-bg); color: var(--warn); }
     .status-card.danger .status-icon { background: var(--danger-bg); color: var(--sos); }
     .push-end { margin-block-start: 8px; }
-    .not-ready { margin: 0; }
+    .not-ready { margin-block-start: 4px; }
     .btn.secondary { display: flex; align-items: center; justify-content: center; gap: 8px; }
   `,
 })
@@ -134,6 +142,8 @@ export class OfficerBoxDetailPage implements OnInit {
   protected readonly detail = signal<OfficerBoxDetail | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
+  /** 404 = ตู้อยู่นอกโซนของเจ้าหน้าที่ (ลองใหม่ไม่ช่วย) */
+  protected readonly gone = signal(false);
   protected readonly s = computed(() => STATUS[this.detail()?.box.status ?? 'offline']);
   /** บริบทหัวหน้าเพจ (A6): เจ้าหน้าที่ใช้ชื่อหน่วยงาน — บ้านเลขที่อยู่ในชื่อหน้า/เนื้อหา */
   protected readonly caption = computed(() => this.session.me()?.agency?.name ?? this.i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }));
@@ -151,8 +161,9 @@ export class OfficerBoxDetailPage implements OnInit {
     }
     try {
       this.detail.set(await this.api.boxDetail(id));
-    } catch {
-      this.error.set(true);
+    } catch (err) {
+      if (apiError(err).status === 404) this.gone.set(true);
+      else this.error.set(true);
     } finally {
       this.loading.set(false);
     }

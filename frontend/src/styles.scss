@@ -13,6 +13,8 @@
   /* พื้นปุ่มที่ต้องมีตัวอักษรขาวทับ — แยกจาก --brand/--sos ที่ใช้เป็นสีตัวอักษร
      เพื่อให้ contrast ของตัวอักษรขาวผ่าน AA ทั้งโหมดสว่างและมืด */
   --action-bg: #9a2f36;
+  /* รางสวิตช์ตอนเปิด (ธีมมืดเปลี่ยนเป็นโทนอ่อนกว่า ให้ขอบเขตเทียบการ์ด ≥3:1) */
+  --switch-on: var(--action-bg);
   --action-fg: #fff;
   --sos-bg: #9e2227;
   --sos-fg: #fff;
@@ -108,6 +110,7 @@
   --sos: #e8686e;
   /* พื้นปุ่มโหมดมืด: เข้มพอให้ตัวอักษรขาวผ่าน AA (≥4.5) แต่ยังแยกจากพื้นหลัง ≥3:1 */
   --action-bg: #b03b44;
+  --switch-on: color-mix(in srgb, var(--action-bg) 80%, #fff);
   --action-fg: #fff;
   --sos-bg: #b03a42;
   --sos-fg: #fff;
@@ -139,11 +142,11 @@
 /* ลิงก์ข้อความในโหมดมืดใช้แดงอ่อนเพื่อ contrast (ปุ่ม/แถว/แท็บมีสีของตัวเอง) */
 @media (prefers-color-scheme: dark) {
   /* เมนูข้างแอดมิน (.side) มีสีของตัวเอง (ปกติ = ตัวอักษรหลัก · ที่เลือก = แดง) — ไม่ให้กฎลิงก์ทั่วไปทับ ไม่งั้นเมนูทุกตัวกลายเป็นแดง */
-  :root:not([data-theme='light']) a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.side a) {
+  :root:not([data-theme='light']) a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.side a) {
     color: var(--brand-text);
   }
 }
-:root[data-theme='dark'] a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.side a) {
+:root[data-theme='dark'] a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.side a) {
   color: var(--brand-text);
 }
 
@@ -446,7 +449,7 @@ body {
   --ib-danger-bg: #f0f0f0;
   --ib-danger-fg: #8e1b1b;
   --ib-ok-bg: #ddf3e8;
-  --ib-ok-fg: #1e7a4c;
+  --ib-ok-fg: #186a40;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -587,7 +590,8 @@ button.row:active {
   &.secondary {
     background: var(--surface);
     color: var(--brand-text);
-    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-muted) 40%, transparent);
+    /* ทึบ (ไม่ใช้ความโปร่งใส) ให้กรอบปุ่ม ≥3:1 เทียบพื้นการ์ดและพื้นหน้า ทั้งสองธีม · WCAG 1.4.11 */
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-muted) 75%, var(--surface));
   }
   &.big {
     min-block-size: 68px;
@@ -906,11 +910,19 @@ app-area-shell main > :not(router-outlet) {
   block-size: 32px;
   border-radius: var(--radius);
   background: var(--line);
+  /* ขอบรางตอนปิด ≥3:1 เทียบพื้นการ์ด (เดิมรางเกือบกลืน 1.17:1) */
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-muted) 75%, var(--surface));
   position: relative;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
   margin: 0;
 
+  /* พื้นที่แตะสูง 44px (ตัวสวิตช์ยังสูง 32px) */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
   &::after {
     content: '';
     position: absolute;
@@ -925,7 +937,8 @@ app-area-shell main > :not(router-outlet) {
   }
   /* เปิด = แดงแบรนด์ (ผู้ใช้เลือก 2026-11-18) · เขียวสงวนให้ "สำเร็จ" เท่านั้น */
   &:checked {
-    background: var(--action-bg);
+    background: var(--switch-on);
+    box-shadow: none;
   }
   &:checked::after {
     transform: translateX(20px);
@@ -1335,7 +1348,7 @@ input[type='checkbox']:not(.switch):disabled {
 }
 .btn.on-color {
   background: var(--on-dark);
-  color: var(--sos);
+  color: var(--sos-bg); /* ธีมมืด --sos เป็นชมพูอ่อน (3.16:1 บนพื้นปุ่ม) · --sos-bg ผ่าน ≥4.5 ทั้งสองธีม */
 }
 .btn.outline-light {
   background: transparent;
@@ -1613,7 +1626,11 @@ details.opt {
   }
 }
 /* กล่องสรุปข้อผิดพลาดของฟอร์ม (เช่น "กรอกบ้านเลขที่") */
+app-step-progress + form > .card.err:first-child {
+  margin-block-start: 12px;
+}
 .card.err {
+  text-wrap: pretty;
   border: 1.5px solid var(--sos);
   background: var(--danger-bg);
   color: var(--text);
