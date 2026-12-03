@@ -55,9 +55,13 @@ echo "สำรองแล้ว: $DATA_BAK (migration ใหม่ที่ ap
 log "up -d"
 dc up -d backend frontend edge-proxy || { rollback; exit 1; }
 
+# container ใหม่ได้ IP ใหม่ แต่ nginx ของ edge resolve ชื่อ upstream ครั้งเดียวตอนเริ่ม → ไม่ restart จะ 502
+log "restart $EDGE (ให้ resolve IP ใหม่)"
+docker restart "$EDGE" >/dev/null || { rollback; exit 1; }
+
 log "wait backend health"
 for i in $(seq 1 "$HEALTH_TIMEOUT"); do
-  if docker exec "$EDGE" wget -qO- http://smmb-backend:3000/api/health 2>/dev/null | grep -qE '"status":"(ok|degraded)"'; then
+  if docker exec "$EDGE" wget -qO- http://smmb-backend:3000/api/health 2>/dev/null | grep -qE '"status":"(ok|degraded)"' && docker exec "$EDGE" wget -q -O /dev/null http://127.0.0.1:8080/smmb/ 2>/dev/null; then
     log "health OK after ${i}s — running $TAG"
     exit 0
   fi
