@@ -1,0 +1,83 @@
+name: Release bundle
+
+# สร้างชุด build สำเร็จรูป (ไม่มีซอร์ส) สำหรับเอาไปรันบนเซิร์ฟเวอร์โดยไม่ต้อง git clone
+# สั่งเอง (workflow_dispatch) หรือ push tag v* — ไม่มีขั้น deploy อัตโนมัติ (ตัดสินใจ 2026-11-10)
+#
+# repo นี้เป็น public → Release asset ใครก็โหลดได้ จึง "เข้ารหัสด้วย age ก่อนแนบ Release" เสมอ
+# ตั้ง secret AGE_RECIPIENT = public key (age1...) · ถ้าไม่ตั้ง จะอัปโหลดเป็น Actions artifact เท่านั้น (ต้องล็อกอิน GitHub ถึงโหลดได้)
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Build frontend
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build:hub
+
+      - name: Build backend
+        run: |
+          npm --prefix backend ci
+          npm --prefix backend run build
+
+      - name: Assemble bundle
+        id: pack
+        run: |
+          VER="${GITHUB_REF_NAME}"
+          [ "${GITHUB_REF_TYPE}" = "tag" ] || VER="main-$(git rev-parse --short HEAD)"
+          NAME="smmb-${VER}"
+          mkdir -p "out/$NAME/backend" "out/$NAME/web"
+          cp -r backend/dist "out/$NAME/backend/dist"
+          cp -r backend/sql  "out/$NAME/backend/sql"
+          rm -f "out/$NAME/backend/sql/dev-seed.sql"
+          cp backend/package.json backend/package-lock.json "out/$NAME/backend/"
+          cp -r frontend/dist/smmb-web/browser/. "out/$NAME/web/"
+          cp -r deploy "out/$NAME/deploy"
+          cp scripts/deploy-release.sh "out/$NAME/deploy-release.sh"
+          git rev-parse HEAD > "out/$NAME/COMMIT"
+          tar -C out -czf "$NAME.tar.gz" "$NAME"
+          sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Encrypt (age)
+        id: enc
+        env:
+          AGE_RECIPIENT: ${{ secrets.AGE_RECIPIENT }}
+        run: |
+          if [ -z "$AGE_RECIPIENT" ]; then echo "encrypted=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          sudo apt-get install -y age >/dev/null
+          F="${{ steps.pack.outputs.name }}.tar.gz"
+          age -r "$AGE_RECIPIENT" -o "$F.age" "$F"
+          sha256sum "$F.age" > "$F.age.sha256"
+          rm "$F" "$F.sha256"          # ไม่ปล่อยไฟล์ที่ไม่เข้ารหัสออกไปทาง Release
+          echo "encrypted=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Actions artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: smmb-*.tar.gz*
+          retention-days: 30
+
+      - name: Attach to Release (เฉพาะ tag + เข้ารหัสแล้ว)
+        if: github.ref_type == 'tag' && steps.enc.outputs.encrypted == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: smmb-*.tar.gz.age*
