@@ -1,9 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { Component, computed, DestroyRef, inject } from '@angular/core';
+import { Component, computed, DestroyRef, type ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { SosBanner } from './shared/sos-banner';
+import { ErrorScreen } from './pages/error-screen';
+import { I18n } from './core/i18n';
 import { DisplaySettings } from './core/display-settings';
 import { AppUpdate } from './core/app-update';
 import { PrefsSync } from './core/prefs-sync';
@@ -14,7 +16,7 @@ import { startFieldA11y } from './core/field-a11y';
 import { installArrowNav } from './core/arrow-nav';
 
 @Component({
-  imports: [RouterOutlet, SosBanner],
+  imports: [RouterOutlet, SosBanner, ErrorScreen],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -28,6 +30,11 @@ export class App {
   private readonly appUpdate = inject(AppUpdate);
   /** ชื่อแท็บตามหน้าจอ + ภาษา */
   private readonly pageTitle = inject(PageTitle);
+
+  protected readonly i18n = inject(I18n);
+  /** เน็ตหลุด = ซ้อนหน้าแจ้งทับ ไม่ย้าย route */
+  protected readonly offline = signal(false);
+  private readonly offlineLayer = viewChild<ElementRef<HTMLDialogElement>>('offlineLayer');
 
   private readonly me = inject(Session).me;
   private readonly currentRouter = inject(Router);
@@ -46,33 +53,21 @@ export class App {
   });
 
   constructor() {
-    // แคนวาส ErrOffline: เน็ตหลุด → พาไปหน้าแจ้งไม่มีอินเทอร์เน็ต (ไม่เด้งกลับอัตโนมัติ ให้ผู้ใช้กดลองอีกครั้ง)
+    // แคนวาส ErrOffline: เน็ตหลุด → ซ้อนหน้า "ไม่มีอินเทอร์เน็ต" ทับหน้าเดิม · เน็ตกลับมาปิดเอง ข้อมูลที่กรอกยังอยู่
     const doc = inject(DOCUMENT);
     startFieldA11y(doc);
     const win = doc.defaultView;
     const router = inject(Router);
     const session = inject(Session);
     const offlineHold = inject(OfflineHold);
-    const AFTER_OFFLINE = 'smmb.after-offline';
     const onOffline = () => {
       if (!win || win.location.pathname.startsWith('/error/') || offlineHold.active()) return;
-      try {
-        sessionStorage.setItem(AFTER_OFFLINE, win.location.pathname + win.location.search);
-      } catch {
-        /* storage ปิด — ยังพาไปหน้า error ได้ */
-      }
-      void router.navigateByUrl('/error/offline');
+      this.showOffline();
     };
     const onOnline = () => {
-      if (!win?.location.pathname.startsWith('/error/offline')) return;
-      let back = '/';
-      try {
-        back = sessionStorage.getItem(AFTER_OFFLINE) || '/';
-        sessionStorage.removeItem(AFTER_OFFLINE);
-      } catch {
-        /* ใช้ '/' */
-      }
-      win.location.assign(back);
+      this.hideOffline();
+      // เปิดแอปตอนไม่มีเน็ต guard พามาที่ route นี้ — ไม่มีหน้าเดิมให้กลับ
+      if (win?.location.pathname.startsWith('/error/offline')) win.location.assign('/');
     };
     const onExpired = (e: Event) => {
       // 401 ตอนยังไม่เคยล็อกอิน (เช่น เช็ก /me ตอนเปิดแอป) ไม่ใช่ "session หมดอายุ" — ปล่อยให้ guard ของ route ตัดสิน
@@ -82,8 +77,6 @@ export class App {
       const next = (e as CustomEvent<{ next?: string }>).detail?.next;
       void router.navigateByUrl(next ? `/auth/signin?next=${encodeURIComponent(next)}` : '/auth/signin', { replaceUrl: true });
     };
-    // โหลดหน้า "ไม่มีอินเทอร์เน็ต" (พร้อมปุ่มโทร 191/1669) ล่วงหน้า — เน็ตหลุดแล้วโหลดชิ้นนี้ไม่ได้ จะเด้งไปหน้า error ของเบราว์เซอร์
-    void import('./pages/error-screen').catch(() => undefined);
     const removeArrowNav = win?.document ? installArrowNav(win.document) : undefined;
     win?.addEventListener('offline', onOffline);
     win?.addEventListener('online', onOnline);
@@ -94,5 +87,24 @@ export class App {
       win?.removeEventListener('online', onOnline);
       win?.removeEventListener('smmb:session-expired', onExpired);
     });
+  }
+
+  private showOffline(): void {
+    this.offline.set(true);
+    const layer = this.offlineLayer()?.nativeElement;
+    if (!layer || layer.open) return;
+    // showModal = อยู่เหนือ dialog อื่น และหน้าข้างใต้กดไม่ได้ · ปิดแล้วโฟกัสกลับที่เดิม
+    layer.showModal();
+    layer.focus();
+  }
+
+  protected hideOffline(): void {
+    this.offline.set(false);
+    this.offlineLayer()?.nativeElement.close();
+  }
+
+  /** เบราว์เซอร์ยอมให้กด Esc ซ้ำปิด dialog ได้ — ยังไม่มีเน็ตให้เปิดคืน */
+  protected keepOffline(): void {
+    if (this.offline()) this.showOffline();
   }
 }

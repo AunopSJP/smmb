@@ -189,6 +189,25 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       &.bar.warn {
         box-shadow: var(--shadow);
       }
+      &.bar app-icon {
+        flex: none;
+      }
+    }
+    /* จอแคบ หรือตัวอักษรใหญ่พิเศษ: ข้อความ + ปุ่มปิดอยู่แถวแรก ลิงก์ลงแถวสอง (ไม่บีบข้อความเป็นบรรทัดละคำ) */
+    @media (max-width: 379px) {
+      .status.bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 0;
+      }
+      .status.bar .x {
+        grid-area: 1 / 2;
+      }
+      .status.bar .btn {
+        grid-area: 2 / 1 / auto / -1;
+        justify-self: start;
+        padding-inline: 26px 0;
+      }
     }
     .warn-head {
       display: flex;

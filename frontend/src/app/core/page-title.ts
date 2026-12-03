@@ -29,6 +29,11 @@ export class PageTitle {
     });
   }
 
+  /** หน้าที่หัวข้อเปลี่ยนตามสถานะ (ErrorScreen) ตั้งทับชื่อจาก route */
+  set(title: Tr): void {
+    this.titleTr.set(title);
+  }
+
   private resolveTitle(): Tr | null {
     const code = this.deepestCode();
     if (code) {

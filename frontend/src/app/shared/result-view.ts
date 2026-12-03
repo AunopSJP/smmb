@@ -13,14 +13,17 @@ import { Icon, type IconName } from './icon';
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="result" [attr.role]="role()">
+    <section class="result">
       <span class="bubble" [class]="tone()" aria-hidden="true">
         <app-icon [name]="icon()" [size]="28" />
       </span>
-      <h1>{{ title() }}</h1>
-      @if (body()) {
-        <p class="body">{{ body() }}</p>
-      }
+      <!-- role อยู่แค่ข้อความ โปรแกรมอ่านหน้าจอไม่ต้องอ่านปุ่มทั้งหน้า -->
+      <div class="message" [attr.role]="role()">
+        <h1>{{ title() }}</h1>
+        @if (body()) {
+          <p class="body">{{ body() }}</p>
+        }
+      </div>
       @if (note()) {
         <p class="note">{{ note() }}</p>
       }
@@ -39,6 +42,8 @@ import { Icon, type IconName } from './icon';
           <button type="button" class="btn secondary" (click)="secondary.emit()">{{ secondaryLabel() }}</button>
         }
       </div>
+      <!-- มีกล่องไว้ตลอดเพื่อให้โปรแกรมอ่านหน้าจอได้ยินข้อความที่เปลี่ยน -->
+      <p class="footnote" aria-live="polite">{{ footnote() }}</p>
     </section>
   `,
   styles: `
@@ -47,9 +52,9 @@ import { Icon, type IconName } from './icon';
       flex: 1;
       min-inline-size: 0;
     }
+    /* ห้ามใส่ flex: 1 — host เป็นแถว จะยืดจนเพดาน 440px ไม่มีผล */
     .result {
       display: flex;
-      flex: 1;
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -83,6 +88,25 @@ import { Icon, type IconName } from './icon';
       background: var(--danger-bg);
       color: var(--sos);
     }
+    .message {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    h1,
+    .body,
+    .footnote {
+      text-wrap: balance;
+    }
+    .footnote {
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+    }
+    .footnote:empty {
+      position: absolute;
+    }
     h1 {
       margin-block-start: 4px;
       font-size: var(--fs-xl);
@@ -105,9 +129,9 @@ import { Icon, type IconName } from './icon';
     .actions {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       inline-size: 100%;
-      margin-block-start: 6px;
+      margin-block-start: 4px;
     }
     /* ปุ่ม/ลิงก์บนมือถือสูงอย่างน้อย 44px (กฎโปรเจกต์) */
     .actions .btn {
@@ -123,6 +147,8 @@ export class ResultView {
   readonly title = input.required<string>();
   readonly body = input('');
   readonly note = input('');
+  /** บรรทัดสถานะใต้ปุ่ม */
+  readonly footnote = input('');
   readonly primaryLabel = input('');
   readonly primaryLink = input<string | null>(null);
   readonly secondaryLabel = input('');

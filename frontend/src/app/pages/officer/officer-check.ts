@@ -810,6 +810,7 @@ interface WakeLockSentinelLike {
 }
 
 @Component({
+  host: { '(window:online)': 'onReconnect()' },
   selector: 'app-officer-badge',
   imports: [RouterLink, Icon, QrImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -1075,6 +1076,11 @@ export class OfficerBadge implements OnInit {
   }
 
   /** นับถอยหลัง · เหลือ ≤ 6 วิ ขอใหม่ล่วงหน้า · หมดอายุแล้วหยุด ไม่ยิงซ้ำทุก 500 ms */
+  /** เน็ตกลับมา: QR ประจำตัวที่ขอไม่ได้/หมดอายุระหว่างหลุด ขอใหม่ให้เลย */
+  protected onReconnect(): void {
+    if (!this.scanned() && (this.badgeError() || this.badgeExpired())) this.retryBadge();
+  }
+
   private startClock(): void {
     if (this.clock) return;
     this.clock = setInterval(() => {

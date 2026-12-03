@@ -36,6 +36,7 @@ const REFRESH_MS = 10_000;
 
 /** H03 หน้าหลักเจ้าของบ้าน (api.md §4.2) · H03-L แบบเรียบง่าย · H03-e กดค้าง SOS — ข้อมูลจริง */
 @Component({
+  host: { '(window:offline)': 'stopHold()' },
   selector: 'app-owner-home',
   imports: [NgTemplateOutlet, RouterLink, PageHeader, Icon, LoadingRows, BoxPicker, CallButtons, PushStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,9 +125,6 @@ const REFRESH_MS = 10_000;
             <!-- C5: โหมดง่ายเหลือหัวข้อ + 1 ประโยค + ปุ่มเดียว · รายละเอียด/ปุ่ม Wi-Fi/ช่าง ไปอยู่ H12-d -->
             <!-- ใช้แบบสั้น (จอแรกต้องเห็นสถานะอื่นด้วย) · เช็กลิสต์/ปุ่ม Wi-Fi/ช่าง เต็ม ๆ อยู่ H12-d -->
               <span class="small">{{ i18n.t({ th: 'เจ้าหน้าที่จะตรวจตู้ไม่ได้จนกว่าตู้จะกลับมาออนไลน์', en: 'Officers cannot check the mailbox until it is back online' }) }}</span>
-              @if (!easy() && lastInspection(b); as li) {
-                <span class="small">{{ i18n.t({ th: 'เจ้าหน้าที่ตรวจล่าสุด ', en: 'Last officer check ' }) }}{{ li }}</span>
-              }
               <a class="btn secondary" [routerLink]="url('H12-d')" [queryParams]="{ box: b.id }">{{ i18n.t({ th: 'ดูวิธีแก้', en: 'See how to fix it' }) }}</a>
             
           </section>
@@ -297,6 +295,7 @@ const REFRESH_MS = 10_000;
                     <span class="muted small block">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
                   </span>
                 }
+                <app-icon class="chev" name="chevronRight" [size]="16" />
                </a>
               </li>
             }
@@ -318,20 +317,26 @@ const REFRESH_MS = 10_000;
       </div>
 
       <div class="sos-bar" [class.holding]="holding()">
+        <p class="sos-hint" role="status">
+          @if (tooShort()) {
+            <span>{{ i18n.t({ th: 'ยังไม่ได้ส่ง SOS · กดค้างไว้ 3 วินาที', en: 'SOS not sent · hold for 3 seconds' }) }}</span>
+          }
+        </p>
         <button
           type="button"
           class="btn big sos"
           data-testid="sos-hold"
           [class.simple-sos]="easy()"
           [disabled]="sending()"
+          (click)="assistiveClick($event)"
           (pointerdown)="startHold($event)"
-          (pointerup)="stopHold()"
-          (pointerleave)="stopHold()"
-          (pointercancel)="stopHold()"
+          (pointerup)="releaseHold()"
+          (pointerleave)="releaseHold()"
+          (pointercancel)="releaseHold()"
           (keydown.enter)="startHold($event)"
           (keydown.space)="startHold($event)"
-          (keyup.enter)="stopHold()"
-          (keyup.space)="stopHold()"
+          (keyup.enter)="releaseHold()"
+          (keyup.space)="releaseHold()"
           (contextmenu)="$event.preventDefault()"
         >
           <span class="sos-ic" aria-hidden="true"><app-icon name="alert" [size]="28" /></span>
@@ -422,25 +427,11 @@ const REFRESH_MS = 10_000;
       padding: 0;
       overflow: hidden;
     }
-    @media (min-width: 1024px) {
-      .page:has(.hist) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        align-items: start;
-        gap: var(--gap) 24px;
-      }
-      .page:has(.hist) > * {
-        grid-column: 1 / -1;
-      }
-      .page:has(.hist) > .status-card {
-        grid-column: 1;
-      }
-      .page:has(.hist) > .hist {
-        grid-column: 2;
-        display: flex;
-        flex-direction: column;
-        gap: var(--gap);
-      }
+    /* ประวัติ: หัวข้อ · วัน · รายการ เว้นระยะเท่าเนื้อหาส่วนอื่นของหน้า */
+    .hist {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap);
     }
     /* จุดสถานะ: เขียว = ปกติ · ส้ม = ต้องดู — สีอยู่ที่จุดเล็กเท่านั้น พื้นการ์ดเป็นกลาง */
     .dot {
@@ -454,7 +445,7 @@ const REFRESH_MS = 10_000;
       display: flex;
       align-items: center;
       gap: 16px;
-      padding: 20px 20px 0;
+      padding: 16px 16px 0;
     }
     .hero-row b {
       font-size: var(--fs-lg);
@@ -462,11 +453,11 @@ const REFRESH_MS = 10_000;
     .kpis {
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      padding: 16px 20px 0;
+      gap: 2px;
+      padding: 12px 16px 0;
     }
     .kpis:first-child {
-      padding-block-start: 20px;
+      padding-block-start: 16px;
     }
     .kpis strong {
       font-size: var(--fs-lg);
@@ -491,12 +482,13 @@ const REFRESH_MS = 10_000;
     }
     .status-card .cover {
       display: flex;
-      flex-direction: column;
-      align-items: flex-start;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
       align-self: stretch;
-      margin-block-start: 16px;
-      padding: 16px 20px 20px;
+      margin-block-start: 12px;
+      padding: 12px 16px;
       border-block-start: 1px solid var(--line);
     }
     .agency-chips {
@@ -518,8 +510,11 @@ const REFRESH_MS = 10_000;
     /* รางบันทึกเวร: เวลา · จุดบนเส้นตั้ง · เหตุการณ์ — จุดเขียว = เจ้าหน้าที่มาตรวจ */
     .row.log {
       display: grid;
-      grid-template-columns: 4.5em 12px minmax(0, 1fr);
+      grid-template-columns: 4.5em 12px minmax(0, 1fr) auto;
       gap: 12px;
+    }
+    .chev {
+      color: var(--text-muted);
     }
     .rail {
       position: relative;
@@ -725,6 +720,9 @@ export class OwnerHome implements OnDestroy {
   protected readonly confirmSos = signal(false);
   private readonly heldMs = signal(0);
   private timer: ReturnType<typeof setInterval> | null = null;
+  /** ปล่อยปุ่ม SOS ก่อนครบเวลา → บอกว่ายังไม่ได้ส่ง (กันเข้าใจผิดว่าส่งแล้ว) */
+  protected readonly tooShort = signal(false);
+  private hintTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly progress = computed(() => Math.min(1, this.heldMs() / (HOLD_SEC * 1000)));
   protected readonly remaining = computed(() => Math.max(1, HOLD_SEC - Math.floor(this.heldMs() / 1000)));
 
@@ -954,6 +952,7 @@ export class OwnerHome implements OnDestroy {
     }
     // ล็อกการสัมผัสไว้กับปุ่ม: นิ้วเลื่อนเล็กน้อยก็ไม่ถูกนับว่าออกจากปุ่ม
     if (event instanceof PointerEvent) (event.currentTarget as Element | null)?.setPointerCapture?.(event.pointerId);
+    this.tooShort.set(false);
     const started = Date.now();
     this.heldMs.set(0);
     this.holding.set(true);
@@ -964,6 +963,15 @@ export class OwnerHome implements OnDestroy {
         void this.sendSos();
       }
     }, 50);
+  }
+
+  /** ผู้ใช้ปล่อยเอง (ต่างจาก stopHold ที่ใช้ตอนครบเวลา/ออกจากหน้า) */
+  protected releaseHold(): void {
+    if (!this.holding()) return;
+    this.stopHold();
+    this.tooShort.set(true);
+    if (this.hintTimer) clearTimeout(this.hintTimer);
+    this.hintTimer = setTimeout(() => this.tooShort.set(false), 6000);
   }
 
   protected stopHold(): void {
@@ -998,6 +1006,19 @@ export class OwnerHome implements OnDestroy {
 
   protected cancelSos(): void {
     this.confirmSos.set(false);
+    // คืนโฟกัสให้ปุ่ม SOS (คนใช้คีย์บอร์ด/โปรแกรมอ่านหน้าจอไม่หลงตำแหน่ง)
+    setTimeout(() => document.querySelector<HTMLElement>('[data-testid="sos-hold"]')?.focus(), 0);
+  }
+
+  /**
+   * โปรแกรมอ่านหน้าจอ (TalkBack/VoiceOver) กดค้างไม่ได้ — ส่งมาแค่ click ที่ detail = 0
+   * จึงเปิดหน้ายืนยันแทน · การแตะ/คลิกจริงมี detail ≥ 1 และคีย์บอร์ดถูก preventDefault ตั้งแต่ keydown
+   */
+  protected assistiveClick(event: MouseEvent): void {
+    if (event.detail !== 0 || this.sending()) return;
+    this.stopHold();
+    this.tooShort.set(false);
+    this.openSosConfirm();
   }
 
   protected sendConfirmed(): void {
@@ -1031,6 +1052,7 @@ export class OwnerHome implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.hintTimer) clearTimeout(this.hintTimer);
     this.stopHold();
   }
 }

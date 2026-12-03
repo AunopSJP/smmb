@@ -548,6 +548,9 @@ export class OfficerSosCase {
     </div>
   `,
   styles: `
+    .head :focus-visible {
+      outline-color: var(--sos-fg);
+    }
     .head {
       background: var(--sos-bg);
       color: var(--sos-fg);

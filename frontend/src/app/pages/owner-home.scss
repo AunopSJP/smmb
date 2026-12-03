@@ -1,3 +1,16 @@
+:host {
+  /* คอลัมน์เดียวทุกขนาดจอ (หัวหน้าเพจ + เนื้อหา) · ปุ่ม SOS ใช้ความกว้างเดียวกัน */
+  --col: 640px;
+  --edge: 20px; /* = ระยะขอบของ main ใน area-shell */
+  inline-size: 100%;
+  max-inline-size: var(--col);
+  margin-inline: auto;
+}
+@media (min-width: 1024px) {
+  :host {
+    --edge: clamp(12px, 2vw, 32px);
+  }
+}
 .page {
   /* C3: เผื่อที่ท้ายรายการ = ความสูงปุ่ม SOS (สูงสุด 96px ในโหมดง่าย) + แท็บล่าง 68px + ระยะหายใจ
      เพื่อให้เลื่อนแถวสุดท้ายพ้นปุ่ม SOS ได้ โดยปุ่มยังลอยเห็นตลอด */
@@ -95,20 +108,11 @@
   inset-inline: 0;
   inset-block-end: calc(84px + env(safe-area-inset-bottom));
   z-index: 1;
-  inline-size: min(100%, var(--content-w, 640px));
+  inline-size: min(100%, calc(var(--col) + 2 * var(--edge)));
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--edge);
   /* ฉากจาง ๆ หลังปุ่ม: รายการที่เลื่อนผ่านไม่ชนขอบปุ่ม และปุ่มไม่ดูติดแถบเมนูล่าง */
   pointer-events: none;
-}
-/* จอกว้าง: หน้าเป็น 2 คอลัมน์ — ปุ่มชิดขอบซ้ายของเนื้อหา กว้างเท่าคอลัมน์ซ้าย (ใต้การ์ดตู้) ไม่ลอยกลางคร่อมสองคอลัมน์ */
-@media (min-width: 1024px) {
-  .sos-bar {
-    padding-inline: clamp(12px, 2vw, 32px);
-  }
-  .sos-bar > * {
-    max-inline-size: calc(50% - 12px);
-  }
 }
 .sos-bar > * {
   pointer-events: auto;
@@ -120,7 +124,7 @@
   inset-inline-start: 50%;
   transform: translateX(-50%);
   inline-size: 100vw;
-  inset-block: -32px -16px;
+  inset-block: -32px -24px;
   z-index: -1;
   background: linear-gradient(to bottom, transparent, var(--bg) 40%);
   pointer-events: none;
@@ -128,6 +132,24 @@
 /* ระหว่างนับถอยหลัง ซ่อนปุ่มด้วย opacity (ไม่ใช้ visibility/display เพื่อไม่ให้ pointer capture หลุด) */
 .sos-bar.holding {
   opacity: 0;
+}
+/* ข้อความ "ยังไม่ได้ส่ง" ลอยเหนือปุ่ม ไม่ดันเนื้อหา · กล่องอยู่ใน DOM ตลอดให้โปรแกรมอ่านหน้าจอประกาศได้ */
+.sos-bar > .sos-hint {
+  position: absolute;
+  inset-inline: var(--edge);
+  inset-block-end: calc(100% + 8px);
+  margin: 0;
+  text-align: center;
+  pointer-events: none;
+  span {
+    display: block;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--tip-bg);
+    color: var(--tip-fg);
+    font-weight: var(--fw-strong);
+    box-shadow: var(--shadow-float);
+  }
 }
 .sos {
   display: flex;
@@ -174,6 +196,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  text-align: start;
   line-height: 1.4;
   font-size: var(--fs-lg);
   font-weight: var(--fw-strong);
@@ -251,6 +274,16 @@
   .btn {
     inline-size: min(100%, 360px);
   }
+  .btn.sos {
+    background: var(--sos-on-deep-bg);
+    color: var(--sos-on-deep-fg);
+    font-size: var(--fs-lg);
+  }
+  .btn.secondary {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--sos-fg) 60%, transparent);
+    color: var(--sos-fg);
+  }
 }
 
 /* สถานะอื่นของหน้าหลัก (H03-b/c/d) */
@@ -283,13 +316,13 @@
   block-size: auto;
   .solar { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); }
   /* เส้นขอบสีข้อความรอง: โหมดมืดกรอบตู้ (#111827) กลืนกับการ์ด 1.11:1 ถ้าไม่มีเส้นนี้ */
-  .frame { fill: var(--call-bg); stroke: var(--text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .frame { fill: var(--box-art-frame); stroke: var(--text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
   .panel { fill: var(--action-bg); }
   .lens { fill: var(--on-dark); opacity: 0.85; }
   .lens-in { fill: var(--brand-dark); }
   .wifi { fill: var(--on-dark); opacity: 0.85; }
   .wifi path { fill: none; stroke: var(--on-dark); stroke-width: 3.5; stroke-linecap: round; }
-  .slot { fill: var(--call-bg); }
+  .slot { fill: var(--box-art-frame); }
   .qr-bg { fill: var(--qr-bg); }
   .qr-ink { fill: var(--qr-ink); }
 }
@@ -373,5 +406,84 @@
   }
   .sos-text {
     font-size: var(--fs-md);
+  }
+}
+
+/* จอมือถือ: ย่อโหมดง่ายให้ปุ่มประวัติทั้งสองพ้นปุ่ม SOS ในจอแรก */
+@media (max-height: 900px) {
+  .easy-hero {
+    gap: 4px;
+    padding: 12px 16px;
+  }
+  .art.unit.lg {
+    inline-size: 80px;
+  }
+  .easy-last {
+    padding-block: 12px;
+    gap: 0;
+  }
+  .easy-two {
+    gap: 12px;
+  }
+  .easy-big {
+    min-block-size: 88px;
+    gap: 4px;
+    padding-block: 8px;
+  }
+}
+/* จอเตี้ย (เช่น 360×640): ตัดภาพตู้ เหลือข้อความสถานะ */
+@media (max-height: 700px) {
+  .art.unit.lg {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .art.unit:not(.lg) {
+    inline-size: 56px;
+  }
+}
+/* จอแคบ: ไม่ให้คำว่า "ช่วยเหลือ" ตกบรรทัด */
+@media (max-width: 379px) {
+  .sos {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .sos .sos-text,
+  .sos.simple-sos .sos-text {
+    font-size: var(--fs-md);
+  }
+}
+@media (max-height: 700px) {
+  .sos.simple-sos {
+    min-block-size: 76px;
+  }
+}
+
+/* ตัวอักษรใหญ่พิเศษบนมือถือ: ตัดไอคอนประดับใน SOS ไม่ให้คำตกบรรทัด และดันปุ่มประวัติขึ้นก่อนการ์ดเวลาตรวจ */
+@media (max-width: 479px) {
+  :host-context(:root[data-text-size='xlarge']) {
+    .sos-ic {
+      display: none;
+    }
+    .sos {
+      padding-inline: 12px;
+    }
+    .sos .sos-text,
+    .sos.simple-sos .sos-text {
+      align-items: center;
+      text-align: center;
+      text-wrap: balance;
+      font-size: var(--fs-md);
+    }
+    .easy-last {
+      order: 1;
+    }
+    .easy-big {
+      min-block-size: 64px;
+    }
+    .easy-big app-icon,
+    .art.unit.lg {
+      display: none;
+    }
   }
 }

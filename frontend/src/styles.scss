@@ -58,9 +58,17 @@
   /* พื้นหลังมืดลงของหน้า SOS (คงที่ทั้งสองธีม) */
   --sos-dim: #4a1013;
   --sos-deep: #7f1d1d;
+  /* ปุ่มหลักบนฉาก --sos-deep (หน้ายืนยัน SOS) */
+  --sos-on-deep-bg: var(--sos-fg);
+  --sos-on-deep-fg: var(--sos-deep);
+  /* กรอบตู้ในภาพประกอบหน้าหลัก */
+  --box-art-frame: #111827;
   /* ปุ่มโทรฉุกเฉิน (191 / 1669) พื้นเข้มคงที่ */
-  --call-bg: #111827;
   --call-fg: #ffffff;
+  /* พื้นปุ่มโทร: เทากลางเข้ม */
+  --call-key-bg: #1e1e21;
+  /* ขอบปุ่มโทร: โหมดมืดพื้นปุ่มใกล้พื้นหน้า ต้องมีเส้นให้เห็นว่าเป็นปุ่ม */
+  --call-key-line: transparent;
   --shadow: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 6%);
   /* สีแดงสำหรับตัวอักษร/ไอคอนเล็ก และพื้นป้ายตัวเลข (contrast ผ่านในโหมดมืด) */
   --brand-text: #9a2f36;
@@ -126,6 +134,8 @@
   --brand-text: #e8a0a5;
   --badge-bg: #b3261e;
   --track: #14171b;
+  --call-key-bg: #343942;
+  --call-key-line: #7b828d;
 
   color-scheme: dark;
 }
@@ -142,11 +152,11 @@
 /* ลิงก์ข้อความในโหมดมืดใช้แดงอ่อนเพื่อ contrast (ปุ่ม/แถว/แท็บมีสีของตัวเอง) */
 @media (prefers-color-scheme: dark) {
   /* เมนูข้างแอดมิน (.side) มีสีของตัวเอง (ปกติ = ตัวอักษรหลัก · ที่เลือก = แดง) — ไม่ให้กฎลิงก์ทั่วไปทับ ไม่งั้นเมนูทุกตัวกลายเป็นแดง */
-  :root:not([data-theme='light']) a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.side a) {
+  :root:not([data-theme='light']) a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.call):not(.side a) {
     color: var(--brand-text);
   }
 }
-:root[data-theme='dark'] a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.side a) {
+:root[data-theme='dark'] a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.call):not(.side a) {
   color: var(--brand-text);
 }
 
@@ -434,6 +444,9 @@ body {
   --radius: 18px;
   --radius-sm: 14px;
   --gap: 12px;
+  /* ป้ายคำเตือนลอย (กลับสีจากพื้นหน้า) */
+  --tip-bg: var(--text);
+  --tip-fg: var(--bg);
   --warn: #7a4700;
   --warn-bg: #fff1d6;
   --orange: #c2410c;
@@ -1021,11 +1034,23 @@ app-area-shell main > :not(router-outlet) {
   padding: 0 16px calc(20px + env(safe-area-inset-bottom));
 }
 
+/* บนพื้นแดง: กรอบโฟกัสสีแดงมองไม่เห็น ใช้สีตัวอักษรบนแดง · ปุ่มโทรมีเส้นขอบให้แยกจากพื้น */
+.easy-sos,
+.incoming .actions,
+.sos-card {
+  :focus-visible {
+    outline-color: var(--sos-fg);
+  }
+}
+.easy-sos {
+  --call-key-line: rgb(255 255 255 / 70%);
+}
+
 /* ปุ่มโทร 191 / 1669 */
 .calls {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 
   &.big {
     grid-template-columns: 1fr;
@@ -1039,8 +1064,9 @@ app-area-shell main > :not(router-outlet) {
   min-block-size: 56px;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
-  background: var(--call-bg);
+  background: var(--call-key-bg);
   color: var(--call-fg);
+  box-shadow: inset 0 0 0 1.5px var(--call-key-line);
   text-decoration: none;
 
   strong {

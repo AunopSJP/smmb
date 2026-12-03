@@ -60,7 +60,7 @@ import { Icon } from './icon';
     h1 {
       font-size: var(--fs-lg);
       font-weight: var(--fw-strong);
-      line-height: 1.35;
+      line-height: 1.4;
       overflow-wrap: break-word;
     }
     .bell {

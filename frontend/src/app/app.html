@@ -2,3 +2,15 @@
   <app-sos-banner [head]="sos.head" />
 }
 <router-outlet />
+<dialog
+  #offlineLayer
+  class="offline-layer"
+  tabindex="-1"
+  [attr.aria-label]="i18n.t({ th: 'ไม่มีอินเทอร์เน็ต', en: 'No internet connection' })"
+  (cancel)="$event.preventDefault()"
+  (close)="keepOffline()"
+>
+  @if (offline()) {
+    <app-error-screen [overlay]="true" (reconnected)="hideOffline()" />
+  }
+</dialog>

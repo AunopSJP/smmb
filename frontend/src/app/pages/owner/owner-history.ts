@@ -26,9 +26,9 @@ const RANGES: { v: Range; label: Tr; days: number | null }[] = [
   { v: 'custom', label: { th: 'เลือกวันที่', en: 'Pick dates' }, days: null },
 ];
 
-const KIND: Record<BoxEvent['type'], { icon: IconName; tone: '' | 'warn'; title: Tr; detail: string }> = {
+const KIND: Record<BoxEvent['type'], { icon: IconName; tone: '' | 'plain'; title: Tr; detail: string }> = {
   inspected: { icon: 'shield', tone: '', title: { th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' }, detail: 'H12-b' },
-  delivered: { icon: 'box', tone: 'warn', title: { th: 'มีของมาส่ง', en: 'Parcel delivered' }, detail: 'H12-c' },
+  delivered: { icon: 'box', tone: 'plain', title: { th: 'มีของมาส่ง', en: 'Parcel delivered' }, detail: 'H12-c' },
 };
 
 /** "วันนี้" ตามเวลาไทย */
@@ -183,7 +183,7 @@ const clockSec = bkkClock;
             @let k = kind[h.type];
             <a class="ev" [routerLink]="url(k.detail)" [queryParams]="{ id: h.id, box: store.boxId() }">
               <time class="when" [attr.datetime]="h.at">{{ time(h.at) }}</time>
-              <span class="pin" [class.warn]="k.tone === 'warn'" aria-hidden="true"></span>
+              <span class="pin" [class.plain]="k.tone === 'plain'" aria-hidden="true"></span>
               <span class="grow">
                 <strong>{{ i18n.t(k.title) }}</strong>
                 <span class="muted small block easy-hide">{{ sub(h) }}</span>
@@ -378,8 +378,8 @@ const clockSec = bkkClock;
     .ev:active .pin {
       box-shadow: 0 0 0 3px var(--brand-lighter);
     }
-    .pin.warn {
-      background: var(--warn);
+    .pin.plain {
+      background: var(--text-muted);
     }
     .log.easy .ev {
       padding-block: 20px;

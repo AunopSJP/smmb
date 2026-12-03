@@ -62,8 +62,9 @@ import { Icon } from './icon';
     }
     li.done .dot,
     li.now .dot {
-      border-color: var(--brand);
-      background: var(--brand);
+      /* ผสมดำ 12% — ตัวเลขขาวบนธีมมืด (--brand สว่างขึ้น) ได้ ≥4.5:1 · ธีมสว่างเข้มขึ้นนิดเดียว */
+      border-color: color-mix(in srgb, var(--brand) 88%, black);
+      background: color-mix(in srgb, var(--brand) 88%, black);
       color: var(--on-dark);
     }
     li.done .line {
