@@ -34,26 +34,26 @@ import { bkkClock, fmtDate } from '../../core/time';
       [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })"
       [bell]="url('H14')"
     />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       @if (failed()) {
         <app-load-error (retry)="retry()" />
       }
       <!-- 1) เรื่องที่ต้องทำก่อน -->
       <app-push-status class="easy-hide" [compact]="true" [dismissible]="true" />
       @for (r of zoneRequests(); track r.id) {
-        <section class="card stack request" role="status">
+        <section class="card stack border border-brand!" role="status">
           <strong>{{ i18n.t({ th: 'หน่วยงานขอดูแลบ้านของคุณ', en: 'An agency asks to cover your house' }) }}</strong>
           <span>{{ r.agency.name }} · {{ i18n.t({ th: 'โซน ', en: 'zone ' }) }}{{ r.zone_name }}</span>
           <span class="muted small">{{ r.box.name }} · {{ i18n.t({ th: 'บ้านเลขที่ ', en: 'house ' }) }}{{ r.box.house_no }}</span>
           <span class="muted small">{{ i18n.t({ th: 'ถ้ายอมรับ เจ้าหน้าที่ของหน่วยงานนี้จะมาตรวจตู้ในเวลาตรวจ และได้รับ SOS ของบ้านนี้', en: 'If you accept, this agency’s officers will check your mailbox during patrol hours and receive your SOS' }) }}</span>
-          <div class="two">
+          <div class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
             <button type="button" class="btn secondary" [disabled]="deciding() === r.id" (click)="decide(r.id, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
             <button type="button" class="btn" [disabled]="deciding() === r.id" (click)="decide(r.id, true)">{{ i18n.t({ th: 'ยอมรับ', en: 'Accept' }) }}</button>
           </div>
         </section>
       }
       @if (loaded() && !failed() && !boxes().length) {
-        <section class="card nobox flex flex-col gap-[8px]" role="status">
+        <section class="card flex flex-col gap-[8px] border-brand-text!" role="status">
           <strong>{{ i18n.t({ th: 'ยังไม่ได้ผูกตู้', en: 'No mailbox linked yet' }) }}</strong>
           <span class="muted small">{{ i18n.t({ th: 'โปรดผูกตู้ก่อน จึงจะตั้งค่าตู้ได้ — สแกน QR เปิดใช้ตู้ที่อยู่ด้านในตู้', en: 'Link your mailbox first to change its settings — scan the activation QR inside the box' }) }}</span>
           <a class="btn" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }">{{ i18n.t({ th: 'ผูกตู้', en: 'Link a mailbox' }) }}</a>
@@ -66,41 +66,41 @@ import { bkkClock, fmtDate } from '../../core/time';
       <!-- 2) ตู้ของฉัน -->
       @if (box(); as b) {
         <!-- 2) ตู้และบ้าน (พับเก็บ แตะเพื่อดู/แก้) -->
-        <h2 class="group">{{ i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</h2>
+        <h2 class="m-[12px_4px_0]! text-sm! font-strong! tracking-[0.02em] text-text-muted!">{{ i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</h2>
         <div class="folds flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden">
-          <details class="fold easy-hide">
-            <summary>
+          <details class="group not-first:border-t not-first:border-line easy-hide">
+            <summary class="flex items-center gap-3 px-4 py-3.5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
-              <span class="grow">
+              <span class="flex-1 min-w-0">
                 <strong>{{ b.name || i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</strong>
                 <span class="muted small block [display:block]">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
               </span>
-              <app-icon name="chevronRight" [size]="18" class="chev" />
+              <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
             </summary>
             <div class="fold-body p-[4px_16px_16px] stack">
               <dl class="kv">
                 <dt>{{ i18n.t({ th: 'ชื่อตู้', en: 'Name' }) }}</dt>
                 <dd>
                   @if (renaming()) {
-                    <input class="name-input text-text" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+                    <input class="w-full! min-h-11! py-1.5! px-2.5! rounded-control! border-[1.5px]! border-line! bg-surface! [font:inherit]! text-text" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
                     <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
-                      <button type="button" class="btn-compact" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                      <button type="button" class="btn-compact" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                     </span>
                   } @else {
-                    {{ b.name }} <button type="button" class="link" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                    {{ b.name }} <button type="button" class="link inline-flex! items-center! min-h-11! border-0! bg-transparent! p-1.5! -m-1.5! [font:inherit]! text-brand-text! cursor-pointer" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
                   }
                 </dd>
                 <dt>{{ i18n.t({ th: 'หมู่บ้าน / ย่าน', en: 'Village / area' }) }}</dt>
                 <dd>
                   @if (editingArea()) {
-                    <input class="name-input text-text" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
+                    <input class="w-full! min-h-11! py-1.5! px-2.5! rounded-control! border-[1.5px]! border-line! bg-surface! [font:inherit]! text-text" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
                     <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
-                      <button type="button" class="btn-compact" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                      <button type="button" class="btn-compact" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                     </span>
                   } @else {
-                    {{ b.area || '—' }} <button type="button" class="link" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                    {{ b.area || '—' }} <button type="button" class="link inline-flex! items-center! min-h-11! border-0! bg-transparent! p-1.5! -m-1.5! [font:inherit]! text-brand-text! cursor-pointer" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
                   }
                 </dd>
                 <dt>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</dt>
@@ -121,14 +121,14 @@ import { bkkClock, fmtDate } from '../../core/time';
             </div>
           </details>
 
-          <details class="fold" [open]="showAddr()" (toggle)="showAddr.set($any($event.target).open)">
-            <summary>
+          <details class="group not-first:border-t not-first:border-line" [open]="showAddr()" (toggle)="showAddr.set($any($event.target).open)">
+            <summary class="flex items-center gap-3 px-4 py-3.5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span class="icon-bubble"><app-icon name="pin" [size]="20" /></span>
-              <span class="grow">
+              <span class="flex-1 min-w-0">
                 <strong>{{ i18n.t({ th: 'ที่อยู่บ้าน', en: 'Home address' }) }}</strong>
                 <span class="muted small block [display:block]">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
               </span>
-              <app-icon name="chevronRight" [size]="18" class="chev" />
+              <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
             </summary>
             <div class="fold-body p-[4px_16px_16px] stack">
               @if (editingAddr()) {
@@ -145,7 +145,7 @@ import { bkkClock, fmtDate } from '../../core/time';
                   </label>
                 }
                 @if (copiedFrom(); as c) {
-                  <p class="copied flex items-center gap-[6px] text-ok small" role="status">
+                  <p class="copied m-0! font-strong! flex items-center gap-[6px] text-ok small" role="status">
                     <app-icon name="check" [size]="16" />
                     {{ i18n.t({ th: 'คัดลอกจากบ้านเลขที่ ', en: 'Copied from house ' }) }}{{ c }}
                   </p>
@@ -154,7 +154,7 @@ import { bkkClock, fmtDate } from '../../core/time';
                   <input maxlength="200" [value]="addr().line" (input)="setAddr('line', $any($event.target).value)" /></label>
                 <app-place-picker [province]="addr().province" [district]="addr().district" [subdistrict]="addr().subdistrict" (changed)="setPlace($event)" />
                 <app-map-pin [editable]="true" [(value)]="pin" />
-                <div class="two">
+                <div class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
                   <button type="button" class="btn secondary" (click)="editingAddr.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
                   <button type="button" class="btn" [disabled]="savingAddr()" (click)="saveAddr()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                 </div>
@@ -174,14 +174,14 @@ import { bkkClock, fmtDate } from '../../core/time';
             </div>
           </details>
 
-          <details class="fold" [open]="showExtras()" (toggle)="showExtras.set($any($event.target).open)">
-            <summary>
+          <details class="group not-first:border-t not-first:border-line" [open]="showExtras()" (toggle)="showExtras.set($any($event.target).open)">
+            <summary class="flex items-center gap-3 px-4 py-3.5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span class="icon-bubble"><app-icon name="user" [size]="20" /></span>
-              <span class="grow">
+              <span class="flex-1 min-w-0">
                 <strong>{{ i18n.t({ th: 'ข้อมูลผู้อยู่อาศัย', en: 'Resident details' }) }}</strong>
                 <span class="muted small block [display:block]">{{ extrasSummary() }}</span>
               </span>
-              <app-icon name="chevronRight" [size]="18" class="chev" />
+              <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
             </summary>
             <div class="fold-body p-[4px_16px_16px] stack">
               <app-profile-extras kind="owner" [(value)]="extras" [tried]="triedExtras()" />
@@ -201,7 +201,7 @@ import { bkkClock, fmtDate } from '../../core/time';
       }
 
       <!-- คนที่ดูแลบ้าน: ถอนความยินยอมได้เอง (ทุกโหมด) -->
-      <h2 class="group">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้าน', en: 'Agencies covering your home' }) }}</h2>
+      <h2 class="m-[12px_4px_0]! text-sm! font-strong! tracking-[0.02em] text-text-muted!">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้าน', en: 'Agencies covering your home' }) }}</h2>
       @if (box(); as b) {
         @if (!agencies().length) {
           <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีหน่วยงานดูแลบ้านนี้', en: 'No agency covers this house yet' }) }}</p>
@@ -211,9 +211,9 @@ import { bkkClock, fmtDate } from '../../core/time';
         @if (agencies().length) {
           <div class="menu">
             @for (a of agencies(); track a.id) {
-              <div class="menu-row agency">
+              <div class="menu-row flex-wrap">
                 <app-icon class="mi" name="shield" [size]="20" />
-                <span class="grow">
+                <span class="flex-1 min-w-0">
                   <strong>{{ a.name }}</strong>
                   @if (a.suspended) {
                     <span class="sub">{{ i18n.t({ th: 'ถูกระงับชั่วคราว · ตอนนี้ไม่ได้ตรวจและไม่รับ SOS ของบ้านนี้ · ฉุกเฉินโทร 191 / 1669', en: 'Suspended · not inspecting or receiving SOS for this house now · in an emergency call 191 / 1669' }) }}</span>
@@ -221,7 +221,7 @@ import { bkkClock, fmtDate } from '../../core/time';
                     <span class="sub easy-hide">{{ i18n.t({ th: 'โซน ', en: 'Zone ' }) }}{{ a.zone_names.join(', ') }}</span>
                   }
                 </span>
-                <button type="button" class="btn-compact" [disabled]="leaving() !== null" (click)="leave(b, a)">
+                <button type="button" class="flex-[1_0_100%] min-[640px]:flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-base font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="leaving() !== null" (click)="leave(b, a)">
                   {{ i18n.t({ th: 'เลิกให้หน่วยงานนี้ดูแล', en: 'Stop this agency covering me' }) }}
                 </button>
               </div>
@@ -236,11 +236,11 @@ import { bkkClock, fmtDate } from '../../core/time';
       </nav>
 
       <!-- แอป -->
-      <h2 class="group">{{ i18n.t({ th: 'แอป', en: 'App' }) }}</h2>
+      <h2 class="m-[12px_4px_0]! text-sm! font-strong! tracking-[0.02em] text-text-muted!">{{ i18n.t({ th: 'แอป', en: 'App' }) }}</h2>
       <nav class="menu">
         <a class="menu-row" [class.priority]="!pushOn()" routerLink="/settings/notifications">
           <app-icon class="mi" name="bell" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' }) }}</strong>
             @if (!pushOn()) {
               <span class="sub">{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้เปิด — แตะเพื่อเปิด', en: 'Off on this device — tap to turn on' }) }}</span>
@@ -259,11 +259,11 @@ import { bkkClock, fmtDate } from '../../core/time';
       <app-account-actions current="owner" from="H13" />
 
       <!-- C2: การกระทำที่ย้อนกลับไม่ได้อยู่ท้ายหน้า แยกกลุ่มชัดเจน + ยังมีขั้นยืนยัน -->
-      <div class="menu danger-menu">
+      <div class="menu [&>.menu-row:first-child:not(:last-child)_strong]:text-sos! [&>.menu-row:first-child:not(:last-child)_.mi]:text-sos! [&>.menu-row:last-child_strong]:text-brand-text!">
         @if (box(); as b) {
           <button type="button" class="menu-row easy-hide" [disabled]="releasing()" (click)="release(b)">
             <app-icon class="mi" name="box" [size]="20" />
-            <span class="grow">
+            <span class="flex-1 min-w-0">
               <strong>{{ i18n.t({ th: 'ยกเลิกการผูกตู้นี้', en: 'Unlink this mailbox' }) }}</strong>
               <span class="sub">{{ i18n.t({ th: 'ใช้เมื่อขายบ้านหรือย้ายออก · ต้องทำก่อนลบบัญชี', en: 'For when you sell or move out · needed before deleting your account' }) }}</span>
             </span>
@@ -272,7 +272,7 @@ import { bkkClock, fmtDate } from '../../core/time';
         }
         <button type="button" class="menu-row" (click)="signout()">
           <app-icon class="mi" name="signout" [size]="20" />
-          <span class="grow"><strong>{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</strong></span>
+          <span class="flex-1 min-w-0"><strong>{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</strong></span>
         </button>
       </div>
     </div>
@@ -280,9 +280,9 @@ import { bkkClock, fmtDate } from '../../core/time';
     <!-- แถวเมนูเดียวใช้ทุกกลุ่ม ทั้งโหมดง่ายและปกติ -->
     <ng-template #row let-m>
       @if (m.needsBox && loaded() && !boxes().length) {
-        <div class="menu-row disabled" aria-disabled="true">
+        <div class="menu-row opacity-[0.55] cursor-not-allowed" aria-disabled="true">
           <app-icon class="mi" [name]="m.icon" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t(m.title) }}</strong>
             <span class="sub">{{ i18n.t({ th: 'ผูกตู้ก่อนจึงจะใช้ได้', en: 'Link a mailbox first' }) }}</span>
           </span>
@@ -290,7 +290,7 @@ import { bkkClock, fmtDate } from '../../core/time';
       } @else {
         <a class="menu-row" [class.easy-hide]="m.easyHide" [routerLink]="url(m.code)" [queryParams]="m.needsBox ? boxQuery() : null">
           <app-icon class="mi" [name]="m.icon" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t(m.title) }}</strong>
             @if (m.sub) {
               <span class="sub">{{ i18n.t(m.sub) }}</span>
@@ -300,126 +300,6 @@ import { bkkClock, fmtDate } from '../../core/time';
         </a>
       }
     </ng-template>
-  `,
-  styles: `
-    .request {
-      border: 1px solid var(--brand);
-    }
-    .group {
-      margin: 12px 4px 0;
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-      letter-spacing: 0.02em;
-      color: var(--text-muted);
-    }
-    /* หน่วยงาน: ปุ่มเลิกดูแลขึ้นบรรทัดใหม่เต็มความกว้างบนมือถือ กดพลาดยาก */
-    .agency {
-      flex-wrap: wrap;
-    }
-    .agency .btn-compact {
-      flex: 1 0 100%;
-      min-block-size: 44px;
-      font-size: var(--fs-base);
-    }
-    @media (min-width: 640px) {
-      .agency .btn-compact {
-        flex: none;
-      }
-    }
-    .btn-compact {
-      flex: none;
-      min-block-size: 44px;
-      padding: 0 16px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-      cursor: pointer;
-    }
-    .danger-menu .menu-row:first-child:not(:last-child) strong,
-    .danger-menu .menu-row:first-child:not(:last-child) .mi {
-      color: var(--sos);
-    }
-    .danger-menu .menu-row:last-child strong {
-      color: var(--brand-text);
-    }
-    .btn-compact[disabled] {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-    .fold + .fold {
-      border-block-start: 1px solid var(--line);
-    }
-    .fold summary {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 16px;
-      min-block-size: 56px;
-      cursor: pointer;
-      list-style: none;
-    }
-    .fold summary::-webkit-details-marker {
-      display: none;
-    }
-    .fold .chev {
-      transition: transform 0.15s;
-    }
-    .fold[open] .chev {
-      transform: rotate(90deg);
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-    @media (max-width: 479px) {
-      .two {
-        grid-template-columns: 1fr;
-      }
-    }
-    .copied {
-      margin: 0;
-      font-weight: var(--fw-strong);
-    }
-    .nobox {
-      border-color: var(--brand-text);
-    }
-    .menu-row.disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .name-input {
-      inline-size: 100%;
-      min-block-size: 44px;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--line);
-      background: var(--surface);
-      font: inherit;
-    }
-    .link {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      border: 0;
-      background: none;
-      padding: 6px;
-      margin: -6px;
-      font: inherit;
-      color: var(--brand-text);
-      cursor: pointer;
-    }
-    .link.strong {
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class OwnerSettings {
