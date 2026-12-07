@@ -242,7 +242,7 @@ export class HeadZones implements OnInit {
   selector: 'app-head-zone-edit',
   imports: [PageHeader, RouterLink, LoadError, EmptyState, LoadingRows, HousesMap, PlacePicker, TimeSelect, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './head-zone-edit.scss',
+  styleUrl: './head-zone-edit.css',
   template: `
     <app-page-header [caption]="isNew() ? i18n.t({ th: 'สร้างโซน', en: 'New zone' }) : i18n.t({ th: 'แก้ไขโซน', en: 'Edit zone' })" [title]="name() || i18n.t({ th: 'โซนใหม่', en: 'New zone' })" [back]="url('L06')" />
     <div class="stack grow">

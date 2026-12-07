@@ -335,7 +335,7 @@ interface Segment {
       <button type="button" class="btn secondary signout mobile-only easy-only" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
   `,
-  styleUrl: './admin-home.scss',
+  styleUrl: './admin-home.css',
 })
 export class AdminHome implements OnInit {
   protected readonly i18n = inject(I18n);

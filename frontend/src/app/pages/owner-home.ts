@@ -387,7 +387,7 @@ const REFRESH_MS = 10_000;
       <p class="muted center page">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
     }
   `,
-  styleUrl: './owner-home.scss',
+  styleUrl: './owner-home.css',
   styles: `
     .sos-open {
       display: flex;

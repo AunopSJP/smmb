@@ -606,7 +606,7 @@ const MOCK_SCREENS = new Set<string>();
     main.full {
       padding: 0;
     }
-    /* หน้าลูกเต็มความสูง: อยู่ใน styles.scss (สไตล์ของ component นี้ไปไม่ถึงหน้าลูก) */
+    /* หน้าลูกเต็มความสูง: อยู่ใน styles.css (สไตล์ของ component นี้ไปไม่ถึงหน้าลูก) */
     app-tab-bar {
       inline-size: 100%;
       max-inline-size: var(--content-w, 640px);

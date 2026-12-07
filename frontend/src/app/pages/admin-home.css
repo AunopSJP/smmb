@@ -60,7 +60,7 @@
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
-/* กฎกลาง "การ์ดแอดมินมือถือ" (styles.scss) ให้ .kpi มีมุมมน+เงา — ที่นี่เป็นช่องในแถบเดียว จึงต้องเป็นสี่เหลี่ยมไร้เงา */
+/* กฎกลาง "การ์ดแอดมินมือถือ" (styles.css) ให้ .kpi มีมุมมน+เงา — ที่นี่เป็นช่องในแถบเดียว จึงต้องเป็นสี่เหลี่ยมไร้เงา */
 :host .kpis .kpi {
   border: 0;
   border-radius: 0;
@@ -371,7 +371,7 @@
 .show-sm {
   display: block;
 }
-/* D3: การเปลี่ยนตาราง "ต้องจัดการ" เป็นการ์ดบนมือถืออยู่ใน styles.scss (ลดขนาด bundle ของคอมโพเนนต์) */
+/* D3: การเปลี่ยนตาราง "ต้องจัดการ" เป็นการ์ดบนมือถืออยู่ใน styles.css (ลดขนาด bundle ของคอมโพเนนต์) */
 @media (max-width: 719px) {
   .hide-sm {
     display: none;
