@@ -1,15 +1,11 @@
-/* Tailwind v4 สำหรับงานย้ายสไตล์ — ดู docs/TAILWIND_MIGRATION.md
-   - ไฟล์นี้ต้องเป็น CSS ธรรมดา: Tailwind ใช้กับ Sass โดยตรงไม่ได้ (styles.scss ยังเป็นไฟล์แยก)
-   - ไม่เปิด Preflight และไม่ import theme.css ของ Tailwind (ไม่ให้ค่าเริ่มต้นของ Tailwind รั่วเข้าแอป)
-   - source(none) + @source inline(): สร้าง utility เฉพาะคลาสที่ย้ายแล้วจริง ไม่สแกนโปรเจ็ค
-     (ไม่งั้นคำเช่น flex / grid / hidden / border ในโค้ดเดิมจะกลายเป็น utility โดยไม่ตั้งใจ)
-   - ไม่ใช้ @layer เลย (utility ไม่อยู่ใน layer · ไม่มี @layer ในหน้า): วัดแล้วว่าแค่มี @layer ในหน้า Chromium ก็วาดมุมโค้งของแถบบันทึก D10 ต่างไป 1/255 ใน 16 พิกเซล แม้เป็น @layer ว่างที่ไม่เกี่ยวกับอะไร
-   - utility ที่ไม่อยู่ใน layer มี specificity (0,1,0) และอยู่หลัง styles.scss → กฎเดิมที่ specificity สูงกว่า/สไตล์คอมโพเนนต์ [_ngcontent] ยังชนะ · ย้ายองค์ประกอบใดต้องลบกฎเดิมของมันใน commit เดียวกัน (codemod ตรวจให้)
-   - ไฟล์ส่วนที่สร้างอัตโนมัติ: แก้ผ่าน visual/migrate.mjs + visual/sources.mjs ไม่ต้องแก้มือ */
-@import 'tailwindcss/utilities.css' source(none);
+/* Tailwind v4 — สร้างโดย visual/gen-theme.mjs (แก้ที่สคริปต์ ไม่แก้มือ) · ดู docs/TAILWIND_MIGRATION.md
+   - โทเคนจริง (สี/ขนาด/ธีมมืด/โหมดง่าย/--text-scale) อยู่ใน styles.css เป็นตัวแปร CSS · @theme inline แค่ผูกชื่อ utility → var(--โทเคน)
+     ธีมมืด · data-mode · ขนาดตัวอักษรจึงไหลตามอัตโนมัติ (ไม่ resolve ค่าครั้งเดียวที่ :root)
+   - ไม่เปิด Preflight · ไม่ใช้ค่าเริ่มต้นของ Tailwind (--*: initial) */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/utilities.css' layer(utilities);
+@source './app';
 
-/* โทเคนเดิมใน styles.scss ผูกด้วย `inline` — utility ได้ var(--โทเคนเดิม) ตรงตัว
-   ธีมมืด · data-mode · --text-scale จึงไหลตามเหมือนเดิม (ไม่ resolve ค่าครั้งเดียวที่ :root) */
 @theme inline {
   --*: initial;
   --color-brand: var(--brand);
@@ -55,6 +51,7 @@
   --color-box-art-frame: var(--box-art-frame);
   --color-call-fg: var(--call-fg);
   --color-call-key-bg: var(--call-key-bg);
+  --color-call-key-line: var(--call-key-line);
   --color-brand-text: var(--brand-text);
   --color-badge-bg: var(--badge-bg);
   --color-track: var(--track);
@@ -75,26 +72,36 @@
   --color-ib-danger-fg: var(--ib-danger-fg);
   --color-ib-ok-bg: var(--ib-ok-bg);
   --color-ib-ok-fg: var(--ib-ok-fg);
+  
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-base: var(--fs-base);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
   --font-weight-strong: var(--fw-strong);
+  --font-sans: var(--font);
+  --font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
+  
+  --radius-chip: var(--radius-xs);
+  --radius-control: var(--radius-sm);
+  --radius-card: var(--radius);
+  --radius-sheet: var(--radius-lg);
+  --radius-pill: 999px;
+  
+  --shadow-card: var(--shadow);
+  --shadow-lifted: var(--shadow-float);
+  
+  --spacing: 4px;
+  
+  --breakpoint-sm: 701px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
 }
 
-/* utility ที่ย้ายแล้ว (หนึ่งบรรทัดต่อหนึ่ง @source inline — ตัวแบ่งคือช่องว่างเท่านั้น ขึ้นบรรทัดใหม่ในสตริงจะทำให้ token ติดกัน) */
-@source inline("[align-items:end] [aspect-ratio:3_/_4] [background:#f2f2f2] [background:rgb(10_12_14_/_55%)] [background:rgb(255_255_255_/_12%)] [block-size:22px]");
-@source inline("[block-size:36px] [block-size:42px] [block-size:44px] [block-size:46px] [box-shadow:var(--shadow)] [break-inside:avoid]");
-@source inline("[display:block] [display:grid] [display:inline-grid] [font-size:var(--fs-xs)] [grid-column:span_4] [grid-template-columns:repeat(auto-fill,_minmax(190px,_1fr))]");
-@source inline("[grid-template-columns:repeat(auto-fit,_minmax(260px,_1fr))] [grid-template-columns:repeat(auto-fit,_minmax(min(100%,_10.5rem),_1fr))] [inline-size:100%] [inline-size:22px] [inline-size:36px] [inline-size:42px]");
-@source inline("[inline-size:44px] [inline-size:46px] [inline-size:min(100%,_240px)] [inline-size:min(80vw,_300px)] [inset:0] [line-height:1.5]");
-@source inline("[list-style:none] [margin-block-end:4px] [margin-block-start:12px] [margin-block-start:4px] [margin-block-start:8px] [max-block-size:248px]");
-@source inline("[max-block-size:60vh] [min-inline-size:0] [order:1] [overflow-wrap:break-word] [overflow-y:auto] [overscroll-behavior:contain]");
-@source inline("[place-items:center] [white-space:pre-wrap] [z-index:90] bg-action-bg bg-bg bg-brand-light");
-@source inline("bg-icon-bg bg-ok-bg bg-qr-bg bg-sos-bg bg-surface bg-warn-bg");
-@source inline("fixed flex flex-1 flex-col flex-none flex-wrap");
-@source inline("gap-[10px] gap-[12px] gap-[14px] gap-[2px] gap-[2px_12px] gap-[3px]");
-@source inline("gap-[4px] gap-[4px_8px] gap-[6px] gap-[8px] gap-[8px_12px] gap-[var(--gap)]");
-@source inline("h-[100%] inline-flex items-baseline items-center items-start justify-between");
-@source inline("justify-center m-[0] m-[10px_8px] m-[4px_0_0] overflow-hidden p-[0_8px]");
-@source inline("p-[10px] p-[10px_12px] p-[10px_14px] p-[12px_14px] p-[12px_16px] p-[20px]");
-@source inline("p-[4px_12px] p-[4px_16px] p-[4px_16px_16px] p-[6mm] ps-[20px] px-[4px]");
-@source inline("rounded-[4mm] rounded-[50%] rounded-[999px] rounded-[var(--radius)] rounded-[var(--radius-sm)] text-action-fg");
-@source inline("text-brand-dark text-brand-text text-center text-ok text-sos text-sos-fg");
-@source inline("text-start text-text text-text-muted text-warn w-[100%] whitespace-nowrap");
+/* variant ของแอป */
+@custom-variant easy (:root[data-mode='easy'] &);
+@custom-variant hover-device (@media (hover: hover) { &:hover });
+@custom-variant coarse (@media (pointer: coarse));

@@ -1,8 +1,8 @@
-// โทเคนสีและขนาด — docs/smmb-design.md §11
-// ✅ 2026-11-06 ผู้ใช้สั่ง "ใช้สีแดงเป็นหลักแต่ไม่แดงจ๋า" (ตามแคนวาสดีไซน์ UX/UI): สีหลัก = แดงหม่น #9a2f36
-// ไม่ใช้พื้นหลังชมพู/แดงอ่อน — พื้นรองใช้เทากลาง · SOS ใช้แดงเข้มกว่า (--sos) · เปลี่ยนได้ที่โทเคนเหล่านี้ที่เดียว
-// ธีม: ตามเครื่อง (ค่าเริ่มต้น) / บังคับด้วย <html data-theme="light|dark">
-// ขนาดตัวอักษร: <html data-text-size="normal|large|xlarge">
+/* โทเคนสีและขนาด — docs/smmb-design.md §11 */
+/* ✅ 2026-11-06 ผู้ใช้สั่ง "ใช้สีแดงเป็นหลักแต่ไม่แดงจ๋า" (ตามแคนวาสดีไซน์ UX/UI): สีหลัก = แดงหม่น #9a2f36 */
+/* ไม่ใช้พื้นหลังชมพู/แดงอ่อน — พื้นรองใช้เทากลาง · SOS ใช้แดงเข้มกว่า (--sos) · เปลี่ยนได้ที่โทเคนเหล่านี้ที่เดียว */
+/* ธีม: ตามเครื่อง (ค่าเริ่มต้น) / บังคับด้วย <html data-theme="light|dark"> */
+/* ขนาดตัวอักษร: <html data-text-size="normal|large|xlarge"> */
 
 :root {
   --brand: #9a2f36;
@@ -110,7 +110,39 @@
   color-scheme: light;
 }
 
-@mixin dark {
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --brand: #c4545c;
+    --brand-dark: #e8a0a5;
+    --brand-light: #2a2b2f;
+    --brand-lighter: #222327;
+    --sos: #e8686e;
+    /* พื้นปุ่มโหมดมืด: เข้มพอให้ตัวอักษรขาวผ่าน AA (≥4.5) แต่ยังแยกจากพื้นหลัง ≥3:1 */
+    --action-bg: #b03b44;
+    --switch-on: color-mix(in srgb, var(--action-bg) 80%, #fff);
+    --action-fg: #fff;
+    --sos-bg: #b03a42;
+    --sos-fg: #fff;
+    --icon-bg: #2a2e35;
+
+    /* พื้นหลังเข้มกว่าการ์ดชัดเจน + เส้นขอบบาง ๆ แทนเงา (โหมดมืดเงามองไม่เห็น) */
+    --bg: #0f1114;
+    --surface: #1e2227;
+    --text: #eceef1;
+    --text-muted: #a3a9b2;
+    --ok: #4cc777;
+    --shadow: 0 0 0 1px rgb(255 255 255 / 7%);
+    --brand-text: #e8a0a5;
+    --badge-bg: #b3261e;
+    --track: #14171b;
+    --call-key-bg: #343942;
+    --call-key-line: #7b828d;
+
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
   --brand: #c4545c;
   --brand-dark: #e8a0a5;
   --brand-light: #2a2b2f;
@@ -138,15 +170,6 @@
   --call-key-line: #7b828d;
 
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    @include dark;
-  }
-}
-:root[data-theme='dark'] {
-  @include dark;
 }
 
 /* ลิงก์ข้อความในโหมดมืดใช้แดงอ่อนเพื่อ contrast (ปุ่ม/แถว/แท็บมีสีของตัวเอง) */
@@ -438,7 +461,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-// ── ชิ้นส่วนร่วม (ตาม wireframe) ─────────────────────────────
+/* ── ชิ้นส่วนร่วม (ตาม wireframe) ───────────────────────────── */
 
 :root {
   --radius: 18px;
@@ -800,7 +823,7 @@ app-area-shell main > :not(router-outlet) {
   flex-direction: column;
 }
 
-// ── ชิ้นส่วนของหน้าเจ้าของบ้าน (ใช้หลายหน้า) ──────────────────
+/* ── ชิ้นส่วนของหน้าเจ้าของบ้าน (ใช้หลายหน้า) ────────────────── */
 
 /* ข้อมูลแบบ หัวข้อ : ค่า (หน้ารายละเอียด) */
 .kv {
@@ -1112,7 +1135,7 @@ app-area-shell main > :not(router-outlet) {
   }
 }
 
-// ── ชิ้นส่วนของหน้าเจ้าหน้าที่ ────────────────────────────────
+/* ── ชิ้นส่วนของหน้าเจ้าหน้าที่ ──────────────────────────────── */
 
 /* หน้าเต็มจอ (ไม่มีแท็บ) ที่ต้องมีขอบเอง */
 .pad {
@@ -1416,7 +1439,7 @@ input[type='checkbox']:not(.switch):disabled {
   color: var(--ok);
 }
 
-// ── ฟอร์มยาว: แบ่งเป็นกลุ่ม (การ์ด + หัวข้อ) · ช่องคู่จัดเรียงเองตามความกว้าง ───────────
+/* ── ฟอร์มยาว: แบ่งเป็นกลุ่ม (การ์ด + หัวข้อ) · ช่องคู่จัดเรียงเองตามความกว้าง ─────────── */
 .form-section {
   display: grid;
   gap: 12px;
@@ -1426,11 +1449,11 @@ input[type='checkbox']:not(.switch):disabled {
   box-shadow: var(--shadow);
   min-inline-size: 0;
 }
-// ระยะระหว่างกลุ่ม (section) ต้องห่างกว่าระยะในกลุ่ม: 16px ของ .stack + 8px = 24px
+/* ระยะระหว่างกลุ่ม (section) ต้องห่างกว่าระยะในกลุ่ม: 16px ของ .stack + 8px = 24px */
 section.form-section + section.form-section {
   margin-block-start: 8px;
 }
-// อยู่ในการ์ดอยู่แล้ว (เช่น หน้าตั้งค่า) → ไม่ซ้อนการ์ดซ้อนการ์ด
+/* อยู่ในการ์ดอยู่แล้ว (เช่น หน้าตั้งค่า) → ไม่ซ้อนการ์ดซ้อนการ์ด */
 .card .form-section {
   padding: 0;
   background: transparent;
@@ -1456,7 +1479,7 @@ section.form-section + section.form-section {
   align-items: end;
 }
 
-// กลุ่มช่องกรอก: ไม่ใช้กรอบเดิมของเบราว์เซอร์ (หัวข้อกลุ่มเป็นตัวหนา)
+/* กลุ่มช่องกรอก: ไม่ใช้กรอบเดิมของเบราว์เซอร์ (หัวข้อกลุ่มเป็นตัวหนา) */
 fieldset {
   border: 0;
   padding: 0;
@@ -1512,10 +1535,10 @@ fieldset {
   }
 }
 
-// ── กลุ่มช่องที่ไม่บังคับ พับไว้ ("เพิ่มภายหลังก็ได้") ───────────────────────
+/* ── กลุ่มช่องที่ไม่บังคับ พับไว้ ("เพิ่มภายหลังก็ได้") ─────────────────────── */
 /* กลุ่มที่พับได้ ("เพิ่มภายหลังก็ได้") */
 details.opt {
-  // หน้าตาการ์ดมาจาก .form-section (ใส่ class นั้นคู่กับ opt) — ที่นี่กำหนดแค่ส่วนพับ/ขยาย
+  /* หน้าตาการ์ดมาจาก .form-section (ใส่ class นั้นคู่กับ opt) — ที่นี่กำหนดแค่ส่วนพับ/ขยาย */
   &.invalid {
     box-shadow: 0 0 0 2px var(--sos);
   }
@@ -1565,7 +1588,7 @@ details.opt {
   color: var(--text-muted);
 }
 
-// ── ตัวเลือกแบบเม็ดยา (ติ๊กได้หลายข้อ) ───────────────────────────
+/* ── ตัวเลือกแบบเม็ดยา (ติ๊กได้หลายข้อ) ─────────────────────────── */
 .chip-toggle {
   display: inline-flex;
   align-items: center;
@@ -1593,7 +1616,7 @@ details.opt {
   }
 }
 
-// ── ช่องกรอก (ค้นหา / ตัวเลข / รหัส / ข้อความ) ─────────────────
+/* ── ช่องกรอก (ค้นหา / ตัวเลข / รหัส / ข้อความ) ───────────────── */
 .field {
   display: flex;
   flex-direction: column;
@@ -1776,8 +1799,8 @@ app-step-progress + form > .card.err:first-child {
   }
 }
 
-// ── แอดมินบนจอคอม: ออกแบบใหม่ (≥1024px) ───────────────────────
-// ชิ้นส่วนร่วมของมือถือใช้ปุ่มเต็มความกว้าง/การ์ดลอย → บนจอคอมเปลี่ยนเป็นปุ่มพอดีตัว · การ์ดมีเส้นขอบ · รายการแบบตาราง
+/* ── แอดมินบนจอคอม: ออกแบบใหม่ (≥1024px) ─────────────────────── */
+/* ชิ้นส่วนร่วมของมือถือใช้ปุ่มเต็มความกว้าง/การ์ดลอย → บนจอคอมเปลี่ยนเป็นปุ่มพอดีตัว · การ์ดมีเส้นขอบ · รายการแบบตาราง */
 @media (min-width: 1024px) {
   .admin-layout {
     --line-strong: color-mix(in srgb, var(--text-muted) 32%, transparent);
@@ -1804,7 +1827,7 @@ app-step-progress + form > .card.err:first-child {
       font-size: var(--fs-md);
     }
 
-    // ปุ่ม: พอดีตัว ไม่ยืดเต็มจอ
+    /* ปุ่ม: พอดีตัว ไม่ยืดเต็มจอ */
     .btn {
       inline-size: auto;
       min-block-size: 40px;
@@ -1838,13 +1861,13 @@ app-step-progress + form > .card.err:first-child {
     .card.stack > .btn {
       align-self: flex-start;
     }
-    // ปุ่มในตารางสองช่อง/แถวฟอร์มให้เต็มช่องของตัวเอง
+    /* ปุ่มในตารางสองช่อง/แถวฟอร์มให้เต็มช่องของตัวเอง */
     .two > .btn,
     .add > .btn {
       inline-size: 100%;
     }
 
-    // ช่องกรอก
+    /* ช่องกรอก */
     .field {
       input,
       textarea,
@@ -1874,7 +1897,7 @@ app-step-progress + form > .card.err:first-child {
       }
     }
 
-    // การ์ดตัวเลข
+    /* การ์ดตัวเลข */
     .stats {
       gap: var(--gap);
     }
@@ -1907,7 +1930,7 @@ app-step-progress + form > .card.err:first-child {
       }
     }
 
-    // รายการ = ตาราง: แถวสูงพอดี มี hover
+    /* รายการ = ตาราง: แถวสูงพอดี มี hover */
     .list {
       border-radius: var(--radius);
     }
@@ -1950,12 +1973,12 @@ app-step-progress + form > .card.err:first-child {
       }
     }
 
-    // กล่องสรุปทั้งหน้า: หัวข้อ + เนื้อหา คั่นด้วยเส้นบาง
+    /* กล่องสรุปทั้งหน้า: หัวข้อ + เนื้อหา คั่นด้วยเส้นบาง */
     .info-box {
       border-radius: var(--radius-sm);
     }
 
-    // หน้าที่เป็นฟอร์ม/ขั้นตอน: จำกัดความกว้างให้อ่านและกรอกง่าย (ไม่ยืดเต็มจอ)
+    /* หน้าที่เป็นฟอร์ม/ขั้นตอน: จำกัดความกว้างให้อ่านและกรอกง่าย (ไม่ยืดเต็มจอ) */
     :is(
         app-admin-config,
         app-tech-checklist,
@@ -2032,7 +2055,7 @@ app-step-progress + form > .card.err:first-child {
   }
 }
 
-// ═══ ความกว้างเนื้อหาตามชนิดจอ (สวย/อ่านง่าย ไม่แคบหรือกว้างเกิน) ═══════════════════
+/* ═══ ความกว้างเนื้อหาตามชนิดจอ (สวย/อ่านง่าย ไม่แคบหรือกว้างเกิน) ═══════════════════ */
 .frame {
   --content-w: min(100%, 720px);
 }
@@ -2067,7 +2090,7 @@ app-step-progress + form > .card.err:first-child {
   }
 }
 
-// ═══ หน้า auth: บนจอคอมจำกัดความกว้างและไม่ดันปุ่มไปชิดล่าง (canvas เป็นจอ 390px) ═══
+/* ═══ หน้า auth: บนจอคอมจำกัดความกว้างและไม่ดันปุ่มไปชิดล่าง (canvas เป็นจอ 390px) ═══ */
 @media (min-width: 701px) {
   .auth-layout {
     .grow {
@@ -2079,7 +2102,7 @@ app-step-progress + form > .card.err:first-child {
   }
 }
 
-// ═══ แอดมิน: ระบบดีไซน์ (เรียบ คอนทราสต์สูง พื้นขาว/เทาอ่อน — ใช้สีเฉพาะที่สื่อความหมาย) ═══════════════
+/* ═══ แอดมิน: ระบบดีไซน์ (เรียบ คอนทราสต์สูง พื้นขาว/เทาอ่อน — ใช้สีเฉพาะที่สื่อความหมาย) ═══════════════ */
 .admin-layout {
   --bg: #f2f4f7;
   --surface: #ffffff;
@@ -2103,7 +2126,31 @@ app-step-progress + form > .card.err:first-child {
   --shadow: 0 1px 2px rgb(16 24 40 / 6%);
   --focus: 0 0 0 3px rgb(154 47 54 / 25%);
 }
-@mixin admin-dark {
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .admin-layout {
+      --bg: #0e1013;
+      --surface: #16191e;
+      --text: #eef0f3;
+      --text-muted: #9aa3af;
+      --line: #242933;
+      --line-strong: #343b48;
+      --icon-bg: #20252d;
+      --brand: #c4545c;
+      --brand-dark: #e8a0a5;
+      --brand-light: #25262a;
+      --brand-lighter: #1d1e22;
+      --ok: #4cc777;
+      --ok-bg: #132a1c;
+      --warn: #f3c25b;
+      --warn-bg: #2f2610;
+      --sos: #f0706b;
+      --danger-bg: #2e1517;
+      --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+      --focus: 0 0 0 3px rgb(196 84 92 / 35%);
+      --track: #14171b;
+  }
+}
+:root[data-theme='dark'] .admin-layout {
   --bg: #0e1013;
   --surface: #16191e;
   --text: #eef0f3;
@@ -2124,14 +2171,6 @@ app-step-progress + form > .card.err:first-child {
   --shadow: 0 1px 2px rgb(0 0 0 / 40%);
   --focus: 0 0 0 3px rgb(196 84 92 / 35%);
   --track: #14171b;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .admin-layout {
-    @include admin-dark;
-  }
-}
-:root[data-theme='dark'] .admin-layout {
-  @include admin-dark;
 }
 
 /* แท็บเล็ต/มือถือ (ยังไม่มี sidebar): ใช้โทเคนเดียวกับแคนวาส — จอคอม ≥1024 ใช้ระบบคอนโซลเดิม */
@@ -2319,7 +2358,7 @@ app-step-progress + form > .card.err:first-child {
     flex: none;
   }
 
-  // ── ปุ่ม ──
+  /* ── ปุ่ม ── */
   .btn {
     font-weight: 600;
     letter-spacing: 0.005em;
@@ -2351,7 +2390,7 @@ app-step-progress + form > .card.err:first-child {
     }
   }
 
-  // ── ช่องกรอก ──
+  /* ── ช่องกรอก ── */
   input[type='text'],
   input[type='search'],
   input[type='number'],
@@ -2389,7 +2428,7 @@ app-step-progress + form > .card.err:first-child {
     color: var(--text-muted);
   }
 
-  // ── ป้ายสถานะ: จุดสี + ข้อความ (ไม่พึ่งสีอย่างเดียว) ──
+  /* ── ป้ายสถานะ: จุดสี + ข้อความ (ไม่พึ่งสีอย่างเดียว) ── */
   .chip {
     gap: 6px;
     padding: 3px 10px;
@@ -2415,7 +2454,7 @@ app-step-progress + form > .card.err:first-child {
     border-color: color-mix(in srgb, var(--sos) 25%, transparent);
   }
 
-  // ── ตัวกรองแบบแคปซูล ──
+  /* ── ตัวกรองแบบแคปซูล ── */
   .segmented.chips button {
     border: 1px solid var(--line-strong);
     background: var(--surface);
@@ -2438,7 +2477,7 @@ app-step-progress + form > .card.err:first-child {
     color: var(--ib-fg);
   }
 
-  // ── ตารางข้อมูล (D03/D05/D09/D11/D14) ──
+  /* ── ตารางข้อมูล (D03/D05/D09/D11/D14) ── */
   .list {
     border-color: var(--line-strong);
     box-shadow: var(--shadow);
@@ -2487,7 +2526,7 @@ app-step-progress + form > .card.err:first-child {
     }
   }
 
-  // ── แถบเครื่องมือ: ค้นหา + ตัวกรอง + ปุ่มหลัก อยู่ในแถบเดียว ──
+  /* ── แถบเครื่องมือ: ค้นหา + ตัวกรอง + ปุ่มหลัก อยู่ในแถบเดียว ── */
   .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -2555,7 +2594,7 @@ app-step-progress + form > .card.err:first-child {
     min-block-size: 44px;
   }
 
-  // ── แท็บในหน้า (เช่น หมวดของตู้ D04) ──
+  /* ── แท็บในหน้า (เช่น หมวดของตู้ D04) ── */
   .tabs {
     display: flex;
     gap: 2px;
@@ -2595,7 +2634,7 @@ app-step-progress + form > .card.err:first-child {
     color: var(--brand);
   }
 
-  // ── การ์ดทางเข้าแบบตาราง (ศูนย์รวมเมนู D16) ──
+  /* ── การ์ดทางเข้าแบบตาราง (ศูนย์รวมเมนู D16) ── */
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -2668,7 +2707,7 @@ app-step-progress + form > .card.err:first-child {
     margin-inline-start: auto;
   }
 
-  // ── หัวข้อกลุ่ม + สถานะว่าง ──
+  /* ── หัวข้อกลุ่ม + สถานะว่าง ── */
   .section-head {
     display: flex;
     align-items: baseline;
@@ -2694,7 +2733,7 @@ app-step-progress + form > .card.err:first-child {
     color: var(--text-muted);
   }
 
-  // ── การ์ด/แผง ──
+  /* ── การ์ด/แผง ── */
   .card,
   .panel,
   .stat {
@@ -2706,7 +2745,7 @@ app-step-progress + form > .card.err:first-child {
     border-radius: var(--radius);
   }
 
-  // ── ข้อความ ──
+  /* ── ข้อความ ── */
   .muted {
     color: var(--text-muted);
   }
@@ -2724,12 +2763,12 @@ app-step-progress + form > .card.err:first-child {
     font-weight: 600;
   }
 
-  // ── ลิงก์ในตาราง ──
+  /* ── ลิงก์ในตาราง ── */
   a:not(.btn):not(.row):not(.tile) {
     text-underline-offset: 3px;
   }
 
-  // ── การเคลื่อนไหว: เบา ๆ และเคารพการตั้งค่าลดการเคลื่อนไหว ──
+  /* ── การเคลื่อนไหว: เบา ๆ และเคารพการตั้งค่าลดการเคลื่อนไหว ── */
   @media (prefers-reduced-motion: reduce) {
     * {
       transition: none !important;
