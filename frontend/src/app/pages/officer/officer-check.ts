@@ -82,14 +82,14 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   imports: [RouterLink, Icon, QrScanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="camera">
-      <header class="top">
-        <button type="button" class="round" (click)="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+    <div class="flex-1 flex flex-col items-center gap-3 pt-3 px-4 pb-0 bg-media-bg text-on-dark">
+      <header class="self-stretch flex items-center gap-3">
+        <button type="button" class="grid place-items-center size-10 border-0 rounded-full bg-[rgb(255_255_255/12%)] text-on-dark cursor-pointer easy:size-14" (click)="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="20" />
         </button>
-        <h1>{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
+        <h1 class="text-md easy:text-xl">{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
       </header>
-      <p class="aim">{{ i18n.t({ th: 'เล็ง QR หน้าตู้ให้อยู่ในกรอบ', en: 'Fit the mailbox QR inside the frame' }) }}</p>
+      <p class="mt-6 font-strong">{{ i18n.t({ th: 'เล็ง QR หน้าตู้ให้อยู่ในกรอบ', en: 'Fit the mailbox QR inside the frame' }) }}</p>
       @if (ready()) {
         @if (busy()) {
           <p class="checking [font-weight:var(--fw-strong)]!" role="status">{{ i18n.t({ th: 'กำลังตรวจสอบ…', en: 'Checking…' }) }}</p>
@@ -101,10 +101,10 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
       }
       @if (message(); as m) {
         <p class="msg [background:rgb(255_255_255_/_12%)] rounded-[var(--radius-sm)] p-[10px_14px] text-center" role="alert">{{ i18n.t(m) }}</p>
-        <button type="button" class="torch" (click)="message.set(null)">{{ i18n.t({ th: 'สแกนอีกครั้ง', en: 'Scan again' }) }}</button>
+        <button type="button" class="border-0 rounded-sheet px-[18px] py-2 bg-[rgb(255_255_255/15%)] text-on-dark [font-family:inherit] [font-size:inherit] [line-height:inherit] font-strong cursor-pointer aria-pressed:bg-torch-on-bg aria-pressed:text-torch-on-fg" (click)="message.set(null)">{{ i18n.t({ th: 'สแกนอีกครั้ง', en: 'Scan again' }) }}</button>
       }
-      <p class="hint easy-hide">{{ i18n.t({ th: 'ใช้ปุ่มในแอปนี้สแกน ไม่ใช่กล้องมือถือ', en: 'Scan with this app, not the phone camera' }) }}</p>
-      <section class="sheet">
+      <p class="text-xs opacity-70 easy-hide">{{ i18n.t({ th: 'ใช้ปุ่มในแอปนี้สแกน ไม่ใช่กล้องมือถือ', en: 'Scan with this app, not the phone camera' }) }}</p>
+      <section class="sheet mt-auto self-stretch -mx-4 text-text easy:mt-4">
         <h2 class="easy-hide">{{ i18n.t({ th: 'สแกนไม่ติด?', en: 'Can’t scan?' }) }}</h2>
         <p class="muted small easy-hide">
           {{ i18n.t({ th: 'พิมพ์รหัส 8 ตัวที่อยู่ใต้ QR แทนได้ ระบบจะถามสภาพ QR ต่อ', en: 'Type the 8-character code under the QR instead — we will ask about the QR’s condition' }) }}
@@ -113,7 +113,6 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
       </section>
     </div>
   `,
-  styleUrl: './officer-scan.scss',
   styles: `
     .checking {
       margin: 48px 0;
@@ -178,13 +177,13 @@ export class OfficerScan implements OnInit {
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="camera dim">
-      <div class="faded">
-        <h1>{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
+    <div class="flex-1 flex flex-col items-center gap-3 pt-3 px-4 pb-0 bg-media-bg text-on-dark">
+      <div class="mt-16 text-center opacity-[0.55]">
+        <h1 class="text-lg">{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
         <p>{{ i18n.t({ th: 'ครั้งแรกต้องอนุญาตกล้องก่อน', en: 'Allow the camera the first time' }) }}</p>
       </div>
-      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="cam-title">
-        <h2 id="cam-title" class="perm">
+      <section class="sheet mt-auto self-stretch -mx-4 text-text easy:mt-4" role="dialog" aria-modal="true" aria-labelledby="cam-title">
+        <h2 id="cam-title" class="flex items-center gap-2.5 text-md!">
           <span class="icon-bubble"><app-icon name="scan" [size]="20" /></span>
           {{ i18n.t({ th: 'แอปจะขอใช้กล้อง', en: 'The app will ask for the camera' }) }}
         </h2>
@@ -192,14 +191,13 @@ export class OfficerScan implements OnInit {
           {{ i18n.t({ th: 'ใช้สแกน QR หน้าตู้เท่านั้น ไม่ถ่ายรูปเก็บ', en: 'Only to scan mailbox QR codes — no photos are kept' }) }}<br />
           {{ i18n.t({ th: 'กด "อนุญาต" ในหน้าต่างที่ขึ้นมา · ถ้าไม่อนุญาต ต้องพิมพ์รหัสใต้ QR ทุกครั้ง', en: 'Tap "Allow" in the pop-up · without it you must type the code every time' }) }}
         </p>
-        <div class="two">
+        <div class="grid grid-cols-2 gap-2.5">
           <button type="button" class="btn secondary" (click)="answer(false)">{{ i18n.t({ th: 'พิมพ์รหัสแทน', en: 'Type instead' }) }}</button>
           <button type="button" class="btn" (click)="answer(true)">{{ i18n.t({ th: 'ใช้กล้อง', en: 'Use camera' }) }}</button>
         </div>
       </section>
     </div>
   `,
-  styleUrl: './officer-scan.scss',
 })
 export class OfficerCamera {
   protected readonly i18n = inject(I18n);
