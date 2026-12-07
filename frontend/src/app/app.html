@@ -4,7 +4,7 @@
 <router-outlet />
 <dialog
   #offlineLayer
-  class="offline-layer"
+  class="fixed inset-0 w-full h-full max-w-none max-h-none m-0 p-0 border-0 overflow-auto bg-bg text-text"
   tabindex="-1"
   [attr.aria-label]="i18n.t({ th: 'ไม่มีอินเทอร์เน็ต', en: 'No internet connection' })"
   (cancel)="$event.preventDefault()"

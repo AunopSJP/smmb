@@ -19,6 +19,7 @@ import { CARE as CARE_OPTIONS, HOUSE_TYPES as HOUSE_TYPE_OPTIONS, houseTypeLabel
   selector: 'app-signup-address-step',
   imports: [MapPin, PlacePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'grid gap-3.5' },
   template: `
     <section class="form-section">
       <h2 class="form-title">{{ i18n.t({ th: 'บ้านของคุณอยู่ที่ไหน', en: 'Where is your house?' }) }}</h2>
@@ -53,7 +54,6 @@ import { CARE as CARE_OPTIONS, HOUSE_TYPES as HOUSE_TYPE_OPTIONS, houseTypeLabel
       }
     </section>
   `,
-  styleUrl: './signup-owner-steps.scss',
 })
 export class SignupAddressStep {
   protected readonly i18n = inject(I18n);
@@ -91,12 +91,13 @@ export class SignupAddressStep {
   selector: 'app-signup-details-step',
   imports: [ProfileExtras],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'grid gap-3.5' },
   template: `
     <section class="form-section">
       <h2 class="form-title">{{ i18n.t({ th: 'เกี่ยวกับบ้านของคุณ', en: 'About your house' }) }}</h2>
       <fieldset class="field" [class.invalid]="tried() && !house().extras.house_type">
         <legend>{{ i18n.t({ th: 'ประเภทบ้าน', en: 'House type' }) }}</legend>
-        <div class="chips">
+        <div class="flex flex-wrap gap-2 mt-1.5">
           @for (t of houseTypes; track t.value) {
             <label class="chip-toggle">
               <input type="radio" name="house_type" [value]="t.value" [checked]="house().extras.house_type === t.value" (change)="setExtra('house_type', t.value)" />{{ i18n.t(t.label) }}
@@ -106,10 +107,10 @@ export class SignupAddressStep {
       </fieldset>
       <div class="field" [class.invalid]="tried() && !residentsOk()">
         <label for="signup-residents">{{ i18n.t({ th: 'จำนวนผู้อยู่อาศัย (คน)', en: 'People living here' }) }}</label>
-        <div class="stepper">
-          <button type="button" class="step-btn" [attr.aria-label]="i18n.t({ th: 'ลดจำนวนผู้อยู่อาศัย', en: 'Fewer people' })" [disabled]="residents() <= 1" (click)="bump(-1)">−</button>
-          <input id="signup-residents" type="number" inputmode="numeric" min="1" max="99" placeholder="—" [value]="house().extras.residents" (input)="setExtra('residents', $any($event.target).value)" />
-          <button type="button" class="step-btn" [attr.aria-label]="i18n.t({ th: 'เพิ่มจำนวนผู้อยู่อาศัย', en: 'More people' })" [disabled]="residents() >= 99" (click)="bump(1)">+</button>
+        <div class="grid grid-cols-[48px_minmax(0,1fr)_48px] gap-2 items-stretch">
+          <button type="button" class="min-h-12 border-[1.5px] border-[var(--line-strong,color-mix(in_srgb,var(--text-muted)_40%,transparent))] rounded-control bg-surface text-brand-dark text-xl leading-none cursor-pointer disabled:opacity-40 disabled:cursor-default" [attr.aria-label]="i18n.t({ th: 'ลดจำนวนผู้อยู่อาศัย', en: 'Fewer people' })" [disabled]="residents() <= 1" (click)="bump(-1)">−</button>
+          <input id="signup-residents" class="text-center! text-md! font-strong! min-w-0!" type="number" inputmode="numeric" min="1" max="99" placeholder="—" [value]="house().extras.residents" (input)="setExtra('residents', $any($event.target).value)" />
+          <button type="button" class="min-h-12 border-[1.5px] border-[var(--line-strong,color-mix(in_srgb,var(--text-muted)_40%,transparent))] rounded-control bg-surface text-brand-dark text-xl leading-none cursor-pointer disabled:opacity-40 disabled:cursor-default" [attr.aria-label]="i18n.t({ th: 'เพิ่มจำนวนผู้อยู่อาศัย', en: 'More people' })" [disabled]="residents() >= 99" (click)="bump(1)">+</button>
         </div>
       </div>
       <label class="field">
@@ -134,7 +135,7 @@ export class SignupAddressStep {
           <fieldset class="field">
             <legend>{{ i18n.t({ th: 'มีใครที่ต้องดูแลเป็นพิเศษไหม', en: 'Anyone who needs extra care?' }) }}</legend>
             <small>{{ i18n.t({ th: 'เจ้าหน้าที่เห็นเฉพาะตอนคุณกด SOS เพื่อเตรียมตัวก่อนไปถึง', en: 'Officers only see this during an SOS, to prepare before arriving' }) }}</small>
-            <div class="chips">
+            <div class="flex flex-wrap gap-2 mt-1.5">
               @for (c of careOptions; track c.value) {
                 <label class="chip-toggle"><input type="checkbox" [checked]="house().extras.care.includes(c.value)" (change)="toggleCare(c.value, $any($event.target).checked)" />{{ i18n.t(c.label) }}</label>
               }
@@ -173,14 +174,13 @@ export class SignupAddressStep {
               <input maxlength="100" [placeholder]="i18n.t({ th: 'เช่น หลัง 18:00', en: 'e.g. after 6 pm' })" [value]="house().extras.contact_time" (input)="setExtra('contact_time', $any($event.target).value)" />
             </label>
           </div>
-          <p class="form-hint" [class.err]="tried() && !emergencyValid()">{{ i18n.t({ th: 'กรอกทั้งชื่อและเบอร์ หรือเว้นว่างทั้งคู่', en: 'Fill in both name and phone, or leave both empty' }) }}</p>
+          <p class="form-hint {{ tried() && !emergencyValid() ? 'text-sos' : '' }}">{{ i18n.t({ th: 'กรอกทั้งชื่อและเบอร์ หรือเว้นว่างทั้งคู่', en: 'Fill in both name and phone, or leave both empty' }) }}</p>
         </div>
       </details>
 
       <app-profile-extras kind="owner" part="personal" [value]="house().extras" (valueChange)="set('extras', $event)" [tried]="tried()" />
     </section>
   `,
-  styleUrl: './signup-owner-steps.scss',
 })
 export class SignupDetailsStep {
   protected readonly i18n = inject(I18n);

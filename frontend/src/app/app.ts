@@ -18,7 +18,6 @@ import { installArrowNav } from './core/arrow-nav';
 @Component({
   imports: [RouterOutlet, SosBanner, ErrorScreen],
   selector: 'app-root',
-  styleUrl: './app.scss',
   templateUrl: './app.html',
 })
 export class App {
