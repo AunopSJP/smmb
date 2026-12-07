@@ -23,13 +23,13 @@ import { PageHeader } from '../../shared/page-header';
     <div class="stack">
       <p class="muted easy-only">{{ i18n.t({ th: 'ให้แอปเป็นแบบไหน เลือกแบบที่อ่านง่ายที่สุดสำหรับคุณ', en: 'How should the app look? Pick what is easiest to read.' }) }}</p>
 
-      <h2 class="group m-[8px_4px_0]! text-text-muted easy-hide">{{ i18n.t({ th: 'รูปแบบหน้าจอ', en: 'Screen style' }) }}</h2>
+      <h2 class="m-[8px_4px_0]! text-sm! font-strong! text-text-muted easy-hide">{{ i18n.t({ th: 'รูปแบบหน้าจอ', en: 'Screen style' }) }}</h2>
       <div class="modes [display:grid] [grid-template-columns:repeat(auto-fit,_minmax(260px,_1fr))] gap-[12px]" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'โหมดการแสดงผล', en: 'Display mode' })">
         @for (m of modeOptions; track m.value) {
-          <button type="button" role="radio" class="mode" [class.on]="display.mode() === m.value" [attr.aria-checked]="display.mode() === m.value" (click)="display.setMode(m.value)">
+          <button type="button" role="radio" class="flex items-start gap-4 w-full p-4 border-2 rounded-card bg-surface [box-shadow:var(--shadow)] text-inherit [font:inherit] text-start cursor-pointer {{ display.mode() === m.value ? 'border-brand-text' : 'border-transparent' }}" [attr.aria-checked]="display.mode() === m.value" (click)="display.setMode(m.value)">
             <span class="thumb" [attr.data-m]="m.value" aria-hidden="true"><span class="th-top"><b></b><em></em></span><span class="th-hero"><u></u><s></s><s></s></span><span class="th-rows"><i></i><i></i><i></i><i></i></span><span class="th-btn"></span></span>
-            <span class="mtxt">
-              <strong>{{ i18n.t(m.label) }}@if (display.mode() === m.value) {<span class="tick [display:inline-grid] [place-items:center] [inline-size:22px] [block-size:22px] rounded-[50%] bg-action-bg text-action-fg" aria-hidden="true"><app-icon name="check" [size]="14" /></span>}</strong>
+            <span class="flex-1 min-w-0">
+              <strong class="flex items-center gap-2 text-md">{{ i18n.t(m.label) }}@if (display.mode() === m.value) {<span class="tick [display:inline-grid] [place-items:center] [inline-size:22px] [block-size:22px] rounded-[50%] bg-action-bg text-action-fg" aria-hidden="true"><app-icon name="check" [size]="14" /></span>}</strong>
               <span class="muted small block [display:block] easy-hide">{{ i18n.t(m.hint) }}</span>
               <span class="muted small block [display:block] easy-only">{{ i18n.t(m.short) }}</span>
             </span>
@@ -38,9 +38,9 @@ import { PageHeader } from '../../shared/page-header';
       </div>
 
       <!-- ภาษาเห็นทุกโหมด: โหมดง่ายซ่อนเฉพาะตัวเลือกการแสดงผล แต่ผู้ใช้ที่อ่านไทยไม่ได้ต้องเปลี่ยนภาษาได้ -->
-      <h2 class="group m-[8px_4px_0]! text-text-muted">{{ i18n.t({ th: 'ภาษา · ตัวอักษร · สี', en: 'Language, text and colour' }) }}</h2>
+      <h2 class="m-[8px_4px_0]! text-sm! font-strong! text-text-muted">{{ i18n.t({ th: 'ภาษา · ตัวอักษร · สี', en: 'Language, text and colour' }) }}</h2>
       <section class="card stack">
-        <span class="lbl text-text-muted">{{ i18n.t({ th: 'ภาษา', en: 'Language' }) }}</span>
+        <span class="text-sm text-text-muted">{{ i18n.t({ th: 'ภาษา', en: 'Language' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ภาษา', en: 'Language' })">
           @for (o of langs; track o.v) {
             <button type="button" [attr.aria-pressed]="display.lang() === o.v" (click)="display.lang.set(o.v)" [attr.lang]="o.v">{{ o.label }}</button>
@@ -50,20 +50,20 @@ import { PageHeader } from '../../shared/page-header';
 
       <!-- ไม่ซ่อนในโหมดง่าย — ผู้ใช้โหมดง่ายต้องปรับขนาดตัวอักษร/ธีมเองได้ (U-04) -->
       <section class="card stack">
-        <span class="lbl text-text-muted">{{ i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' }) }}</span>
+        <span class="text-sm text-text-muted">{{ i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' }) }}</span>
         <div class="segmented sizes" role="group" [attr.aria-label]="i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' })">
           @for (o of sizes; track o.v) {
-            <button type="button" [attr.aria-pressed]="display.textSize() === o.v" (click)="display.textSize.set(o.v)">
-              <span class="ko" [style.font-size.px]="o.px" aria-hidden="true">ก</span>
+            <button type="button" class="flex! flex-col! items-center! justify-end! gap-0.5! min-h-19!" [attr.aria-pressed]="display.textSize() === o.v" (click)="display.textSize.set(o.v)">
+              <span class="leading-[1.1] font-strong" [style.font-size.px]="o.px" aria-hidden="true">ก</span>
               <span class="small">{{ i18n.t(o.label) }}</span>
             </button>
           }
         </div>
-        <p class="preview flex flex-col gap-[2px] bg-bg rounded-[var(--radius-sm)] p-[12px_16px]" aria-live="polite">
+        <p class="m-0 flex flex-col gap-[2px] bg-bg rounded-[var(--radius-sm)] p-[12px_16px]" aria-live="polite">
           <strong>{{ i18n.t({ th: 'ตัวอย่างข้อความ', en: 'Sample text' }) }}</strong>
           <span class="muted block [display:block]">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจเมื่อ 16:17 น. ตู้ปกติดี', en: 'An officer inspected at 16:17. Mailbox is fine.' }) }}</span>
         </p>
-        <span class="lbl text-text-muted">{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
+        <span class="text-sm text-text-muted">{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
           @for (o of themes; track o.v) {
             <button type="button" class="with-ic inline-flex items-center justify-center gap-[8px]" [attr.aria-pressed]="display.theme() === o.v" (click)="display.theme.set(o.v)">
@@ -75,8 +75,8 @@ import { PageHeader } from '../../shared/page-header';
 
       @if (officer()) {
         <!-- O13-b: เจ้าหน้าที่ตรวจตอนกลางคืน -->
-        <label class="card toggle easy-hide">
-          <span>
+        <label class="card flex items-center justify-between gap-3 cursor-pointer easy-hide">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ธีมมืดอัตโนมัติตอนตรวจกลางคืน', en: 'Auto dark theme for night patrols' }) }}</strong>
             <span class="muted small block [display:block]">{{ i18n.t({ th: '18:00–06:00 · ถนอมสายตา ประหยัดแบตเตอรี่', en: '18:00–06:00 · easier on the eyes, saves battery' }) }}</span>
           </span>
@@ -96,59 +96,6 @@ import { PageHeader } from '../../shared/page-header';
       padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
       max-inline-size: 720px;
       margin-inline: auto;
-    }
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: var(--fs-base);
-    }
-    .lbl {
-      font-size: var(--fs-sm);
-    }
-    .group {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .sizes button {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 2px;
-      min-block-size: 76px;
-    }
-    .sizes .ko {
-      line-height: 1.1;
-      font-weight: var(--fw-strong);
-    }
-    .mode {
-      display: flex;
-      gap: 16px;
-      align-items: flex-start;
-      inline-size: 100%;
-      padding: 16px;
-      border: 2px solid transparent;
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      color: inherit;
-      font: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    .mode.on {
-      border-color: var(--brand-text);
-    }
-    .mtxt {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .mtxt strong {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: var(--fs-md);
     }
     /* รูปตัวอย่างโหมด: หน้าจอจำลองเล็ก ๆ — หัว · การ์ดสถานะ · รายการ · ปุ่ม SOS (ปริมาณรายละเอียดต่างกันตามโหมด) */
     .thumb {
@@ -226,30 +173,6 @@ import { PageHeader } from '../../shared/page-header';
     }
     .thumb[data-m='default'] {
       .th-rows i:nth-child(n + 3) { display: none; }
-    }
-    .t {
-      inline-size: 20px;
-      text-align: center;
-      font-weight: var(--fw-strong);
-    }
-    .preview {
-      margin: 0;
-    }
-    .sample {
-      font-weight: var(--fw-strong);
-      font-size: var(--fs-md);
-      color: var(--ok);
-    }
-    .toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-    }
-    .toggle > span {
-      flex: 1;
-      min-inline-size: 0;
     }
   `,
 })
