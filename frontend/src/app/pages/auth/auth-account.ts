@@ -61,9 +61,9 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
     <!-- A3/A4: แถวเมนูธรรมดา ไม่มีกล่องไอคอน · กุญแจ = รหัสผ่าน -->
     <nav class="menu">
       @for (r of switchTo(); track r) {
-        <button type="button" class="menu-row as-button [inline-size:100%]! text-start!" (click)="switchRole(r)">
+        <button type="button" class="menu-row border-0! bg-transparent! [font:inherit]! text-inherit! cursor-pointer w-full! text-start!" (click)="switchRole(r)">
           <app-icon class="mi" [name]="roles[r].icon" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ใช้งานเป็น', en: 'Switch to ' }) }}{{ i18n.t(roles[r].label) }}</strong>
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
@@ -72,7 +72,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
       @if (session.agencyPending()) {
         <a class="menu-row" [routerLink]="url('A11')">
           <app-icon class="mi" name="shield" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'คำขอเข้าหน่วยงาน', en: 'Agency request' }) }}</strong>
           </span>
           <span class="chip warn">{{ i18n.t({ th: 'รอ', en: 'Waiting' }) }}</span>
@@ -80,7 +80,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
       } @else if (canJoin()) {
         <a class="menu-row" [routerLink]="url('A16')" [state]="{ from: from() }">
           <app-icon class="mi" name="shield" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Join an agency' }) }}</strong>
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
@@ -89,7 +89,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
       @if (canAddOwner()) {
         <a class="menu-row" [routerLink]="url('A15')" [state]="{ from: from() }">
           <app-icon class="mi" name="home" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'เพิ่มบทบาทเจ้าของบ้าน', en: 'Add the homeowner role' }) }}</strong>
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
@@ -97,28 +97,12 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
       }
       <a class="menu-row" [routerLink]="url('A14')" [state]="{ from: from() }">
         <app-icon class="mi" name="key" [size]="20" />
-        <span class="grow">
+        <span class="flex-1 min-w-0">
           <strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong>
         </span>
         <app-icon class="chev" name="chevronRight" [size]="18" />
       </a>
     </nav>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    .as-button {
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      cursor: pointer;
-    }
   `,
 })
 export class AccountActions {
@@ -165,7 +149,7 @@ export class AccountActions {
       }
       
       @if (error(); as e) {
-        <p class="card err" role="alert">{{ i18n.t(e) }}</p>
+        <p class="card bg-danger-bg! text-sos! shadow-none! font-strong!" role="alert">{{ i18n.t(e) }}</p>
       }
       <section class="card stack">
         <app-password-field
@@ -177,9 +161,9 @@ export class AccountActions {
       <section class="card stack">
         <app-password-field [label]="{ th: 'รหัสผ่านใหม่', en: 'New password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="next" [invalid]="tried() && !nextOk()" />
         <app-password-field [label]="{ th: 'ยืนยันรหัสผ่านใหม่', en: 'Repeat new password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="confirm" [invalid]="tried() && !match()" />
-        <ul class="rules" aria-live="polite">
-          <li [class.ok]="nextOk()"><span class="mark" aria-hidden="true">@if (nextOk()) {<app-icon name="check" [size]="14" />}</span>{{ i18n.t({ th: 'ยาว 8–128 ตัว · ไม่ต้องมีอักขระพิเศษ', en: '8–128 characters · no special characters needed' }) }}</li>
-          <li [class.ok]="match() && !!next()"><span class="mark" aria-hidden="true">@if (match() && next()) {<app-icon name="check" [size]="14" />}</span>{{ i18n.t({ th: 'รหัสใหม่สองช่องตรงกัน', en: 'Both new passwords match' }) }}</li>
+        <ul class="flex flex-col gap-2 m-0 p-0 list-none text-text-muted text-sm" aria-live="polite">
+          <li class="flex items-center gap-2 {{ nextOk() ? 'text-ok' : '' }}"><span class="grid place-items-center flex-none size-5 border-[1.5px] rounded-full text-xs font-strong {{ nextOk() ? 'border-ok bg-ok text-surface' : 'border-line' }}" aria-hidden="true">@if (nextOk()) {<app-icon name="check" [size]="14" />}</span>{{ i18n.t({ th: 'ยาว 8–128 ตัว · ไม่ต้องมีอักขระพิเศษ', en: '8–128 characters · no special characters needed' }) }}</li>
+          <li class="flex items-center gap-2 {{ match() && !!next() ? 'text-ok' : '' }}"><span class="grid place-items-center flex-none size-5 border-[1.5px] rounded-full text-xs font-strong {{ match() && !!next() ? 'border-ok bg-ok text-surface' : 'border-line' }}" aria-hidden="true">@if (match() && next()) {<app-icon name="check" [size]="14" />}</span>{{ i18n.t({ th: 'รหัสใหม่สองช่องตรงกัน', en: 'Both new passwords match' }) }}</li>
         </ul>
       </section>
       @if (tried() && !current()) {
@@ -199,51 +183,6 @@ export class AccountActions {
         }
       </div>
     </form>
-  `,
-  styles: `
-    .rules {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-    }
-    .rules li {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .rules .mark {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 20px;
-      block-size: 20px;
-      border: 1.5px solid var(--line);
-      border-radius: 50%;
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-strong);
-    }
-    .rules .ok {
-      color: var(--ok);
-    }
-    .rules .ok .mark {
-      border-color: var(--ok);
-      background: var(--ok);
-      color: var(--surface);
-    }
-    .grow {
-      flex: 1;
-    }
-    .err {
-      background: var(--danger-bg);
-      color: var(--sos);
-      box-shadow: none;
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class AuthChangePassword {
@@ -316,9 +255,9 @@ export class AuthChangePassword {
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ขั้น ' + step() + ' จาก 3 · ', en: 'Step ' + step() + ' of 3 · ' }) + i18n.t(stepNames[step() - 1])" [title]="i18n.t({ th: 'เพิ่มบทบาทเจ้าของบ้าน', en: 'Add homeowner role' })" [back]="step() === 1 ? backUrl() : undefined" />
     <app-step-progress [count]="3" [current]="step()" [label]="{ th: 'ขั้นตอนการเพิ่มบทบาท', en: 'Add-role progress' }" />
-    <form class="stack grow" (submit)="$event.preventDefault(); step() < 3 ? next() : submit()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); step() < 3 ? next() : submit()">
       @if (stepError(); as e) {
-        <p class="card err" role="alert" id="addrole-error">{{ i18n.t(e) }}</p>
+        <p class="card bg-danger-bg! text-sos! shadow-none! font-strong!" role="alert" id="addrole-error">{{ i18n.t(e) }}</p>
       }
       @if (step() === 1) {
         <p class="info-box muted small easy-hide">{{ i18n.t({ th: 'ใช้บัญชีนี้ต่อ ไม่ต้องสมัครใหม่ · ได้แพ็กฟรีอัตโนมัติ · ขั้นต่อไปสแกน QR เปิดใช้ตู้', en: 'Keep using this account — no new sign-up · you get the Free plan · next you scan the activation QR' }) }}</p>
@@ -353,11 +292,6 @@ export class AuthChangePassword {
         <button type="button" class="btn secondary" (click)="step.set(step() - 1)">{{ i18n.t({ th: 'ย้อนกลับ', en: 'Back' }) }}</button>
       }
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
   `,
 })
 export class AuthAddOwner {
@@ -459,7 +393,7 @@ export class AuthAddOwner {
       <section class="card stack">
         <label class="field" [class.invalid]="(joinTried() && !f().group_code.trim()) || errorCode() === 'GROUP_CODE_INVALID'">
           <span>{{ i18n.t({ th: 'รหัสกลุ่มจากหัวหน้า', en: 'Group code from your head' }) }}</span>
-          <input class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
+          <input class="[font-family:var(--font-mono,ui-monospace,monospace)]! tracking-[0.08em]! uppercase!" autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
           <small class="muted">{{ i18n.t({ th: 'ขอรหัสนี้จากหัวหน้าหน่วยงานของคุณ · ตัวอักษรและตัวเลข 8 ตัว ใส่ขีดหรือไม่ก็ได้', en: 'Ask your agency head · 8 letters and digits, dash optional' }) }}</small>
         </label>
         <label class="field" [class.invalid]="joinTried() && !f().position.trim()">
@@ -478,16 +412,6 @@ export class AuthAddOwner {
       }
       <button type="submit" class="btn" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .code {
-      font-family: var(--font-mono, ui-monospace, monospace);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
   `,
 })
 export class AuthJoinAgency {

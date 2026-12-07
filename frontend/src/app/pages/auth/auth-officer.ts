@@ -33,7 +33,7 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ขั้น ' + step() + ' จาก 2', en: 'Step ' + step() + ' of 2' })" [title]="i18n.t({ th: 'สมัครเจ้าหน้าที่', en: 'Officer sign-up' })" [back]="step() === 1 ? url('A05') : undefined" />
     <app-step-progress [count]="2" [current]="step()" [label]="{ th: 'ขั้นตอนการสมัคร', en: 'Signup progress' }" />
-    <form class="stack grow" (submit)="$event.preventDefault(); step() < 2 ? next() : submit()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); step() < 2 ? next() : submit()">
       @if (stepError(); as e) {
         <p class="card err" role="alert" id="signup-error">{{ i18n.t(e) }}</p>
       }
@@ -103,36 +103,17 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
         <p class="danger-text small" role="alert">
           {{ i18n.t(errors[e]) }}
           @if (e === 'PHONE_TAKEN') {
-            · <a [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
+            · <a class="text-inherit! font-strong!" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
           }
         </p>
       }
       @if (step() < 2) {
-        <button type="button" class="btn form-actions" (click)="next()">{{ i18n.t({ th: 'ถัดไป', en: 'Next' }) }}</button>
+        <button type="button" class="btn mt-auto min-[700px]:mt-6" (click)="next()">{{ i18n.t({ th: 'ถัดไป', en: 'Next' }) }}</button>
       } @else {
-        <button type="submit" class="btn form-actions" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอสมัคร', en: 'Send request' }) }}</button>
+        <button type="submit" class="btn mt-auto min-[700px]:mt-6" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอสมัคร', en: 'Send request' }) }}</button>
         <button type="button" class="btn secondary" (click)="step.set(1)">{{ i18n.t({ th: 'ย้อนกลับ', en: 'Back' }) }}</button>
       }
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    /* ปุ่มหลักอยู่ล่างจอ ใกล้นิ้ว (ผู้ใช้เลือก 2026-11-18 · ตรงกับฟอร์มสมัครหน่วยงาน) — เนื้อหายาวเกินจอ = ต่อท้ายช่องสุดท้ายตามปกติ */
-    .form-actions {
-      margin-block-start: auto;
-    }
-    /* แท็บเล็ต/จอคอม: จอสูงมาก ปุ่มปักล่างจะห่างช่องกรอกเกินไป → ต่อใต้ช่องสุดท้าย */
-    @media (min-width: 700px) {
-      .form-actions {
-        margin-block-start: 24px;
-      }
-    }
-    a {
-      color: inherit;
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class AuthSignupOfficer {
@@ -245,9 +226,9 @@ export class AuthSignupOfficer {
   imports: [ContactCard, EnablePush],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack grow">
+    <div class="stack flex-1">
       @if (state() === 'suspended') {
-        <div class="result">
+        <div class="result pt-10">
           <span class="big-icon danger" aria-hidden="true">!</span>
           <h1>{{ i18n.t({ th: 'หน่วยงานถูกระงับ', en: 'Agency suspended' }) }}</h1>
           <p class="muted small">
@@ -273,7 +254,7 @@ export class AuthSignupOfficer {
           }
         </div>
       } @else if (state() === 'rejected') {
-        <div class="result">
+        <div class="result pt-10">
           <span class="big-icon danger" aria-hidden="true">✕</span>
           <h1>{{ i18n.t({ th: 'คำขอถูกปฏิเสธ', en: 'Request declined' }) }}</h1>
           <p class="muted small">
@@ -291,8 +272,8 @@ export class AuthSignupOfficer {
           }
         </div>
       } @else {
-        <div class="result">
-          <span class="big-icon info dots" aria-hidden="true">•••</span>
+        <div class="result pt-10">
+          <span class="big-icon info tracking-[0.1em]" aria-hidden="true">•••</span>
           <h1>{{ i18n.t({ th: 'รอหัวหน้ายืนยัน', en: 'Waiting for your head' }) }}</h1>
           <p class="muted small">
             {{ i18n.t({ th: 'ส่งคำขอเข้าหน่วยงานแล้ว', en: 'Your request has been sent.' }) }}<br />
@@ -322,17 +303,6 @@ export class AuthSignupOfficer {
         </div>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .result {
-      padding-block-start: 40px;
-    }
-    .dots {
-      letter-spacing: 0.1em;
-    }
   `,
 })
 export class AuthWaitingHead implements OnInit {
@@ -414,8 +384,8 @@ export class AuthWaitingHead implements OnInit {
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack grow">
-      <div class="result">
+    <div class="stack flex-1">
+      <div class="result pt-10">
         <span class="big-icon warn"><app-icon name="bell" [size]="34" /></span>
         <h1>{{ i18n.t({ th: 'ต้องเปิดแจ้งเตือนก่อน', en: 'Turn on notifications first' }) }}</h1>
         <p class="muted small">
@@ -424,7 +394,7 @@ export class AuthWaitingHead implements OnInit {
         </p>
       </div>
       @if (help()) {
-        <div class="info-box">
+        <div class="info-box flex flex-col gap-1">
           <strong>iPhone</strong>
           <p class="small muted">{{ i18n.t({ th: 'ต้องติดตั้งเป็นแอปก่อน (แชร์ → เพิ่มไปยังหน้าจอหลัก) แล้วเปิดจากไอคอน · ถ้าเคยกดไม่อนุญาต: ตั้งค่า → การแจ้งเตือน → Smart Mailbox', en: 'Install it first (Share → Add to Home Screen) and open it from the icon · if you blocked it: Settings → Notifications → Smart Mailbox' }) }}</p>
           <strong>Android</strong>
@@ -438,19 +408,6 @@ export class AuthWaitingHead implements OnInit {
       </div>
       
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .result {
-      padding-block-start: 40px;
-    }
-    .info-box {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
   `,
 })
 export class AuthPushRequired {
@@ -498,12 +455,12 @@ export class AuthPushRequired {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header caption="Smart Mailbox" [title]="t().title" [back]="update() ? undefined : backUrl()" />
-    <div class="stack grow">
+    <div class="stack flex-1">
       <p class="muted small easy-hide">{{ intro() }}</p>
       @for (sec of t().sections; track sec.title; let first = $first; let i = $index) {
-        <section class="card sec" [class.first]="first" [class.easy-hide]="i > 1">
-          <h2>{{ sec.title }}</h2>
-          <ul>
+        <section class="card {{ first ? 'shadow-[inset_0_0_0_2px_var(--sos)]!' : '' }}" [class.easy-hide]="i > 1">
+          <h2 class="text-base! mb-1.5! {{ first ? 'text-sos!' : '' }}">{{ sec.title }}</h2>
+          <ul class="m-0! ps-5 flex flex-col gap-1 text-base">
             @for (item of sec.items; track $index) {
               <li>{{ item }}</li>
             }
@@ -521,29 +478,6 @@ export class AuthPushRequired {
         <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .sec h2 {
-      font-size: var(--fs-base);
-      margin-block-end: 6px;
-    }
-    .sec.first {
-      box-shadow: inset 0 0 0 2px var(--sos);
-      h2 {
-        color: var(--sos);
-      }
-    }
-    ul {
-      margin: 0;
-      padding-inline-start: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      font-size: var(--fs-base);
-    }
   `,
 })
 export class AuthTerms {

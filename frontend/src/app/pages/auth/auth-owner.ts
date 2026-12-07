@@ -47,7 +47,7 @@ export const SIGNUP_ERROR: Record<string, Tr> = {
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ขั้น ' + step() + ' จาก 4 · ', en: 'Step ' + step() + ' of 4 · ' }) + i18n.t(stepNames[step() - 1])" [title]="i18n.t({ th: 'สมัครเจ้าของบ้าน', en: 'Homeowner sign-up' })" [back]="step() === 1 ? url('A05') : undefined" />
     <app-step-progress [count]="4" [current]="step()" [label]="{ th: 'ขั้นตอนการสมัคร', en: 'Signup progress' }" />
-    <form class="stack grow" (submit)="$event.preventDefault(); step() < 4 ? next() : submit()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); step() < 4 ? next() : submit()">
       @if (stepError(); as e) {
         <p class="card err" role="alert" id="signup-error">{{ i18n.t(e) }}</p>
       }
@@ -82,7 +82,7 @@ export const SIGNUP_ERROR: Record<string, Tr> = {
           <dt>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</dt><dd>{{ f().name }}</dd>
           <dt>{{ i18n.t({ th: 'เบอร์โทร', en: 'Phone' }) }}</dt><dd>{{ f().phone }}</dd>
         </app-signup-house-review>
-        <div class="two">
+        <div class="grid grid-cols-2 gap-2">
           <button type="button" class="btn secondary" (click)="step.set(1)">{{ i18n.t({ th: 'แก้ข้อมูลบัญชี', en: 'Edit account' }) }}</button>
           <button type="button" class="btn secondary" (click)="step.set(2)">{{ i18n.t({ th: 'แก้ข้อมูลบ้าน', en: 'Edit house' }) }}</button>
         </div>
@@ -97,44 +97,19 @@ export const SIGNUP_ERROR: Record<string, Tr> = {
             
           }
           @if (errorCode() === 'PHONE_TAKEN') {
-            · <a [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
+            · <a class="text-inherit! font-strong!" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
           }
         </p>
       }
       @if (step() < 4) {
-        <button type="button" class="btn form-actions" (click)="next()">{{ i18n.t({ th: 'ถัดไป', en: 'Next' }) }}</button>
+        <button type="button" class="btn mt-auto min-[700px]:mt-6" (click)="next()">{{ i18n.t({ th: 'ถัดไป', en: 'Next' }) }}</button>
       } @else {
-        <button type="submit" class="btn form-actions" [disabled]="busy()">{{ i18n.t({ th: 'สมัครและไปผูกตู้', en: 'Sign up and add my mailbox' }) }}</button>
+        <button type="submit" class="btn mt-auto min-[700px]:mt-6" [disabled]="busy()">{{ i18n.t({ th: 'สมัครและไปผูกตู้', en: 'Sign up and add my mailbox' }) }}</button>
       }
       @if (step() > 1) {
         <button type="button" class="btn secondary" (click)="step.set(step() - 1)">{{ i18n.t({ th: 'ย้อนกลับ', en: 'Back' }) }}</button>
       }
     </form>
-  `,
-  styles: `
-    /* ปุ่มแก้ข้อมูลในขั้นตรวจก่อนสมัคร — เดิมซ้อนติดกัน */
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .grow {
-      flex: 1;
-    }
-    /* ปุ่มหลักอยู่ล่างจอ ใกล้นิ้ว (ผู้ใช้เลือก 2026-11-18 · ตรงกับฟอร์มสมัครหน่วยงาน) — เนื้อหายาวเกินจอ = ต่อท้ายช่องสุดท้ายตามปกติ */
-    .form-actions {
-      margin-block-start: auto;
-    }
-    /* แท็บเล็ต/จอคอม: จอสูงมาก ปุ่มปักล่างจะห่างช่องกรอกเกินไป → ต่อใต้ช่องสุดท้าย */
-    @media (min-width: 700px) {
-      .form-actions {
-        margin-block-start: 24px;
-      }
-    }
-    a {
-      color: inherit;
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class AuthSignupOwner implements OnInit {
@@ -264,7 +239,7 @@ const ACTIVATE_STEPS: Step[] = [
   template: `
     @switch (view()) {
       @case ('invalid') {
-        <div class="stack grow">
+        <div class="stack flex-1">
           <div class="result">
             <span class="big-icon warn" aria-hidden="true">!</span>
             <h1>{{ i18n.t({ th: 'QR ไม่ถูกต้อง', en: 'Not the right QR' }) }}</h1>
@@ -277,12 +252,12 @@ const ACTIVATE_STEPS: Step[] = [
           <div class="stack push-end">
             <button type="button" class="btn" (click)="retry()">{{ i18n.t({ th: 'สแกนใหม่', en: 'Scan again' }) }}</button>
             <button type="button" class="btn secondary" (click)="retry(true)">{{ i18n.t({ th: 'พิมพ์รหัสใต้ QR แทน', en: 'Type the code instead' }) }}</button>
-            <a class="later" [routerLink]="backUrl()">{{ i18n.t({ th: 'ไว้ทีหลัง', en: 'Not now' }) }}</a>
+            <a class="self-center px-4 py-2.5 text-text-muted font-semibold" [routerLink]="backUrl()">{{ i18n.t({ th: 'ไว้ทีหลัง', en: 'Not now' }) }}</a>
           </div>
         </div>
       }
       @case ('taken') {
-        <div class="stack grow">
+        <div class="stack flex-1">
           <div class="result">
             <span class="big-icon danger" aria-hidden="true">✕</span>
             <h1>{{ i18n.t({ th: 'ตู้นี้ถูกผูกแล้ว', en: 'This mailbox is already bound' }) }}</h1>
@@ -299,7 +274,7 @@ const ACTIVATE_STEPS: Step[] = [
       }
       @default {
         <app-page-header [caption]="i18n.t({ th: 'ผูกตู้', en: 'Link a mailbox' })" [title]="i18n.t({ th: 'ผูกตู้กับบัญชี', en: 'Add your mailbox' })" [back]="backUrl()" />
-        <div class="stack grow">
+        <div class="stack flex-1">
           <app-steps [steps]="steps" [current]="1" />
           @if (needSignin()) {
             <p class="info-box">
@@ -311,7 +286,7 @@ const ACTIVATE_STEPS: Step[] = [
             <p class="info-box ok-text"><strong>{{ i18n.t({ th: 'เปิดจากลิงก์ QR เปิดใช้ตู้แล้ว — กดผูกตู้ได้ทันที', en: 'Opened from the activation QR link — tap to bind' }) }}</strong></p>
             
           } @else if (scanning()) {
-            <app-qr-scanner (scanned)="send({ qr_text: $event.text })" (failed)="scanning.set(false); typing.set(true)" />
+            <app-qr-scanner class="w-[min(100%,300px)] self-center" (scanned)="send({ qr_text: $event.text })" (failed)="scanning.set(false); typing.set(true)" />
           }
           @if (message(); as m) {
             <p class="danger-text small" role="alert">{{ i18n.t(m) }}</p>
@@ -336,21 +311,6 @@ const ACTIVATE_STEPS: Step[] = [
           </div>
         </div>
       }
-    }
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    app-qr-scanner {
-      inline-size: min(100%, 300px);
-      align-self: center;
-    }
-    .later {
-      align-self: center;
-      padding: 10px 16px;
-      color: var(--text-muted);
-      font-weight: 600;
     }
   `,
 })
@@ -459,15 +419,15 @@ export class AuthActivate implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ผูกตู้', en: 'Link a mailbox' })" [title]="i18n.t({ th: 'ตั้งชื่อตู้', en: 'Name your mailbox' })" [back]="backUrl()" />
-    <form class="stack grow" (submit)="$event.preventDefault(); save()">
-      <p class="ok-text found"><app-icon name="check" [size]="18" /> {{ i18n.t({ th: 'พบตู้ ', en: 'Found mailbox ' }) }}{{ boxId() }}{{ i18n.t({ th: ' แล้ว', en: '' }) }}</p>
+    <form class="stack flex-1" (submit)="$event.preventDefault(); save()">
+      <p class="ok-text flex items-center gap-1.5 font-strong"><app-icon name="check" [size]="18" /> {{ i18n.t({ th: 'พบตู้ ', en: 'Found mailbox ' }) }}{{ boxId() }}{{ i18n.t({ th: ' แล้ว', en: '' }) }}</p>
       <label class="field" [class.invalid]="!valid()">
         <span>{{ i18n.t({ th: 'ชื่อตู้', en: 'Mailbox name' }) }}</span>
         <input maxlength="40" [value]="name()" (input)="name.set($any($event.target).value)" />
         <small class="easy-hide">{{ i18n.t({ th: 'ไม่เกิน 40 ตัว', en: 'Up to 40 characters' }) }}</small>
       </label>
       
-      <div class="segmented chips" role="group" [attr.aria-label]="i18n.t({ th: 'ชื่อแนะนำ', en: 'Suggestions' })">
+      <div class="segmented chips flex-wrap" role="group" [attr.aria-label]="i18n.t({ th: 'ชื่อแนะนำ', en: 'Suggestions' })">
         @for (s of suggestions; track s.th) {
           <button type="button" [attr.aria-pressed]="name() === i18n.t(s)" (click)="name.set(i18n.t(s))">{{ i18n.t(s) }}</button>
         }
@@ -477,20 +437,6 @@ export class AuthActivate implements OnInit {
       }
       <button type="submit" class="btn push-end" [disabled]="!valid()">{{ i18n.t({ th: 'บันทึกชื่อตู้', en: 'Save name' }) }}</button>
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .found {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-weight: var(--fw-strong);
-    }
-    .segmented {
-      flex-wrap: wrap;
-    }
   `,
 })
 export class AuthNameBox {
@@ -538,61 +484,28 @@ export class AuthNameBox {
   imports: [Icon, RouterLink, EnablePush, ContactCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pad done" role="status">
+    <div class="pad bg-success-bg! text-success-fg!" role="status">
       <div class="result">
         <span class="big-icon white"><app-icon name="check" [size]="36" /></span>
-        <h1>{{ i18n.t({ th: 'ตู้เป็นของคุณแล้ว', en: 'The mailbox is yours' }) }}</h1>
+        <h1 class="text-xl!">{{ i18n.t({ th: 'ตู้เป็นของคุณแล้ว', en: 'The mailbox is yours' }) }}</h1>
         <p>{{ boxInfo()?.name }} · {{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ boxInfo()?.house_no }}</p>
       </div>
-      <section class="summary">
+      <section class="bg-[rgb(255_255_255/15%)] rounded-control px-3.5 py-3">
         <strong>{{ i18n.t({ th: 'อีก 2 อย่างก่อนบ้านจะได้รับการดูแล', en: '2 more steps before your house is looked after' }) }}</strong>
-        <ol>
+        <ol class="flex flex-col gap-3.5 mt-2.5 mb-0 ps-5">
           <li>
-            <span class="small">{{ i18n.t({ th: 'เปิดแจ้งเตือน จะได้รู้เมื่อมีคำขอและเมื่อเจ้าหน้าที่มาตรวจ', en: 'Turn on notifications to hear about requests and visits' }) }}</span>
-            <app-enable-push buttonClass="btn on-color" />
+            <span class="small block mb-2">{{ i18n.t({ th: 'เปิดแจ้งเตือน จะได้รู้เมื่อมีคำขอและเมื่อเจ้าหน้าที่มาตรวจ', en: 'Turn on notifications to hear about requests and visits' }) }}</span>
+            <app-enable-push class="block mb-2" buttonClass="btn on-color" />
           </li>
           <li>
-            <span class="small">{{ i18n.t({ th: 'เมื่อหน่วยงานส่งคำขอดูแลบ้าน ต้องกด "ยอมรับ" ที่หน้าหลัก ก่อนหน้านั้นจะยังไม่มีเจ้าหน้าที่ดูแลและรับ SOS', en: 'When an agency asks to look after your house, tap “Accept” on the home screen. Until then no officer covers it or receives your SOS' }) }}</span>
-            <a class="btn outline-light" [routerLink]="url('H16')">{{ i18n.t({ th: 'ดูหน่วยงานใกล้บ้าน', en: 'See agencies near you' }) }}</a>
+            <span class="small block mb-2">{{ i18n.t({ th: 'เมื่อหน่วยงานส่งคำขอดูแลบ้าน ต้องกด "ยอมรับ" ที่หน้าหลัก ก่อนหน้านั้นจะยังไม่มีเจ้าหน้าที่ดูแลและรับ SOS', en: 'When an agency asks to look after your house, tap “Accept” on the home screen. Until then no officer covers it or receives your SOS' }) }}</span>
+            <a class="btn outline-light flex mb-2" [routerLink]="url('H16')">{{ i18n.t({ th: 'ดูหน่วยงานใกล้บ้าน', en: 'See agencies near you' }) }}</a>
           </li>
         </ol>
       </section>
       <app-contact-card [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
       <button type="button" class="btn outline-light push-end" (click)="home()">{{ i18n.t({ th: 'ไปหน้าหลัก', en: 'Go to home' }) }}</button>
     </div>
-  `,
-  styles: `
-    .done {
-      background: var(--success-bg);
-      color: var(--success-fg);
-    }
-    .result h1 {
-      font-size: var(--fs-xl);
-    }
-    .summary {
-      background: rgb(255 255 255 / 15%);
-      border-radius: var(--radius-sm);
-      padding: 12px 14px;
-    }
-    .on-color {
-      color: var(--success-text) !important;
-    }
-    ol {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin: 10px 0 0;
-      padding-inline-start: 20px;
-    }
-    li > * {
-      margin-block-end: 8px;
-    }
-    li > span {
-      display: block;
-    }
-    li > a {
-      display: flex;
-    }
   `,
 })
 export class AuthOwnerDone implements OnInit {
