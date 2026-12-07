@@ -27,24 +27,25 @@ interface Option {
   selector: 'app-notif-settings',
   imports: [RouterLink, Icon, PageHeader, PushStatus, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' })" [back]="back()" />
 
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       <app-push-status [required]="required()" [deviceLabel]="role()" />
 
       <section class="card stack easy-hide">
-        <h2 class="head"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เครื่องที่เข้าสู่ระบบ', en: 'Signed-in devices' }) }} ({{ devices().length }})</h2>
+        <h2 class="head flex items-center gap-2 text-base"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เครื่องที่เข้าสู่ระบบ', en: 'Signed-in devices' }) }} ({{ devices().length }})</h2>
         <!-- เพดานความสูง + เลื่อนในกรอบ: เครื่องสะสมได้ถึง 20 แถว (LIMIT ที่ API) ไม่ให้หน้า settings ยาวจนหาเมนูอื่นไม่เจอ -->
         <div class="device-list [max-block-size:248px] [overflow-y:auto] [overscroll-behavior:contain]">
           @for (d of devices(); track d.id) {
-            <div class="device">
-              <span class="grow">
+            <div class="device flex items-center gap-3 py-2 [.device+&]:border-t [.device+&]:border-line">
+              <span class="flex-1 min-w-0">
                 <strong>{{ d.label }}</strong>
                 <span class="muted small block [display:block]">{{ i18n.t({ th: 'เข้าเมื่อ ', en: 'First seen ' }) }}{{ day(d.first_seen_at) }} · {{ i18n.t({ th: 'ล่าสุด ', en: 'last ' }) }}{{ day(d.last_seen_at) }}</span>
               </span>
               @if (d.current) {
-                <span class="chip ok">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>
+                <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>
               }
             </div>
           } @empty {
@@ -59,10 +60,10 @@ interface Option {
 
       @if (mutable().length) {
         <section class="card stack">
-          <h2 class="head"><app-icon name="bell" [size]="20" />{{ i18n.t({ th: 'ชนิดที่อยากรับ', en: 'What to receive' }) }}</h2>
+          <h2 class="head flex items-center gap-2 text-base"><app-icon name="bell" [size]="20" />{{ i18n.t({ th: 'ชนิดที่อยากรับ', en: 'What to receive' }) }}</h2>
           @for (n of mutable(); track n.type) {
-            <label class="toggle">
-              <span>
+            <label class="toggle flex items-center gap-3 py-2 [.toggle+&]:border-t [.toggle+&]:border-line">
+              <span class="flex-1 min-w-0">
                 <strong>{{ i18n.t(n.label) }}</strong>
                 <span class="muted small block [display:block] easy-hide">{{ i18n.t(n.hint) }}</span>
               </span>
@@ -78,22 +79,22 @@ interface Option {
         </section>
       }
 
-      <section class="card stack always">
-        <h2 class="head"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เกี่ยวกับความปลอดภัย', en: 'Safety alerts' }) }}</h2>
+      <section class="card stack always border-brand-text">
+        <h2 class="head flex items-center gap-2 text-base"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เกี่ยวกับความปลอดภัย', en: 'Safety alerts' }) }}</h2>
         <p>{{ i18n.t({ th: 'SOS · ตู้มีปัญหา/หลุด · QR ไม่ใช่ของระบบ · คำขอเข้าหน่วยงาน', en: 'SOS · mailbox problems/offline · non-system QR · agency join requests' }) }}</p>
-        <span class="chip ok">{{ i18n.t({ th: 'เปิดเสมอ · ปิดไม่ได้', en: 'Always on · cannot disable' }) }}</span>
+        <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เปิดเสมอ · ปิดไม่ได้', en: 'Always on · cannot disable' }) }}</span>
       </section>
 
       @if (hasAlarm()) {
         <section class="card stack">
-          <h2 class="head"><app-icon name="alert" [size]="20" />{{ i18n.t({ th: 'เสียงเตือน SOS ในแอป', en: 'In-app SOS alarm' }) }}</h2>
+          <h2 class="head flex items-center gap-2 text-base"><app-icon name="alert" [size]="20" />{{ i18n.t({ th: 'เสียงเตือน SOS ในแอป', en: 'In-app SOS alarm' }) }}</h2>
           <p>{{ i18n.t({ th: 'ขณะเปิดแอปอยู่ ถ้ามี SOS ที่ยังไม่มีคนรับ แอปจะส่งเสียงและสั่น', en: 'While the app is open, an unaccepted SOS sirens and vibrates' }) }}</p>
           @if (!alarm.supported) {
             <p class="muted small">{{ i18n.t({ th: 'เบราว์เซอร์นี้เล่นเสียงเตือนไม่ได้ จะได้แค่แจ้งเตือน', en: 'This browser can’t play the alarm — notifications only' }) }}</p>
           } @else {
             <button type="button" class="btn secondary" (click)="alarm.test()">{{ i18n.t({ th: 'ทดสอบเสียงเตือน (2–3 วินาที)', en: 'Test the alarm (2–3 s)' }) }}</button>
             @if (alarm.unlocked()) {
-              <span class="chip ok">{{ i18n.t({ th: 'เปิดเสียงแล้วในเครื่องนี้', en: 'Sound enabled on this device' }) }}</span>
+              <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เปิดเสียงแล้วในเครื่องนี้', en: 'Sound enabled on this device' }) }}</span>
             }
           }
           <p class="muted small">{{ i18n.t({ th: 'เปิดเสียงมือถือไว้ด้วย · iPhone จะมีแค่เสียง ไม่สั่น', en: 'Keep the phone volume up · iPhone has sound only, no vibration' }) }}</p>
@@ -102,24 +103,6 @@ interface Option {
 
       <a class="btn secondary push-end" [routerLink]="back()">{{ i18n.t({ th: 'กลับไปหน้าตั้งค่า', en: 'Back to settings' }) }}</a>
     </div>
-  `,
-  styles: `
-    :host {
-      display: block;
-      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
-      max-inline-size: 720px;
-      margin-inline: auto;
-    }
-    .grow { flex: 1; min-inline-size: 0; }
-    .head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-base); }
-    .toggle { display: flex; align-items: center; gap: 12px; padding-block: 8px; }
-    .toggle > span { flex: 1; min-inline-size: 0; }
-    .toggle + .toggle { border-block-start: 1px solid var(--line); }
-    .device { display: flex; align-items: center; gap: 12px; padding-block: 8px; }
-    .device + .device { border-block-start: 1px solid var(--line); }
-    .always { border-color: var(--brand-text); }
-    .ok { justify-self: start; }
-    .push-end { margin-block-start: auto; }
   `,
 })
 export class NotifSettings {

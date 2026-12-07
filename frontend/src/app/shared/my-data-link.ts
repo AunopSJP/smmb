@@ -12,6 +12,7 @@ import { Icon } from './icon';
   selector: 'app-my-data-link',
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'contents' },
   template: `
     @if (api.availability() === 'yes') {
       <!-- C1: ชื่อไม่ซ้ำกับ "ข้อมูลของฉัน" เดิม · A3: แถวเมนูธรรมดา ไม่มีกล่องไอคอน -->
@@ -23,9 +24,6 @@ import { Icon } from './icon';
         <app-icon class="chev" name="chevronRight" [size]="18" />
       </a>
     }
-  `,
-  styles: `
-    :host { display: contents; }
   `,
 })
 export class MyDataLink {

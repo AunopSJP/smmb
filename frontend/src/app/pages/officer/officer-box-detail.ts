@@ -27,7 +27,7 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="caption()" [title]="detail()?.box?.name || (detail()?.box?.house_no ?? i18n.t({ th: 'รายละเอียดตู้', en: 'Mailbox details' }))" [back]="url('O01')" />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       @if (loading()) {
         <app-loading-rows [rows]="3" [label]="i18n.t({ th: 'กำลังโหลดรายละเอียดตู้', en: 'Loading mailbox details' })" />
       } @else if (gone()) {
@@ -37,9 +37,9 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
       } @else if (error()) {
         <app-load-error (retry)="load()" />
       } @else if (detail(); as d) {
-        <section class="card status-card" [class.warn]="s().tone === 'warn'" [class.danger]="s().tone === 'danger'">
-          <span class="status-icon"><app-icon [name]="s().icon" [size]="24" /></span>
-          <div class="grow">
+        <section class="card status-card flex items-center gap-3 [&.warn]:border-warn [&.danger]:border-sos" [class.warn]="s().tone === 'warn'" [class.danger]="s().tone === 'danger'">
+          <span class="status-icon grid place-items-center flex-none size-11 rounded-control bg-ok-bg text-ok [.warn_&]:bg-warn-bg [.warn_&]:text-warn [.danger_&]:bg-danger-bg [.danger_&]:text-sos"><app-icon [name]="s().icon" [size]="24" /></span>
+          <div class="flex-1 min-w-0">
             <strong>{{ i18n.t(s().label) }}</strong>
             <span class="muted small block [display:block]">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ d.box.house_no }}@if (d.box.area) { · {{ d.box.area }} }</span>
             <!-- เหตุผลที่ตรวจไม่ได้ อยู่กับสถานะตู้ (ไม่ปนกับประวัติการตรวจด้านล่าง) -->
@@ -70,7 +70,7 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
             @for (r of d.recent; track r.id) {
               <li class="row">
                 <span class="icon-bubble"><app-icon name="check" [size]="18" /></span>
-                <span class="grow">
+                <span class="flex-1 min-w-0">
                   <strong>{{ r.officer_name }}</strong>
                   <span class="muted small block [display:block]">{{ r.agency_name }}</span>
                 </span>
@@ -91,13 +91,13 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
         }
 
         @if (ready()) {
-          <a class="btn big push-end" [routerLink]="url('O02')">
+          <a class="btn big push-end mt-2!" [routerLink]="url('O02')">
             <app-icon name="scan" [size]="22" />
             {{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan mailbox QR' }) }}
           </a>
         } @else {
           <!-- ตู้ยังตรวจไม่ได้: ไม่ชวนสแกน (สแกนแล้วก็ไม่ผ่าน) · ปุ่มหลัก = ไปหลังอื่น · ยังลองสแกนได้เผื่อตู้เพิ่งกลับมา -->
-          <div class="stack push-end">
+          <div class="stack push-end mt-2!">
             <a class="btn" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก ไปหลังอื่น', en: 'Back to home — go to another house' }) }}</a>
             <a class="btn secondary" [routerLink]="url('O02')">
               <app-icon name="scan" [size]="20" />
@@ -107,26 +107,6 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
         }
       }
     </div>
-  `,
-  styles: `
-    .grow { flex: 1; min-inline-size: 0; }
-    .status-card { display: flex; align-items: center; gap: 12px; }
-    .status-card.warn { border-color: var(--warn); }
-    .status-card.danger { border-color: var(--sos); }
-    .status-icon {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 44px;
-      block-size: 44px;
-      border-radius: var(--radius-sm);
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-    .status-card.warn .status-icon { background: var(--warn-bg); color: var(--warn); }
-    .status-card.danger .status-icon { background: var(--danger-bg); color: var(--sos); }
-    .push-end { margin-block-start: 8px; }
-    .btn.secondary { display: flex; align-items: center; justify-content: center; gap: 8px; }
   `,
 })
 export class OfficerBoxDetailPage implements OnInit {
