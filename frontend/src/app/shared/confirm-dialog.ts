@@ -39,57 +39,27 @@ export class Confirm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (confirm.state(); as o) {
-      <div class="backdrop fixed [inset:0] [z-index:90] [background:rgb(10_12_14_/_55%)]" aria-hidden="true" (click)="confirm.answer(false)"></div>
-      <div class="sheet" #sheet role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" (keydown.escape)="confirm.answer(false)" (keydown.tab)="trap($event)">
-        <h2 id="confirm-title">{{ i18n.t(o.title) }}</h2>
+      <div class="fixed inset-0 z-90 bg-[rgb(10_12_14/55%)]" aria-hidden="true" (click)="confirm.answer(false)"></div>
+      <div
+        class="fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom,0px))] z-91 flex flex-col gap-2.5 w-[min(100%-32px,420px)] mx-auto p-5 rounded-card bg-surface shadow-[0_12px_40px_rgb(0_0_0/28%)] sm:top-1/2 sm:bottom-auto sm:[translate:0_-50%]"
+        #sheet
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        (keydown.escape)="confirm.answer(false)"
+        (keydown.tab)="trap($event)"
+      >
+        <h2 class="m-0 text-lg leading-[1.35]" id="confirm-title">{{ i18n.t(o.title) }}</h2>
         @if (o.body) {
-          <p class="muted">{{ i18n.t(o.body) }}</p>
+          <p class="muted m-0 text-base wrap-break-word">{{ i18n.t(o.body) }}</p>
         }
-        <button #first type="button" class="btn" [class.danger]="o.danger" (click)="confirm.answer(true)">
+        <button #first type="button" class="btn" [class]="o.danger ? 'bg-sos-bg! text-sos-fg!' : ''" (click)="confirm.answer(true)">
           {{ i18n.t(o.confirm ?? { th: 'ยืนยัน', en: 'Confirm' }) }}
         </button>
         <button type="button" class="btn secondary" (click)="confirm.answer(false)">
           {{ i18n.t(o.cancel ?? { th: 'ยกเลิก', en: 'Cancel' }) }}
         </button>
       </div>
-    }
-  `,
-  styles: `
-    .sheet {
-      position: fixed;
-      inset-inline: 16px;
-      inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px));
-      z-index: 91;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      inline-size: min(100% - 32px, 420px);
-      margin-inline: auto;
-      padding: 20px;
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: 0 12px 40px rgb(0 0 0 / 28%);
-    }
-    h2 {
-      margin: 0;
-      font-size: var(--fs-lg);
-      line-height: 1.35;
-    }
-    p {
-      margin: 0;
-      font-size: var(--fs-base);
-      overflow-wrap: break-word;
-    }
-    .btn.danger {
-      background: var(--sos-bg);
-      color: var(--sos-fg);
-    }
-    @media (min-width: 701px) {
-      .sheet {
-        inset-block-start: 50%;
-        inset-block-end: auto;
-        translate: 0 -50%;
-      }
     }
   `,
 })

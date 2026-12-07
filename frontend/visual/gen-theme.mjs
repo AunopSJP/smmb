@@ -20,6 +20,7 @@ for (const [k] of tokens) {
   if (/^--fs-/.test(k)) lines.push(`--text-${k.slice(5)}: var(${k});`);
   if (/^--fw-/.test(k)) lines.push(`--font-weight-${k.slice(5)}: var(${k});`);
 }
+lines.push('--font-weight-normal: 400;', '--font-weight-medium: 500;', '--font-weight-semibold: 600;', '--font-weight-bold: 700;');
 lines.push('--font-sans: var(--font);', '--font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);', '');
 // มุมโค้ง: ใช้ชื่อใหม่ (ห้ามซ้ำกับตัวแปรเดิม --radius-* เพราะ inline จะวนรอบตัวเอง)
 lines.push('--radius-chip: var(--radius-xs);', '--radius-control: var(--radius-sm);', '--radius-card: var(--radius);', '--radius-sheet: var(--radius-lg);', '--radius-pill: 999px;', '');

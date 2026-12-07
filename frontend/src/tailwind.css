@@ -83,6 +83,10 @@
   --text-2xl: var(--fs-2xl);
   --text-3xl: var(--fs-3xl);
   --font-weight-strong: var(--fw-strong);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
   --font-sans: var(--font);
   --font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   

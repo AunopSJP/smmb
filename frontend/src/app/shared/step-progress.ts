@@ -12,10 +12,10 @@ import { Icon } from './icon';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="sp flex items-center [list-style:none] m-[0] px-[4px]" [attr.aria-label]="i18n.t(label())">
+    <ol class="flex items-center list-none m-0 px-1" [attr.aria-label]="i18n.t(label())">
       @for (n of items(); track n) {
-        <li [class.done]="n < current()" [class.now]="n === current()" [attr.aria-current]="n === current() ? 'step' : null">
-          <span class="dot" aria-hidden="true">
+        <li class="flex items-center flex-1 min-w-0 last:flex-none" [attr.aria-current]="n === current() ? 'step' : null">
+          <span class="grid place-items-center flex-none size-[30px] rounded-full border-2 text-sm font-strong {{ dotClass(n) }}" aria-hidden="true">
             @if (n < current()) {
               <app-icon name="check" [size]="14" />
             } @else {
@@ -24,52 +24,11 @@ import { Icon } from './icon';
           </span>
           <span class="sr-only">{{ i18n.t({ th: 'ขั้นที่ ', en: 'Step ' }) }}{{ n }} / {{ count() }}</span>
           @if (n < count()) {
-            <span class="line" aria-hidden="true"></span>
+            <span class="flex-1 h-[3px] mx-1.5 rounded-chip {{ n < current() ? 'bg-brand' : 'bg-line' }}" aria-hidden="true"></span>
           }
         </li>
       }
     </ol>
-  `,
-  styles: `
-    li {
-      display: flex;
-      align-items: center;
-      flex: 1;
-      min-inline-size: 0;
-    }
-    li:last-child {
-      flex: none;
-    }
-    .dot {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 30px;
-      block-size: 30px;
-      border-radius: 50%;
-      border: 2px solid var(--line);
-      background: var(--surface);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    li.done .dot,
-    li.now .dot {
-      /* ผสมดำ 12% — ตัวเลขขาวบนธีมมืด (--brand สว่างขึ้น) ได้ ≥4.5:1 · ธีมสว่างเข้มขึ้นนิดเดียว */
-      border-color: color-mix(in srgb, var(--brand) 88%, black);
-      background: color-mix(in srgb, var(--brand) 88%, black);
-      color: var(--on-dark);
-    }
-    li.done .line {
-      background: var(--brand);
-    }
-    .line {
-      flex: 1;
-      block-size: 3px;
-      margin-inline: 6px;
-      border-radius: var(--radius-xs);
-      background: var(--line);
-    }
   `,
 })
 export class StepProgress {
@@ -79,5 +38,11 @@ export class StepProgress {
   /** ขั้นปัจจุบัน เริ่มที่ 1 */
   readonly current = input.required<number>();
   readonly label = input<Tr>({ th: 'ขั้นตอน', en: 'Progress' });
+  /** ขั้นที่ผ่านแล้ว/ขั้นปัจจุบัน = ทึบ (ผสมดำ 12% ให้ตัวเลขขาวบนธีมมืดผ่าน ≥4.5:1) · ขั้นถัดไป = จาง */
+  protected dotClass(n: number): string {
+    return n <= this.current()
+      ? 'border-[color-mix(in_srgb,var(--brand)_88%,black)] bg-[color-mix(in_srgb,var(--brand)_88%,black)] text-on-dark'
+      : 'border-line bg-surface text-text-muted';
+  }
   protected readonly items = computed(() => Array.from({ length: this.count() }, (_, i) => i + 1));
 }
