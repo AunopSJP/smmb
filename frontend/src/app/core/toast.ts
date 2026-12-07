@@ -61,108 +61,19 @@ export class Toast {
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <!-- ลอยเหนือแถบเมนูล่าง · สลับสีตามธีม (พื้นตัวอักษรสวนกับพื้นหน้า) ให้เห็นชัดทั้งโหมดสว่างและมืด · กรอบโฟกัสใช้สีตัวอักษรของ toast (ตัดกัน ≥14:1) -->
     @if (toast.message(); as m) {
-      <div class="wrap" [attr.role]="toast.kind() === 'error' ? 'alert' : 'status'" [attr.aria-live]="toast.kind() === 'error' ? 'assertive' : 'polite'">
-        <div class="toast" [class.err]="toast.kind() === 'error'">
-          <button type="button" class="body" (click)="toast.dismiss()" [attr.aria-label]="i18n.t({ th: 'ปิดข้อความ', en: 'Dismiss' })">
-            <span class="tick" [class.err]="toast.kind() === 'error'"><app-icon [name]="toast.kind() === 'error' ? 'alert' : 'check'" [size]="16" /></span>
-            <span class="text">{{ i18n.t(m) }}</span>
+      <div class="fixed left-4 right-4 bottom-[calc(176px+env(safe-area-inset-bottom,0px))] z-50 flex justify-center pointer-events-none" [attr.role]="toast.kind() === 'error' ? 'alert' : 'status'" [attr.aria-live]="toast.kind() === 'error' ? 'assertive' : 'polite'">
+        <div class="pointer-events-auto flex items-center gap-3 w-fit max-w-[min(100%,520px)] px-4 py-3 border-0 rounded-control [font:inherit] text-base font-semibold leading-[1.45] text-left shadow-[0_8px_24px_rgb(0_0_0/35%)] cursor-pointer {{ toast.kind() === 'error' ? 'bg-sos-bg text-sos-fg' : 'bg-text text-surface' }} focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!">
+          <button type="button" class="flex-1 min-w-0 flex items-start gap-3 p-0 border-0 bg-transparent text-inherit [font:inherit] text-left cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.dismiss()" [attr.aria-label]="i18n.t({ th: 'ปิดข้อความ', en: 'Dismiss' })">
+            <span class="flex-none grid place-items-center size-6 mt-px rounded-full {{ toast.kind() === 'error' ? 'bg-sos-fg text-sos-bg' : 'bg-success-bg text-success-fg' }}"><app-icon [name]="toast.kind() === 'error' ? 'alert' : 'check'" [size]="16" /></span>
+            <span class="flex-1 min-w-0 wrap-break-word">{{ i18n.t(m) }}</span>
           </button>
           @if (toast.undoAction()) {
-            <button type="button" class="undo" (click)="toast.runUndo()">{{ i18n.t({ th: 'เลิกทำ', en: 'Undo' }) }}</button>
+            <button type="button" class="flex-none min-h-11 px-3 border border-current rounded-control bg-transparent text-inherit [font:inherit] font-strong cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.runUndo()">{{ i18n.t({ th: 'เลิกทำ', en: 'Undo' }) }}</button>
           }
         </div>
       </div>
-    }
-  `,
-  styles: `
-    /* ลอยเหนือแถบเมนูล่าง · สลับสีตามธีม (พื้นตัวอักษรสวนกับพื้นหน้า) ให้เห็นชัดทั้งโหมดสว่างและมืด */
-    .wrap {
-      position: fixed;
-      left: 16px;
-      right: 16px;
-      bottom: calc(176px + env(safe-area-inset-bottom, 0px));
-      z-index: 50;
-      display: flex;
-      justify-content: center;
-      pointer-events: none;
-    }
-    .toast {
-      pointer-events: auto;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: fit-content;
-      max-width: min(100%, 520px);
-      padding: 12px 16px;
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: var(--text);
-      color: var(--surface);
-      font: inherit;
-      font-size: var(--fs-base);
-      font-weight: 600;
-      line-height: 1.45;
-      text-align: left;
-      box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
-      cursor: pointer;
-    }
-    .body {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 0;
-      border: 0;
-      background: none;
-      color: inherit;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-    }
-    .undo {
-      flex: none;
-      min-block-size: 44px;
-      padding: 0 12px;
-      border: 1px solid currentColor;
-      border-radius: var(--radius-sm);
-      background: none;
-      color: inherit;
-      font: inherit;
-      font-weight: var(--fw-strong);
-      cursor: pointer;
-    }
-    /* toast พื้นสลับสี (var(--text)) — กรอบโฟกัสทั่วไปสีชมพู/แดงกลืนกับพื้น จึงใช้สีตัวอักษรของ toast (ตัดกัน ≥14:1) */
-    .toast:focus-visible,
-    .body:focus-visible,
-    .undo:focus-visible {
-      outline: 3px solid var(--surface);
-      outline-offset: 2px;
-    }
-    .tick {
-      flex: none;
-      display: grid;
-      place-items: center;
-      width: 24px;
-      height: 24px;
-      margin-top: 1px;
-      border-radius: 50%;
-      background: var(--success-bg);
-      color: var(--success-fg);
-    }
-    .tick.err {
-      background: var(--sos-fg);
-      color: var(--sos-bg);
-    }
-    .toast.err {
-      background: var(--sos-bg);
-      color: var(--sos-fg);
-    }
-    .text {
-      flex: 1;
-      min-width: 0;
-      overflow-wrap: break-word;
     }
   `,
 })
