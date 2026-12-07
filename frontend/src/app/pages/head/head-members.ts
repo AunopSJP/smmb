@@ -235,7 +235,7 @@ export class HeadMembers implements OnInit {
           <a class="btn secondary mt-2.5 no-underline!" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
         </section>
         <section class="card easy-hide">
-          <dl class="kv [&_dd_a[href^=tel:]]:inline-flex [&_dd_a[href^=tel:]]:items-center [&_dd_a[href^=tel:]]:min-h-11 [&_dd_a[href^=tel:]]:py-1">
+          <dl class="kv [&_dd_a[href^='tel:']]:inline-flex [&_dd_a[href^='tel:']]:items-center [&_dd_a[href^='tel:']]:min-h-11 [&_dd_a[href^='tel:']]:py-1">
             <dt>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</dt><dd>{{ m.name }}</dd>
             <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt><dd>{{ m.phone }}</dd>
             <dt>{{ i18n.t({ th: 'ตำแหน่ง / ยศ', en: 'Position' }) }}</dt><dd>{{ m.position || '—' }}</dd>

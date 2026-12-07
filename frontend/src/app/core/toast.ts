@@ -64,13 +64,13 @@ export class Toast {
     <!-- ลอยเหนือแถบเมนูล่าง · สลับสีตามธีม (พื้นตัวอักษรสวนกับพื้นหน้า) ให้เห็นชัดทั้งโหมดสว่างและมืด · กรอบโฟกัสใช้สีตัวอักษรของ toast (ตัดกัน ≥14:1) -->
     @if (toast.message(); as m) {
       <div class="fixed left-4 right-4 bottom-[calc(176px+env(safe-area-inset-bottom,0px))] z-50 flex justify-center pointer-events-none" [attr.role]="toast.kind() === 'error' ? 'alert' : 'status'" [attr.aria-live]="toast.kind() === 'error' ? 'assertive' : 'polite'">
-        <div class="pointer-events-auto flex items-center gap-3 w-fit max-w-[min(100%,520px)] px-4 py-3 border-0 rounded-control [font:inherit] text-base font-semibold leading-[1.45] text-left shadow-[0_8px_24px_rgb(0_0_0/35%)] cursor-pointer {{ toast.kind() === 'error' ? 'bg-sos-bg text-sos-fg' : 'bg-text text-surface' }} focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!">
+        <div class="pointer-events-auto flex items-center gap-3 w-fit max-w-[min(100%,520px)] px-4 py-3 border-0 rounded-control [font:inherit] text-base! font-semibold! leading-[1.45]! text-left shadow-[0_8px_24px_rgb(0_0_0/35%)] cursor-pointer {{ toast.kind() === 'error' ? 'bg-sos-bg text-sos-fg' : 'bg-text text-surface' }} focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!">
           <button type="button" class="flex-1 min-w-0 flex items-start gap-3 p-0 border-0 bg-transparent text-inherit [font:inherit] text-left cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.dismiss()" [attr.aria-label]="i18n.t({ th: 'ปิดข้อความ', en: 'Dismiss' })">
             <span class="flex-none grid place-items-center size-6 mt-px rounded-full {{ toast.kind() === 'error' ? 'bg-sos-fg text-sos-bg' : 'bg-success-bg text-success-fg' }}"><app-icon [name]="toast.kind() === 'error' ? 'alert' : 'check'" [size]="16" /></span>
             <span class="flex-1 min-w-0 wrap-break-word">{{ i18n.t(m) }}</span>
           </button>
           @if (toast.undoAction()) {
-            <button type="button" class="flex-none min-h-11 px-3 border border-current rounded-control bg-transparent text-inherit [font:inherit] font-strong cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.runUndo()">{{ i18n.t({ th: 'เลิกทำ', en: 'Undo' }) }}</button>
+            <button type="button" class="flex-none min-h-11 px-3 border border-current rounded-control bg-transparent text-inherit [font:inherit] font-strong! cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.runUndo()">{{ i18n.t({ th: 'เลิกทำ', en: 'Undo' }) }}</button>
           }
         </div>
       </div>
