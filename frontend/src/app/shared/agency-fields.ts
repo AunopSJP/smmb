@@ -96,12 +96,7 @@ export function agencyDetailPayload(f: AgencyDetailForm, clearEmpty = false): Re
       <app-map-pin [editable]="true" [value]="value().location" (valueChange)="set('location', $event)" />
     </div>
   `,
-  styles: `
-    :host {
-      display: grid;
-      gap: 14px;
-    }
-  `,
+  host: { class: 'grid gap-[14px]' },
 })
 export class AgencyFields {
   protected readonly i18n = inject(I18n);

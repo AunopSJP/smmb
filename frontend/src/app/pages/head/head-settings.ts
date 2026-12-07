@@ -40,16 +40,16 @@ const ACCOUNT: Row[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="session.me()?.agency?.name ?? ''" [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       <app-push-status [required]="true" deviceLabel="head" />
-      <div class="cols">
+      <div class="cols flex flex-col gap-4 min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[1024px]:items-start">
         <section class="stack">
           <h2 class="section-title">{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</h2>
           <nav class="menu">
             @for (r of agency; track r.code) {
               <a class="menu-row" [class.easy-hide]="!r.easy" [routerLink]="r.path ?? url(r.code)">
                 <app-icon class="mi" [name]="r.icon" [size]="20" />
-                <span class="grow">
+                <span class="flex-1 min-w-0">
                   <strong>{{ i18n.t(r.title) }}</strong>
                   @if (r.code === 'L10') {
                     <span class="sub">{{ i18n.t({ th: 'รหัสกลุ่ม', en: 'Group code' }) }} {{ code() }}</span>
@@ -66,7 +66,7 @@ const ACCOUNT: Row[] = [
             @for (r of account; track r.code) {
               <a class="menu-row" [class.easy-hide]="!r.easy" [routerLink]="r.path ?? url(r.code)" [state]="r.from ? { from: r.from } : undefined">
                 <app-icon class="mi" [name]="r.icon" [size]="20" />
-                <span class="grow">
+                <span class="flex-1 min-w-0">
                   <strong>{{ i18n.t(r.title) }}</strong>
                 </span>
                 <app-icon class="chev" name="chevronRight" [size]="18" />
@@ -78,25 +78,6 @@ const ACCOUNT: Row[] = [
       </div>
       <button type="button" class="btn secondary push-end" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    /* จอกว้าง: หน่วยงาน | ของฉัน วางข้างกัน แถวไม่ยืดสุดจอ */
-    .cols {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    @media (min-width: 1024px) {
-      .cols {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        align-items: start;
-      }
-    }
   `,
 })
 export class HeadSettings {

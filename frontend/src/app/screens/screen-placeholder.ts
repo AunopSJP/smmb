@@ -43,18 +43,13 @@ import { screen, screenUrl, TABS } from './registry';
           @for (n of next(); track n.code) {
             <a class="row" [routerLink]="n.url">
               <span class="chip">{{ n.code }}</span>
-              <span class="grow">{{ i18n.t(n.title) }}</span>
+              <span class="flex-1">{{ i18n.t(n.title) }}</span>
               <app-icon name="chevronRight" [size]="18" />
             </a>
           }
         </nav>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
   `,
 })
 export class ScreenPlaceholder {
