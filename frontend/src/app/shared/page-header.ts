@@ -18,7 +18,7 @@ import { Icon } from './icon';
   template: `
     <header class="flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:lg:gap-3.5 in-[.admin-layout]:lg:pt-5 in-[.admin-layout]:lg:pb-4 in-[.admin-layout]:lg:mb-5 in-[.admin-layout]:lg:border-b in-[.admin-layout]:lg:border-line-strong">
       @if (back()) {
-        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10 in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg in-[.admin-layout]:lg:hidden" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10! in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg in-[.admin-layout]:lg:hidden" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="22" />
         </a>
       }
@@ -29,7 +29,7 @@ import { Icon } from './icon';
       </div>
       @if (bell()) {
         <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
-        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10 in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg relative" [routerLink]="bell()">
+        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10! in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg relative" [routerLink]="bell()">
           <app-icon name="bell" [size]="22" />
           <span class="sr-only">{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</span>
           @if (badge()) {

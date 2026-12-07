@@ -106,3 +106,7 @@ node visual/compare.mjs .visual/A-base1 .visual/A-new
 
 - **เขียนมือ: กฎส่วนกลางที่อ้างลูกหลาน (เช่น `.result h1`, `.field input`, `button`) ชนะ utility ที่อยู่ใน layer** → ตั้งค่าเดียวกันซ้ำที่ element นั้นต้องใช้ `text-xl!` (important) · ตรวจด้วย styldiff ตอนเปิดสถานะที่ซ่อนอยู่ (เช่น /r/done?house=… หรือโหมดง่ายด้วย LS=) ไม่ใช่แค่หน้าแรก
 - `font-[inherit]` ตั้งแค่ font-family — ใช้ `[font:inherit]` · `grow` (flex-grow:1) ต่างจาก `flex-1` (1 1 0%) ใช้ `flex-1` แทน `flex: 1` เดิม
+
+- **คลาสความหมายที่สไตล์ส่วนกลางอ้างถึง ห้ามลบออกจาก template** (เช่น `kpi`, `kpis`, `override`, `qr-grid` ที่ `styles.css` มีกฎ `.admin-layout app-admin-box .kpi`) — ลบแล้วกฎส่วนกลางหลุดและหน้าเพี้ยน · ใช้ `node visual/globalref.mjs <base-commit>` ตรวจก่อน commit (แสดงคลาสที่หายจาก template แต่ styles.css ยังอ้างอยู่) · เก็บชื่อเดิมไว้แล้วเติม utility ต่อท้าย
+- `styldiff` จับคู่ element ด้วยตำแหน่งในโครง DOM (ไม่ใช้ลำดับรวม) และรอได้ด้วย `SLEEP=<ms>` สำหรับหน้าที่โหลดข้อมูลช้า (หน้าตู้ของแอดมิน)
+- กฎส่วนกลางโหมดง่าย (เช่น `:root[data-mode=easy] .circle`) ชนะ utility ที่อยู่ใน layer → ต้องใช้ `!` (เช่น `size-10!`)

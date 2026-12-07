@@ -29,31 +29,31 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ตู้ ', en: 'Mailbox ' }) + (box()?.house_no ?? id() ?? '')" [back]="url('D03')" />
     @if (box(); as b) {
       @let badge = boxBadge(b, b.config.config.windows);
-      <section class="kpis" [attr.aria-label]="i18n.t({ th: 'สรุปตู้', en: 'Box summary' })">
-        <div class="kpi">
-          <span class="kpi-label">{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
-          <span class="kpi-value"><span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span></span>
-          <span class="kpi-hint">{{ i18n.t(seen(b.last_seen_at)) }}</span>
+      <section class="kpis grid grid-cols-[repeat(2,minmax(0,1fr))] min-[900px]:grid-cols-[repeat(5,minmax(0,1fr))] gap-2.5 mt-2" [attr.aria-label]="i18n.t({ th: 'สรุปตู้', en: 'Box summary' })">
+        <div class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0">
+          <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
+          <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word"><span class="chip whitespace-normal! max-w-full! leading-[1.35]! rounded-control!" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span></span>
+          <span class="kpi-hint text-xs text-text-muted">{{ i18n.t(seen(b.last_seen_at)) }}</span>
         </div>
-        <div class="kpi">
-          <span class="kpi-label">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</span>
-          <span class="kpi-value" [class.warn]="!!b.battery && b.battery.pct < lowPct">{{ b.battery ? b.battery.pct + '%' : '—' }}</span>
-          <span class="kpi-hint">{{ !b.battery ? i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No data yet' }) : b.battery.charging ? i18n.t({ th: 'ชาร์จอยู่', en: 'charging' }) : i18n.t({ th: 'ไม่ได้ชาร์จ', en: 'not charging' }) }}</span>
+        <div class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0">
+          <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</span>
+          <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word {{ !!b.battery && b.battery.pct < lowPct ? 'text-warn' : '' }}">{{ b.battery ? b.battery.pct + '%' : '—' }}</span>
+          <span class="kpi-hint text-xs text-text-muted">{{ !b.battery ? i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No data yet' }) : b.battery.charging ? i18n.t({ th: 'ชาร์จอยู่', en: 'charging' }) : i18n.t({ th: 'ไม่ได้ชาร์จ', en: 'not charging' }) }}</span>
         </div>
-        <button type="button" class="kpi click" (click)="tab.set('settings')">
-          <span class="kpi-label">{{ i18n.t({ th: 'บริการ', en: 'Service' }) }}</span>
-          <span class="kpi-value" [class.danger]="!b.service_active">{{ b.service_active ? i18n.t({ th: 'เปิด', en: 'On' }) : i18n.t({ th: 'ปิด', en: 'Off' }) }}</span>
-          <span class="kpi-hint">{{ i18n.t({ th: 'กดเพื่อเปลี่ยน', en: 'tap to change' }) }}</span>
+        <button type="button" class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0 cursor-pointer hover:border-text" (click)="tab.set('settings')">
+          <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'บริการ', en: 'Service' }) }}</span>
+          <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word {{ !b.service_active ? 'text-sos' : '' }}">{{ b.service_active ? i18n.t({ th: 'เปิด', en: 'On' }) : i18n.t({ th: 'ปิด', en: 'Off' }) }}</span>
+          <span class="kpi-hint text-xs text-text-muted">{{ i18n.t({ th: 'กดเพื่อเปลี่ยน', en: 'tap to change' }) }}</span>
         </button>
-        <button type="button" class="kpi click easy-hide" (click)="tab.set('firmware')">
-          <span class="kpi-label">{{ i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' }) }}</span>
-          <span class="kpi-value">{{ b.fw ?? '—' }}</span>
-          <span class="kpi-hint" [class.warn-text]="b.fw_stuck">{{ b.fw_stuck ? i18n.t({ th: 'อัปเดตค้าง · กดดู', en: 'update stuck · tap' }) : b.fw_target ? i18n.t({ th: 'รออัปเดตเป็น ', en: 'updating to ' }) + b.fw_target : b.fw ? i18n.t({ th: 'กดเพื่ออัปเดต', en: 'tap to update' }) : i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No data yet' }) }}</span>
+        <button type="button" class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0 cursor-pointer hover:border-text easy-hide" (click)="tab.set('firmware')">
+          <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' }) }}</span>
+          <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word">{{ b.fw ?? '—' }}</span>
+          <span class="kpi-hint text-xs text-text-muted" [class.warn-text]="b.fw_stuck">{{ b.fw_stuck ? i18n.t({ th: 'อัปเดตค้าง · กดดู', en: 'update stuck · tap' }) : b.fw_target ? i18n.t({ th: 'รออัปเดตเป็น ', en: 'updating to ' }) + b.fw_target : b.fw ? i18n.t({ th: 'กดเพื่ออัปเดต', en: 'tap to update' }) : i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No data yet' }) }}</span>
         </button>
-        <div class="kpi easy-hide">
-          <span class="kpi-label">{{ i18n.t({ th: 'ค่าตั้งค่า', en: 'Config' }) }}</span>
-          <span class="kpi-value" [class.warn]="!b.config.in_sync">{{ b.config.in_sync ? i18n.t({ th: 'ล่าสุด', en: 'Current' }) : i18n.t({ th: 'รอดึงค่า', en: 'Pending' }) }}</span>
-          <span class="kpi-hint">{{ b.config.in_sync ? i18n.t({ th: 'ตู้มีค่าตั้งค่าล่าสุดแล้ว', en: 'the box has the latest settings' }) : i18n.t({ th: 'รอตู้ดึงค่าใหม่ตอนติดต่อรอบหน้า', en: 'it picks them up on its next contact' }) }}</span>
+        <div class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0 easy-hide">
+          <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'ค่าตั้งค่า', en: 'Config' }) }}</span>
+          <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word {{ !b.config.in_sync ? 'text-warn' : '' }}">{{ b.config.in_sync ? i18n.t({ th: 'ล่าสุด', en: 'Current' }) : i18n.t({ th: 'รอดึงค่า', en: 'Pending' }) }}</span>
+          <span class="kpi-hint text-xs text-text-muted">{{ b.config.in_sync ? i18n.t({ th: 'ตู้มีค่าตั้งค่าล่าสุดแล้ว', en: 'the box has the latest settings' }) : i18n.t({ th: 'รอตู้ดึงค่าใหม่ตอนติดต่อรอบหน้า', en: 'it picks them up on its next contact' }) }}</span>
         </div>
       </section>
 
@@ -66,12 +66,12 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
       </div>
 
       <!-- โหมดง่าย (AdmBoxDetail_E): สรุปสถานะ + ปุ่มงานหลัก -->
-      <section class="card easy-only easy-box">
-        <strong class="easy-house">{{ b.bound ? b.house_no : i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not bound to a house' }) }}</strong>
+      <section class="card easy-only flex flex-col items-start gap-2 mt-2">
+        <strong class="text-xl leading-[1.35]">{{ b.bound ? b.house_no : i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not bound to a house' }) }}</strong>
         <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
-        <span class="easy-meta">{{ b.battery ? i18n.t({ th: 'แบต ', en: 'Battery ' }) + b.battery.pct + '%' : '—' }} · {{ i18n.t({ th: 'เฟิร์มแวร์ ', en: 'Firmware ' }) }}{{ b.fw ?? '—' }}</span>
+        <span class="text-base text-text-muted">{{ b.battery ? i18n.t({ th: 'แบต ', en: 'Battery ' }) + b.battery.pct + '%' : '—' }} · {{ i18n.t({ th: 'เฟิร์มแวร์ ', en: 'Firmware ' }) }}{{ b.fw ?? '—' }}</span>
       </section>
-      <div class="easy-actions easy-only">
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-2.5 easy-only">
         <button type="button" class="btn big" (click)="openPrint()">{{ i18n.t({ th: 'พิมพ์ QR', en: 'Print QR' }) }}</button>
         <button type="button" class="btn secondary big" (click)="tab.set('settings')">{{ i18n.t({ th: 'ตั้งค่า / เปิด-ปิดบริการ', en: 'Settings / service' }) }}</button>
       </div>
@@ -80,7 +80,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         <div class="info-box" role="status">
           @if (b.wifi_reset.status === 'pending') {
             <strong>{{ i18n.t({ th: 'รอตู้รับคำสั่งลืม Wi-Fi', en: 'Waiting for the box to forget its Wi-Fi' }) }}</strong>
-            <span class="small block">{{ i18n.t({ th: 'ตู้ต้องออนไลน์ถึงจะรับ (หมดอายุใน 24 ชั่วโมง) · รับแล้วตู้จะเปิด Wi-Fi ', en: 'The box must be online to take it (expires in 24 h) · then it opens the Wi-Fi ' }) }}<code>{{ b.wifi_reset.ap_name }}</code></span>
+            <span class="small block">{{ i18n.t({ th: 'ตู้ต้องออนไลน์ถึงจะรับ (หมดอายุใน 24 ชั่วโมง) · รับแล้วตู้จะเปิด Wi-Fi ', en: 'The box must be online to take it (expires in 24 h) · then it opens the Wi-Fi ' }) }}<code class="text-sm break-all">{{ b.wifi_reset.ap_name }}</code></span>
             <button type="button" class="btn secondary fw-act" [disabled]="resetBusy()" (click)="cancelWifiReset()">{{ i18n.t({ th: 'ยกเลิกคำสั่ง', en: 'Cancel the request' }) }}</button>
           } @else {
             <strong class="warn-text">{{ i18n.t({ th: 'คำสั่งลืม Wi-Fi หมดอายุ — ไม่มีตู้รับภายใน 24 ชั่วโมง', en: 'The Wi-Fi reset expired — the box did not take it within 24 h' }) }}</strong>
@@ -89,11 +89,11 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         </div>
       }
 
-      <div class="stack grow">
+      <div class="stack flex-1 min-w-0 max-w-[980px]">
         @if (tab() === 'overview') {
         <app-admin-box-technician [box]="b" (changed)="reload()" />
         <!-- D1: การ์ดตัวเลขด้านบนมีสถานะ/แบต/เฟิร์มแวร์/ค่าตั้งค่าแล้ว — ตารางเหลือเฉพาะข้อมูลที่ไม่ซ้ำ -->
-        <section class="card overview-card">
+        <section class="card lg:max-w-[560px] lg:[&_.kv]:grid-cols-[minmax(140px,180px)_minmax(0,1fr)]!">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt>
             <dd>{{ b.bound ? (b.house_no + (b.name ? ' · ' + b.name : '')) : i18n.t({ th: 'ยังไม่ผูก', en: 'not bound' }) }}</dd>
@@ -108,35 +108,35 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         }
         @if (tab() === 'settings') {
         <section class="card">
-          <details class="override easy-hide" open>
-            <summary>{{ i18n.t({ th: 'ตั้งค่าเฉพาะตู้นี้ (ทับค่ากลาง)', en: 'This box only (overrides the shared settings)' }) }}</summary>
+          <details class="override group mt-1 mb-2 open:flex open:flex-col open:gap-[22px] easy-hide" open>
+            <summary class="cursor-pointer font-strong pt-1 pb-2 group-open:pb-0">{{ i18n.t({ th: 'ตั้งค่าเฉพาะตู้นี้ (ทับค่ากลาง)', en: 'This box only (overrides the shared settings)' }) }}</summary>
             <p class="muted small">{{ i18n.t({ th: 'เว้นว่าง = ใช้ค่ากลาง · เช่น ตู้สัญญาณแย่ให้ long-poll สั้นลง', en: 'Leave blank to use the shared value · e.g. shorten long-poll for a weak-signal box' }) }}</p>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'เวลารายงานรายวัน', en: 'Daily report time' }) }} · {{ b.config.config.report_at }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'เวลารายงานรายวัน', en: 'Daily report time' }) }} · {{ b.config.config.report_at }}</span>
               <input type="text" inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:mm" [value]="ovReport()" (input)="ovReport.set($any($event.target).value)" />
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'เวลาสแกน QR ต่อครั้ง (วินาที 10–60)', en: 'QR scan time per try (s, 10–60)' }) }} · {{ b.config.config.scan_timeout_s }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'เวลาสแกน QR ต่อครั้ง (วินาที 10–60)', en: 'QR scan time per try (s, 10–60)' }) }} · {{ b.config.config.scan_timeout_s }}</span>
               <input inputmode="numeric" [value]="ovScan()" (input)="ovScan.set($any($event.target).value)" />
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'ลองสแกนได้กี่ครั้ง (1–5)', en: 'Scan attempts (1–5)' }) }} · {{ b.config.config.max_attempts }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'ลองสแกนได้กี่ครั้ง (1–5)', en: 'Scan attempts (1–5)' }) }} · {{ b.config.config.max_attempts }}</span>
               <input inputmode="numeric" [value]="ovAttempts()" (input)="ovAttempts.set($any($event.target).value)" />
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'รอ long-poll ต่อรอบ (วินาที 20–55)', en: 'Long-poll wait (s, 20–55)' }) }} · {{ b.config.config.longpoll_wait_s }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'รอ long-poll ต่อรอบ (วินาที 20–55)', en: 'Long-poll wait (s, 20–55)' }) }} · {{ b.config.config.longpoll_wait_s }}</span>
               <input inputmode="numeric" [value]="ovLongpoll()" (input)="ovLongpoll.set($any($event.target).value)" />
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'เปิดไฟแฟลชเมื่อมืด', en: 'Flash when dark' }) }} · {{ b.config.config.flash_when_dark ? i18n.t({ th: 'เปิด', en: 'on' }) : i18n.t({ th: 'ปิด', en: 'off' }) }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'เปิดไฟแฟลชเมื่อมืด', en: 'Flash when dark' }) }} · {{ b.config.config.flash_when_dark ? i18n.t({ th: 'เปิด', en: 'on' }) : i18n.t({ th: 'ปิด', en: 'off' }) }}</span>
               <select [value]="ovFlash()" (change)="ovFlash.set($any($event.target).value)">
                 <option value="">{{ i18n.t({ th: 'ใช้ค่ากลาง', en: 'Shared value' }) }}</option>
                 <option value="on">{{ i18n.t({ th: 'เปิด', en: 'On' }) }}</option>
                 <option value="off">{{ i18n.t({ th: 'ปิด', en: 'Off' }) }}</option>
               </select>
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'ประหยัดไฟ Wi-Fi ของตู้', en: 'Wi-Fi power saving' }) }} · {{ b.config.config['wifi_power_save'] ? i18n.t({ th: 'เปิด', en: 'on' }) : i18n.t({ th: 'ปิด', en: 'off' }) }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'ประหยัดไฟ Wi-Fi ของตู้', en: 'Wi-Fi power saving' }) }} · {{ b.config.config['wifi_power_save'] ? i18n.t({ th: 'เปิด', en: 'on' }) : i18n.t({ th: 'ปิด', en: 'off' }) }}</span>
               <select [value]="ovPs()" (change)="ovPs.set($any($event.target).value)">
                 <option value="">{{ i18n.t({ th: 'ใช้ค่ากลาง (ปิด · เฟิร์มแวร์ 0.2.16+ ตู้ตัดสินเองตามสัญญาณ)', en: 'Shared value (off · firmware 0.2.16+ decides by signal strength)' }) }}</option>
                 <option value="on">{{ i18n.t({ th: 'เปิด — บังคับเปิดเสมอ (กินไฟน้อยลงมาก · ใช้กับตู้ที่สัญญาณ Wi-Fi ดี)', en: 'On — always on (much lower power · for boxes with a good Wi-Fi signal)' }) }}</option>
@@ -144,8 +144,8 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
               </select>
               <small>{{ i18n.t({ th: 'ตู้ยังตื่นทันทีเมื่อสแกน · ถ้าเปิดแล้วตู้หลุดออนไลน์บ่อย ให้ปิด', en: 'The box still wakes on a scan · turn it off if the box drops offline' }) }}</small>
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'หลับลึกนอกเวลาตรวจ', en: 'Deep sleep outside patrol hours' }) }} · {{ b.config.config['sleep_outside_window'] ? i18n.t({ th: 'เปิด', en: 'on' }) : i18n.t({ th: 'ปิด', en: 'off' }) }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'หลับลึกนอกเวลาตรวจ', en: 'Deep sleep outside patrol hours' }) }} · {{ b.config.config['sleep_outside_window'] ? i18n.t({ th: 'เปิด', en: 'on' }) : i18n.t({ th: 'ปิด', en: 'off' }) }}</span>
               <select [value]="ovSleep()" (change)="ovSleep.set($any($event.target).value)">
                 <option value="">{{ i18n.t({ th: 'ใช้ค่ากลาง (เปิด · ตู้หลับนอกเวลาตรวจ)', en: 'Shared value (on · box sleeps outside patrol hours)' }) }}</option>
                 <option value="on">{{ i18n.t({ th: 'เปิด — ปิด Wi-Fi นอกเวลาตรวจ ตื่นก่อนเริ่มตรวจ 2 นาที (กินไฟน้อยลงมาก)', en: 'On — Wi-Fi off outside patrol hours, wakes 2 min before (much lower power)' }) }}</option>
@@ -153,8 +153,8 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
               </select>
               <small>{{ i18n.t({ th: 'นอกเวลาตรวจตู้จะไม่รับคำสั่งจากหน้านี้ (เสียง/สแตนบาย/ตั้งค่า) จนกว่าจะตื่นรอบถัดไป · เปิดเครื่องใหม่ตื่น 5 นาทีให้ช่างทดสอบ · ตู้ตื่นเป็นช่วง ๆ เพื่อซิงก์นาฬิกา · ตู้รับค่านี้ตอนตื่นรอบถัดไป', en: 'Outside patrol hours the box ignores commands from this page (beep/standby/config) until its next wake-up · a fresh power-on stays awake 5 min for the installer · it wakes now and then to sync its clock · the box applies this on its next wake-up' }) }}</small>
             </label>
-            <label class="field">
-              <span>{{ i18n.t({ th: 'เพดานเวลาตรวจรวมต่อวัน (ชม.)', en: 'Patrol hours limit per day (h)' }) }}</span>
+            <label class="field flex! flex-col! gap-2!">
+              <span class="font-semibold">{{ i18n.t({ th: 'เพดานเวลาตรวจรวมต่อวัน (ชม.)', en: 'Patrol hours limit per day (h)' }) }}</span>
               <input type="number" inputmode="numeric" min="1" max="24" [value]="ovPatrol()" (input)="ovPatrol.set($any($event.target).value)" [placeholder]="i18n.t({ th: 'ว่าง = ค่ากลางของระบบ', en: 'empty = system default' })" />
               <small>{{ i18n.t({ th: 'หัวหน้าตั้งเวลาตรวจ/เพิ่มบ้านเข้าโซนไม่ได้ถ้าทำให้ตู้นี้ตรวจรวมเกินเพดาน (ตู้ตื่นกินไฟมาก) · ตู้เดโมที่ต้องตื่นทั้งวันขยายเป็น 24', en: 'Heads cannot set patrol hours or add this house to a zone if the box would exceed this limit (an awake box uses a lot of power) · demo boxes that must stay awake can be raised to 24' }) }}</small>
             </label>
@@ -200,11 +200,11 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         @if (tab() === 'danger') {
         <div class="easy-hide">
         @if (returned(); as r) {
-          <section class="card stack done" role="status">
+          <section class="card stack border-ok! border-2!" role="status">
             <h2 class="section-title">{{ i18n.t({ th: 'คืนตู้เป็นตู้ใหม่แล้ว — ทำต่อที่หน้างานตามนี้', en: 'The box is back to “new” — finish on site' }) }}</h2>
-            <ol class="checklist">
+            <ol class="m-0 ps-[22px] flex flex-col gap-2">
               @if (r.wifi_reset) {
-                <li>{{ i18n.t({ th: 'รอให้ตู้ออนไลน์ แล้วตู้จะรับคำสั่งลืม Wi-Fi และเปิด Wi-Fi ', en: 'Wait for the box to be online — it takes the command and opens the Wi-Fi ' }) }}<code>{{ r.ap_name }}</code> <span class="muted small">({{ i18n.t({ th: 'ดูสถานะที่แถบด้านบน', en: 'status is shown at the top' }) }})</span></li>
+                <li>{{ i18n.t({ th: 'รอให้ตู้ออนไลน์ แล้วตู้จะรับคำสั่งลืม Wi-Fi และเปิด Wi-Fi ', en: 'Wait for the box to be online — it takes the command and opens the Wi-Fi ' }) }}<code class="text-sm break-all">{{ r.ap_name }}</code> <span class="muted small">({{ i18n.t({ th: 'ดูสถานะที่แถบด้านบน', en: 'status is shown at the top' }) }})</span></li>
                 <li>{{ i18n.t({ th: 'ต่อมือถือเข้า Wi-Fi นั้น แล้วตั้ง Wi-Fi บ้านใหม่ในหน้าตั้งค่าที่เปิดขึ้นเอง', en: 'Join that Wi-Fi with a phone and set the new home Wi-Fi on the page that opens' }) }}</li>
               } @else {
                 <li>{{ i18n.t({ th: 'ตู้ยังใช้ Wi-Fi เดิมอยู่ — ถ้าต้องเปลี่ยน ให้กด "สั่งตู้ลืม Wi-Fi" ด้านล่าง', en: 'The box keeps its old Wi-Fi — press “Make the box forget its Wi-Fi” below if it must change' }) }}</li>
@@ -212,7 +212,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
               <li>{{ i18n.t({ th: 'พิมพ์ QR เปิดใช้ตู้ใบใหม่ (แท็บ "QR และบอร์ด") ให้เจ้าของคนใหม่', en: 'Print the new activation QR (tab “QR & board”) for the new owner' }) }}</li>
               <li>{{ i18n.t({ th: 'เจ้าของใหม่สมัคร/เข้าสู่ระบบแล้วสแกน QR เปิดใช้ตู้ และกรอกบ้านเลขที่', en: 'The new owner signs in, scans the activation QR and enters the house number' }) }}</li>
             </ol>
-            <div class="actions">
+            <div class="flex flex-wrap gap-2.5">
               <button type="button" class="btn" (click)="tab.set('qr'); returned.set(null)">{{ i18n.t({ th: 'ไปพิมพ์ QR เปิดใช้ตู้', en: 'Go print the activation QR' }) }}</button>
               <button type="button" class="btn secondary" (click)="returned.set(null)">{{ i18n.t({ th: 'ปิด', en: 'Dismiss' }) }}</button>
             </div>
@@ -223,18 +223,18 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
           <h2 class="section-title">{{ i18n.t({ th: 'คืนตู้เป็นตู้ใหม่ (ขายบ้าน / ย้ายออก)', en: 'Return the box as new (house sold / moved out)' }) }}</h2>
           <section class="card stack">
             <p class="small"><strong>{{ i18n.t({ th: 'กดแล้วเกิดอะไรขึ้น', en: 'What happens' }) }}</strong></p>
-            <ul class="effects">
+            <ul class="m-0 ps-5 flex flex-col gap-1.5 text-base">
               <li>{{ i18n.t({ th: 'ตู้กลับเป็น "ยังไม่ผูก" — เจ้าของเดิมไม่เห็นตู้นี้อีกและได้รับแจ้งเตือน', en: 'The box becomes “not bound” — the old owner no longer sees it and is notified' }) }}</li>
               <li>{{ i18n.t({ th: 'ถอดออกจากทุกโซน · ล้างบ้านเลขที่ ชื่อ ย่าน · ล้างค่าที่ตั้งเฉพาะตู้ (ใช้ค่ากลาง)', en: 'Removed from every zone · house, name and area cleared · per-box settings cleared (shared values)' }) }}</li>
               <li>{{ i18n.t({ th: 'ออก QR เปิดใช้ตู้ใบใหม่ให้เจ้าของคนใหม่ (QR หน้าตู้ที่ติดอยู่ใช้ต่อได้) · ประวัติเก่ายังอยู่', en: 'A new activation QR is issued for the next owner (the front QR stickers keep working) · history is kept' }) }}</li>
-              <li [class.off]="!unbindResetWifi()">{{ i18n.t({ th: 'ตู้ลืม Wi-Fi และเปิดโหมดตั้งค่า (ตู้ต้องออนไลน์ถึงจะรับ · ยังจำรหัสตู้ ไม่ต้องต่อสาย)', en: 'The box forgets its Wi-Fi and opens setup mode (it must be online · it keeps its identity — no cable needed)' }) }}</li>
+              <li class="{{ !unbindResetWifi() ? 'opacity-[0.45] line-through' : '' }}">{{ i18n.t({ th: 'ตู้ลืม Wi-Fi และเปิดโหมดตั้งค่า (ตู้ต้องออนไลน์ถึงจะรับ · ยังจำรหัสตู้ ไม่ต้องต่อสาย)', en: 'The box forgets its Wi-Fi and opens setup mode (it must be online · it keeps its identity — no cable needed)' }) }}</li>
             </ul>
             <label class="field">
               <span>{{ i18n.t({ th: 'เหตุผล', en: 'Reason' }) }}</span>
               <input maxlength="200" [placeholder]="i18n.t({ th: 'เช่น ขายบ้าน', en: 'e.g. house sold' })" [value]="unbindReason()" (input)="unbindReason.set($any($event.target).value)" />
             </label>
-            <label class="check">
-              <input type="checkbox" [checked]="unbindResetWifi()" (change)="unbindResetWifi.set($any($event.target).checked)" />
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input class="mt-1" type="checkbox" [checked]="unbindResetWifi()" (change)="unbindResetWifi.set($any($event.target).checked)" />
               <span>{{ i18n.t({ th: 'ให้ตู้ลืม Wi-Fi ด้วย (แนะนำ — เจ้าของใหม่ใช้ Wi-Fi ของตัวเอง)', en: 'Also make the box forget its Wi-Fi (recommended — the new owner uses their own)' }) }}</span>
             </label>
             <button type="button" class="btn danger" [disabled]="unbinding() || !unbindReason().trim()" (click)="unbind()">
@@ -272,7 +272,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         }
         @if (tab() === 'qr') {
         <h2 class="section-title">{{ i18n.t({ th: 'QR ที่ใช้งานอยู่', en: 'QR codes in use' }) }}</h2>
-        <div class="qr-grid">
+        <div class="qr-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-2 min-w-0 [&>*]:min-w-0 [&_figure]:m-0! [&_figure]:p-2! [&_figure]:text-center [&_figure]:max-w-[240px] [&_app-qr-image]:bg-qr-bg">
           @for (q of activeQr(); track q.id) {
             <figure class="card">
               <app-qr-image [text]="q.url" level="H" [label]="i18n.t(slot(q.slot))" />
@@ -301,7 +301,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
             <div class="list">
               @for (q of pastQr(); track q.id) {
                 <div class="row past">
-                  <span class="grow">
+                  <span class="flex-1 min-w-0">
                     <strong>{{ i18n.t(slot(q.slot)) }}</strong> <span class="muted small">v{{ q.version }} · {{ q.print_code }}</span>
                     <span class="muted small block">{{ fwDate(q.issued_at) }}</span>
                     @if (pastShown() === q.id) {
@@ -325,10 +325,10 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
         <h2 class="section-title easy-hide">{{ i18n.t({ th: 'เขียนลงบอร์ด', en: 'Board provisioning' }) }}</h2>
         <section class="card stack easy-hide">
           <dl class="kv small">
-            <dt>{{ i18n.t({ th: 'รหัสตู้', en: 'Box ID' }) }}</dt><dd><code>{{ b.id }}</code></dd>
-            <dt>{{ i18n.t({ th: 'URL เซิร์ฟเวอร์', en: 'Server URL' }) }}</dt><dd><code>{{ apiUrl }}</code></dd>
+            <dt>{{ i18n.t({ th: 'รหัสตู้', en: 'Box ID' }) }}</dt><dd><code class="text-sm break-all">{{ b.id }}</code></dd>
+            <dt>{{ i18n.t({ th: 'URL เซิร์ฟเวอร์', en: 'Server URL' }) }}</dt><dd><code class="text-sm break-all">{{ apiUrl }}</code></dd>
             @if (secret(); as s) {
-              <dt>{{ i18n.t({ th: 'รหัสลับประจำตู้', en: 'Device secret' }) }}</dt><dd><code class="secret">{{ s }}</code></dd>
+              <dt>{{ i18n.t({ th: 'รหัสลับประจำตู้', en: 'Device secret' }) }}</dt><dd><code class="text-sm break-all">{{ s }}</code></dd>
             }
           </dl>
           @if (!secret()) {
@@ -360,7 +360,6 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
       <p class="muted">{{ notFound() ? i18n.t({ th: 'ไม่พบตู้นี้', en: 'Mailbox not found' }) : i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
     }
   `,
-  styleUrl: './admin-box.scss',
 })
 export class AdminBox implements OnInit {
   protected readonly lowPct = LOW_BATTERY_PCT;
