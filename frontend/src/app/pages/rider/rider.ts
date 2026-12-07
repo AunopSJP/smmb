@@ -74,9 +74,9 @@ export class RiderApi {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-brand />
-    <form class="stack grow" (submit)="$event.preventDefault(); go()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); go()">
       <div>
-        <h1>{{ i18n.t({ th: 'พิมพ์รหัสตู้', en: 'Type the mailbox code' }) }}</h1>
+        <h1 class="mt-3 text-xl">{{ i18n.t({ th: 'พิมพ์รหัสตู้', en: 'Type the mailbox code' }) }}</h1>
         <p class="muted small easy-hide">
           {{ i18n.t({ th: 'ใช้เมื่อสแกน QR ไม่ได้', en: 'Use this if the QR will not scan' }) }}<br />
           {{ i18n.t({ th: 'รหัส 8 ตัว อยู่ใต้ QR หน้าตู้', en: 'The 8-character code is under the QR on the box' }) }}
@@ -87,6 +87,7 @@ export class RiderApi {
         <span>{{ i18n.t({ th: 'รหัสตู้', en: 'Mailbox code' }) }}</span>
         <input
           type="text"
+          class="text-lg! tracking-[0.08em]! uppercase! placeholder:normal-case placeholder:tracking-[0]"
           autocomplete="off"
           autocapitalize="characters"
           spellcheck="false"
@@ -113,39 +114,8 @@ export class RiderApi {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'รหัสต้องมี 8 ตัว — ดูใต้ QR ที่หน้าตู้', en: 'The code has 8 characters — see under the QR on the box' }) }}</p>
       }
       <!-- ปุ่มหลักอยู่ล่างจอ ใกล้นิ้ว (ผู้ใช้เลือก 2026-11-18) · รหัสไม่ครบ = บอกเหตุผล แทนปุ่มเทากดไม่ได้ -->
-      <button type="submit" class="btn rider-submit" [disabled]="busy()">{{ i18n.t({ th: 'ไปหน้าส่งของ', en: 'Continue' }) }}</button>
+      <button type="submit" class="btn mt-auto min-[700px]:mt-6" [disabled]="busy()">{{ i18n.t({ th: 'ไปหน้าส่งของ', en: 'Continue' }) }}</button>
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    h1 {
-      font-size: var(--fs-xl);
-      margin-block-start: 12px;
-    }
-    .field input {
-      font-size: var(--fs-lg);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .rider-submit {
-      margin-block-start: auto;
-    }
-    /* แท็บเล็ต/จอคอม: ปุ่มต่อใต้ช่องสุดท้าย ไม่ปักล่างจอสูง ๆ */
-    @media (min-width: 700px) {
-      .rider-submit {
-        margin-block-start: 24px;
-      }
-    }
-    .field input::placeholder {
-      text-transform: none;
-      letter-spacing: 0;
-    }
-    .demo-tools a {
-      color: inherit;
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class RiderCode {
@@ -198,24 +168,24 @@ export class RiderCode {
   template: `
     <app-brand />
     @if (api.ticket(); as t) {
-      <div class="stack grow">
-        <section class="card house">
+      <div class="stack flex-1">
+        <section class="card text-center">
           <p class="muted small">{{ i18n.t({ th: 'คุณกำลังส่งของที่บ้านเลขที่', en: 'You are delivering to house no.' }) }}</p>
-          <p class="no">{{ t.house_no }}</p>
+          <p class="text-3xl font-strong leading-[1.15] tabular-nums">{{ t.house_no }}</p>
         </section>
         <section class="card easy-hide">
-          <ol class="how">
-            <li><strong>{{ i18n.t({ th: 'ใส่ของลงในตู้', en: 'Put the parcel in the box' }) }}</strong></li>
-            <li><strong>{{ i18n.t({ th: 'กดปุ่ม "วางของในตู้แล้ว" ด้านล่าง', en: 'Tap “Parcel is in the box” below' }) }}</strong></li>
+          <ol class="mb-2.5">
+            <li class="items-center!"><strong>{{ i18n.t({ th: 'ใส่ของลงในตู้', en: 'Put the parcel in the box' }) }}</strong></li>
+            <li class="items-center!"><strong>{{ i18n.t({ th: 'กดปุ่ม "วางของในตู้แล้ว" ด้านล่าง', en: 'Tap “Parcel is in the box” below' }) }}</strong></li>
           </ol>
           <p class="muted small">{{ i18n.t({ th: 'เจ้าของบ้านจะได้รับแจ้งเตือนทันที', en: 'The owner is notified right away' }) }}</p>
         </section>
         <p class="small easy-only">{{ i18n.t({ th: 'วางของลงตู้ก่อน แล้วค่อยกดปุ่ม', en: 'Put the parcel in first, then tap the button' }) }}</p>
 
         @if (expired()) {
-          <p class="card expired" role="alert">
+          <p class="card border-2 border-sos text-sos font-strong" role="alert">
             {{ i18n.t({ th: 'เปิดหน้านี้ค้างไว้นานเกินไป — สแกน QR หน้าตู้อีกครั้ง', en: 'This page was open too long — scan the QR on the box again' }) }}
-            <a [routerLink]="url('R01')">{{ i18n.t({ th: 'หรือพิมพ์รหัสใต้ QR', en: 'or type the code under it' }) }}</a>
+            <a class="block mt-1 font-normal" [routerLink]="url('R01')">{{ i18n.t({ th: 'หรือพิมพ์รหัสใต้ QR', en: 'or type the code under it' }) }}</a>
           </p>
         }
 
@@ -224,16 +194,16 @@ export class RiderCode {
             <app-icon name="box" [size]="24" />
             {{ i18n.t({ th: 'วางของในตู้แล้ว', en: 'Parcel is in the box' }) }}
           </button>
-          <p class="muted small center easy-hide">{{ i18n.t({ th: 'เจ้าหน้าที่โปรดสแกนผ่านแอป Smart Mailbox', en: 'Officers: please scan with the Smart Mailbox app' }) }}</p>
+          <p class="muted small text-center easy-hide">{{ i18n.t({ th: 'เจ้าหน้าที่โปรดสแกนผ่านแอป Smart Mailbox', en: 'Officers: please scan with the Smart Mailbox app' }) }}</p>
           @if (failed()) {
-            <p class="danger-text small center" role="alert">{{ i18n.t({ th: 'ส่งไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t send — try again' }) }}</p>
+            <p class="danger-text small text-center" role="alert">{{ i18n.t({ th: 'ส่งไม่สำเร็จ ลองอีกครั้ง', en: 'Couldn’t send — try again' }) }}</p>
           }
         </div>
       </div>
     } @else if (loading()) {
-      <p class="muted center">{{ i18n.t({ th: 'กำลังเปิดตู้…', en: 'Opening the mailbox…' }) }}</p>
+      <p class="muted text-center">{{ i18n.t({ th: 'กำลังเปิดตู้…', en: 'Opening the mailbox…' }) }}</p>
     } @else if (openError(); as why) {
-      <div class="stack grow">
+      <div class="stack flex-1">
         <p role="alert">{{ i18n.t(why) }}</p>
         <div class="stack push-end">
           <button type="button" class="btn" (click)="load()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) }}</button>
@@ -241,46 +211,10 @@ export class RiderCode {
         </div>
       </div>
     } @else {
-      <div class="stack grow">
+      <div class="stack flex-1">
         <p>{{ i18n.t({ th: 'สแกน QR หน้าตู้ด้วยกล้องมือถือ หรือพิมพ์รหัสใต้ QR', en: 'Scan the QR on the box with your phone camera, or type the code under it' }) }}</p>
         <a class="btn push-end" [routerLink]="url('R01')">{{ i18n.t({ th: 'พิมพ์รหัสใต้ QR', en: 'Type the code' }) }}</a>
       </div>
-    }
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .center {
-      text-align: center;
-    }
-    .house {
-      text-align: center;
-      .label {
-        font-weight: var(--fw-strong);
-      }
-      .no {
-        font-size: var(--fs-3xl);
-        font-weight: var(--fw-strong);
-        line-height: 1.15;
-        font-variant-numeric: tabular-nums;
-      }
-    }
-    .how {
-      margin-block-end: 10px;
-      li {
-        align-items: center;
-      }
-    }
-    .expired {
-      border: 2px solid var(--sos);
-      color: var(--sos);
-      font-weight: var(--fw-strong);
-      a {
-        display: block;
-        margin-block-start: 4px;
-        font-weight: 400;
-      }
     }
   `,
 })
@@ -347,7 +281,6 @@ export class RiderDeliver implements OnInit {
   template: `
     <app-brand />
     <app-result-view
-      class="grow"
       icon="search"
       tone="warn"
       role="alert"
@@ -358,12 +291,6 @@ export class RiderDeliver implements OnInit {
     >
       <p class="muted small easy-hide">{{ i18n.t({ th: 'สแกนใหม่ได้ด้วยกล้องมือถือ', en: 'You can rescan with your phone camera' }) }}</p>
     </app-result-view>
-  `,
-  styles: `
-    /* หน้าแจ้งผลเต็มพื้นที่ที่เหลือ — จัดกลางแนวตั้งด้วย ResultView (A7) */
-    .grow {
-      flex: 1;
-    }
   `,
 })
 export class RiderInvalid {
@@ -403,7 +330,6 @@ export class RiderClosed {
   template: `
     <app-brand />
     <app-result-view
-      class="grow"
       icon="alert"
       tone="warn"
       [title]="i18n.t({ th: 'แจ้งส่งของบ่อยเกินไป', en: 'Too many delivery reports' })"
@@ -412,23 +338,11 @@ export class RiderClosed {
       [primaryLabel]="i18n.t({ th: 'ลองอีกครั้งภายหลัง', en: 'Try again later' })"
       [primaryLink]="url('R02')"
     >
-      <p class="info-box tip">
-        <strong>{{ i18n.t({ th: 'นำของใส่ไว้ในตู้ได้', en: 'Real delivery? Just leave it in the box' }) }}</strong><br />
+      <p class="info-box w-full text-start">
+        <strong class="text-ok">{{ i18n.t({ th: 'นำของใส่ไว้ในตู้ได้', en: 'Real delivery? Just leave it in the box' }) }}</strong><br />
         <span class="muted small">{{ i18n.t({ th: 'เจ้าของบ้านจะเห็นตอนเปิดตู้', en: 'The owner will find it when they open the box' }) }}</span>
       </p>
     </app-result-view>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .tip {
-      inline-size: 100%;
-      text-align: start;
-    }
-    .tip strong {
-      color: var(--ok);
-    }
   `,
 })
 export class RiderLimited {
@@ -444,30 +358,17 @@ export class RiderLimited {
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pad done" role="status">
+    <div class="pad bg-success-bg text-success-fg" role="status">
       <div class="result">
         <span class="big-icon white"><app-icon name="check" [size]="40" /></span>
-        <h1>{{ i18n.t({ th: 'ส่งสำเร็จ', en: 'Delivered' }) }}</h1>
-        <p class="house">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ house() }}</p>
+        <h1 class="text-xl!">{{ i18n.t({ th: 'ส่งสำเร็จ', en: 'Delivered' }) }}</h1>
+        <p class="text-md font-strong">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ house() }}</p>
         <p class="small">
           {{ i18n.t({ th: 'แจ้งเจ้าของบ้านแล้ว', en: 'Owner notified' }) }}<span class="easy-hide"> {{ at() ?? '' }}</span><br />
           {{ i18n.t({ th: 'ปิดหน้านี้ได้ ขอบคุณที่ใช้บริการ', en: 'You can close this page. Thank you' }) }}
         </p>
       </div>
     </div>
-  `,
-  styles: `
-    .done {
-      background: var(--success-bg);
-      color: var(--success-fg);
-    }
-    .result h1 {
-      font-size: var(--fs-xl);
-    }
-    .house {
-      font-size: var(--fs-md);
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class RiderDone {
