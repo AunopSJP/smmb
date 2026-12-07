@@ -20,7 +20,7 @@ import { PageHeader } from '../../shared/page-header';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="api.agency()?.name ?? ''" [title]="i18n.t({ th: 'ข้อมูลหน่วยงาน', en: 'Agency details' })" [back]="url('L04')" />
-    <div class="stack grow">
+    <div class="stack">
       @if (failed()) {
         <app-load-error (retry)="retry()" />
       }

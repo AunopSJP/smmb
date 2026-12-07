@@ -37,7 +37,7 @@ const km = (a: LatLng, b: LatLng): number => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' })" [back]="url('H13')" />
-    <div class="stack grow">
+    <div class="stack">
       <p class="muted">{{ i18n.t({ th: 'โทรหาหน่วยงานที่ต้องการ แล้วกดยอมรับคำขอดูแลบ้านที่หน้าหลัก', en: 'Call the agency you want, then accept its request on your home page' }) }}</p>
       @if (!home() && agencies().length) {
         <p class="info-box small easy-hide" role="status">
@@ -83,7 +83,7 @@ const km = (a: LatLng, b: LatLng): number => {
           <article class="ag card" [class.on]="selected() === a.item.id">
             <button type="button" class="ag-head" (click)="toggle(a.item.id)" [attr.aria-expanded]="selected() === a.item.id">
               <span class="num" aria-hidden="true">{{ i + 1 }}</span>
-              <span class="grow">
+              <span>
                 <strong>{{ a.item.name }}</strong>
                 <span class="meta flex flex-wrap items-center gap-[4px_8px] [margin-block-start:4px]">
                   <span class="chip">{{ typeLabel(a.item.type) }}</span>

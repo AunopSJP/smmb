@@ -176,7 +176,7 @@ export class QrPrintSheet {
         @for (c of rows(); track c.id) {
           @let h = health[c.health];
           <a class="row easy-case" [routerLink]="link(c).path" [queryParams]="link(c).query">
-            <span class="grow">
+            <span>
               <strong>{{ i18n.t({ th: 'บ้าน ', en: 'House ' }) }}{{ c.house_no }}</strong>
               <span class="muted small block">{{ i18n.t(slot[c.slot]) }} · {{ i18n.t(reason(c)) }}</span>
             </span>

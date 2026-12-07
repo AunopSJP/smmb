@@ -49,7 +49,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       <!-- C4: หน้าอื่น (compact) = แถบบรรทัดเดียว + ปุ่ม "เปิด" · หน้าหลัก/ตั้งค่าการแจ้งเตือน = แบบเต็ม -->
       @if (compact()) {
         <div class="card status warn bar" role="status">
-          <strong class="grow lead"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
+          <strong class="lead"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
           <!-- เครื่องนี้กดเปิดตรง ๆ ไม่ได้ (iPhone ยังไม่ติดตั้ง / LINE / เคยปฏิเสธสิทธิ์) → พาไปหน้าที่มีคำแนะนำเต็ม -->
           @if (blocker()) {
             <a class="btn secondary" routerLink="/settings/notifications">{{ i18n.t({ th: 'ดูวิธีเปิด', en: 'How to turn on' }) }}</a>
@@ -63,7 +63,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       } @else {
       <div class="card status warn">
         <div class="warn-head flex items-start gap-[8px]">
-          <strong class="grow lead"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
+          <strong class="lead"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
           @if (dismissible() && !required()) {
             <button type="button" class="x" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
           }
