@@ -48,7 +48,7 @@ const SETTINGS: HubItem[] = [
     }
     <div class="stack">
       <!-- โหมดง่าย (SetAdmin_E): ทางเข้าหลักแบบแถวเมนู ไม่ใช่การ์ดซ้อน (A3) -->
-      <nav class="menu easy-only">
+      <nav class="menu easy-only lg:max-w-190">
         @for (it of watch; track it.code; let i = $index) {
           <a class="menu-row" [class.priority]="isPriority(it, i)" [routerLink]="url(it.code)">
             <app-icon class="mi" [name]="it.icon" [size]="20" />
@@ -85,7 +85,7 @@ const SETTINGS: HubItem[] = [
           <span class="count">{{ alertCount() }} {{ i18n.t({ th: 'รายการต้องดู', en: 'to check' }) }}</span>
         }
       </div>
-      <nav class="menu easy-hide">
+      <nav class="menu easy-hide lg:max-w-190">
         @for (it of watch; track it.code; let i = $index) {
           <a class="menu-row" [class.priority]="isPriority(it, i)" [routerLink]="url(it.code)">
             <app-icon class="mi" [name]="it.icon" [size]="20" />
@@ -107,7 +107,7 @@ const SETTINGS: HubItem[] = [
       <div class="section-head easy-hide">
         <h2>{{ i18n.t({ th: 'ตั้งค่าและเครื่องมือ', en: 'Settings and tools' }) }}</h2>
       </div>
-      <nav class="menu easy-hide">
+      <nav class="menu easy-hide lg:max-w-190">
         @for (it of settings; track it.title.th) {
           <a class="menu-row" [routerLink]="url(it.code)" [queryParams]="it.query ?? null">
             <app-icon class="mi" [name]="it.icon" [size]="20" />
@@ -132,7 +132,7 @@ const SETTINGS: HubItem[] = [
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
       </nav>
-      <nav class="menu">
+      <nav class="menu lg:max-w-190">
         <a class="menu-row" [routerLink]="url('A14')" [state]="{ from: 'D01' }">
           <app-icon class="mi" name="key" [size]="20" />
           <span class="grow"><strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong></span>
@@ -141,21 +141,6 @@ const SETTINGS: HubItem[] = [
       </nav>
       <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
-  `,
-  styles: `
-    .block {
-      display: block;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    /* D16: บนจอคอมไม่ยืดแถวเมนูเต็ม 1360px — จำกัดความกว้างให้อ่านง่าย */
-    @media (min-width: 1024px) {
-      .menu {
-        max-inline-size: 760px;
-      }
-    }
   `,
 })
 export class AdminHub {
