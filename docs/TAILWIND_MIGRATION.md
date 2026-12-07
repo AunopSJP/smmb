@@ -104,5 +104,5 @@ node visual/compare.mjs .visual/A-base1 .visual/A-new
 - **ห้ามห่อ styles.css ส่วนที่เหลือเข้า @layer components**: กฎส่วนกลางหลายตัวชนะสไตล์ในคอมโพเนนต์ด้วย specificity ที่สูงกว่า (เช่น `.admin-layout .panel.flush .tbl td { padding: 0 }` บนมือถือ) พอห่อเข้า layer สไตล์คอมโพเนนต์ (อยู่นอก layer) จะชนะเสมอ → ตารางแอดมินพัง 51 จุด · ต้องย้ายสไตล์คอมโพเนนต์เป็น utility ก่อน แล้วค่อยย้ายกฎส่วนกลางเข้า layer
 - ใช้ `visual/rules.mjs` ดูกฎทุกตัวที่ตรงกับ element (รวมใน @layer/@media) ว่าตัวไหนชนะ
 
-- **เขียนมือ: กฎส่วนกลางที่อ้างลูกหลาน (เช่น , , ) ชนะ utility ที่อยู่ใน layer** → ตั้งค่าเดียวกันซ้ำที่ element นั้นต้องใช้  (important) · ตรวจด้วย styldiff ตอนเปิดสถานะที่ซ่อนอยู่ (เช่น /r/done?house=… หรือโหมดง่ายด้วย LS=) ไม่ใช่แค่หน้าแรก
--  ตั้งแค่ font-family — ใช้  ·  (flex-grow:1) ต่างจาก  (1 1 0%) ใช้  แทน  เดิม
+- **เขียนมือ: กฎส่วนกลางที่อ้างลูกหลาน (เช่น `.result h1`, `.field input`, `button`) ชนะ utility ที่อยู่ใน layer** → ตั้งค่าเดียวกันซ้ำที่ element นั้นต้องใช้ `text-xl!` (important) · ตรวจด้วย styldiff ตอนเปิดสถานะที่ซ่อนอยู่ (เช่น /r/done?house=… หรือโหมดง่ายด้วย LS=) ไม่ใช่แค่หน้าแรก
+- `font-[inherit]` ตั้งแค่ font-family — ใช้ `[font:inherit]` · `grow` (flex-grow:1) ต่างจาก `flex-1` (1 1 0%) ใช้ `flex-1` แทน `flex: 1` เดิม
