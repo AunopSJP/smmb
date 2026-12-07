@@ -83,21 +83,18 @@ function findByName<T extends { name: string }>(list: T[], text: string): T | un
       </label>
     </div>
     @if (legacy()) {
-      <p class="form-hint place-warn" role="alert">
+      <p class="form-hint place-warn [color:var(--warn,_var(--text-muted))]!" role="alert">
         {{ i18n.t({ th: 'ที่อยู่เดิมไม่ตรงกับรายชื่อมาตรฐาน กรุณาเลือกจังหวัด เขต/อำเภอ แขวง/ตำบล ใหม่จากรายการ', en: 'Your saved address does not match the standard list. Please choose province, district and subdistrict again.' }) }}
       </p>
     }
     @if (loadFailed()) {
-      <p class="form-hint place-warn" role="alert">{{ i18n.t({ th: 'โหลดรายชื่อพื้นที่ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', en: 'Could not load the place list. Check your connection and try again.' }) }}</p>
+      <p class="form-hint place-warn [color:var(--warn,_var(--text-muted))]!" role="alert">{{ i18n.t({ th: 'โหลดรายชื่อพื้นที่ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่', en: 'Could not load the place list. Check your connection and try again.' }) }}</p>
     }
   `,
   styles: `
     :host {
       display: grid;
       gap: 14px;
-    }
-    .place-warn {
-      color: var(--warn, var(--text-muted));
     }
   `,
 })

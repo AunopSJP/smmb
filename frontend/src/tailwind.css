@@ -72,6 +72,7 @@
   --color-ib-danger-fg: var(--ib-danger-fg);
   --color-ib-ok-bg: var(--ib-ok-bg);
   --color-ib-ok-fg: var(--ib-ok-fg);
+  --color-line-strong: var(--line-strong);
   
   --text-xs: var(--fs-xs);
   --text-sm: var(--fs-sm);
@@ -90,9 +91,6 @@
   --radius-card: var(--radius);
   --radius-sheet: var(--radius-lg);
   --radius-pill: 999px;
-  
-  --shadow-card: var(--shadow);
-  --shadow-lifted: var(--shadow-float);
   
   --spacing: 4px;
   

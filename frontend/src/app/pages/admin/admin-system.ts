@@ -62,7 +62,7 @@ type NumKey = keyof typeof LIMITS;
         </p>
       }
 
-      <label class="switch-row">
+      <label class="switch-row flex! items-center! gap-[12px]!">
         <span class="grow">
           <strong>{{ i18n.t({ th: 'เปิดไฟส่องกล้องเมื่อมืด', en: 'Camera light when dark' }) }}</strong>
           <span class="muted small block">{{ i18n.t({ th: 'ช่วยกล้องอ่าน QR ประจำตัวตอนกลางคืน', en: 'Helps the camera read the badge QR at night' }) }}</span>
@@ -99,9 +99,6 @@ type NumKey = keyof typeof LIMITS;
       display: block;
     }
     .switch-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
       cursor: pointer;
     }
   `,

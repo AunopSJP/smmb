@@ -177,7 +177,7 @@ const clockSec = bkkClock;
 
       <!-- สมุดบันทึกรายวัน: เวลา · จุดบนเส้น · เรื่อง — ใช้ร่วมทั้งโหมดง่ายและปกติ (โหมดง่ายขยายตัวอักษร/แถว) -->
       @for (g of groups(); track g.key) {
-        <h2 class="day text-text-muted">{{ g.label }}</h2>
+        <h2 class="day m-[6px_4px_-4px]! text-text-muted">{{ g.label }}</h2>
         <nav class="list log" [class.easy]="display.easyMode()">
           @for (h of g.items; track h.id) {
             @let k = kind[h.type];
@@ -221,7 +221,6 @@ const clockSec = bkkClock;
     .day {
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
-      margin: 6px 4px -4px;
     }
     .when {
       white-space: nowrap;

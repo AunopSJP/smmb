@@ -25,7 +25,7 @@ import { Icon, type IconName } from './icon';
         }
       </div>
       @if (note()) {
-        <p class="note [inline-size:100%] p-[12px_14px] rounded-[var(--radius-sm)] bg-surface [line-height:1.5]">{{ note() }}</p>
+        <p class="note [border:1px_solid_var(--line)]! [font-size:var(--fs-sm)]! [inline-size:100%] p-[12px_14px] rounded-[var(--radius-sm)] bg-surface [line-height:1.5]">{{ note() }}</p>
       }
 
       <ng-content />
@@ -110,10 +110,6 @@ import { Icon, type IconName } from './icon';
       color: var(--text-muted);
       font-size: var(--fs-base);
       line-height: 1.55;
-    }
-    .note {
-      border: 1px solid var(--line);
-      font-size: var(--fs-sm);
     }
     .actions {
       display: flex;

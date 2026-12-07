@@ -225,7 +225,7 @@ const MOCK_SCREENS = new Set<string>();
         </aside>
       }
       @if (mock()) {
-        <a class="demo [font-size:var(--fs-xs)] p-[4px_16px]" routerLink="/demo">
+        <a class="demo text-center! [font-size:var(--fs-xs)] p-[4px_16px]" routerLink="/demo">
           {{ i18n.t({ th: 'ต้นแบบ · ข้อมูลจำลอง', en: 'Prototype · sample data' }) }} · {{ i18n.t(areaLabel()) }}
           <span aria-hidden="true">⇄</span>
         </a>
@@ -588,7 +588,6 @@ const MOCK_SCREENS = new Set<string>();
     }
     .demo {
       display: block;
-      text-align: center;
       background: var(--brand-light);
       color: var(--brand-dark);
       text-decoration: none;

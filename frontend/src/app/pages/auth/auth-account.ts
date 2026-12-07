@@ -61,7 +61,7 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
     <!-- A3/A4: แถวเมนูธรรมดา ไม่มีกล่องไอคอน · กุญแจ = รหัสผ่าน -->
     <nav class="menu">
       @for (r of switchTo(); track r) {
-        <button type="button" class="menu-row as-button" (click)="switchRole(r)">
+        <button type="button" class="menu-row as-button [inline-size:100%]! text-start!" (click)="switchRole(r)">
           <app-icon class="mi" [name]="roles[r].icon" [size]="20" />
           <span class="grow">
             <strong>{{ i18n.t({ th: 'ใช้งานเป็น', en: 'Switch to ' }) }}{{ i18n.t(roles[r].label) }}</strong>
@@ -113,12 +113,10 @@ const addRoleErrorKey = (e: { code: string | null; status: number | null }): str
       display: block;
     }
     .as-button {
-      inline-size: 100%;
       border: 0;
       background: none;
       font: inherit;
       color: inherit;
-      text-align: start;
       cursor: pointer;
     }
   `,

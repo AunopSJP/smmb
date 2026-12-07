@@ -125,7 +125,7 @@ interface Today {
 
           <section class="hero bg-surface rounded-[var(--radius)] [box-shadow:var(--shadow)] p-[20px]">
             <p class="hero-n">{{ ready() ? checked() : '—' }} <small>{{ ready() ? i18n.t({ th: 'จาก ' + total() + ' บ้าน · ' + pctTotal() + '%', en: 'of ' + total() + ' houses · ' + pctTotal() + '%' }) : '' }}</small></p>
-            <p class="hero-label text-text-muted">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
+            <p class="hero-label [font-size:var(--fs-md)]! text-text-muted">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
             <span class="hero-bar" role="progressbar" [attr.aria-hidden]="ready() ? null : 'true'" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' })" [attr.aria-valuenow]="checked()" [attr.aria-valuemax]="total()"><span [style.width.%]="pctTotal()"></span></span>
           </section>
         </div>
@@ -237,7 +237,6 @@ interface Today {
     }
     .hero-label {
       margin: 8px 0 0;
-      font-size: var(--fs-md);
     }
     .hero-bar {
       display: block;

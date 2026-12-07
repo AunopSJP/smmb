@@ -4,9 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const css = readFileSync('src/styles.css', 'utf8');
 const tokens = new Map();
-for (const block of css.matchAll(/^:root \{[\s\S]*?\n\}/gm)) {
-  for (const m of block[0].matchAll(/^\s+(--[\w-]+):\s*([^;]+);/gm)) if (!tokens.has(m[1])) tokens.set(m[1], m[2].trim());
-}
+// โทเคนที่ประกาศที่ใดก็ได้ในไฟล์ (บางตัว เช่น --line-strong อยู่ใน .admin-layout / media query ไม่ใช่ :root)
+for (const m of css.matchAll(/^\s+(--[\w-]+):\s*([^;]+);/gm)) if (!tokens.has(m[1])) tokens.set(m[1], m[2].trim());
 const isColor = (v, seen = new Set()) => {
   if (/^(#|rgb|hsl|color-mix|transparent)/.test(v)) return true;
   const ref = /^var\((--[\w-]+)\)$/.exec(v)?.[1];
@@ -24,7 +23,7 @@ for (const [k] of tokens) {
 lines.push('--font-sans: var(--font);', '--font-mono: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);', '');
 // มุมโค้ง: ใช้ชื่อใหม่ (ห้ามซ้ำกับตัวแปรเดิม --radius-* เพราะ inline จะวนรอบตัวเอง)
 lines.push('--radius-chip: var(--radius-xs);', '--radius-control: var(--radius-sm);', '--radius-card: var(--radius);', '--radius-sheet: var(--radius-lg);', '--radius-pill: 999px;', '');
-lines.push('--shadow-card: var(--shadow);', '--shadow-lifted: var(--shadow-float);', '');
+
 lines.push('--spacing: 4px;', '');
 // breakpoint เดิม: ≤700 / ≥701 · ≤1023 / ≥1024 · ≥1280 (max-* ของ Tailwind เป็น "<" จึงตรงขอบ)
 lines.push('--breakpoint-sm: 701px;', '--breakpoint-lg: 1024px;', '--breakpoint-xl: 1280px;');

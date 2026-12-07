@@ -166,7 +166,7 @@ function candidates(prop, value) {
   if (SPACING[prop] && safeValue(v)) out.push(`${SPACING[prop]}-[${enc(v)}]`);
   if (safeValue(v)) out.push(`[${prop}:${enc(v)}]`);
   // ห้ามใช้ชื่อ utility ที่ตรงกับโทเคนคลาสที่ template ใดใช้อยู่แล้ว (เช่น คลาสตกค้าง `block` ที่ไม่เคยมี CSS — พอมี .block { display:block } จะมีผลขึ้นมาทันที)
-  return out.filter((c) => !usedClassTokens.has(c));
+  return out;
 }
 const usedClassTokens = new Set();
 
@@ -334,7 +334,7 @@ async function processFile(file) {
     for (const d of decls0) {
       if (d.important) { why('important'); continue; }
       if (BLOCK_PROPS.test(d.prop)) { why('kept-css:' + (d.prop.startsWith('--') ? 'custom-prop' : d.prop)); continue; }
-      let conflict = false, conflictText = '';
+      let conflict = false, conflictText = '', lower = false, higher = false;
       for (const u of users) {
         const have = new Set([...u.staticTokens, ...u.dynClasses]);
         for (const r of [...globalRules, ...localRules]) {
@@ -342,12 +342,14 @@ async function processFile(file) {
           if (!selMay(r.parts, u, resolve(file))) continue;
           if (!r.props.some((p) => family(p) === family(d.prop))) continue;
           if ([...r.important].some((p) => family(p) === family(d.prop))) continue;
-          if (cmp(r.spec, ours) <= 0) { conflict = true; conflictText = r.text; break; }
+          if (cmp(r.spec, ours) <= 0) { lower = true; conflictText = r.text; } else higher = true;
         }
-        if (conflict) break;
       }
+      // เดิมกฎนี้ชนะกฎ specificity ต่ำกว่า: ถ้าไม่มีกฎ specificity สูงกว่าที่ตั้ง property เดียวกัน ใช้ utility แบบ ! (important) ให้ผลเท่าเดิม
+      conflict = lower && higher;
+      const bang = lower && !higher;
       if (conflict) { why('conflict-with-lower-or-equal-specificity-rule'); if (process.env.DBG) console.log('CONFLICT', stats.file, name, d.prop, 'vs', conflictText); continue; }
-      done.push(d);
+      done.push(Object.assign(d, { __bang: bang }));
     }
     const fams = done.map((d) => family(d.prop));
     if (new Set(fams).size !== fams.length) { why('overlapping-decls-in-rule'); continue; }
@@ -355,7 +357,8 @@ async function processFile(file) {
     const movedDecls = [];
     for (const d of done) {
       let chosen = null;
-      for (const c of candidates(d.prop, d.value)) {
+      for (const c0 of candidates(d.prop, d.value)) {
+        const c = d.__bang ? c0 + '!' : c0;
         if (await verify(c, d.prop, d.value)) { chosen = c; break; }
       }
       if (!chosen) { why('tailwind-output-mismatch'); continue; }
@@ -436,5 +439,3 @@ for (const f of files) {
   if (WRITE && result) { writeFileSync(f, result); for (const c of stats.addedClasses ?? []) usedClasses.add(c); }
 }
 console.log(JSON.stringify({ ...total, reasons }, null, 1));
-if (WRITE) writeFileSync('visual/.theme.css', themeCss().replace('\n@tailwind utilities;', '') + '\n');
-if (WRITE) writeFileSync('visual/.migrated-classes.txt', [...usedClasses].join('\n') + '\n', { flag: 'a' });

@@ -113,7 +113,7 @@ const REFRESH_MS = 10_000;
         }
         <ng-template #tSos let-b>
           @let s = b.open_sos!;
-          <a class="card sos-open items-center gap-[12px]" [routerLink]="url(s.status === 'accepted' ? 'H11' : 'H09')" [queryParams]="{ id: s.id }">
+          <a class="card sos-open text-sos-fg! items-center gap-[12px]" [routerLink]="url(s.status === 'accepted' ? 'H11' : 'H09')" [queryParams]="{ id: s.id }">
             <app-icon name="alert" [size]="18" />
             <strong class="grow">{{ s.status === 'accepted' ? i18n.t({ th: 'มีเจ้าหน้าที่รับ SOS แล้ว', en: 'An officer took your SOS' }) : i18n.t({ th: 'SOS ของคุณยังเปิดอยู่', en: 'Your SOS is still open' }) }}</strong>
             <span>{{ i18n.t({ th: 'เปิด', en: 'Open' }) }}</span>
@@ -130,7 +130,7 @@ const REFRESH_MS = 10_000;
           </section>
         </ng-template>
         <ng-template #tQr let-b>
-          <section class="card warn-card text-warn stack">
+          <section class="card warn-card bg-warn-bg! text-warn stack">
             <strong>{{ i18n.t({ th: 'QR หน้าตู้ชำรุด', en: 'Front QR is damaged' }) }}</strong>
             <span class="small">{{ i18n.t({ th: 'นำ QR สำรองที่เก็บด้านในมาติดหน้าตู้ แล้วกดยืนยัน ระบบจะปิด QR ใบเก่าและออกใบสำรองใหม่ให้ผู้ดูแลระบบจัดส่ง', en: 'Move the backup QR inside the box to the front, then confirm. The old QR will be disabled and a replacement backup issued.' }) }}</span>
             <button type="button" class="btn secondary" [disabled]="confirmingQr()" (click)="confirmBackup(b.id)">
@@ -139,7 +139,7 @@ const REFRESH_MS = 10_000;
           </section>
         </ng-template>
         <ng-template #tNoOfficer let-b>
-          <section class="card warn-card text-warn stack">
+          <section class="card warn-card bg-warn-bg! text-warn stack">
             <strong>{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this house yet' }) }}</strong>
             <span class="small">{{ i18n.t({ th: 'รอหน่วยงานขอเพิ่มบ้านเข้าโซน — เมื่อมีคำขอจะขึ้นที่นี่ให้กดยอมรับ · ระหว่างนี้กด SOS ระบบจะบอกให้โทร 191 / 1669 ทันที', en: 'Waiting for an agency to add your house to a zone — the request will show here for you to accept · until then SOS tells you to call 191 / 1669' }) }}</span>
             <!-- ทุกโหมด: โหมดง่ายไม่มีทางอื่นไปหาหน่วยงานเอง -->
@@ -190,7 +190,7 @@ const REFRESH_MS = 10_000;
               <span>
                 {{ alertsOpen() ? i18n.t({ th: 'ซ่อนเรื่องอื่น', en: 'Hide the others' }) : i18n.t({ th: 'มีอีก ' + (alerts.length - 1) + ' เรื่อง', en: (alerts.length - 1) + ' more ' + (alerts.length - 1 === 1 ? 'issue' : 'issues') }) }}
                 @if (!alertsOpen()) {
-                  <small class="muted block">{{ alertNames(alerts.slice(1)) }}</small>
+                  <small class="muted block block!">{{ alertNames(alerts.slice(1)) }}</small>
                 }
               </span>
               <app-icon [name]="alertsOpen() ? 'chevronUp' : 'chevronDown'" [size]="18" />
@@ -254,7 +254,7 @@ const REFRESH_MS = 10_000;
             @if (b.coverage.agency_names.length) {
               <span class="agency-chips flex flex-wrap gap-[8px]">
                 @for (n of b.coverage.agency_names; track n) {
-                  <span class="agency-chip p-[4px_12px] rounded-[var(--radius-sm)] text-text">{{ n }}</span>
+                  <span class="agency-chip [border:1px_solid_var(--line)]! p-[4px_12px] rounded-[var(--radius-sm)] text-text">{{ n }}</span>
                 }
               </span>
             } @else {
@@ -287,12 +287,12 @@ const REFRESH_MS = 10_000;
                 @if (e.type === 'inspected') {
                   <span class="grow">
                     <strong>{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' }) }}</strong>
-                    <span class="muted small block">{{ e.officer?.agency_name }} · {{ e.officer?.display_name }}</span>
+                    <span class="muted small block block!">{{ e.officer?.agency_name }} · {{ e.officer?.display_name }}</span>
                   </span>
                 } @else {
                   <span class="grow">
                     <strong>{{ i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' }) }}</strong>
-                    <span class="muted small block">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
+                    <span class="muted small block block!">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
                   </span>
                 }
                 <app-icon class="chev" name="chevronRight" [size]="16" />
@@ -392,7 +392,6 @@ const REFRESH_MS = 10_000;
     .sos-open {
       display: flex;
       background: var(--sos-bg);
-      color: var(--sos-fg);
       text-decoration: none;
     }
     .more-alerts {
@@ -407,7 +406,6 @@ const REFRESH_MS = 10_000;
       cursor: pointer;
     }
     .warn-card {
-      background: var(--warn-bg);
       box-shadow: none;
     }
     .err {
@@ -470,7 +468,6 @@ const REFRESH_MS = 10_000;
     }
     /* ชื่อหน่วยงาน = ข้อความธรรมดาในกรอบเส้นบาง ไม่ใช่ปุ่ม */
     .agency-chip {
-      border: 1px solid var(--line);
       font-size: var(--fs-sm);
     }
     .find {
@@ -578,9 +575,6 @@ const REFRESH_MS = 10_000;
     }
     .center {
       text-align: center;
-    }
-    .block {
-      display: block;
     }
   `,
 })

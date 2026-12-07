@@ -201,7 +201,7 @@ const EVENT_TEXT: Record<string, Tr> = {
                   <pre class="mono small">{{ raw(r.body) }}</pre>
                 </details>
               </span>
-              <span class="muted small when flex-none">
+              <span class="muted small when text-end! flex-none">
                 <span class="block [display:block]">{{ i18n.t(seen(r.at)) }}</span>
                 <span class="block [display:block] mono">{{ whenSec(r.at) }}</span>
               </span>
@@ -256,9 +256,6 @@ const EVENT_TEXT: Record<string, Tr> = {
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
-    }
-    .when {
-      text-align: end;
     }
   `,
 })

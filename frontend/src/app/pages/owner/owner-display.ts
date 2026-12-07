@@ -23,7 +23,7 @@ import { PageHeader } from '../../shared/page-header';
     <div class="stack">
       <p class="muted easy-only">{{ i18n.t({ th: 'ให้แอปเป็นแบบไหน เลือกแบบที่อ่านง่ายที่สุดสำหรับคุณ', en: 'How should the app look? Pick what is easiest to read.' }) }}</p>
 
-      <h2 class="group text-text-muted easy-hide">{{ i18n.t({ th: 'รูปแบบหน้าจอ', en: 'Screen style' }) }}</h2>
+      <h2 class="group m-[8px_4px_0]! text-text-muted easy-hide">{{ i18n.t({ th: 'รูปแบบหน้าจอ', en: 'Screen style' }) }}</h2>
       <div class="modes [display:grid] [grid-template-columns:repeat(auto-fit,_minmax(260px,_1fr))] gap-[12px]" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'โหมดการแสดงผล', en: 'Display mode' })">
         @for (m of modeOptions; track m.value) {
           <button type="button" role="radio" class="mode" [class.on]="display.mode() === m.value" [attr.aria-checked]="display.mode() === m.value" (click)="display.setMode(m.value)">
@@ -38,7 +38,7 @@ import { PageHeader } from '../../shared/page-header';
       </div>
 
       <!-- ภาษาเห็นทุกโหมด: โหมดง่ายซ่อนเฉพาะตัวเลือกการแสดงผล แต่ผู้ใช้ที่อ่านไทยไม่ได้ต้องเปลี่ยนภาษาได้ -->
-      <h2 class="group text-text-muted">{{ i18n.t({ th: 'ภาษา · ตัวอักษร · สี', en: 'Language, text and colour' }) }}</h2>
+      <h2 class="group m-[8px_4px_0]! text-text-muted">{{ i18n.t({ th: 'ภาษา · ตัวอักษร · สี', en: 'Language, text and colour' }) }}</h2>
       <section class="card stack">
         <span class="lbl text-text-muted">{{ i18n.t({ th: 'ภาษา', en: 'Language' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ภาษา', en: 'Language' })">
@@ -107,7 +107,6 @@ import { PageHeader } from '../../shared/page-header';
       font-size: var(--fs-sm);
     }
     .group {
-      margin: 8px 4px 0;
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
     }

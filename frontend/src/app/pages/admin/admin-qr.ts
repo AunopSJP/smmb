@@ -94,7 +94,7 @@ const fmtDate = (iso: string, lang: 'th' | 'en') => fmtWhen(iso, lang);
   template: `
     <div class="print-sheet">
       @for (s of slots(); track s) {
-        <section class="print-card rounded-[4mm] p-[6mm] text-center [break-inside:avoid]">
+        <section class="print-card [border:1px_solid_var(--print-ink)]! rounded-[4mm] p-[6mm] text-center [break-inside:avoid]">
           <header><img src="icons/v2/icon-96x96.png" width="28" height="28" alt="" /> Smart Mailbox</header>
           @let item = itemFor(s);
           <div class="qr"><app-qr-image [text]="item?.url ?? ''" level="H" [label]="i18n.t(slot[s])" /></div>
@@ -106,10 +106,6 @@ const fmtDate = (iso: string, lang: 'th' | 'en') => fmtWhen(iso, lang);
     </div>
   `,
   styles: `
-    .print-card {
-      border: 1px solid var(--print-ink);
-      /* ใบพิมพ์ใช้หน่วยมิลลิเมตรจริง (ไม่ใช่ px/โทเคนจอ) — 4mm คงที่ทุกเครื่องพิมพ์ */
-    }
     header {
       display: flex;
       align-items: center;

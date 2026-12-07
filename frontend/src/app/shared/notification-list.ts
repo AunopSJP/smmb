@@ -104,7 +104,7 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
     </div>
 
     @for (g of groups(); track g.key) {
-      <h2 class="day text-text-muted">{{ g.label }}</h2>
+      <h2 class="day m-[8px_4px_0]! text-text-muted">{{ g.label }}</h2>
       <div class="feed flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden">
         @for (r of g.rows; track r.n.id) {
           @let n = r.n;
@@ -210,7 +210,6 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
       cursor: default;
     }
     .day {
-      margin: 8px 4px 0;
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
     }

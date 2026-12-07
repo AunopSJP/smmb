@@ -16,113 +16,28 @@ import { Icon } from './icon';
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header>
+    <header class="flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:lg:gap-3.5 in-[.admin-layout]:lg:pt-5 in-[.admin-layout]:lg:pb-4 in-[.admin-layout]:lg:mb-5 in-[.admin-layout]:lg:border-b in-[.admin-layout]:lg:border-line-strong">
       @if (back()) {
-        <a class="circle" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10 in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg in-[.admin-layout]:lg:hidden" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="22" />
         </a>
       }
-      <div class="text">
-        <p class="caption">{{ context() }}</p>
-        <h1>{{ title() }}</h1>
+      <div class="flex-1 min-w-0">
+        <!-- จองหนึ่งบรรทัดเสมอ (A6) — หน้าไหนไม่มีบริบทก็ไม่ทำให้ชื่อหน้าขยับขึ้น -->
+        <p class="min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word">{{ context() }}</p>
+        <h1 class="text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:lg:text-xl in-[.admin-layout]:lg:tracking-[-0.01em]">{{ title() }}</h1>
       </div>
       @if (bell()) {
         <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
-        <a class="circle bell" [routerLink]="bell()">
+        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10 in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg relative" [routerLink]="bell()">
           <app-icon name="bell" [size]="22" />
           <span class="sr-only">{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</span>
           @if (badge()) {
-            <span class="badge">{{ badge() }}</span>
+            <span class="absolute top-0.5 end-0.5 min-w-[18px] min-h-[18px] px-[5px] rounded-sheet bg-badge-bg text-badge-fg text-xs font-strong leading-[1.5] text-center">{{ badge() }}</span>
           }
         </a>
       }
     </header>
-  `,
-  styles: `
-    header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0 8px;
-    }
-    .text {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .caption {
-      /* จองหนึ่งบรรทัดเสมอ (A6) — หน้าไหนไม่มีบริบทก็ไม่ทำให้ชื่อหน้าขยับขึ้น */
-      min-block-size: calc(var(--fs-sm) * 1.5);
-      font-size: var(--fs-sm);
-      line-height: 1.5;
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
-    h1 {
-      font-size: var(--fs-lg);
-      font-weight: var(--fw-strong);
-      line-height: 1.4;
-      overflow-wrap: break-word;
-    }
-    .bell {
-      position: relative;
-    }
-    .badge {
-      position: absolute;
-      inset-block-start: 2px;
-      inset-inline-end: 2px;
-      min-inline-size: 18px;
-      min-block-size: 18px;
-      padding: 0 5px;
-      border-radius: var(--radius-lg);
-      background: var(--badge-bg);
-      color: var(--badge-fg);
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-strong);
-      line-height: 1.5;
-      text-align: center;
-    }
-    /* แอดมินบนจอคอม: หัวหน้าจอใหญ่ขึ้น ปุ่มกลมเล็กลง เส้นคั่นใต้หัว */
-    @media (min-width: 1024px) {
-      :host-context(.admin-layout) header {
-        gap: 14px;
-        padding: 20px 0 16px;
-        margin-block-end: 20px;
-        border-block-end: 1px solid var(--line-strong);
-      }
-      :host-context(.admin-layout) h1 {
-        font-size: var(--fs-xl);
-        letter-spacing: -0.01em;
-      }
-      :host-context(.admin-layout) .caption {
-        font-size: var(--fs-sm);
-      }
-      :host-context(.admin-layout) .circle {
-        inline-size: 40px;
-        block-size: 40px;
-        border: 1px solid var(--line-strong);
-        box-shadow: none;
-      }
-      /* มีเมนูข้างแล้ว ไม่ต้องมีปุ่มย้อนกลับกลม */
-      :host-context(.admin-layout) a.circle:not(.bell) {
-        display: none;
-      }
-      @media (hover: hover) {
-        :host-context(.admin-layout) .circle:hover {
-          background: var(--icon-bg);
-        }
-      }
-    }
-    .circle {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 44px;
-      block-size: 44px;
-      border-radius: 50%;
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      color: var(--text);
-    }
   `,
 })
 export class PageHeader {

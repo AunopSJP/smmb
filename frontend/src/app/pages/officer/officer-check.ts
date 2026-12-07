@@ -92,7 +92,7 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
       <p class="aim">{{ i18n.t({ th: 'เล็ง QR หน้าตู้ให้อยู่ในกรอบ', en: 'Fit the mailbox QR inside the frame' }) }}</p>
       @if (ready()) {
         @if (busy()) {
-          <p class="checking" role="status">{{ i18n.t({ th: 'กำลังตรวจสอบ…', en: 'Checking…' }) }}</p>
+          <p class="checking [font-weight:var(--fw-strong)]!" role="status">{{ i18n.t({ th: 'กำลังตรวจสอบ…', en: 'Checking…' }) }}</p>
         } @else {
           <app-qr-scanner class="scanner [inline-size:min(80vw,_300px)]" (scanned)="onScan($event)" (failed)="onFail($event)">
             <span torch-label>{{ i18n.t({ th: 'ไฟฉาย', en: 'Torch' }) }}</span>
@@ -117,7 +117,6 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   styles: `
     .checking {
       margin: 48px 0;
-      font-weight: var(--fw-strong);
     }
     .cam-strip {
       align-self: stretch;

@@ -73,7 +73,7 @@ const km = (a: LatLng, b: LatLng): number => {
       }
       <div class="list-col">
       @if (sorted().length) {
-        <h2 class="list-title text-text">
+        <h2 class="list-title m-[4px_4px_0]! text-text">
           {{ i18n.t({ th: 'พบ ' + sorted().length + ' หน่วยงาน', en: sorted().length + ' agencies' }) }}
           @if (home()) { <span class="muted"> · {{ i18n.t({ th: 'เรียงตามระยะจากบ้านคุณ', en: 'nearest first' }) }}</span> }
         </h2>
@@ -162,7 +162,6 @@ const km = (a: LatLng, b: LatLng): number => {
       }
     }
     .list-title {
-      margin: 4px 4px 0;
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
     }

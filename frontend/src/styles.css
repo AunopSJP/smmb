@@ -400,13 +400,15 @@ button.tap {
 /* ── ฟอร์ม + คีย์บอร์ดมือถือ ─────────────────────────────────────────────
    1) กัน iOS ซูมเมื่อโฟกัส (ต้อง ≥16px)  2) เผื่อที่ให้เลื่อนช่องกรอก/ปุ่มหลัก
    ขึ้นมาเหนือคีย์บอร์ดเมื่อเปิดใช้งาน */
-input,
+@layer base {
+  input,
 select,
 textarea {
   min-inline-size: 0;
   /* กัน iOS ซูมเมื่อโฟกัส: ต้องไม่ต่ำกว่า 16px จึงเป็นค่าขั้นต่ำ ไม่ใช่ขั้นในสเกล */
   font-size: max(16px, 1rem);
   scroll-margin-block: 96px;
+}
 }
 /* เผื่อที่ให้เลื่อนช่องกรอก/ปุ่มหลักขึ้นมาเหนือคีย์บอร์ดเมื่อเปิดใช้งาน
    — ต้องเผื่อถาวรบนจอสัมผัส ไม่ผูกกับ :focus เพราะเมื่อผู้ใช้แตะปุ่ม ช่องกรอกจะ blur
@@ -429,13 +431,16 @@ textarea {
   display: none !important;
 }
 
-*,
+@layer base {
+  *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
+}
 
-html {
+@layer base {
+  html {
   font-size: calc(16px * clamp(var(--text-scale-min), var(--text-scale), var(--text-scale-max)));
   inline-size: 100%;
   /* มือถือ: เลื่อนช่องกรอกขึ้นเหนือคีย์บอร์ด + เผื่อ safe area ตอนคีย์บอร์ดเปิด */
@@ -443,8 +448,10 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+}
 
-body {
+@layer base {
+  body {
   margin: 0;
   min-block-size: 100dvh;
   inline-size: 100%;
@@ -459,6 +466,7 @@ body {
      ไม่ตัดกลางคำไทยปกติ — หลีกเลี่ยง "คำฉีก" */
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
+}
 }
 
 /* ── ชิ้นส่วนร่วม (ตาม wireframe) ───────────────────────────── */
@@ -524,29 +532,37 @@ body {
   --ib-ok-fg: #4cc777;
 }
 
-h1,
+@layer base {
+  h1,
 h2,
 h3,
 p {
   margin: 0;
 }
-
-a {
-  color: inherit;
 }
 
-img,
+@layer base {
+  a {
+  color: inherit;
+}
+}
+
+@layer base {
+  img,
 canvas,
 video,
 svg {
   max-inline-size: 100%;
 }
+}
 
-input,
+@layer base {
+  input,
 select,
 textarea,
 button {
   max-inline-size: 100%;
+}
 }
 
 .card {
