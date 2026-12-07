@@ -32,7 +32,7 @@ type NumKey = keyof typeof LIMITS;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ตั้งค่าตู้', en: 'Mailbox config' })" [back]="url('D16')" />
-    <form class="stack grow" (submit)="$event.preventDefault(); save()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); save()">
       <section class="panel">
         <h2>{{ i18n.t({ th: 'การรายงานของตู้', en: 'Box reporting' }) }}</h2>
         <label class="field">
@@ -62,8 +62,8 @@ type NumKey = keyof typeof LIMITS;
         </p>
       }
 
-      <label class="switch-row flex! items-center! gap-[12px]!">
-        <span class="grow">
+      <label class="switch-row flex! items-center! gap-[12px]! cursor-pointer">
+        <span class="flex-1">
           <strong>{{ i18n.t({ th: 'เปิดไฟส่องกล้องเมื่อมืด', en: 'Camera light when dark' }) }}</strong>
           <span class="muted small block">{{ i18n.t({ th: 'ช่วยกล้องอ่าน QR ประจำตัวตอนกลางคืน', en: 'Helps the camera read the badge QR at night' }) }}</span>
         </span>
@@ -87,20 +87,6 @@ type NumKey = keyof typeof LIMITS;
         <button type="submit" class="btn" [disabled]="!allValid() || !changed() || busy()">{{ i18n.t({ th: 'บันทึกค่า', en: 'Save changes' }) }}</button>
       </div>
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .row .grow {
-      min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    .switch-row {
-      cursor: pointer;
-    }
   `,
 })
 export class AdminConfig implements OnInit {
@@ -189,15 +175,15 @@ const LOG_TYPE: Record<AdminLogType, { label: Tr; icon: IconName; tone: '' | 'wa
     />
     <div class="stack">
       <div class="toolbar easy-hide">
-        <div class="segmented chips" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
+        <div class="segmented chips flex-wrap" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
           @for (t of types; track t) {
             <button type="button" [attr.aria-pressed]="picked().has(t)" (click)="toggle(t)">{{ i18n.t(meta[t].label) }}</button>
           }
         </div>
-        <button type="button" class="btn secondary csv" [disabled]="!rows().length" (click)="exportCsv()">{{ i18n.t({ th: 'ส่งออก CSV (ตามตัวกรอง)', en: 'Export CSV (filtered)' }) }}</button>
+        <button type="button" class="btn secondary csv w-full! lg:w-auto!" [disabled]="!rows().length" (click)="exportCsv()">{{ i18n.t({ th: 'ส่งออก CSV (ตามตัวกรอง)', en: 'Export CSV (filtered)' }) }}</button>
       </div>
       <ul class="list">
-        <li class="list-head lcols desktop-only" aria-hidden="true">
+        <li class="list-head lcols desktop-only grid gap-x-3 gap-y-1.5 items-center grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[130px_minmax(0,1fr)_80px]" aria-hidden="true">
           <span>{{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}</span>
           <span>{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }}</span>
           <span>{{ i18n.t({ th: 'ผล', en: 'Result' }) }}</span>
@@ -205,15 +191,15 @@ const LOG_TYPE: Record<AdminLogType, { label: Tr; icon: IconName; tone: '' | 'wa
         <!-- D5: จัดกลุ่มตามวัน (วันนี้/เมื่อวาน/วันที่) -->
         @for (g of dayGroups(); track g.key) {
           @if (g.label) {
-            <li class="group-head">{{ g.label }}</li>
+            <li class="group-head px-4 py-2.5 [border-block-start:1px_solid_var(--line)] bg-icon-bg text-text-muted text-sm font-strong">{{ g.label }}</li>
           }
         @for (l of g.items; track l.id) {
           @let m = meta[l.type];
-          <li class="row lcols">
+          <li class="row lcols grid! gap-x-3! gap-y-1.5! items-center grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[130px_minmax(0,1fr)_80px]">
             <span><span class="chip" [class.warn]="m.tone === 'warn'" [class.danger]="m.tone === 'danger' || l.fail">{{ i18n.t(m.label) }}</span></span>
-            <span class="grow">
-              <strong [attr.title]="i18n.t(title(l))">{{ i18n.t(title(l)) }}</strong>
-              <span class="muted small block easy-hide">{{ i18n.t(sub(l)) }}</span>
+            <span class="flex-1 min-w-0 lg:flex lg:items-baseline lg:gap-6">
+              <strong class="lg:[flex:0_1_auto] lg:min-w-0 lg:overflow-hidden lg:text-ellipsis lg:whitespace-nowrap" [attr.title]="i18n.t(title(l))">{{ i18n.t(title(l)) }}</strong>
+              <span class="muted small block lg:inline easy-hide">{{ i18n.t(sub(l)) }}</span>
             </span>
             <span class="res">
               @if (l.fail) {
@@ -237,65 +223,6 @@ const LOG_TYPE: Record<AdminLogType, { label: Tr; icon: IconName; tone: '' | 'wa
       }
       <p class="muted small easy-hide">{{ i18n.t({ th: 'บันทึกทุกการสแกน/พิมพ์รหัส แม้ไม่ผ่าน · ลบหรือแก้ไม่ได้', en: 'Every scan or typed code is logged, even failures · cannot be edited' }) }}</p>
     </div>
-  `,
-  styles: `
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    /* D5: หัวกลุ่มตามวัน */
-    .group-head {
-      padding: 10px 16px;
-      border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    .segmented {
-      flex-wrap: wrap;
-    }
-    .csv {
-      inline-size: 100%;
-    }
-    .lcols {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 6px 12px;
-      align-items: center;
-    }
-    /* จอคอม: หัวข้อ + รายละเอียดอยู่บรรทัดเดียวกัน อ่านเป็นตาราง */
-    @media (min-width: 1024px) {
-      .csv {
-        inline-size: auto;
-      }
-      .lcols {
-        grid-template-columns: 130px minmax(0, 1fr) 80px;
-      }
-      .lcols .grow {
-        display: flex;
-        align-items: baseline;
-        gap: 24px;
-      }
-      .lcols .grow strong {
-        flex: 0 1 auto;
-        min-inline-size: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .lcols .grow .block {
-        display: inline;
-      }
-    }
   `,
 })
 export class AdminLogs {

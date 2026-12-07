@@ -35,14 +35,14 @@ export function fmtLeft(seconds: number): string {
           {{ i18n.t({ th: 'เปิดดูภาพสด 15 นาที', en: 'Turn on live view for 15 minutes' }) }}
         </button>
       } @else {
-        <p class="status" role="status">
+        <p class="status px-3.5 py-2.5 rounded-control bg-warn-bg text-warn font-strong" role="status">
           {{ i18n.t({ th: 'เปิดอยู่ · เหลือ ', en: 'On · ' }) }}{{ left() }}{{ i18n.t({ th: '', en: ' left' }) }}
         </p>
         @if (frame(); as src) {
-          <figure class="live">
-            <img [src]="src" [alt]="i18n.t({ th: 'ภาพสดจากกล้องตู้', en: 'Live view from the box camera' })" />
-            <span class="guide" aria-hidden="true"></span>
-            <figcaption class="muted small">
+          <figure class="live relative m-0">
+            <img class="block w-full h-auto object-contain rounded-control bg-print-ink" [src]="src" [alt]="i18n.t({ th: 'ภาพสดจากกล้องตู้', en: 'Live view from the box camera' })" />
+            <span class="guide absolute start-[12.5%] top-[8.5%] w-[75%] h-[83%] border-[3px] border-solid border-brand rounded-chip pointer-events-none [box-shadow:0_0_0_1px_rgb(255_255_255/53%)]" aria-hidden="true"></span>
+            <figcaption class="muted small mt-1.5 text-center">
               {{ i18n.t({ th: 'ให้เจ้าหน้าที่สแกนที่ตู้ตามปกติ · ภาพอัปเดตทุกไม่กี่วินาที (ระหว่างส่งภาพ ตู้อ่าน QR ช้าลง) · กรอบแดง = บริเวณที่ตู้ใช้อ่านรอบปกติ', en: 'Let the officer scan as usual · refreshes every few seconds (the box reads slower while sending) · red frame = the area read on normal frames' }) }}
             </figcaption>
           </figure>
@@ -57,48 +57,6 @@ export function fmtLeft(seconds: number): string {
         <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
       }
     </section>
-  `,
-  styles: `
-    .live-card {
-      gap: 10px;
-    }
-    .status {
-      padding: 10px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--warn-bg, var(--icon-bg));
-      color: var(--warn, var(--text));
-      font-weight: var(--fw-strong);
-    }
-    .center {
-      text-align: center;
-    }
-    .live {
-      position: relative;
-      margin: 0;
-      img {
-        display: block;
-        inline-size: 100%;
-        block-size: auto;
-        object-fit: contain;
-        border-radius: var(--radius-sm);
-        background: var(--print-ink);
-      }
-      .guide {
-        position: absolute;
-        inset-inline-start: 12.5%;
-        inset-block-start: 8.5%;
-        inline-size: 75%;
-        block-size: 83%;
-        border: 3px solid var(--brand);
-        border-radius: var(--radius-xs);
-        pointer-events: none;
-        box-shadow: 0 0 0 1px rgb(255 255 255 / 53%);
-      }
-      figcaption {
-        margin-block-start: 6px;
-        text-align: center;
-      }
-    }
   `,
 })
 export class AdminBoxLiveView implements OnInit {
