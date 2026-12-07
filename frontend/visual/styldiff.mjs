@@ -19,6 +19,7 @@ const out = [];
 for (const web of ['http://localhost:4212', 'http://localhost:4213']) {
   const c = await b.newContext({ viewport: { width: Number(width), height: 900 }, serviceWorkers: 'block' });
   if (ACC[role]) await c.request.post(`${web}/api/v1/auth/signin`, { data: { phone: ACC[role], password: 'demo1234' } });
+  if (process.env.LS) await c.addInitScript((v) => localStorage.setItem('smmb.display', v), process.env.LS);
   const p = await c.newPage();
   await p.goto(`${web}/${path.replace(/^\//, '')}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(800);

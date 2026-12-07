@@ -9,57 +9,23 @@ import { I18n } from '../core/i18n';
 @Component({
   selector: 'app-time-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // กินความกว้างที่เหลือของแถว เพื่อให้ช่องใหญ่และกดง่าย
+  host: { class: 'inline-flex flex-auto min-w-0' },
   template: `
-    <span class="ts flex items-center gap-[6px] [inline-size:100%]">
-      <select [attr.aria-label]="label() + ' ' + i18n.t({ th: 'ชั่วโมง', en: 'hour' })" (change)="pick($any($event.target).value, minute())">
+    <span class="flex items-center gap-1.5 w-full">
+      <select class="flex-[1_1_0] min-w-[4.25rem] min-h-13 px-2.5 border-[1.5px] border-[color-mix(in_srgb,var(--text-muted)_55%,transparent)] rounded-control bg-surface text-text [font:inherit] font-semibold! tabular-nums text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-1 focus-visible:border-brand easy:min-h-15" [attr.aria-label]="label() + ' ' + i18n.t({ th: 'ชั่วโมง', en: 'hour' })" (change)="pick($any($event.target).value, minute())">
         @for (h of hours; track h) {
           <option [value]="h" [selected]="h === hour()">{{ h }}</option>
         }
       </select>
-      <span class="colon text-text-muted" aria-hidden="true">:</span>
-      <select [attr.aria-label]="label() + ' ' + i18n.t({ th: 'นาที', en: 'minute' })" (change)="pick(hour(), $any($event.target).value)">
+      <span class="text-text-muted font-strong" aria-hidden="true">:</span>
+      <select class="flex-[1_1_0] min-w-[4.25rem] min-h-13 px-2.5 border-[1.5px] border-[color-mix(in_srgb,var(--text-muted)_55%,transparent)] rounded-control bg-surface text-text [font:inherit] font-semibold! tabular-nums text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-1 focus-visible:border-brand easy:min-h-15" [attr.aria-label]="label() + ' ' + i18n.t({ th: 'นาที', en: 'minute' })" (change)="pick(hour(), $any($event.target).value)">
         @for (m of minutes(); track m) {
           <option [value]="m" [selected]="m === minute()">{{ m }}</option>
         }
       </select>
     </span>
   `,
-  styles: [
-    `
-      /* กินความกว้างที่เหลือของแถว เพื่อให้ช่องใหญ่และกดง่าย */
-      :host {
-        display: inline-flex;
-        flex: 1 1 auto;
-        min-inline-size: 0;
-      }
-      select {
-        flex: 1 1 0;
-        min-inline-size: 4.25rem;
-        min-block-size: 52px;
-        padding: 0 10px;
-        border: 1.5px solid color-mix(in srgb, var(--text-muted) 55%, transparent);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
-        color: var(--text);
-        font: inherit;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        text-align: center;
-        cursor: pointer;
-      }
-      select:focus-visible {
-        outline: 2px solid var(--brand);
-        outline-offset: 1px;
-        border-color: var(--brand);
-      }
-      .colon {
-        font-weight: var(--fw-strong);
-      }
-      :host-context([data-mode='easy']) select {
-        min-block-size: 60px;
-      }
-    `,
-  ],
 })
 export class TimeSelect {
   protected readonly i18n = inject(I18n);

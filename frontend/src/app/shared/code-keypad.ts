@@ -7,42 +7,13 @@ import { I18n } from '../core/i18n';
   selector: 'app-code-keypad',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pad" role="group" [attr.aria-label]="i18n.t({ th: 'แป้นพิมพ์รหัส', en: 'Code keypad' })">
+    <!-- B6: 31 ปุ่ม + ปุ่มลบ → 5 คอลัมน์ทำให้แถวสุดท้ายเต็มพอดี (เดิม 6 คอลัมน์เหลือ "9" กับลบ) -->
+    <div class="grid grid-cols-[repeat(5,minmax(0,1fr))] w-full gap-1.5" role="group" [attr.aria-label]="i18n.t({ th: 'แป้นพิมพ์รหัส', en: 'Code keypad' })">
       @for (c of keys; track c) {
-        <button type="button" (click)="key.emit(c)">{{ c }}</button>
+        <button type="button" class="min-h-12 min-w-0 p-0 border-0 rounded-control bg-surface text-text [font:inherit] text-lg font-strong! [box-shadow:var(--shadow)] cursor-pointer touch-manipulation active:bg-brand-light" (click)="key.emit(c)">{{ c }}</button>
       }
-      <button type="button" class="back [grid-column:span_4]" [attr.aria-label]="i18n.t({ th: 'ลบ', en: 'Delete' })" (click)="back.emit()">⌫</button>
+      <button type="button" class="min-h-12 min-w-0 p-0 border-0 rounded-control bg-surface [font:inherit] text-lg font-strong! [box-shadow:var(--shadow)] cursor-pointer touch-manipulation active:bg-brand-light col-span-4 text-brand-text" [attr.aria-label]="i18n.t({ th: 'ลบ', en: 'Delete' })" (click)="back.emit()">⌫</button>
     </div>
-  `,
-  styles: `
-    .pad {
-      display: grid;
-      /* B6: 31 ปุ่ม + ปุ่มลบ → 5 คอลัมน์ทำให้แถวสุดท้ายเต็มพอดี (เดิม 6 คอลัมน์เหลือ "9" กับลบ) */
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      inline-size: 100%;
-      gap: 6px;
-    }
-    button {
-      min-block-size: 48px;
-      min-inline-size: 0;
-      padding: 0;
-      border: 0;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--fs-lg);
-      font-weight: var(--fw-strong);
-      box-shadow: var(--shadow);
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    button:active {
-      background: var(--brand-light);
-    }
-    .back {
-      color: var(--brand-text);
-    }
   `,
 })
 export class CodeKeypad {
