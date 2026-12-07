@@ -43,8 +43,8 @@ const REFRESH_MS = 10_000;
   template: `
     @if (noBox()) {
       <app-page-header [title]="i18n.t({ th: 'เริ่มใช้งานตู้ของคุณ', en: 'Set up your mailbox' })" />
-      <div class="stack page onboard">
-        <section class="hero" aria-hidden="true">
+      <div class="stack page onboard gap-4!">
+        <section class="hero grid place-items-center pt-4 pb-1" aria-hidden="true">
           <svg viewBox="0 0 240 170" class="art">
             <!-- ตู้ตามของจริง: กรอบดำ แผงแดง ช่องหยอด + โซลาร์ กล้อง Wi-Fi QR (ตรงกับไอคอนแอป) -->
             <rect x="72" y="8" width="96" height="16" rx="7" class="solar" />
@@ -65,21 +65,21 @@ const REFRESH_MS = 10_000;
           </svg>
         </section>
 
-        <section class="intro">
-          <h2>{{ i18n.t({ th: 'ยังไม่ได้ผูกตู้กับบัญชีนี้', en: 'No mailbox linked to this account' }) }}</h2>
-          <p class="muted">{{ i18n.t({ th: 'ผูกตู้ครั้งเดียว แล้วจะรู้ทันทีเมื่อเจ้าหน้าที่มาตรวจ มีของมาส่ง และกด SOS ขอความช่วยเหลือได้', en: 'Link it once to know right away when an officer checks in or a parcel arrives — and to send SOS' }) }}</p>
+        <section class="intro text-center">
+          <h2 class="text-lg! mb-2!">{{ i18n.t({ th: 'ยังไม่ได้ผูกตู้กับบัญชีนี้', en: 'No mailbox linked to this account' }) }}</h2>
+          <p class="muted max-w-[34ch] mx-auto leading-[1.55]">{{ i18n.t({ th: 'ผูกตู้ครั้งเดียว แล้วจะรู้ทันทีเมื่อเจ้าหน้าที่มาตรวจ มีของมาส่ง และกด SOS ขอความช่วยเหลือได้', en: 'Link it once to know right away when an officer checks in or a parcel arrives — and to send SOS' }) }}</p>
         </section>
 
-        <ol class="steps">
-          <li>
+        <ol class="steps text-start list-none m-0 px-4 py-2 rounded-card bg-surface [box-shadow:var(--shadow)]">
+          <li class="flex items-center gap-4 py-3 not-first:border-t not-first:border-line [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&_small]:text-text-muted [&_small]:text-sm">
             <span class="num">1</span>
             <span><strong>{{ i18n.t({ th: 'เปิดฝาตู้', en: 'Open the mailbox' }) }}</strong><small>{{ i18n.t({ th: 'QR เปิดใช้ตู้ติดอยู่ด้านใน', en: 'The activation QR is inside' }) }}</small></span>
           </li>
-          <li>
+          <li class="flex items-center gap-4 py-3 not-first:border-t not-first:border-line [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&_small]:text-text-muted [&_small]:text-sm">
             <span class="num">2</span>
             <span><strong>{{ i18n.t({ th: 'สแกน QR เปิดใช้ตู้', en: 'Scan the activation QR' }) }}</strong><small>{{ i18n.t({ th: 'หรือพิมพ์รหัส 8 ตัวใต้ QR', en: 'or type the 8-character code below it' }) }}</small></span>
           </li>
-          <li>
+          <li class="flex items-center gap-4 py-3 not-first:border-t not-first:border-line [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&_small]:text-text-muted [&_small]:text-sm">
             <span class="num">3</span>
             <span><strong>{{ i18n.t({ th: 'ตั้งชื่อตู้', en: 'Name your mailbox' }) }}</strong><small>{{ i18n.t({ th: 'เช่น ตู้หน้าบ้าน — พร้อมใช้งานทันที', en: 'e.g. Front gate — ready to use' }) }}</small></span>
           </li>
@@ -210,7 +210,7 @@ const REFRESH_MS = 10_000;
             <section class="card easy-hero" role="status">
               <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'lg' }" />
               <strong><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ easyHeadline(b) }}</strong>
-              <span class="easy-sub">{{ easySubtitle(b) }}</span>
+              <span class="easy-sub text-md leading-[1.45] text-text-muted">{{ easySubtitle(b) }}</span>
             </section>
           }
           <section class="card easy-last">
@@ -266,12 +266,12 @@ const REFRESH_MS = 10_000;
 
         @if (!easy()) {
         <div class="hist flex flex-col gap-[var(--gap)]">
-        <div class="title-row">
+        <div class="title-row flex items-baseline justify-between">
           <h2 class="section-title">{{ i18n.t({ th: 'ล่าสุดที่ตู้หน้าบ้าน', en: 'Latest at your mailbox' }) }}</h2>
           <a class="see-all" [routerLink]="url('H12')">{{ i18n.t({ th: 'ดูทั้งหมด', en: 'See all' }) }}</a>
         </div>
         @if (!b.latest_events.length) {
-          <section class="empty">
+          <section class="empty flex flex-col items-center gap-0.5 px-4 py-5 border-[1.5px] border-dashed border-line rounded-card text-center">
             <strong>{{ i18n.t({ th: 'ยังไม่มีเหตุการณ์', en: 'No activity yet' }) }}</strong>
             <span class="muted small">{{ i18n.t({ th: 'การตรวจและการส่งของจะขึ้นที่นี่', en: 'Inspections and deliveries will show here' }) }}</span>
           </section>
