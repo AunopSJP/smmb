@@ -100,6 +100,6 @@ node visual/compare.mjs .visual/A-base1 .visual/A-new
 
 ## บทเรียนชุดที่ 1–2 (branch style/tailwind-system)
 
-- ชุดที่ 1 (commit a607c46): styles.scss → styles.css + @theme inline + @layer · ตรวจด้วย  (เทียบสไตล์คำนวณทุก element ระหว่าง baseline กับ build ใหม่ — เจอบั๊กชื่อโทเคนวนรอบตัวเองได้ภายในไม่กี่วินาที เร็วกว่าถ่ายภาพมาก)
-- **ห้ามห่อ styles.css ส่วนที่เหลือเข้า @layer components**: กฎส่วนกลางหลายตัวชนะสไตล์ในคอมโพเนนต์ด้วย specificity ที่สูงกว่า (เช่น  บนมือถือ) พอห่อเข้า layer สไตล์คอมโพเนนต์ (อยู่นอก layer) จะชนะเสมอ → ตารางแอดมินพัง 51 จุด · ต้องย้ายสไตล์คอมโพเนนต์เป็น utility ก่อน แล้วค่อยย้ายกฎส่วนกลางเข้า layer
-- ใช้  ดูกฎทุกตัวที่ตรงกับ element (รวมใน @layer/@media) ว่าตัวไหนชนะ
+- ชุดที่ 1 (commit a607c46): styles.scss → styles.css + @theme inline + @layer · ตรวจด้วย `visual/styldiff.mjs` (เทียบสไตล์คำนวณทุก element ระหว่าง baseline กับ build ใหม่ — เจอบั๊กชื่อโทเคนวนรอบตัวเองได้ภายในไม่กี่วินาที เร็วกว่าถ่ายภาพมาก)
+- **ห้ามห่อ styles.css ส่วนที่เหลือเข้า @layer components**: กฎส่วนกลางหลายตัวชนะสไตล์ในคอมโพเนนต์ด้วย specificity ที่สูงกว่า (เช่น `.admin-layout .panel.flush .tbl td { padding: 0 }` บนมือถือ) พอห่อเข้า layer สไตล์คอมโพเนนต์ (อยู่นอก layer) จะชนะเสมอ → ตารางแอดมินพัง 51 จุด · ต้องย้ายสไตล์คอมโพเนนต์เป็น utility ก่อน แล้วค่อยย้ายกฎส่วนกลางเข้า layer
+- ใช้ `visual/rules.mjs` ดูกฎทุกตัวที่ตรงกับ element (รวมใน @layer/@media) ว่าตัวไหนชนะ
