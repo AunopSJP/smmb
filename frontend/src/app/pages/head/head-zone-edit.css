@@ -1,6 +1,3 @@
-.grow {
-  flex: 1;
-}
 .tabs {
   display: flex;
   gap: 4px;
@@ -30,12 +27,6 @@
     box-shadow: var(--shadow);
   }
 }
-/* โหมดละเอียด: รหัสโซน/เขตเวลา/เวลาอัปเดต — แสดงเฉพาะ .adv-only */
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .add {
   border: 0;
   background: none;
@@ -52,25 +43,25 @@
   color: var(--ib-warn-fg);
   font-weight: var(--fw-strong);
 }
-/* ── เวลาตรวจ: 1 แถว = 1 ช่วง แก้ในแถวได้ทันที ──
-   แถวกว้าง: [เลข] [เริ่ม] ถึง [จบ] [ลบ] · จอแคบ (<420px) ช่องเวลาเรียงสองบรรทัด */
-fieldset.hours {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-inline-size: 0;
-
-  > legend {
-    inline-size: 100%;
-    padding: 0;
-    margin-block-end: 8px;
-  }
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  font-size: var(--fs-sm);
+  cursor: pointer;
 }
-.win-list {
+.section-head {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
 }
+/* ── เวลาตรวจ: 1 แถว = 1 ช่วง แก้ในแถวได้ทันที (grid-template-areas — คง CSS)
+   แถวกว้าง: [เลข] [เริ่ม] ถึง [จบ] [ลบ] · จอแคบ (<420px) ช่องเวลาเรียงสองบรรทัด */
 .win-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
@@ -134,251 +125,4 @@ fieldset.hours {
     .win-n { align-self: start; margin-block-start: 13px; }
     .win-from { display: block; }
   }
-}
-.add-win {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-.dirty {
-  margin: 0;
-  color: var(--orange);
-  font-weight: var(--fw-strong);
-}
-.area-tag {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* เตือน "ต้องดู" = ส้ม (ระบบสีความหมาย) · พื้นจาง + ขอบบาง ไม่ใช่แถบสีด้านข้าง */
-.warn-box {
-  background: var(--warn-bg);
-  border: 1px solid color-mix(in srgb, var(--orange-line) 45%, transparent);
-}
-.back-suggest {
-  align-self: flex-start;
-}
-.small-btn {
-  inline-size: auto;
-  min-block-size: 44px;
-  padding: 8px 14px;
-}
-.err {
-  color: var(--sos);
-}
-
-/* ตัวกรองตอนค้นบ้าน + บ้านที่รอเจ้าของยืนยัน (✅ 2026-11-04) */
-.filters {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.chip-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-block-size: 44px;
-  padding: 6px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  font-size: var(--fs-sm);
-  cursor: pointer;
-}
-
-/* ── เพิ่มบ้านเข้าโซน (multi-select) ── */
-.search-row {
-  display: flex;
-  /* ช่องค้นกับปุ่ม "ค้น" สูงเท่ากันทุกโหมด (โหมดง่ายปุ่มสูง 60px ช่องต้องตามให้เท่า) */
-  align-items: stretch;
-  gap: 8px;
-
-  input {
-    flex: 1;
-    min-inline-size: 0;
-    font: inherit;
-    min-block-size: 48px;
-    padding: 6px 14px;
-    border-radius: var(--radius-sm);
-    border: 1.5px solid color-mix(in srgb, var(--text-muted) 38%, transparent);
-    background: var(--bg);
-    color: var(--text);
-  }
-}
-.house-list,
-.hit-list {
-  display: flex;
-  flex-direction: column;
-}
-.house-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  border-block-start: 1px solid var(--line);
-}
-.house-row:first-child {
-  border-block-start: 0;
-}
-.icon-btn {
-  display: grid;
-  place-items: center;
-  flex: none;
-  inline-size: 40px;
-  block-size: 40px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: pointer;
-
-  @media (hover: hover) {
-    &:hover {
-      color: var(--sos);
-      border-color: var(--sos);
-    }
-  }
-}
-.result-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pick-bar {
-  position: sticky;
-  inset-block-end: 12px;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line));
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
-
-  .btn {
-    inline-size: auto;
-    min-block-size: 44px;
-    padding: 8px 16px;
-    margin-inline-start: auto;
-  }
-}
-.hit.done {
-  opacity: 0.72;
-}
-.hit.picked {
-  background: var(--brand-lighter);
-  border-radius: var(--radius-sm);
-  padding-inline: 8px;
-  margin-inline: -8px;
-}
-
-/* ── เจ้าหน้าที่ในโซน ── */
-.section-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-.member-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.member {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  cursor: pointer;
-
-  &.on {
-    border-color: var(--brand);
-    background: color-mix(in srgb, var(--surface) 94%, var(--brand) 6%);
-  }
-  .avatar {
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: 42px;
-    block-size: 42px;
-    border-radius: 50%;
-    background: var(--brand-lighter);
-    color: var(--brand-text);
-    font-weight: var(--fw-strong);
-    font-size: var(--fs-sm);
-  }
-  .name-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .check {
-    flex: none;
-    inline-size: 22px;
-    block-size: 22px;
-    accent-color: var(--brand);
-  }
-}
-:host-context([data-mode='easy']) .member {
-  min-block-size: 72px;
-  padding: 14px;
-}
-:host-context([data-mode='easy']) .member .avatar {
-  inline-size: 48px;
-  block-size: 48px;
-  font-size: var(--fs-base);
-}
-:host-context([data-mode='easy']) .hit,
-:host-context([data-mode='easy']) .house-row {
-  min-block-size: 64px;
-}
-:host-context([data-mode='easy']) .search-row input {
-  min-block-size: 52px;
-  font-size: var(--fs-md);
-}
-/* เลขหมุดในรายการ — ตรงกับหมุดหมายเลขบนแผนที่ */
-.hit-n {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 22px;
-  block-size: 22px;
-  padding-inline: 5px;
-  margin-inline-end: 6px;
-  border-radius: 11px;
-  background: var(--action-bg);
-  color: var(--action-fg);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-strong);
-  font-variant-numeric: tabular-nums;
-  vertical-align: 1px;
-}
-
-/* รหัสตู้ไม่หักกลางคำ */
-.nw {
-  white-space: nowrap;
-}
-/* บ้านในโซน + เพิ่มบ้าน: มือถือเรียงลง · จอกว้างวางข้างกัน (ไม่ให้แถวยืดสุดจอจนตามอ่านข้ามช่องไม่ได้) */
-.zcols {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-@media (min-width: 1024px) {
-  .zcols {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-  }
-}
-
-.pend {
-  margin-block-start: 4px;
 }

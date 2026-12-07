@@ -245,7 +245,7 @@ export class HeadZones implements OnInit {
   styleUrl: './head-zone-edit.css',
   template: `
     <app-page-header [caption]="isNew() ? i18n.t({ th: 'สร้างโซน', en: 'New zone' }) : i18n.t({ th: 'แก้ไขโซน', en: 'Edit zone' })" [title]="name() || i18n.t({ th: 'โซนใหม่', en: 'New zone' })" [back]="url('L06')" />
-    <div class="stack grow">
+    <div class="stack flex-1">
       @if (zone(); as z) {
         <div class="tabs" role="tablist" [attr.aria-label]="i18n.t({ th: 'แท็บของโซน', en: 'Zone tabs' })">
           <button type="button" role="tab" [attr.aria-selected]="tab() === 'settings'" [class.active]="tab() === 'settings'" (click)="tab.set('settings')">{{ i18n.t({ th: 'ตั้งค่า', en: 'Settings' }) }}</button>
@@ -269,13 +269,13 @@ export class HeadZones implements OnInit {
           @if (zone()?.area; as a) {
           }
         </fieldset>
-        <fieldset class="stack hours">
-          <legend class="head">
+        <fieldset class="stack hours border-0 p-0 m-0 min-w-0 [&>legend]:w-full [&>legend]:p-0 [&>legend]:mb-2">
+          <legend class="head flex items-center justify-between">
             <strong>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</strong>
             <span class="muted small">{{ i18n.t({ th: 'เวลาไทย · 24 ชม.', en: 'Thai time · 24 h' }) }}</span>
           </legend>
           <!-- แก้ช่วงเวลาตรงในแถวได้เลย (เดิมต้องเลือกเวลาแล้วกด "เพิ่มช่วง" อีกปุ่มก่อนบันทึก — ลืมกดแล้วเวลาหาย) -->
-          <div class="win-list" aria-live="polite">
+          <div class="flex flex-col gap-2" aria-live="polite">
             @for (w of windows(); track $index; let i = $index) {
               @let bad = rowProblem(i);
               <div class="win-row" [class.bad]="bad">
@@ -284,7 +284,7 @@ export class HeadZones implements OnInit {
                 <app-time-select [value]="w[0]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' เริ่ม', en: 'Window ' + (i + 1) + ' from' })" (changed)="setWindow(i, 0, $event)" />
                 <span class="win-to">{{ i18n.t({ th: 'ถึง', en: 'to' }) }}</span>
                 <app-time-select [value]="w[1]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' ถึง', en: 'Window ' + (i + 1) + ' to' })" (changed)="setWindow(i, 1, $event)" />
-                <button type="button" class="icon-btn" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
+                <button type="button" class="icon-btn grid place-items-center flex-none size-10 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
                   <app-icon name="close" [size]="18" />
                 </button>
                 @if (bad) {
@@ -296,7 +296,7 @@ export class HeadZones implements OnInit {
             }
           </div>
           @if (windows().length < maxWindows) {
-            <button type="button" class="btn secondary add-win" (click)="addWindow()">
+            <button type="button" class="btn secondary inline-flex! items-center! justify-center! gap-1.5!" (click)="addWindow()">
               <app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'เพิ่มช่วงเวลา', en: 'Add a window' }) }}
             </button>
           }
@@ -308,10 +308,10 @@ export class HeadZones implements OnInit {
           </p>
         </fieldset>
         @if (error(); as e) {
-          <p class="err small" role="alert">{{ i18n.t(e) }}</p>
+          <p class="err small text-sos" role="alert">{{ i18n.t(e) }}</p>
         }
         @if (dirty() && !isNew()) {
-          <p class="dirty small" role="status">{{ i18n.t({ th: 'มีการแก้ไขที่ยังไม่บันทึก', en: 'You have unsaved changes' }) }}</p>
+          <p class="small m-0 text-orange font-strong" role="status">{{ i18n.t({ th: 'มีการแก้ไขที่ยังไม่บันทึก', en: 'You have unsaved changes' }) }}</p>
         }
         <button type="button" class="btn" [disabled]="busy() || !name().trim() || (!isNew() && !dirty())" (click)="saveBasics()">
           {{ busy() ? i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) : isNew() ? i18n.t({ th: 'สร้างโซน', en: 'Create zone' }) : i18n.t({ th: 'บันทึกการตั้งค่า', en: 'Save settings' }) }}
@@ -327,9 +327,9 @@ export class HeadZones implements OnInit {
       }
       @if (zone(); as z) {
         @if (tab() === 'houses') {
-        <div class="zcols">
+        <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <section class="card stack">
-          <div class="head">
+          <div class="head flex items-center justify-between">
             <strong>{{ i18n.t({ th: 'บ้านในโซน', en: 'Houses' }) }} ({{ activeCount(z.houses) }})</strong>
             @if (z.houses.length - activeCount(z.houses); as wait) {
               <span class="muted small">{{ i18n.t({ th: 'รอเจ้าของยืนยัน ', en: 'Awaiting owner ' }) }}{{ wait }}</span>
@@ -347,18 +347,18 @@ export class HeadZones implements OnInit {
               <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีบ้านที่ปักหมุด — แผนที่จะแสดงเมื่อเจ้าของบ้านปักหมุดแล้ว', en: 'No pinned houses yet — the map shows them once owners pin their house' }) }}</p>
             }
           }
-          <div class="house-list">
+          <div class="flex flex-col">
             @for (h of z.houses; track h.box_id) {
-              <div class="house-row" [class.pending]="h.pending">
-                <span class="grow">
+              <div class="house-row flex items-center gap-2.5 py-2.5 not-first:border-t not-first:border-line easy:min-h-16" [class.pending]="h.pending">
+                <span class="flex-1">
                   <strong>{{ h.house_no ?? h.box_id }}</strong>
                   @if (h.area) { <span class="muted small block">{{ h.area }}</span> }
-                  <span class="muted small block nw">{{ h.box_id }}</span>
+                  <span class="muted small block whitespace-nowrap">{{ h.box_id }}</span>
                   @if (h.pending) {
-                    <span class="chip warn pend">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
+                    <span class="chip warn mt-1">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
                   }
                 </span>
-                <button type="button" class="icon-btn" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
+                <button type="button" class="icon-btn grid place-items-center flex-none size-10 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
                   <app-icon name="close" [size]="18" />
                 </button>
               </div>
@@ -370,10 +370,10 @@ export class HeadZones implements OnInit {
 
         <!-- เพิ่มบ้าน แยกการ์ดจากรายการบ้านในโซน — ไม่ปนกันว่าแถวไหน "อยู่แล้ว" แถวไหน "เลือกเพื่อเพิ่ม" -->
         <section class="card stack">
-          <div class="head">
+          <div class="head flex items-center justify-between">
             <strong>{{ i18n.t({ th: 'เพิ่มบ้านเข้าโซน', en: 'Add houses' }) }}</strong>
             @if (zone()?.area; as a) {
-              <span class="muted small area-tag">{{ a.district }}</span>
+              <span class="muted small overflow-hidden text-ellipsis whitespace-nowrap">{{ a.district }}</span>
             }
           </div>
           @if (!areaReady()) {
@@ -384,14 +384,14 @@ export class HeadZones implements OnInit {
           } @else {
           @if (overLimit()) {
             <!-- เซิร์ฟเวอร์จะตีกลับ PATROL_HOURS_LIMIT ตอนส่งคำขอ — บอกก่อนให้แก้ต้นเหตุ ไม่ต้องรอเลือกบ้านแล้วล้ม -->
-            <p class="info-box warn-box small" role="status">
+            <p class="info-box small bg-warn-bg! border-[color-mix(in_srgb,var(--orange-line)_45%,transparent)]!" role="status">
               {{ i18n.t({ th: 'เวลาตรวจรวมเกินเพดานของตู้ — ลดเวลาตรวจก่อน ไม่งั้นส่งคำขอเพิ่มบ้านไม่ผ่าน', en: 'Patrol hours exceed the box limit — shorten them or add-house requests will fail' }) }}
               <button type="button" class="see-all" (click)="tab.set('settings')">{{ i18n.t({ th: 'ไปแก้เวลาตรวจ', en: 'Edit patrol hours' }) }}</button>
             </p>
           }
-          <form class="search-row" (submit)="$event.preventDefault(); search()">
+          <form class="flex items-stretch gap-2 [&_input]:flex-1! [&_input]:min-w-0! [&_input]:[font:inherit]! [&_input]:min-h-12! [&_input]:px-3.5! [&_input]:py-1.5! [&_input]:rounded-control! [&_input]:border-[1.5px]! [&_input]:border-[color-mix(in_srgb,var(--text-muted)_38%,transparent)]! [&_input]:bg-bg! [&_input]:text-text! easy:[&_input]:min-h-[52px]! easy:[&_input]:text-md!" (submit)="$event.preventDefault(); search()">
             <input type="search" [attr.aria-label]="i18n.t({ th: 'ค้นบ้าน', en: 'Search houses' })" [placeholder]="i18n.t({ th: 'เลขที่ หรือหมู่บ้าน', en: 'House no. or village' })" [value]="q()" (input)="q.set($any($event.target).value)" />
-            <button type="submit" class="btn secondary small-btn" [disabled]="searching()">{{ i18n.t({ th: 'ค้น', en: 'Search' }) }}</button>
+            <button type="submit" class="btn secondary w-auto! min-h-11! px-3.5! py-2!" [disabled]="searching()">{{ i18n.t({ th: 'ค้น', en: 'Search' }) }}</button>
           </form>
           <!-- แหล่งรายการ: แนะนำ (ค่าเริ่ม) / ยังไม่มีใครดูแล / ผลค้น — แทนปุ่มใหญ่ 2 ปุ่มที่ดูเหมือนคำสั่งคนละอย่าง -->
           <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'แสดงบ้าน', en: 'Show houses' })">
@@ -399,9 +399,9 @@ export class HeadZones implements OnInit {
             <button type="button" [attr.aria-pressed]="mode() === 'browse'" [disabled]="searching()" (click)="browse()">{{ i18n.t({ th: 'ยังไม่มีใครดูแล', en: 'Not covered' }) }}</button>
           </div>
           @if (mode() === 'search') {
-            <button type="button" class="see-all back-suggest" (click)="q.set(''); suggest()">{{ i18n.t({ th: 'ล้างคำค้น · กลับไปบ้านที่แนะนำ', en: 'Clear search · back to suggestions' }) }}</button>
+            <button type="button" class="see-all self-start" (click)="q.set(''); suggest()">{{ i18n.t({ th: 'ล้างคำค้น · กลับไปบ้านที่แนะนำ', en: 'Clear search · back to suggestions' }) }}</button>
           }
-          <div class="filters easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ตัวกรอง', en: 'Filters' })">
+          <div class="flex gap-2 flex-wrap easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ตัวกรอง', en: 'Filters' })">
             @if (mode() === 'search') {
               <label class="chip-toggle"><input type="checkbox" [checked]="onlyUnzoned()" (change)="onlyUnzoned.set($any($event.target).checked); refilter()" />{{ i18n.t({ th: 'ยังไม่มีใครดูแล', en: 'Not covered yet' }) }}</label>
             }
@@ -410,7 +410,7 @@ export class HeadZones implements OnInit {
           @if (searchFailed()) {
             <app-load-error (retry)="rerun()" />
           } @else if (searched()) {
-            <div class="result-head">
+            <div class="flex items-center justify-between gap-2">
               <span class="muted small">{{ i18n.t({ th: 'พบ ', en: 'Found ' }) }}{{ hits().length }}{{ hitTotal() > hits().length ? ' / ' + hitTotal() : '' }}{{ i18n.t({ th: ' หลัง', en: ' houses' }) }}{{ picked().size ? i18n.t({ th: ' · เลือก ', en: ' · selected ' }) + picked().size : '' }}</span>
               @if (hitTotal() > hits().length) {
                 <span class="muted small">{{ i18n.t({ th: 'แสดง 20 หลังแรก — พิมพ์คำค้นให้แคบลงเพื่อดูที่เหลือ', en: 'Showing the first 20 — narrow the search to see more' }) }}</span>
@@ -419,19 +419,19 @@ export class HeadZones implements OnInit {
                 <button type="button" class="see-all" (click)="selectAllPicks()">{{ i18n.t({ th: 'เลือกที่แสดงทั้งหมด', en: 'Select all shown' }) }}</button>
               }
             </div>
-            <div class="hit-list">
+            <div class="flex flex-col">
               @for (h of hits(); track h.box_id) {
                 @let canPick = selectable(h);
-                <label class="hit" [class.done]="!canPick" [class.picked]="picked().has(h.box_id)">
+                <label class="hit easy:min-h-16 {{ !canPick ? 'opacity-[0.72]' : '' }} {{ picked().has(h.box_id) ? 'bg-brand-lighter rounded-control px-2 -mx-2' : '' }}" [class.done]="!canPick" [class.picked]="picked().has(h.box_id)">
                   <input type="checkbox" [checked]="picked().has(h.box_id)" [disabled]="!canPick" (change)="togglePick(h.box_id)" />
-                  <span class="grow">
+                  <span class="flex-1">
                     <!-- เลขเดียวกับหมุดบนแผนที่ -->
                     @if (pinNo().get(h.box_id); as n) {
-                      <span class="hit-n" [attr.aria-label]="i18n.t({ th: 'หมุดที่ ', en: 'Pin ' }) + n">{{ n }}</span>
+                      <span class="hit-n inline-grid place-items-center min-w-[22px] h-[22px] px-[5px] me-1.5 rounded-[11px] bg-action-bg text-action-fg text-xs font-strong tabular-nums align-[1px]" [attr.aria-label]="i18n.t({ th: 'หมุดที่ ', en: 'Pin ' }) + n">{{ n }}</span>
                     }
                     <strong>{{ h.house_no ?? h.box_id }}</strong>
                     @if (h.area) { <span class="chip">{{ h.area }}</span> }
-                    <span class="muted small block">@if (h.locality) { {{ h.locality }} · }<span class="nw">{{ h.box_id }}</span></span>
+                    <span class="muted small block">@if (h.locality) { {{ h.locality }} · }<span class="whitespace-nowrap">{{ h.box_id }}</span></span>
                     @if (h.complete === false) {
                       <span class="warn-text small block">{{ i18n.t({ th: 'เพิ่มไม่ได้ · ขาด ', en: 'Can’t add · missing ' }) }}{{ missingText(h) }}</span>
                     }
@@ -454,7 +454,7 @@ export class HeadZones implements OnInit {
             </div>
             @if (picked().size) {
               <!-- ติดล่างจอระหว่างเลื่อนรายการ — ไม่ต้องเลื่อนกลับขึ้นไปหาปุ่มส่ง -->
-              <div class="pick-bar">
+              <div class="sticky bottom-3 z-2 flex flex-wrap items-center gap-2 px-3 py-2.5 border border-[color-mix(in_srgb,var(--brand)_30%,var(--line))] rounded-control bg-surface shadow-[0_6px_18px_rgb(0_0_0/18%)] [&_.btn]:w-auto! [&_.btn]:min-h-11! [&_.btn]:px-4! [&_.btn]:py-2! [&_.btn]:ms-auto">
                 <span><strong>{{ picked().size }}</strong>{{ i18n.t({ th: ' หลังที่เลือก', en: ' selected' }) }}</span>
                 <button type="button" class="see-all" (click)="clearPicks()">{{ i18n.t({ th: 'ล้าง', en: 'Clear' }) }}</button>
                 <button type="button" class="btn" [disabled]="savingHouses()" (click)="addPicked()">{{ savingHouses() ? i18n.t({ th: 'กำลังส่ง…', en: 'Sending…' }) : i18n.t({ th: 'ส่งคำขอ', en: 'Send requests' }) }}</button>
@@ -485,18 +485,18 @@ export class HeadZones implements OnInit {
             </div>
             <span class="chip brand">{{ z.officers.length }} {{ i18n.t({ th: 'คน', en: 'people' }) }}</span>
           </div>
-          <div class="search-row">
+          <div class="flex items-stretch gap-2 [&_input]:flex-1! [&_input]:min-w-0! [&_input]:[font:inherit]! [&_input]:min-h-12! [&_input]:px-3.5! [&_input]:py-1.5! [&_input]:rounded-control! [&_input]:border-[1.5px]! [&_input]:border-[color-mix(in_srgb,var(--text-muted)_38%,transparent)]! [&_input]:bg-bg! [&_input]:text-text! easy:[&_input]:min-h-[52px]! easy:[&_input]:text-md!">
             <input type="search" [attr.aria-label]="i18n.t({ th: 'ค้นเจ้าหน้าที่', en: 'Search officers' })" [placeholder]="i18n.t({ th: 'ค้นชื่อ / ตำแหน่ง / เลขประจำตัว', en: 'Name / position / staff no.' })" [value]="memberQ()" (input)="memberQ.set($any($event.target).value)" />
           </div>
           @if (savingOfficers()) {
             <p class="muted small" role="status">{{ i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) }}</p>
           }
-          <div class="member-list">
+          <div class="flex flex-col gap-2">
             @for (m of filteredMembers(); track m.id) {
-              <label class="member" [class.on]="inOfficers(m.id)">
-                <span class="avatar" aria-hidden="true">{{ memberInitials(m.display_name) }}</span>
-                <span class="grow">
-                  <span class="name-row">
+              <label class="member flex items-center gap-3 p-3 border border-line rounded-control bg-surface cursor-pointer easy:min-h-18 easy:p-3.5 {{ inOfficers(m.id) ? 'border-brand! bg-[color-mix(in_srgb,var(--surface)_94%,var(--brand)_6%)]!' : '' }}">
+                <span class="avatar grid place-items-center flex-none size-[42px] rounded-full bg-brand-lighter text-brand-text font-strong text-sm easy:size-12 easy:text-base" aria-hidden="true">{{ memberInitials(m.display_name) }}</span>
+                <span class="flex-1">
+                  <span class="flex items-center flex-wrap gap-1.5">
                     <strong>{{ m.display_name }}</strong>
                     @if (m.is_head) { <span class="chip brand">{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</span> }
                   </span>
@@ -505,7 +505,7 @@ export class HeadZones implements OnInit {
                     <span class="muted small block">@if (m.zones.length) {{{ i18n.t({ th: 'อยู่ ', en: 'In ' }) }}{{ m.zones.length }}{{ i18n.t({ th: ' โซน', en: ' zones' }) }}}@if (m.zones.length && m.last_inspection_at) { · }@if (m.last_inspection_at) {{{ i18n.t({ th: 'ตรวจล่าสุด ', en: 'last check ' }) }}{{ updated(m.last_inspection_at) }}}</span>
                   }
                 </span>
-                <input class="check" type="checkbox" [checked]="inOfficers(m.id)" (change)="toggleOfficer(m.id, $any($event.target).checked, $event)" [attr.aria-label]="m.display_name" />
+                <input class="flex-none size-[22px]! accent-brand" type="checkbox" [checked]="inOfficers(m.id)" (change)="toggleOfficer(m.id, $any($event.target).checked, $event)" [attr.aria-label]="m.display_name" />
               </label>
             } @empty {
               @if (memberQ().trim()) {
