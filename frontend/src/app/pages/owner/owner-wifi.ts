@@ -16,7 +16,7 @@ import { bkkClock } from '../../core/time';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="box() ? i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) + (box()!.house_no ?? '') + (multi() ? ' · ' + box()!.name : '') : i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'เปลี่ยน Wi-Fi บ้าน', en: 'Change home Wi-Fi' })" [back]="url('H13')" />
-    <div class="stack grow">
+    <div class="stack flex-1">
       @if (!loaded()) {
         <app-loading-rows [rows]="2" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
       } @else if (loadFailed()) {
@@ -29,43 +29,43 @@ import { bkkClock } from '../../core/time';
         @let w = box()!.wifi_reset;
         @let boxOffline = box()!.status === 'offline';
         @if (boxOffline && (w.status === 'idle' || w.status === 'pending')) {
-          <div class="card status warn">
+          <div class="card flex flex-col gap-1 border-brand-text!">
             <strong>{{ i18n.t({ th: 'ตอนนี้ตู้ไม่ออนไลน์ — คำสั่งยังไปไม่ถึงตู้', en: 'The mailbox is offline — it cannot get the command yet' }) }}</strong>
-            <small>{{ i18n.t({ th: 'ตู้จะรับคำสั่งเมื่อกลับมาออนไลน์ (ค้างไว้ได้สูงสุด 24 ชม.) ลองตรวจไฟของตู้ แผงโซลาร์ และ Wi-Fi เดิมก่อน ถ้าตู้เปิดอยู่แต่ต่อ Wi-Fi เดิมไม่ได้ ให้แจ้งช่างแทน', en: 'It will get the command once it is back online (kept for up to 24 h). Check the box power, the solar panel and the old Wi-Fi first. If it is powered but cannot join the old Wi-Fi, ask a technician instead.' }) }}</small>
+            <small class="text-text-muted">{{ i18n.t({ th: 'ตู้จะรับคำสั่งเมื่อกลับมาออนไลน์ (ค้างไว้ได้สูงสุด 24 ชม.) ลองตรวจไฟของตู้ แผงโซลาร์ และ Wi-Fi เดิมก่อน ถ้าตู้เปิดอยู่แต่ต่อ Wi-Fi เดิมไม่ได้ ให้แจ้งช่างแทน', en: 'It will get the command once it is back online (kept for up to 24 h). Check the box power, the solar panel and the old Wi-Fi first. If it is powered but cannot join the old Wi-Fi, ask a technician instead.' }) }}</small>
           </div>
         }
         @if (w.status === 'pending') {
-          <div class="card status">
+          <div class="card flex flex-col gap-1">
             <strong>{{ i18n.t({ th: 'รอตู้รับคำสั่ง…', en: 'Waiting for the mailbox…' }) }}</strong>
-            <small>{{ i18n.t({ th: 'ตู้ที่ออนไลน์จะรับคำสั่งภายในไม่กี่วินาที ถ้าตู้หลับอยู่จะรับตอนตื่นรอบถัดไป (สูงสุด 24 ชม.)', en: 'An online mailbox picks this up within seconds. A sleeping one gets it when it next wakes (up to 24 h).' }) }}</small>
+            <small class="text-text-muted">{{ i18n.t({ th: 'ตู้ที่ออนไลน์จะรับคำสั่งภายในไม่กี่วินาที ถ้าตู้หลับอยู่จะรับตอนตื่นรอบถัดไป (สูงสุด 24 ชม.)', en: 'An online mailbox picks this up within seconds. A sleeping one gets it when it next wakes (up to 24 h).' }) }}</small>
           </div>
         } @else if (w.status === 'done') {
-          <div class="card status ok">
+          <div class="card flex flex-col gap-1 border-ok!">
             <strong>{{ i18n.t({ th: 'ตู้เข้าโหมดตั้ง Wi-Fi แล้ว', en: 'The mailbox is in setup mode' }) }}</strong>
-            <small>{{ i18n.t({ th: 'ทำตามขั้นตอนด้านล่าง ตั้งเสร็จแล้วตู้จะกลับมาออนไลน์เอง — ดูสถานะที่หน้าหลัก', en: 'Follow the steps below. Once it is set the mailbox comes back online by itself — check the status on Home.' }) }}</small>
+            <small class="text-text-muted">{{ i18n.t({ th: 'ทำตามขั้นตอนด้านล่าง ตั้งเสร็จแล้วตู้จะกลับมาออนไลน์เอง — ดูสถานะที่หน้าหลัก', en: 'Follow the steps below. Once it is set the mailbox comes back online by itself — check the status on Home.' }) }}</small>
           </div>
         } @else if (w.status === 'expired') {
-          <div class="card status warn">
+          <div class="card flex flex-col gap-1 border-brand-text!">
             <strong>{{ i18n.t({ th: 'ตู้ไม่ได้รับคำสั่ง (เกิน 24 ชม.)', en: 'The mailbox never received the command (over 24 h)' }) }}</strong>
-            <small>{{ i18n.t({ th: 'ตรวจสอบว่าตู้เปิดอยู่และมีสัญญาณ แล้วสั่งใหม่ หรือแจ้งช่าง', en: 'Check it is powered and has signal, then try again — or ask a technician.' }) }}</small>
+            <small class="text-text-muted">{{ i18n.t({ th: 'ตรวจสอบว่าตู้เปิดอยู่และมีสัญญาณ แล้วสั่งใหม่ หรือแจ้งช่าง', en: 'Check it is powered and has signal, then try again — or ask a technician.' }) }}</small>
           </div>
         }
 
 
         @if (w.status === 'done' || (w.status === 'pending' && !boxOffline)) {
           <!-- OwnWifi_E: 3 ขั้นสั้น -->
-          <ol class="card steps easy-only easy-steps">
-            <li><span class="num">1</span><span><strong>{{ i18n.t({ th: 'ต่อมือถือกับ Wi-Fi', en: 'Join Wi-Fi on your phone' }) }}</strong><small class="mono">{{ w.ap_name }}</small></span></li>
-            <li><span class="num">2</span><span><strong>{{ i18n.t({ th: 'เปิดเว็บ', en: 'Open the page' }) }}</strong><small class="mono">192.168.4.1</small></span></li>
-            <li><span class="num">3</span><span><strong>{{ i18n.t({ th: 'เลือก Wi-Fi บ้าน ใส่รหัส', en: 'Pick home Wi-Fi and enter the password' }) }}</strong></span></li>
+          <ol class="card easy-only list-none m-0 flex flex-col gap-5">
+            <li class="flex gap-3 items-start"><span class="grid place-items-center flex-none size-12 text-xl rounded-full bg-action-bg text-action-fg font-strong">1</span><span><strong class="block text-md">{{ i18n.t({ th: 'ต่อมือถือกับ Wi-Fi', en: 'Join Wi-Fi on your phone' }) }}</strong><small class="mono block text-text-muted">{{ w.ap_name }}</small></span></li>
+            <li class="flex gap-3 items-start"><span class="grid place-items-center flex-none size-12 text-xl rounded-full bg-action-bg text-action-fg font-strong">2</span><span><strong class="block text-md">{{ i18n.t({ th: 'เปิดเว็บ', en: 'Open the page' }) }}</strong><small class="mono block text-text-muted">192.168.4.1</small></span></li>
+            <li class="flex gap-3 items-start"><span class="grid place-items-center flex-none size-12 text-xl rounded-full bg-action-bg text-action-fg font-strong">3</span><span><strong class="block text-md">{{ i18n.t({ th: 'เลือก Wi-Fi บ้าน ใส่รหัส', en: 'Pick home Wi-Fi and enter the password' }) }}</strong></span></li>
           </ol>
-          <ol class="card steps easy-hide">
+          <ol class="card easy-hide list-none m-0 flex flex-col gap-4">
             @for (s of steps(w.ap_name); track $index; let i = $index) {
-              <li class="now">
-                <span class="num">{{ i + 1 }}</span>
+              <li class="now flex gap-3 items-start">
+                <span class="grid place-items-center flex-none size-7 text-sm rounded-full bg-action-bg text-action-fg font-strong">{{ i + 1 }}</span>
                 <span>
-                  <strong>{{ i18n.t(s.title) }}</strong>
-                  <small>{{ i18n.t(s.sub) }}</small>
+                  <strong class="block">{{ i18n.t(s.title) }}</strong>
+                  <small class="block text-text-muted">{{ i18n.t(s.sub) }}</small>
                 </span>
               </li>
             }
@@ -77,7 +77,7 @@ import { bkkClock } from '../../core/time';
           </div>
         }
 
-        <div class="actions">
+        <div class="mt-auto flex flex-col gap-3">
           @if (w.status === 'pending') {
             <button type="button" class="btn secondary" [disabled]="busy()" (click)="cancel()">{{ i18n.t({ th: 'ยกเลิกคำสั่ง', en: 'Cancel' }) }}</button>
           } @else if (confirming()) {
@@ -91,76 +91,6 @@ import { bkkClock } from '../../core/time';
         </div>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .muted {
-      color: var(--text-muted);
-    }
-    .status {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      small {
-        color: var(--text-muted);
-      }
-      &.ok {
-        border-color: var(--ok);
-      }
-      &.warn {
-        border-color: var(--brand-text);
-      }
-    }
-    .steps {
-      list-style: none;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      li {
-        display: flex;
-        gap: 12px;
-        align-items: flex-start;
-      }
-      strong,
-      small {
-        display: block;
-      }
-      small {
-        color: var(--text-muted);
-      }
-    }
-    .num {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 28px;
-      block-size: 28px;
-      border-radius: 50%;
-      background: var(--action-bg);
-      color: var(--action-fg);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .easy-steps {
-      gap: 20px;
-      .num {
-        inline-size: 48px;
-        block-size: 48px;
-        font-size: var(--fs-xl);
-      }
-      strong {
-        font-size: var(--fs-md);
-      }
-    }
-    .actions {
-      margin-block-start: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
   `,
 })
 export class OwnerWifi {
