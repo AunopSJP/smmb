@@ -46,3 +46,6 @@ Thumbs.db
 # Playwright e2e
 /test-results
 /playwright-report
+
+# visual regression (ภาพ baseline/รอบเทียบ ไม่เก็บใน git)
+/.visual
