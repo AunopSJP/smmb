@@ -18,7 +18,7 @@ import { screen, screenUrl, TABS } from './registry';
 
     <div class="stack">
       <section class="card stack">
-        <div class="tags">
+        <div class="tags flex flex-wrap gap-[6px]">
           <span class="chip">{{ i18n.t({ th: 'หน้าโครง', en: 'Skeleton' }) }}</span>
           @if (d.proposal) {
             <span class="chip warn">{{ i18n.t({ th: 'ข้อเสนอ ยังไม่อยู่ในขอบเขต', en: 'Proposal — not in scope' }) }}</span>
@@ -52,11 +52,6 @@ import { screen, screenUrl, TABS } from './registry';
     </div>
   `,
   styles: `
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
     .grow {
       flex: 1;
     }

@@ -13,7 +13,7 @@ export interface Step {
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="card steps">
+    <ol class="card steps [list-style:none] m-[0] flex flex-col gap-[14px]">
       @for (s of steps(); track $index; let i = $index) {
         <li [class.done]="i < current()" [class.now]="i === current()" [attr.aria-current]="i === current() ? 'step' : null">
           <span class="num" aria-hidden="true">
@@ -32,13 +32,6 @@ export interface Step {
     </ol>
   `,
   styles: `
-    .steps {
-      list-style: none;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
     li {
       display: flex;
       gap: 12px;

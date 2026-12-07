@@ -150,8 +150,8 @@ const clockSec = bkkClock;
           <button type="button" [attr.aria-pressed]="typeFilter() === t.v" (click)="typeFilter.set(t.v)">{{ i18n.t(t.label) }}</button>
         }
       </div>
-      <div class="meta easy-hide">
-        <p class="sum" role="status">{{ items().length ? summary() : '' }}</p>
+      <div class="meta flex items-center justify-between gap-[12px] easy-hide">
+        <p class="sum text-text-muted" role="status">{{ items().length ? summary() : '' }}</p>
         <select class="period" [attr.aria-label]="i18n.t({ th: 'ช่วงเวลา', en: 'Period' })" (change)="pick($any($event.target).value)">
           @for (r of ranges; track r.v) {
             <option [value]="r.v" [selected]="range() === r.v">{{ i18n.t(r.label) }}</option>
@@ -159,7 +159,7 @@ const clockSec = bkkClock;
         </select>
       </div>
       @if (range() === 'custom') {
-        <form class="dates card easy-hide" (submit)="$event.preventDefault(); applyCustom()">
+        <form class="dates flex flex-col gap-[12px] card easy-hide" (submit)="$event.preventDefault(); applyCustom()">
           <label class="field">
             <span>{{ i18n.t({ th: 'ตั้งแต่วันที่', en: 'From' }) }}</span>
             <input type="date" [max]="today" [value]="from()" (input)="from.set($any($event.target).value)" />
@@ -177,7 +177,7 @@ const clockSec = bkkClock;
 
       <!-- สมุดบันทึกรายวัน: เวลา · จุดบนเส้น · เรื่อง — ใช้ร่วมทั้งโหมดง่ายและปกติ (โหมดง่ายขยายตัวอักษร/แถว) -->
       @for (g of groups(); track g.key) {
-        <h2 class="day">{{ g.label }}</h2>
+        <h2 class="day text-text-muted">{{ g.label }}</h2>
         <nav class="list log" [class.easy]="display.easyMode()">
           @for (h of g.items; track h.id) {
             @let k = kind[h.type];
@@ -186,7 +186,7 @@ const clockSec = bkkClock;
               <span class="pin" [class.plain]="k.tone === 'plain'" aria-hidden="true"></span>
               <span class="grow">
                 <strong>{{ i18n.t(k.title) }}</strong>
-                <span class="muted small block easy-hide">{{ sub(h) }}</span>
+                <span class="muted small block [display:block] easy-hide">{{ sub(h) }}</span>
               </span>
               <app-icon class="chev" name="chevronRight" [size]="16" />
             </a>
@@ -215,21 +215,12 @@ const clockSec = bkkClock;
       flex: 1;
       min-inline-size: 0;
     }
-    .block {
-      display: block;
-    }
     .segmented {
       flex-wrap: wrap;
-    }
-    .dates {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
     }
     .day {
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
-      color: var(--text-muted);
       margin: 6px 4px -4px;
     }
     .when {
@@ -251,12 +242,6 @@ const clockSec = bkkClock;
     }
     .segmented.chips button {
       min-block-size: 44px;
-    }
-    .meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
     }
     .period {
       flex: 0 0 auto;
@@ -318,7 +303,6 @@ const clockSec = bkkClock;
     .sum {
       margin: 0 4px;
       font-size: var(--fs-sm);
-      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
     /* สมุดบันทึกรายวัน — เส้นเวลาเป็นพื้นของแถว ไม่ใช่ขอบกล่อง */

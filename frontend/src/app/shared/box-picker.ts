@@ -47,7 +47,7 @@ let nextId = 0;
       (click)="toggle()"
       (keydown)="onTriggerKey($event)"
     >
-      <span class="lead" aria-hidden="true"><app-icon name="box" [size]="20" /></span>
+      <span class="lead [display:grid] [place-items:center] flex-none [inline-size:42px] [block-size:42px] rounded-[var(--radius-sm)] bg-brand-light text-brand-dark" aria-hidden="true"><app-icon name="box" [size]="20" /></span>
       <span class="txt">
         <span class="eyebrow">{{ i18n.t({ th: 'ตู้ที่กำลังดู', en: 'Viewing mailbox' }) }}</span>
         <strong>{{ titleOf(current()) }}</strong>
@@ -93,7 +93,7 @@ let nextId = 0;
               <span>{{ subOf(b) }}</span>
             </span>
             @if (b.id === value()) {
-              <span class="tick" aria-hidden="true"><app-icon name="check" [size]="14" /></span>
+              <span class="tick [display:grid] [place-items:center] flex-none [inline-size:22px] [block-size:22px] rounded-[50%] bg-action-bg text-action-fg" aria-hidden="true"><app-icon name="check" [size]="14" /></span>
             }
           </div>
         }
@@ -137,16 +137,6 @@ let nextId = 0;
     :host(.open) .trigger {
       border-color: var(--brand);
       box-shadow: var(--focus, 0 0 0 3px rgb(154 47 54 / 18%));
-    }
-    .lead {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 42px;
-      block-size: 42px;
-      border-radius: var(--radius-sm);
-      background: var(--brand-light);
-      color: var(--brand-dark);
     }
     .txt {
       display: flex;
@@ -279,16 +269,6 @@ let nextId = 0;
         color: var(--text-muted);
         overflow-wrap: anywhere;
       }
-    }
-    .tick {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 22px;
-      block-size: 22px;
-      border-radius: 50%;
-      background: var(--action-bg);
-      color: var(--action-fg);
     }
 
     /* โหมดง่าย: แตะง่ายขึ้น อ่านง่ายขึ้น */

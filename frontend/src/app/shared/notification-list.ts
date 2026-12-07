@@ -104,8 +104,8 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
     </div>
 
     @for (g of groups(); track g.key) {
-      <h2 class="day">{{ g.label }}</h2>
-      <div class="feed">
+      <h2 class="day text-text-muted">{{ g.label }}</h2>
+      <div class="feed flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden">
         @for (r of g.rows; track r.n.id) {
           @let n = r.n;
           @let l = look(n.type);
@@ -113,11 +113,11 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
             <span class="dot-icon" [class]="'tone-' + (l.tone || 'plain')">
               <app-icon [name]="l.icon" [size]="20" />
             </span>
-            <span class="txt">
+            <span class="txt flex-1 [min-inline-size:0] flex flex-col gap-[3px]">
               <span class="top">
                 <strong>{{ plain(n.title) }}</strong>
                 @if (r.count > 1) {
-                  <span class="times">{{ r.count }} {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</span>
+                  <span class="times flex-none p-[0_8px] rounded-[999px] bg-icon-bg text-text-muted whitespace-nowrap">{{ r.count }} {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</span>
                 }
                 <time class="easy-hide" [attr.datetime]="n.created_at">{{ when(n.created_at) }}</time>
               </span>
@@ -213,15 +213,6 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
       margin: 8px 4px 0;
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
-      color: var(--text-muted);
-    }
-    .feed {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      overflow: hidden;
     }
     .item {
       position: relative;
@@ -258,13 +249,6 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
     .tone-ok { background: var(--ok-bg); color: var(--ok); }
     .tone-warn { background: var(--warn-bg); color: var(--warn); }
     .tone-danger { background: var(--danger-bg); color: var(--sos); }
-    .txt {
-      flex: 1;
-      min-inline-size: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
     .top {
       display: flex;
       align-items: baseline;
@@ -284,14 +268,8 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
       color: var(--text-muted);
     }
     .times {
-      flex: none;
-      padding: 0 8px;
-      border-radius: 999px;
-      background: var(--icon-bg);
-      color: var(--text-muted);
       font-size: var(--fs-xs);
       font-weight: var(--fw-strong);
-      white-space: nowrap;
     }
     .body {
       display: -webkit-box;

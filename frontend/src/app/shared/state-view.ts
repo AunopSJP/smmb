@@ -11,7 +11,7 @@ import { Icon, type IconName } from './icon';
   selector: 'app-loading-rows',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="rows" role="status" [attr.aria-label]="label()">
+    <div class="rows flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden" role="status" [attr.aria-label]="label()">
       @for (i of items(); track i) {
         <div class="row">
           <span class="avatar" aria-hidden="true"></span>
@@ -22,14 +22,6 @@ import { Icon, type IconName } from './icon';
     </div>
   `,
   styles: `
-    .rows {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
     .row {
       display: flex;
       align-items: flex-start;

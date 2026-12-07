@@ -25,7 +25,7 @@ import { PageHeader } from '../../shared/page-header';
         <app-load-error (retry)="retry()" />
       }
       <!-- รหัสกลุ่ม (ตามแคนวาส HeadProfile ทุกโหมด) -->
-      <section class="card group">
+      <section class="card group flex flex-col gap-[6px] text-center">
         <span class="muted small">{{ i18n.t({ th: 'รหัสกลุ่ม (ให้เจ้าหน้าที่ใช้ขอเข้า)', en: 'Group code (your team uses it to join)' }) }}</span>
         <p class="code mono">{{ code() || '—' }}</p>
         <div class="two">
@@ -53,12 +53,6 @@ import { PageHeader } from '../../shared/page-header';
     </div>
   `,
   styles: `
-    .group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: center;
-    }
     .code {
       font-size: var(--fs-xl);
       font-weight: var(--fw-strong);

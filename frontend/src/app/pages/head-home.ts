@@ -65,7 +65,7 @@ interface Today {
           </select>
         </label>
         @if (updated(); as at) {
-          <p class="stamp"><span class="dot" [class.off]="failed()" aria-hidden="true"></span>{{ i18n.t({ th: 'อัปเดต ', en: 'Updated ' }) }}{{ fmtTime(at) }}</p>
+          <p class="stamp flex items-center gap-[6px] text-text-muted"><span class="dot" [class.off]="failed()" aria-hidden="true"></span>{{ i18n.t({ th: 'อัปเดต ', en: 'Updated ' }) }}{{ fmtTime(at) }}</p>
         }
       </div>
 
@@ -123,9 +123,9 @@ interface Today {
             </section>
           }
 
-          <section class="hero">
+          <section class="hero bg-surface rounded-[var(--radius)] [box-shadow:var(--shadow)] p-[20px]">
             <p class="hero-n">{{ ready() ? checked() : '—' }} <small>{{ ready() ? i18n.t({ th: 'จาก ' + total() + ' บ้าน · ' + pctTotal() + '%', en: 'of ' + total() + ' houses · ' + pctTotal() + '%' }) : '' }}</small></p>
-            <p class="hero-label">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
+            <p class="hero-label text-text-muted">{{ i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' }) }}</p>
             <span class="hero-bar" role="progressbar" [attr.aria-hidden]="ready() ? null : 'true'" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'ตรวจแล้ววันนี้', en: 'Checked today' })" [attr.aria-valuenow]="checked()" [attr.aria-valuemax]="total()"><span [style.width.%]="pctTotal()"></span></span>
           </section>
         </div>
@@ -137,7 +137,7 @@ interface Today {
               @for (z of t.zones; track z.id) {
                 <a class="row zone" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">
                   <span class="grow">
-                    <span class="zt">
+                    <span class="zt flex justify-between items-baseline gap-[12px]">
                       <span class="zn"><span class="dot" [attr.data-s]="zoneState(z)" aria-hidden="true"></span><strong>{{ z.name }}</strong></span>
                       <span class="zc">{{ z.houses_checked }}/{{ z.houses_total }}</span>
                     </span>
@@ -165,7 +165,7 @@ interface Today {
       </div>
 
       <!-- หัวหน้าตรวจตู้เองได้ (เฉพาะโซนที่ตัวเองอยู่) · ปุ่มรองอยู่ท้ายสุดเสมอ -->
-      <a class="btn secondary scan" [routerLink]="url('O02')">
+      <a class="btn secondary scan [order:1]" [routerLink]="url('O02')">
         <app-icon name="scan" [size]="20" />
         {{ i18n.t({ th: 'สแกนตรวจตู้เอง', en: 'Inspect a box myself' }) }}
       </a>
@@ -206,10 +206,6 @@ interface Today {
     }
     .stamp {
       margin: 0 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-muted);
       font-size: var(--fs-sm);
       font-variant-numeric: tabular-nums;
     }
@@ -227,12 +223,6 @@ interface Today {
     .zc {
       font-variant-numeric: tabular-nums;
     }
-    .hero {
-      background: var(--surface);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 20px;
-    }
     .hero-n {
       margin: 0;
       font-size: var(--fs-3xl);
@@ -247,7 +237,6 @@ interface Today {
     }
     .hero-label {
       margin: 8px 0 0;
-      color: var(--text-muted);
       font-size: var(--fs-md);
     }
     .hero-bar {
@@ -353,12 +342,6 @@ interface Today {
       align-self: center;
       color: var(--text-muted);
     }
-    .zt {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-    }
     .zn {
       display: flex;
       align-items: center;
@@ -412,9 +395,6 @@ interface Today {
       .zones > :last-child:nth-child(odd) {
         grid-column: 1 / -1;
       }
-    }
-    .scan {
-      order: 1;
     }
     .grow {
       flex: 1;

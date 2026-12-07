@@ -41,10 +41,10 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
           <span class="status-icon"><app-icon [name]="s().icon" [size]="24" /></span>
           <div class="grow">
             <strong>{{ i18n.t(s().label) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ d.box.house_no }}@if (d.box.area) { · {{ d.box.area }} }</span>
+            <span class="muted small block [display:block]">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ d.box.house_no }}@if (d.box.area) { · {{ d.box.area }} }</span>
             <!-- เหตุผลที่ตรวจไม่ได้ อยู่กับสถานะตู้ (ไม่ปนกับประวัติการตรวจด้านล่าง) -->
             @if (!ready()) {
-              <span class="small block not-ready" role="status">{{ i18n.t(notReadyHint()) }}</span>
+              <span class="small block [display:block] not-ready [margin-block-start:4px]" role="status">{{ i18n.t(notReadyHint()) }}</span>
             }
           </div>
           <!-- โหมดง่ายซ่อนตารางด้านล่าง จึงโชว์แบตที่นี่แทน (โหมดอื่นมีในตารางแล้ว ไม่ซ้ำ) -->
@@ -72,7 +72,7 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
                 <span class="icon-bubble"><app-icon name="check" [size]="18" /></span>
                 <span class="grow">
                   <strong>{{ r.officer_name }}</strong>
-                  <span class="muted small block">{{ r.agency_name }}</span>
+                  <span class="muted small block [display:block]">{{ r.agency_name }}</span>
                 </span>
                 <span class="muted small">{{ when(r.checked_at) }}</span>
               </li>
@@ -110,7 +110,6 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
   `,
   styles: `
     .grow { flex: 1; min-inline-size: 0; }
-    .block { display: block; }
     .status-card { display: flex; align-items: center; gap: 12px; }
     .status-card.warn { border-color: var(--warn); }
     .status-card.danger { border-color: var(--sos); }
@@ -127,7 +126,6 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
     .status-card.warn .status-icon { background: var(--warn-bg); color: var(--warn); }
     .status-card.danger .status-icon { background: var(--danger-bg); color: var(--sos); }
     .push-end { margin-block-start: 8px; }
-    .not-ready { margin-block-start: 4px; }
     .btn.secondary { display: flex; align-items: center; justify-content: center; gap: 8px; }
   `,
 })

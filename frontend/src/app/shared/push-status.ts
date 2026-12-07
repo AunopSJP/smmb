@@ -36,7 +36,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
     } @else if (on()) {
       <div class="card status ok">
         <strong class="lead"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้รับแจ้งเตือนอยู่', en: 'This device gets notifications' }) }}</strong>
-        <div class="row-btns easy-hide">
+        <div class="row-btns flex gap-[8px] flex-wrap [margin-block-start:4px] easy-hide">
           <button type="button" class="btn secondary" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งทดสอบ', en: 'Send a test' }) }}</button>
           <button type="button" class="btn secondary" [disabled]="busy() || diagBusy()" (click)="diagnose()">{{ i18n.t({ th: 'ตรวจแจ้งเตือน (ละเอียด)', en: 'Check notifications (detailed)' }) }}</button>
           @if (!required()) {
@@ -62,7 +62,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
         </div>
       } @else {
       <div class="card status warn">
-        <div class="warn-head">
+        <div class="warn-head flex items-start gap-[8px]">
           <strong class="grow lead"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
           @if (dismissible() && !required()) {
             <button type="button" class="x" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
@@ -101,7 +101,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       }
     }
     @if (diag().length) {
-      <div class="card diag" role="status">
+      <div class="card diag flex flex-col gap-[6px] [margin-block-start:8px]" role="status">
         <strong>{{ i18n.t({ th: 'ผลการตรวจ', en: 'Check results' }) }}</strong>
         @for (s of diag(); track $index) {
           <div class="diag-step" [class.bad]="!s.ok">
@@ -119,12 +119,6 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       display: inline-flex;
       align-items: center;
       gap: 8px;
-    }
-    .diag {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-block-start: 8px;
     }
     .diag-step {
       display: flex;
@@ -209,11 +203,6 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
         padding-inline: 26px 0;
       }
     }
-    .warn-head {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
     .x {
       flex: none;
       min-inline-size: 44px;
@@ -224,12 +213,6 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       color: var(--text-muted);
       font-size: var(--fs-md);
       cursor: pointer;
-    }
-    .row-btns {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-block-start: 4px;
     }
   `,
 })

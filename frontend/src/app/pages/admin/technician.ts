@@ -110,7 +110,7 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
             }
             @case (2) {
               @if (scanning(); as which) {
-                <app-qr-scanner class="scanner" (scanned)="onScan(which, $event.text)" (failed)="scanning.set(null)" />
+                <app-qr-scanner class="scanner [display:block] [aspect-ratio:3_/_4] [max-block-size:60vh] rounded-[var(--radius)] overflow-hidden" (scanned)="onScan(which, $event.text)" (failed)="scanning.set(null)" />
                 <button type="button" class="btn secondary" (click)="scanning.set(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
               } @else {
                 <div class="two">
@@ -181,13 +181,6 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
       background: var(--ok-bg);
       color: var(--ok);
       box-shadow: none;
-    }
-    .scanner {
-      display: block;
-      aspect-ratio: 3 / 4;
-      max-block-size: 60vh;
-      border-radius: var(--radius);
-      overflow: hidden;
     }
     ol {
       margin: 0;

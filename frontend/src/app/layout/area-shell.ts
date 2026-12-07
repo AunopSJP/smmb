@@ -149,7 +149,7 @@ const MOCK_SCREENS = new Set<string>();
               </button>
             }
           </div>
-          <nav class="nav">
+          <nav class="nav flex flex-col gap-[2px]">
             @if (!mini()) {
               <label class="nav-search">
                 <app-icon name="search" [size]="16" />
@@ -167,7 +167,7 @@ const MOCK_SCREENS = new Set<string>();
             }
             @for (g of adminGroups(); track g.id) {
               @if (mini()) {
-                <hr class="sep" />
+                <hr class="sep m-[10px_8px]" />
               } @else {
                 <button type="button" class="group" (click)="toggleGroup(g.id)" [attr.aria-expanded]="!groupClosed(g.id)">
                   <span>{{ i18n.t(g.title) }}</span>
@@ -213,7 +213,7 @@ const MOCK_SCREENS = new Set<string>();
             <p class="nav-empty">{{ i18n.t({ th: 'ไม่พบเมนูที่ค้นหา', en: 'No menus match' }) }}</p>
           }
           <div class="me">
-            <span class="avatar" aria-hidden="true" [attr.title]="mini() ? (session.me()?.display_name ?? '') : null">{{ initial() }}</span>
+            <span class="avatar [display:grid] [place-items:center] flex-none [inline-size:36px] [block-size:36px] rounded-[50%] bg-brand-light text-brand-dark" aria-hidden="true" [attr.title]="mini() ? (session.me()?.display_name ?? '') : null">{{ initial() }}</span>
             <span class="who">
               <strong [attr.title]="session.me()?.display_name ?? ''">{{ session.me()?.display_name ?? '' }}</strong>
               <small>{{ i18n.t({ th: 'แอดมิน', en: 'Admin' }) }}</small>
@@ -225,7 +225,7 @@ const MOCK_SCREENS = new Set<string>();
         </aside>
       }
       @if (mock()) {
-        <a class="demo" routerLink="/demo">
+        <a class="demo [font-size:var(--fs-xs)] p-[4px_16px]" routerLink="/demo">
           {{ i18n.t({ th: 'ต้นแบบ · ข้อมูลจำลอง', en: 'Prototype · sample data' }) }} · {{ i18n.t(areaLabel()) }}
           <span aria-hidden="true">⇄</span>
         </a>
@@ -350,11 +350,6 @@ const MOCK_SCREENS = new Set<string>();
         background: var(--icon-bg);
       }
     }
-    .nav {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
     .item {
       position: relative;
       display: flex;
@@ -422,7 +417,6 @@ const MOCK_SCREENS = new Set<string>();
     .sep {
       border: 0;
       border-block-start: 1px solid var(--line);
-      margin: 10px 8px;
     }
     /* ย่อเมนู: เหลือแต่ไอคอน */
     .side.mini {
@@ -552,14 +546,6 @@ const MOCK_SCREENS = new Set<string>();
       border-block-start: 1px solid var(--line-strong, var(--line));
     }
     .avatar {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 36px;
-      block-size: 36px;
-      border-radius: 50%;
-      background: var(--brand-light);
-      color: var(--brand-dark);
       font-weight: var(--fw-strong);
     }
     .who {
@@ -603,8 +589,6 @@ const MOCK_SCREENS = new Set<string>();
     .demo {
       display: block;
       text-align: center;
-      font-size: var(--fs-xs);
-      padding: 4px 16px;
       background: var(--brand-light);
       color: var(--brand-dark);
       text-decoration: none;

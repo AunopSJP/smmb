@@ -31,14 +31,14 @@ import { Icon, type IconName } from '../shared/icon';
             <span class="icon-bubble"><app-icon [name]="a.icon" [size]="22" /></span>
             <span class="grow">
               <strong>{{ i18n.t(label(a.area)) }}</strong>
-              <span class="muted small block easy-hide">{{ count(a.area) }} {{ i18n.t({ th: 'หน้า', en: 'screens' }) }}</span>
+              <span class="muted small block [display:block] easy-hide">{{ count(a.area) }} {{ i18n.t({ th: 'หน้า', en: 'screens' }) }}</span>
             </span>
             <app-icon name="chevronRight" [size]="18" />
           </button>
         }
       </nav>
       @if (error()) {
-        <p class="error" role="alert">{{ i18n.t(error()!) }}</p>
+        <p class="error text-sos" role="alert">{{ i18n.t(error()!) }}</p>
       }
 
       <h2 class="section-title easy-hide">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</h2>
@@ -96,14 +96,8 @@ import { Icon, type IconName } from '../shared/icon';
       opacity: 0.6;
       cursor: wait;
     }
-    .error {
-      color: var(--sos);
-    }
     .grow {
       flex: 1;
-    }
-    .block {
-      display: block;
     }
     .field {
       display: flex;

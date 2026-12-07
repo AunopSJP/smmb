@@ -62,7 +62,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
                 <div class="device">
                   <span class="grow">
                     <strong>{{ s.device_label || i18n.t({ th: 'ไม่ทราบเครื่อง', en: 'Unknown device' }) }}</strong>
-                    <span class="muted small block">{{ i18n.t({ th: 'ใช้ล่าสุด ', en: 'Last used ' }) }}{{ when(s.last_used_at) }}</span>
+                    <span class="muted small block [display:block]">{{ i18n.t({ th: 'ใช้ล่าสุด ', en: 'Last used ' }) }}{{ when(s.last_used_at) }}</span>
                   </span>
                   @if (s.current) {
                     <span class="chip ok">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>
@@ -109,7 +109,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
                 @if (p.blockers.length) {
                   <div class="info-box" role="alert">
                     <strong class="warn-text">{{ i18n.t({ th: 'ตอนนี้ลบไม่ได้', en: 'Can’t delete right now' }) }}</strong>
-                    <ul class="plain">
+                    <ul class="plain m-[4px_0_0] ps-[20px] [display:grid] gap-[4px]">
                       @for (b of p.blockers; track b.code) {
                         <li>{{ i18n.t(blockerText(b.code)) }}</li>
                       }
@@ -117,7 +117,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
                   </div>
                 } @else {
                   <p class="small"><strong>{{ i18n.t({ th: 'จะถูกลบ', en: 'Will be deleted' }) }}</strong></p>
-                  <ul class="plain">
+                  <ul class="plain m-[4px_0_0] ps-[20px] [display:grid] gap-[4px]">
                     @for (c of countEntries(p); track c.key) {
                       <li>{{ i18n.t(c.label) }}: <strong>{{ c.n }}</strong></li>
                     } @empty {
@@ -129,7 +129,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
                   <div class="info-box small">
                     <strong>{{ i18n.t({ th: 'สิ่งที่จะไม่ถูกลบ', en: 'What will NOT be deleted' }) }}</strong>
                     <p>{{ i18n.t(retainedNote) }}</p>
-                    <ul class="plain">
+                    <ul class="plain m-[4px_0_0] ps-[20px] [display:grid] gap-[4px]">
                       @for (r of p.retained; track r.kind) {
                         <li>{{ i18n.t(retainedLabel(r.kind)) }}</li>
                       }
@@ -185,12 +185,10 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
     }
     .grow { flex: 1; min-inline-size: 0; }
     .head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-base); }
-    .block { display: block; }
     .device { display: flex; align-items: center; gap: 12px; padding-block: 8px; flex-wrap: wrap; }
     .device + .device { border-block-start: 1px solid var(--line); }
     .device .grow { min-inline-size: 12ch; }
     .sm { inline-size: auto; }
-    .plain { margin: 4px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
     .danger-zone { border: 1px solid var(--line-strong, var(--line)); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .push-end { margin-block-start: auto; }

@@ -69,16 +69,16 @@ import { bkkClock, fmtWhen } from '../../core/time';
           </button>
         }
       } @else {
-        <section class="intro card" aria-label="info">
+        <section class="intro flex flex-wrap items-center gap-[8px_12px] card" aria-label="info">
           <span class="chip ok">{{ i18n.t({ th: 'ฟรีช่วงทดลอง', en: 'Free during the trial' }) }}</span>
           <span class="muted small">{{ i18n.t({ th: 'ทีมงานจะโทรกลับเพื่อนัดวันมาหา', en: 'The team will call you back to book a visit' }) }}@if (phone) { · {{ phone }} }</span>
         </section>
         <h2 class="section-title">{{ i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' }) }}</h2>
-        <div class="reasons" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' })">
+        <div class="reasons flex flex-col gap-[12px]" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' })">
           @for (option of reasons; track option.value) {
             <label class="rcard" [class.on]="reason() === option.value">
               <input type="radio" name="reason" class="sr" [value]="option.value" [checked]="reason() === option.value" (change)="reason.set(option.value)" />
-              <span class="ric"><app-icon [name]="option.icon" [size]="22" /></span>
+              <span class="ric [display:grid] [place-items:center] flex-none [inline-size:44px] [block-size:44px] rounded-[50%] bg-icon-bg text-brand-text"><app-icon [name]="option.icon" [size]="22" /></span>
               <span class="grow">
                 <strong>{{ i18n.t(option.title) }}</strong>
                 <span class="muted small block">{{ i18n.t(option.hint) }}</span>
@@ -102,7 +102,7 @@ import { bkkClock, fmtWhen } from '../../core/time';
           <!-- งานครั้งก่อนอยู่ใต้ฟอร์ม: ไม่แย่งความสนใจ/UPS กับการส่งคำขอใหม่ -->
           <h2 class="section-title">{{ i18n.t({ th: 'งานครั้งก่อน', en: 'Previous request' }) }}</h2>
           <section class="card done-note" role="status">
-            <span class="done-ic"><app-icon name="check" [size]="26" /></span>
+            <span class="done-ic [display:grid] [place-items:center] flex-none [inline-size:46px] [block-size:46px] rounded-[50%] bg-ok-bg text-ok"><app-icon name="check" [size]="26" /></span>
             <div>
               <strong>{{ i18n.t({ th: 'ช่างทำเสร็จแล้ว', en: 'The technician has finished' }) }}</strong>
               <!-- C7: แยก "นัด …" กับ "สาเหตุ" คนละบรรทัด ไม่ติดกันเป็นพืด -->
@@ -113,7 +113,7 @@ import { bkkClock, fmtWhen } from '../../core/time';
               @if (done.owner_result === 'ok') {
                 <span class="chip ok block">{{ i18n.t({ th: 'ยืนยันแล้วว่าใช้งานได้ปกติ', en: 'Confirmed working' }) }}</span>
               } @else {
-                <div class="two confirm-row">
+                <div class="two confirm-row [margin-block-start:12px] [inline-size:100%]">
                   <button type="button" class="btn" [disabled]="confirming() === done.id" (click)="confirmDone(done.id, 'ok')">{{ i18n.t({ th: 'ใช้งานได้ปกติ', en: 'It works now' }) }}</button>
                   <button type="button" class="btn secondary" [disabled]="confirming() === done.id" (click)="confirmDone(done.id, 'still_broken')">{{ i18n.t({ th: 'ยังมีปัญหา', en: 'Still a problem' }) }}</button>
                 </div>
@@ -164,17 +164,6 @@ import { bkkClock, fmtWhen } from '../../core/time';
         color: var(--text);
       }
     }
-    .intro {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 12px;
-    }
-    .reasons {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
     .rcard {
       display: flex;
       align-items: center;
@@ -198,16 +187,6 @@ import { bkkClock, fmtWhen } from '../../core/time';
     .rcard .grow {
       flex: 1;
       min-inline-size: 0;
-    }
-    .ric {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 44px;
-      block-size: 44px;
-      border-radius: 50%;
-      background: var(--icon-bg);
-      color: var(--brand-text);
     }
     .radio {
       flex: none;
@@ -315,20 +294,6 @@ import { bkkClock, fmtWhen } from '../../core/time';
     }
     .chip.block {
       inline-size: fit-content;
-    }
-    .confirm-row {
-      margin-block-start: 12px;
-      inline-size: 100%;
-    }
-    .done-ic {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 46px;
-      block-size: 46px;
-      border-radius: 50%;
-      background: var(--ok-bg);
-      color: var(--ok);
     }
   `,
 })

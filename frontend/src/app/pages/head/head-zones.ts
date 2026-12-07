@@ -81,8 +81,8 @@ const ZONE_ERROR: Record<string, Tr> = {
   template: `
     <app-page-header [title]="i18n.t({ th: 'โซน', en: 'Zones' })" [bell]="url('L09')" />
     <div class="stack grow">
-      <div class="filter-row">
-        <div class="segmented grow-seg easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
+      <div class="filter-row flex gap-[12px] items-center">
+        <div class="segmented grow-seg flex-1 easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
           <button type="button" [attr.aria-pressed]="scope() === 'mine'" (click)="scope.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
           <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</button>
         </div>
@@ -95,7 +95,7 @@ const ZONE_ERROR: Record<string, Tr> = {
             @let miss = missing(z);
             <a class="row zone" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
               <span class="grow">
-                <span class="zt">
+                <span class="zt flex justify-between items-baseline gap-[12px]">
                   <span class="zn">
                     <span class="dot" [attr.data-s]="miss.length ? 'warn' : z.officers_count ? 'run' : 'idle'" aria-hidden="true"></span>
                     <strong>{{ z.name }}</strong>
@@ -103,12 +103,12 @@ const ZONE_ERROR: Record<string, Tr> = {
                       <span class="chip">{{ i18n.t({ th: 'โซนที่ฉันอยู่', en: 'My zone' }) }}</span>
                     }
                   </span>
-                  <span class="zc">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
+                  <span class="zc flex-none text-text-muted">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
                 </span>
                 @if (miss.length) {
                   <span class="muted small block">{{ i18n.t({ th: 'ยังตรวจไม่ได้ · ', en: 'Not inspectable · ' }) }}{{ missingText(miss) }}</span>
                 }
-                <span class="zm small">
+                <span class="zm flex flex-wrap gap-[2px_12px] text-text-muted small">
                   @if (z.windows.length) { <span>{{ i18n.t({ th: 'เวลาตรวจ ', en: 'Patrol ' }) }}{{ windows(z) }}</span> }
                   @if (z.officers_count) { <span>{{ z.officers_count }}{{ i18n.t({ th: ' เจ้าหน้าที่', en: ' officers' }) }}</span> }
                   @if (!z.area) {
@@ -138,14 +138,6 @@ const ZONE_ERROR: Record<string, Tr> = {
       flex: 1;
       min-inline-size: 0;
     }
-    .filter-row {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-    }
-    .grow-seg {
-      flex: 1;
-    }
     .add {
       inline-size: auto;
       min-block-size: 44px;
@@ -162,12 +154,6 @@ const ZONE_ERROR: Record<string, Tr> = {
       align-self: center;
       color: var(--text-muted);
     }
-    .zt {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-    }
     .zn {
       display: flex;
       flex-wrap: wrap;
@@ -180,15 +166,7 @@ const ZONE_ERROR: Record<string, Tr> = {
       overflow-wrap: anywhere;
     }
     .zc {
-      flex: none;
-      color: var(--text-muted);
       font-variant-numeric: tabular-nums;
-    }
-    .zm {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 2px 12px;
-      color: var(--text-muted);
     }
     .warn-text {
       color: var(--ib-warn-fg);

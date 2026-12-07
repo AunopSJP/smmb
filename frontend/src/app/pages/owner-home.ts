@@ -113,7 +113,7 @@ const REFRESH_MS = 10_000;
         }
         <ng-template #tSos let-b>
           @let s = b.open_sos!;
-          <a class="card sos-open" [routerLink]="url(s.status === 'accepted' ? 'H11' : 'H09')" [queryParams]="{ id: s.id }">
+          <a class="card sos-open items-center gap-[12px]" [routerLink]="url(s.status === 'accepted' ? 'H11' : 'H09')" [queryParams]="{ id: s.id }">
             <app-icon name="alert" [size]="18" />
             <strong class="grow">{{ s.status === 'accepted' ? i18n.t({ th: 'มีเจ้าหน้าที่รับ SOS แล้ว', en: 'An officer took your SOS' }) : i18n.t({ th: 'SOS ของคุณยังเปิดอยู่', en: 'Your SOS is still open' }) }}</strong>
             <span>{{ i18n.t({ th: 'เปิด', en: 'Open' }) }}</span>
@@ -130,7 +130,7 @@ const REFRESH_MS = 10_000;
           </section>
         </ng-template>
         <ng-template #tQr let-b>
-          <section class="card warn-card stack">
+          <section class="card warn-card text-warn stack">
             <strong>{{ i18n.t({ th: 'QR หน้าตู้ชำรุด', en: 'Front QR is damaged' }) }}</strong>
             <span class="small">{{ i18n.t({ th: 'นำ QR สำรองที่เก็บด้านในมาติดหน้าตู้ แล้วกดยืนยัน ระบบจะปิด QR ใบเก่าและออกใบสำรองใหม่ให้ผู้ดูแลระบบจัดส่ง', en: 'Move the backup QR inside the box to the front, then confirm. The old QR will be disabled and a replacement backup issued.' }) }}</span>
             <button type="button" class="btn secondary" [disabled]="confirmingQr()" (click)="confirmBackup(b.id)">
@@ -139,7 +139,7 @@ const REFRESH_MS = 10_000;
           </section>
         </ng-template>
         <ng-template #tNoOfficer let-b>
-          <section class="card warn-card stack">
+          <section class="card warn-card text-warn stack">
             <strong>{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้', en: 'No officer covers this house yet' }) }}</strong>
             <span class="small">{{ i18n.t({ th: 'รอหน่วยงานขอเพิ่มบ้านเข้าโซน — เมื่อมีคำขอจะขึ้นที่นี่ให้กดยอมรับ · ระหว่างนี้กด SOS ระบบจะบอกให้โทร 191 / 1669 ทันที', en: 'Waiting for an agency to add your house to a zone — the request will show here for you to accept · until then SOS tells you to call 191 / 1669' }) }}</span>
             <!-- ทุกโหมด: โหมดง่ายไม่มีทางอื่นไปหาหน่วยงานเอง -->
@@ -186,7 +186,7 @@ const REFRESH_MS = 10_000;
         @if (alerts.length) {
           <ng-container *ngTemplateOutlet="{ sos: tSos, zone: tZone, offline: tOffline, qr: tQr, noOfficer: tNoOfficer }[alerts[0]]; context: { $implicit: b }" />
           @if (alerts.length > 1) {
-            <button type="button" class="more-alerts" [attr.aria-expanded]="alertsOpen()" (click)="alertsOpen.set(!alertsOpen())">
+            <button type="button" class="more-alerts flex items-center justify-between gap-[8px]" [attr.aria-expanded]="alertsOpen()" (click)="alertsOpen.set(!alertsOpen())">
               <span>
                 {{ alertsOpen() ? i18n.t({ th: 'ซ่อนเรื่องอื่น', en: 'Hide the others' }) : i18n.t({ th: 'มีอีก ' + (alerts.length - 1) + ' เรื่อง', en: (alerts.length - 1) + ' more ' + (alerts.length - 1 === 1 ? 'issue' : 'issues') }) }}
                 @if (!alertsOpen()) {
@@ -232,29 +232,29 @@ const REFRESH_MS = 10_000;
           @if (b.status !== 'offline') {
             <div class="hero-row">
               <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'sm' }" />
-              <span class="hero-txt">
-                <span class="k">{{ i18n.t({ th: 'ตู้ของคุณ', en: 'Your mailbox' }) }}</span>
+              <span class="hero-txt flex flex-col gap-[2px] flex-1 [min-inline-size:0]">
+                <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'ตู้ของคุณ', en: 'Your mailbox' }) }}</span>
                 <b><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ statusTitle(b) }}</b>
               </span>
             </div>
           }
           <div class="kpis easy-hide">
-            <span class="k">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจตู้ล่าสุด', en: 'Last officer visit' }) }}</span>
+            <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจตู้ล่าสุด', en: 'Last officer visit' }) }}</span>
             @if (lastInspection(b); as li) {
               <strong>{{ li }}</strong>
             } @else {
               <strong class="muted">{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่มาตรวจ', en: 'No officer visit yet' }) }}</strong>
             }
             @if (b.status !== 'sleeping' && b.last_seen_at) {
-              <span class="k foot">{{ i18n.t({ th: 'ตู้ส่งสัญญาณล่าสุด ', en: 'Mailbox last signal ' }) }}{{ lastSeenText(b.last_seen_at) }}</span>
+              <span class="k inline-flex items-center gap-[4px] text-text-muted foot">{{ i18n.t({ th: 'ตู้ส่งสัญญาณล่าสุด ', en: 'Mailbox last signal ' }) }}{{ lastSeenText(b.last_seen_at) }}</span>
             }
           </div>
           <div class="cover easy-hide">
-            <span class="k">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
+            <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
             @if (b.coverage.agency_names.length) {
-              <span class="agency-chips">
+              <span class="agency-chips flex flex-wrap gap-[8px]">
                 @for (n of b.coverage.agency_names; track n) {
-                  <span class="agency-chip">{{ n }}</span>
+                  <span class="agency-chip p-[4px_12px] rounded-[var(--radius-sm)] text-text">{{ n }}</span>
                 }
               </span>
             } @else {
@@ -265,7 +265,7 @@ const REFRESH_MS = 10_000;
         }
 
         @if (!easy()) {
-        <div class="hist">
+        <div class="hist flex flex-col gap-[var(--gap)]">
         <div class="title-row">
           <h2 class="section-title">{{ i18n.t({ th: 'ล่าสุดที่ตู้หน้าบ้าน', en: 'Latest at your mailbox' }) }}</h2>
           <a class="see-all" [routerLink]="url('H12')">{{ i18n.t({ th: 'ดูทั้งหมด', en: 'See all' }) }}</a>
@@ -282,7 +282,7 @@ const REFRESH_MS = 10_000;
             @for (e of g.items; track e.id) {
               <li>
                <a class="row log" [routerLink]="url(e.type === 'inspected' ? 'H12-b' : 'H12-c')" [queryParams]="{ id: e.id, box: b.id }">
-                <span class="when">{{ time(e.at) }}</span>
+                <span class="when whitespace-nowrap text-text-muted">{{ time(e.at) }}</span>
                 <span class="rail" [class.ok]="e.type === 'inspected'" aria-hidden="true"></span>
                 @if (e.type === 'inspected') {
                   <span class="grow">
@@ -391,17 +391,11 @@ const REFRESH_MS = 10_000;
   styles: `
     .sos-open {
       display: flex;
-      align-items: center;
-      gap: 12px;
       background: var(--sos-bg);
       color: var(--sos-fg);
       text-decoration: none;
     }
     .more-alerts {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
       min-block-size: 44px;
       padding: 8px 16px;
       border: 1px solid var(--line);
@@ -414,7 +408,6 @@ const REFRESH_MS = 10_000;
     }
     .warn-card {
       background: var(--warn-bg);
-      color: var(--warn);
       box-shadow: none;
     }
     .err {
@@ -428,11 +421,6 @@ const REFRESH_MS = 10_000;
       overflow: hidden;
     }
     /* ประวัติ: หัวข้อ · วัน · รายการ เว้นระยะเท่าเนื้อหาส่วนอื่นของหน้า */
-    .hist {
-      display: flex;
-      flex-direction: column;
-      gap: var(--gap);
-    }
     /* จุดสถานะ: เขียว = ปกติ · ส้ม = ต้องดู — สีอยู่ที่จุดเล็กเท่านั้น พื้นการ์ดเป็นกลาง */
     .dot {
       margin-inline-end: 8px;
@@ -466,18 +454,7 @@ const REFRESH_MS = 10_000;
     .kpis .foot {
       margin-block-start: 4px;
     }
-    .hero-txt {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      flex: 1;
-      min-inline-size: 0;
-    }
     .k {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      color: var(--text-muted);
       font-size: var(--fs-sm);
     }
     .status-card .cover {
@@ -491,17 +468,9 @@ const REFRESH_MS = 10_000;
       padding: 12px 16px;
       border-block-start: 1px solid var(--line);
     }
-    .agency-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
     /* ชื่อหน่วยงาน = ข้อความธรรมดาในกรอบเส้นบาง ไม่ใช่ปุ่ม */
     .agency-chip {
-      padding: 4px 12px;
       border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      color: var(--text);
       font-size: var(--fs-sm);
     }
     .find {
@@ -550,11 +519,9 @@ const REFRESH_MS = 10_000;
       inset-block-end: 50%;
     }
     .when {
-      white-space: nowrap;
       font-family: 'JetBrains Mono', ui-monospace, Consolas, monospace;
       font-variant-numeric: tabular-nums;
       font-size: var(--fs-sm);
-      color: var(--text-muted);
     }
     .day {
       margin: 8px 4px -4px;

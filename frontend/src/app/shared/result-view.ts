@@ -18,14 +18,14 @@ import { Icon, type IconName } from './icon';
         <app-icon [name]="icon()" [size]="28" />
       </span>
       <!-- role อยู่แค่ข้อความ โปรแกรมอ่านหน้าจอไม่ต้องอ่านปุ่มทั้งหน้า -->
-      <div class="message" [attr.role]="role()">
+      <div class="message flex flex-col items-center gap-[12px]" [attr.role]="role()">
         <h1>{{ title() }}</h1>
         @if (body()) {
           <p class="body">{{ body() }}</p>
         }
       </div>
       @if (note()) {
-        <p class="note">{{ note() }}</p>
+        <p class="note [inline-size:100%] p-[12px_14px] rounded-[var(--radius-sm)] bg-surface [line-height:1.5]">{{ note() }}</p>
       }
 
       <ng-content />
@@ -88,12 +88,6 @@ import { Icon, type IconName } from './icon';
       background: var(--danger-bg);
       color: var(--sos);
     }
-    .message {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-    }
     h1,
     .body,
     .footnote {
@@ -118,13 +112,8 @@ import { Icon, type IconName } from './icon';
       line-height: 1.55;
     }
     .note {
-      inline-size: 100%;
-      padding: 12px 14px;
       border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
       font-size: var(--fs-sm);
-      line-height: 1.5;
     }
     .actions {
       display: flex;

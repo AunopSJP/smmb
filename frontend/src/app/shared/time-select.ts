@@ -10,13 +10,13 @@ import { I18n } from '../core/i18n';
   selector: 'app-time-select',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="ts">
+    <span class="ts flex items-center gap-[6px] [inline-size:100%]">
       <select [attr.aria-label]="label() + ' ' + i18n.t({ th: 'ชั่วโมง', en: 'hour' })" (change)="pick($any($event.target).value, minute())">
         @for (h of hours; track h) {
           <option [value]="h" [selected]="h === hour()">{{ h }}</option>
         }
       </select>
-      <span class="colon" aria-hidden="true">:</span>
+      <span class="colon text-text-muted" aria-hidden="true">:</span>
       <select [attr.aria-label]="label() + ' ' + i18n.t({ th: 'นาที', en: 'minute' })" (change)="pick(hour(), $any($event.target).value)">
         @for (m of minutes(); track m) {
           <option [value]="m" [selected]="m === minute()">{{ m }}</option>
@@ -31,12 +31,6 @@ import { I18n } from '../core/i18n';
         display: inline-flex;
         flex: 1 1 auto;
         min-inline-size: 0;
-      }
-      .ts {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        inline-size: 100%;
       }
       select {
         flex: 1 1 0;
@@ -59,7 +53,6 @@ import { I18n } from '../core/i18n';
         border-color: var(--brand);
       }
       .colon {
-        color: var(--text-muted);
         font-weight: var(--fw-strong);
       }
       :host-context([data-mode='easy']) select {

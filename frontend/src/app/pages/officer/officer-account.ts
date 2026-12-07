@@ -21,7 +21,7 @@ import { Confirm } from '../../shared/confirm-dialog';
     <div class="stack grow">
       <app-push-status [required]="true" deviceLabel="officer" />
 
-      <section class="card who easy-hide">
+      <section class="card who flex flex-col gap-[4px] easy-hide">
         <strong>{{ me()?.name ?? '—' }}</strong>
         <span class="muted small">{{ rank() ? rank() + ' · ' : '' }}{{ me()?.phone ?? '—' }}</span>
         @if (loading()) {
@@ -75,7 +75,6 @@ import { Confirm } from '../../shared/confirm-dialog';
     .grow { flex: 1; min-inline-size: 0; }
     /* ลิงก์ซ่อนตัวเองเมื่อ backend ยังไม่พร้อม — กันการ์ดเมนูว่าง */
     .mydata:not(:has(.menu-row)) { display: none; }
-    .who { display: flex; flex-direction: column; gap: 4px; }
     .zone { font-weight: var(--fw-strong); }
     .block { display: block; }
     .icon-bubble.ok { background: var(--ok-bg); color: var(--ok); }

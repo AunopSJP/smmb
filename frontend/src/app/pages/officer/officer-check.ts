@@ -94,13 +94,13 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
         @if (busy()) {
           <p class="checking" role="status">{{ i18n.t({ th: 'กำลังตรวจสอบ…', en: 'Checking…' }) }}</p>
         } @else {
-          <app-qr-scanner class="scanner" (scanned)="onScan($event)" (failed)="onFail($event)">
+          <app-qr-scanner class="scanner [inline-size:min(80vw,_300px)]" (scanned)="onScan($event)" (failed)="onFail($event)">
             <span torch-label>{{ i18n.t({ th: 'ไฟฉาย', en: 'Torch' }) }}</span>
           </app-qr-scanner>
         }
       }
       @if (message(); as m) {
-        <p class="msg" role="alert">{{ i18n.t(m) }}</p>
+        <p class="msg [background:rgb(255_255_255_/_12%)] rounded-[var(--radius-sm)] p-[10px_14px] text-center" role="alert">{{ i18n.t(m) }}</p>
         <button type="button" class="torch" (click)="message.set(null)">{{ i18n.t({ th: 'สแกนอีกครั้ง', en: 'Scan again' }) }}</button>
       }
       <p class="hint easy-hide">{{ i18n.t({ th: 'ใช้ปุ่มในแอปนี้สแกน ไม่ใช่กล้องมือถือ', en: 'Scan with this app, not the phone camera' }) }}</p>
@@ -115,18 +115,9 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   `,
   styleUrl: './officer-scan.scss',
   styles: `
-    .scanner {
-      inline-size: min(80vw, 300px);
-    }
     .checking {
       margin: 48px 0;
       font-weight: var(--fw-strong);
-    }
-    .msg {
-      background: rgb(255 255 255 / 12%);
-      border-radius: var(--radius-sm);
-      padding: 10px 14px;
-      text-align: center;
     }
     .cam-strip {
       align-self: stretch;

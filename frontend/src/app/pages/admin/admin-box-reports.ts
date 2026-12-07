@@ -173,37 +173,37 @@ const EVENT_TEXT: Record<string, Tr> = {
               <span class="grow">
                 <strong>{{ reportTitle(r) }}</strong>
                 @if (resetReason(r.body); as reset) {
-                  <span class="small block reset" [class.bad]="reset.bad">{{ i18n.t(reset.text) }}</span>
+                  <span class="small block [display:block] reset" [class.bad]="reset.bad">{{ i18n.t(reset.text) }}</span>
                 }
                 @if (crashHint(r.body); as hint) {
-                  <span class="small block reset bad">{{ i18n.t(hint) }}</span>
+                  <span class="small block [display:block] reset bad">{{ i18n.t(hint) }}</span>
                 }
                 @if (scanHint(r.body); as hint) {
-                  <span class="small block reset bad">{{ i18n.t(hint) }}</span>
+                  <span class="small block [display:block] reset bad">{{ i18n.t(hint) }}</span>
                 }
-                <span class="muted small block">{{ reportLine(r.body) }}</span>
+                <span class="muted small block [display:block]">{{ reportLine(r.body) }}</span>
                 <details class="raw">
                   <summary class="small">{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }} · {{ r.kind }}</summary>
                 @if (traceLines(r.body); as lines) {
-                  <span class="mono small block trace">
+                  <span class="mono small block [display:block] trace">
                     @for (l of lines; track $index) {
-                      <span class="block">{{ l }}</span>
+                      <span class="block [display:block]">{{ l }}</span>
                     }
                   </span>
                 }
                 @if (crashTrail(r.body); as lines) {
-                  <span class="mono small block trace">
+                  <span class="mono small block [display:block] trace">
                     @for (l of lines; track $index) {
-                      <span class="block" [class.last]="$last">{{ i18n.t(l) }}</span>
+                      <span class="block [display:block]" [class.last]="$last">{{ i18n.t(l) }}</span>
                     }
                   </span>
                 }
                   <pre class="mono small">{{ raw(r.body) }}</pre>
                 </details>
               </span>
-              <span class="muted small when">
-                <span class="block">{{ i18n.t(seen(r.at)) }}</span>
-                <span class="block mono">{{ whenSec(r.at) }}</span>
+              <span class="muted small when flex-none">
+                <span class="block [display:block]">{{ i18n.t(seen(r.at)) }}</span>
+                <span class="block [display:block] mono">{{ whenSec(r.at) }}</span>
               </span>
             </div>
           } @empty {
@@ -226,9 +226,6 @@ const EVENT_TEXT: Record<string, Tr> = {
     .grow {
       flex: 1;
       min-inline-size: 0;
-    }
-    .block {
-      display: block;
     }
     .reset {
       font-weight: var(--fw-strong);
@@ -261,7 +258,6 @@ const EVENT_TEXT: Record<string, Tr> = {
       }
     }
     .when {
-      flex: none;
       text-align: end;
     }
   `,

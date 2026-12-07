@@ -39,7 +39,7 @@ export class Confirm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (confirm.state(); as o) {
-      <div class="backdrop" aria-hidden="true" (click)="confirm.answer(false)"></div>
+      <div class="backdrop fixed [inset:0] [z-index:90] [background:rgb(10_12_14_/_55%)]" aria-hidden="true" (click)="confirm.answer(false)"></div>
       <div class="sheet" #sheet role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" (keydown.escape)="confirm.answer(false)" (keydown.tab)="trap($event)">
         <h2 id="confirm-title">{{ i18n.t(o.title) }}</h2>
         @if (o.body) {
@@ -55,12 +55,6 @@ export class Confirm {
     }
   `,
   styles: `
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      background: rgb(10 12 14 / 55%);
-    }
     .sheet {
       position: fixed;
       inset-inline: 16px;

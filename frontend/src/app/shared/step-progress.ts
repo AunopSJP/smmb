@@ -12,7 +12,7 @@ import { Icon } from './icon';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ol class="sp" [attr.aria-label]="i18n.t(label())">
+    <ol class="sp flex items-center [list-style:none] m-[0] px-[4px]" [attr.aria-label]="i18n.t(label())">
       @for (n of items(); track n) {
         <li [class.done]="n < current()" [class.now]="n === current()" [attr.aria-current]="n === current() ? 'step' : null">
           <span class="dot" aria-hidden="true">
@@ -31,13 +31,6 @@ import { Icon } from './icon';
     </ol>
   `,
   styles: `
-    .sp {
-      display: flex;
-      align-items: center;
-      list-style: none;
-      margin: 0;
-      padding-inline: 4px;
-    }
     li {
       display: flex;
       align-items: center;

@@ -73,10 +73,10 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       @if (display.easyMode() && team().length) {
         <h2 class="section-title">{{ i18n.t({ th: 'ทีมตอนนี้', en: 'Your team' }) }} ({{ team().length }})</h2>
         @for (m of showAllTeam() ? easyTeam() : easyTeam().slice(0, 3); track m.id) {
-          <div class="card easy-member">
+          <div class="card easy-member flex items-center gap-[12px]">
             <span class="grow">
               <strong>{{ m.display_name }}</strong>
-              <span class="muted small block">{{ m.position || zones(m) }}</span>
+              <span class="muted small block [display:block]">{{ m.position || zones(m) }}</span>
               @if (m.status === 'disabled') { <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span> }
             </span>
             <a class="btn secondary call" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
@@ -92,12 +92,12 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       <nav class="list">
         <!-- D5: จัดกลุ่มตามสถานะ (หัวหน้า / ใช้งาน / ปิดสิทธิ์) -->
         @for (g of teamGroups(); track g.key) {
-          <p class="group-head">{{ g.label }} <span class="n">{{ g.items.length }}</span></p>
+          <p class="group-head flex justify-between p-[12px_16px] bg-icon-bg text-text-muted">{{ g.label }} <span class="n">{{ g.items.length }}</span></p>
         @for (m of g.items; track m.id) {
           <a class="row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
             <span class="grow">
               <strong>{{ m.display_name }}@if (m.id === meId()) { <span class="muted small"> ({{ i18n.t({ th: 'คุณ', en: 'you' }) }})</span> }</strong>
-              @if (m.zones.length) { <span class="muted small block">{{ zones(m) }}</span> }
+              @if (m.zones.length) { <span class="muted small block [display:block]">{{ zones(m) }}</span> }
             </span>
             <span class="muted small desk-only">{{ m.phone }}</span>
             <!-- หัวกลุ่มบอกหัวหน้า/ใช้งานอยู่แล้ว · ชิปเหลือเฉพาะสถานะผิดปกติ -->
@@ -123,17 +123,9 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       flex: 1;
       min-inline-size: 0;
     }
-    .block {
-      display: block;
-    }
     .group-head {
-      display: flex;
-      justify-content: space-between;
       margin: 0;
-      padding: 12px 16px;
       border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
     }
@@ -163,11 +155,6 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       align-items: center;
       min-block-size: 44px;
       font-weight: var(--fw-strong);
-    }
-    .easy-member {
-      display: flex;
-      align-items: center;
-      gap: 12px;
     }
     .call {
       inline-size: auto;

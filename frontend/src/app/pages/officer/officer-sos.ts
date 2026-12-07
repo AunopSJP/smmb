@@ -48,7 +48,7 @@ const go = (router: Router, code: string, id?: string) =>
           <a class="card current mine" [routerLink]="url('O10')" [queryParams]="{ id: c.id }">
             <span class="grow">
               <strong class="big">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</strong>
-              <span class="muted small block">{{ c.owner?.name }}</span>
+              <span class="muted small block [display:block]">{{ c.owner?.name }}</span>
             </span>
             <span class="chip">{{ i18n.t({ th: 'รับแล้วโดยคุณ', en: 'Yours' }) }}</span>
             <app-icon class="go" name="chevronRight" [size]="20" />
@@ -58,7 +58,7 @@ const go = (router: Router, code: string, id?: string) =>
           <a class="card current" [routerLink]="url('O09')" [queryParams]="{ id: c.id }">
             <span class="grow">
               <strong class="big">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</strong>
-              <span class="muted small block">{{ i18n.t(waited(c)) }} · {{ c.owner?.name }}</span>
+              <span class="muted small block [display:block]">{{ i18n.t(waited(c)) }} · {{ c.owner?.name }}</span>
             </span>
             <span class="chip danger">{{ i18n.t(c.returned_by_me ? { th: 'คุณคืนแล้ว', en: 'You returned it' } : { th: 'ยังไม่มีคนรับ', en: 'Not accepted' }) }}</span>
             <app-icon class="go" name="chevronRight" [size]="20" />
@@ -78,7 +78,7 @@ const go = (router: Router, code: string, id?: string) =>
             <span class="icon-bubble" [class.ok]="h.status === 'closed'"><app-icon [name]="h.status === 'closed' ? 'check' : 'close'" [size]="20" /></span>
             <span class="grow">
               <strong>{{ i18n.t({ th: 'บ้าน ', en: 'House ' }) }}{{ h.house_no }} · {{ day(h.created_at) }}</strong>
-              <span class="muted small block">
+              <span class="muted small block [display:block]">
                 @if (h.status === 'closed') {
                   {{ i18n.t({ th: 'รับโดย ', en: 'By ' }) }}{{ h.accepted_by?.display_name }} · {{ i18n.t({ th: 'ปิดเรื่องแล้ว', en: 'closed' }) }}
                 } @else {
@@ -118,9 +118,6 @@ const go = (router: Router, code: string, id?: string) =>
     .grow {
       flex: 1;
       min-inline-size: 0;
-    }
-    .block {
-      display: block;
     }
     .danger-text {
       color: var(--sos);

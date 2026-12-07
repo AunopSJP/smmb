@@ -19,7 +19,7 @@ import { EmptyState } from '../../shared/state-view';
     @let b = box();
         <h2 class="section-title">{{ i18n.t({ th: 'อัปเดตเฟิร์มแวร์', en: 'Firmware update' }) }}</h2>
         <section class="card stack">
-          <div class="fw-now">
+          <div class="fw-now flex items-baseline justify-between gap-[12px]">
             <span class="muted">{{ i18n.t({ th: 'ตู้รันเวอร์ชัน', en: 'Box is running' }) }}</span>
             <strong class="fw-ver">{{ b.fw ?? '—' }}</strong>
           </div>
@@ -31,7 +31,7 @@ import { EmptyState } from '../../shared/state-view';
             </div>
           }
           @if (b.fw_target) {
-            <div class="fw-pending">
+            <div class="fw-pending flex items-center justify-between gap-[12px] p-[10px_12px] rounded-[var(--radius-sm)] bg-warn-bg text-warn">
               <span>{{ i18n.t({ th: 'รอตู้อัปเดตเป็น', en: 'Waiting for the box to update to' }) }} <strong>{{ b.fw_target }}</strong></span>
               <button type="button" class="btn secondary fw-act" (click)="setTarget(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
             </div>
@@ -64,7 +64,7 @@ import { EmptyState } from '../../shared/state-view';
             <div class="row">
               <span class="grow">
                 <strong>{{ f.version }}</strong>
-                <span class="muted small block">{{ (f.size / 1024).toFixed(0) }} KB · {{ fwDate(f.uploaded_at) }}</span>
+                <span class="muted small block [display:block]">{{ (f.size / 1024).toFixed(0) }} KB · {{ fwDate(f.uploaded_at) }}</span>
               </span>
               @if (f.version === b.fw) {
                 <span class="chip ok">{{ i18n.t({ th: 'ตู้รันอยู่', en: 'Running' }) }}</span>
@@ -105,12 +105,6 @@ import { EmptyState } from '../../shared/state-view';
 
   `,
   styles: `
-    .fw-now {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
     .fw-ver {
       font-size: var(--fs-xl);
     }
@@ -119,16 +113,6 @@ import { EmptyState } from '../../shared/state-view';
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .fw-pending {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: var(--radius-sm);
-      background: var(--warn-bg);
-      color: var(--warn);
     }
     .btn.fw-act {
       inline-size: auto;
@@ -168,9 +152,6 @@ import { EmptyState } from '../../shared/state-view';
     .grow {
       flex: 1;
       min-inline-size: 0;
-    }
-    .block {
-      display: block;
     }
   `,
 })

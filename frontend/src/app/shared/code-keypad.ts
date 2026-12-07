@@ -11,7 +11,7 @@ import { I18n } from '../core/i18n';
       @for (c of keys; track c) {
         <button type="button" (click)="key.emit(c)">{{ c }}</button>
       }
-      <button type="button" class="back" [attr.aria-label]="i18n.t({ th: 'ลบ', en: 'Delete' })" (click)="back.emit()">⌫</button>
+      <button type="button" class="back [grid-column:span_4]" [attr.aria-label]="i18n.t({ th: 'ลบ', en: 'Delete' })" (click)="back.emit()">⌫</button>
     </div>
   `,
   styles: `
@@ -41,7 +41,6 @@ import { I18n } from '../core/i18n';
       background: var(--brand-light);
     }
     .back {
-      grid-column: span 4;
       color: var(--brand-text);
     }
   `,

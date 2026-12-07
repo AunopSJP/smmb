@@ -13,7 +13,7 @@ import QRCode from 'qrcode';
     @if (src(); as s) {
       <img [src]="s" [alt]="label()" width="100%" />
     } @else {
-      <span class="blank" [attr.aria-label]="label()"></span>
+      <span class="blank [display:block] w-[100%] h-[100%] [background:#f2f2f2]" [attr.aria-label]="label()"></span>
     }
   `,
   styles: `
@@ -27,12 +27,6 @@ import QRCode from 'qrcode';
       height: 100%;
       object-fit: contain;
       image-rendering: pixelated;
-    }
-    .blank {
-      display: block;
-      width: 100%;
-      height: 100%;
-      background: #f2f2f2;
     }
   `,
 })

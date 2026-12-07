@@ -53,7 +53,7 @@ import { bkkClock, fmtDate } from '../../core/time';
         </section>
       }
       @if (loaded() && !failed() && !boxes().length) {
-        <section class="card nobox" role="status">
+        <section class="card nobox flex flex-col gap-[8px]" role="status">
           <strong>{{ i18n.t({ th: 'ยังไม่ได้ผูกตู้', en: 'No mailbox linked yet' }) }}</strong>
           <span class="muted small">{{ i18n.t({ th: 'โปรดผูกตู้ก่อน จึงจะตั้งค่าตู้ได้ — สแกน QR เปิดใช้ตู้ที่อยู่ด้านในตู้', en: 'Link your mailbox first to change its settings — scan the activation QR inside the box' }) }}</span>
           <a class="btn" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }">{{ i18n.t({ th: 'ผูกตู้', en: 'Link a mailbox' }) }}</a>
@@ -67,23 +67,23 @@ import { bkkClock, fmtDate } from '../../core/time';
       @if (box(); as b) {
         <!-- 2) ตู้และบ้าน (พับเก็บ แตะเพื่อดู/แก้) -->
         <h2 class="group">{{ i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</h2>
-        <div class="folds">
+        <div class="folds flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden">
           <details class="fold easy-hide">
             <summary>
               <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
               <span class="grow">
                 <strong>{{ b.name || i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</strong>
-                <span class="muted small block">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
+                <span class="muted small block [display:block]">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" class="chev" />
             </summary>
-            <div class="fold-body stack">
+            <div class="fold-body p-[4px_16px_16px] stack">
               <dl class="kv">
                 <dt>{{ i18n.t({ th: 'ชื่อตู้', en: 'Name' }) }}</dt>
                 <dd>
                   @if (renaming()) {
-                    <input class="name-input" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
-                    <span class="rename-actions">
+                    <input class="name-input text-text" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+                    <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
                       <button type="button" class="btn-compact" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
                       <button type="button" class="btn-compact" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                     </span>
@@ -94,8 +94,8 @@ import { bkkClock, fmtDate } from '../../core/time';
                 <dt>{{ i18n.t({ th: 'หมู่บ้าน / ย่าน', en: 'Village / area' }) }}</dt>
                 <dd>
                   @if (editingArea()) {
-                    <input class="name-input" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
-                    <span class="rename-actions">
+                    <input class="name-input text-text" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
+                    <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
                       <button type="button" class="btn-compact" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
                       <button type="button" class="btn-compact" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
                     </span>
@@ -111,7 +111,7 @@ import { bkkClock, fmtDate } from '../../core/time';
                 <dd class="easy-hide">
                   @if (plan(); as p) {
                     {{ p.name || '—' }}
-                    <span class="muted small block" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
+                    <span class="muted small block [display:block]" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
                   } @else {
                     —
                   }
@@ -126,11 +126,11 @@ import { bkkClock, fmtDate } from '../../core/time';
               <span class="icon-bubble"><app-icon name="pin" [size]="20" /></span>
               <span class="grow">
                 <strong>{{ i18n.t({ th: 'ที่อยู่บ้าน', en: 'Home address' }) }}</strong>
-                <span class="muted small block">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
+                <span class="muted small block [display:block]">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" class="chev" />
             </summary>
-            <div class="fold-body stack">
+            <div class="fold-body p-[4px_16px_16px] stack">
               @if (editingAddr()) {
                 @if (copySources().length) {
                   <label class="field">
@@ -145,7 +145,7 @@ import { bkkClock, fmtDate } from '../../core/time';
                   </label>
                 }
                 @if (copiedFrom(); as c) {
-                  <p class="copied small" role="status">
+                  <p class="copied flex items-center gap-[6px] text-ok small" role="status">
                     <app-icon name="check" [size]="16" />
                     {{ i18n.t({ th: 'คัดลอกจากบ้านเลขที่ ', en: 'Copied from house ' }) }}{{ c }}
                   </p>
@@ -179,11 +179,11 @@ import { bkkClock, fmtDate } from '../../core/time';
               <span class="icon-bubble"><app-icon name="user" [size]="20" /></span>
               <span class="grow">
                 <strong>{{ i18n.t({ th: 'ข้อมูลผู้อยู่อาศัย', en: 'Resident details' }) }}</strong>
-                <span class="muted small block">{{ extrasSummary() }}</span>
+                <span class="muted small block [display:block]">{{ extrasSummary() }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" class="chev" />
             </summary>
-            <div class="fold-body stack">
+            <div class="fold-body p-[4px_16px_16px] stack">
               <app-profile-extras kind="owner" [(value)]="extras" [tried]="triedExtras()" />
               <button type="button" class="btn" [disabled]="savingExtras()" (click)="saveExtras()">{{ i18n.t({ th: 'บันทึกข้อมูล', en: 'Save details' }) }}</button>
             </div>
@@ -312,14 +312,6 @@ import { bkkClock, fmtDate } from '../../core/time';
       letter-spacing: 0.02em;
       color: var(--text-muted);
     }
-    .folds {
-      display: flex;
-      flex-direction: column;
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
     /* หน่วยงาน: ปุ่มเลิกดูแลขึ้นบรรทัดใหม่เต็มความกว้างบนมือถือ กดพลาดยาก */
     .agency {
       flex-wrap: wrap;
@@ -379,9 +371,6 @@ import { bkkClock, fmtDate } from '../../core/time';
     .fold[open] .chev {
       transform: rotate(90deg);
     }
-    .fold-body {
-      padding: 4px 16px 16px;
-    }
     .two {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -393,17 +382,10 @@ import { bkkClock, fmtDate } from '../../core/time';
       }
     }
     .copied {
-      display: flex;
-      align-items: center;
-      gap: 6px;
       margin: 0;
-      color: var(--ok);
       font-weight: var(--fw-strong);
     }
     .nobox {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
       border-color: var(--brand-text);
     }
     .menu-row.disabled {
@@ -414,9 +396,6 @@ import { bkkClock, fmtDate } from '../../core/time';
       flex: 1;
       min-inline-size: 0;
     }
-    .block {
-      display: block;
-    }
     .name-input {
       inline-size: 100%;
       min-block-size: 44px;
@@ -424,13 +403,7 @@ import { bkkClock, fmtDate } from '../../core/time';
       border-radius: var(--radius-sm);
       border: 1.5px solid var(--line);
       background: var(--surface);
-      color: var(--text);
       font: inherit;
-    }
-    .rename-actions {
-      display: flex;
-      gap: 12px;
-      margin-block-start: 4px;
     }
     .link {
       display: inline-flex;

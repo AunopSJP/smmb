@@ -65,7 +65,7 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
             <input maxlength="50" autocomplete="off" [value]="f().staff_no" (input)="set('staff_no', $any($event.target).value)" />
           </label>
         <h2 class="form-title">{{ i18n.t({ th: 'ผู้ติดต่อฉุกเฉินของคุณ (ไม่บังคับ)', en: 'Your emergency contact (optional)' }) }}</h2>
-        <div class="two-col">
+        <div class="two-col [display:grid] [grid-template-columns:repeat(auto-fit,_minmax(min(100%,_10.5rem),_1fr))] gap-[12px] [align-items:end]">
           <label class="field">
             <span>{{ i18n.t({ th: 'ชื่อผู้ติดต่อ', en: 'Contact name' }) }}</span>
             <input maxlength="100" autocomplete="off" [value]="emName()" (input)="emName.set($any($event.target).value)" />
@@ -116,12 +116,6 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
     </form>
   `,
   styles: `
-    .two-col {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
-      gap: 12px;
-      align-items: end;
-    }
     .grow {
       flex: 1;
     }

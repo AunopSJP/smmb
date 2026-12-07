@@ -33,15 +33,15 @@ import { screenUrl } from '../../screens/registry';
         @for (request of visible(); track request.id) {
           <article class="panel request">
             <div class="grow">
-              <header class="rhead">
+              <header class="rhead flex items-center justify-between gap-[8px] [margin-block-end:4px]">
                 <strong>{{ request.box_id }} · {{ request.house_no ?? i18n.t({ th: 'ยังไม่ระบุบ้าน', en: 'No house number' }) }}</strong>
                 <span class="chip" [class.warn]="request.status === 'open'" [class.ok]="request.status === 'scheduled'">{{ i18n.t(statusLabel(request.status)) }}</span>
               </header>
-              <span class="muted small block">{{ request.owner_name }} · {{ request.owner_phone }}</span>
+              <span class="muted small block [display:block]">{{ request.owner_name }} · {{ request.owner_phone }}</span>
               <a class="btn secondary easy-only call" [href]="'tel:' + request.owner_phone">{{ i18n.t({ th: 'โทรหาเจ้าของ', en: 'Call the owner' }) }}</a>
-              <span class="small block">{{ reasonLabel(request.reason) }}</span>
-              <span class="muted small block">{{ dateTime(request.created_at) }}</span>
-              @if (request.note) { <p class="request-note">{{ request.note }}</p> }
+              <span class="small block [display:block]">{{ reasonLabel(request.reason) }}</span>
+              <span class="muted small block [display:block]">{{ dateTime(request.created_at) }}</span>
+              @if (request.note) { <p class="request-note [white-space:pre-wrap] [overflow-wrap:break-word]">{{ request.note }}</p> }
               @if (request.status === 'cancelled') {
                 <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิกเมื่อ ', en: 'Cancelled by the owner ' }) }}{{ dateTime(request.cancelled_at) }}</p>
                 @if (request.scheduled_at) {
@@ -90,12 +90,10 @@ import { screenUrl } from '../../screens/registry';
   `,
   styles: `
     .grow { flex: 1; min-inline-size: 0; }
-    .block { display: block; }
     .reqs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
     @media (min-width: 1100px) { .reqs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .reqs > .panel:only-child { grid-column: 1 / -1; }
-    .rhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 4px; }
-    .request-note { margin: 8px 0; white-space: pre-wrap; overflow-wrap: break-word; }
+    .request-note { margin: 8px 0; }
     .field { display: grid; gap: 6px; margin: 10px 0; }
     .field input { min-inline-size: 0; min-block-size: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
     .segmented { flex-wrap: wrap; }

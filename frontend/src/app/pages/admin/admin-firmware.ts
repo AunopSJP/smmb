@@ -31,7 +31,7 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
       </section>
 
       <!-- โหมดง่าย (AdmFirmware_E): ตู้ที่ใช้รุ่นล่าสุด + สถานะอัปเดตอัตโนมัติ -->
-      <section class="card easy-only easy-fw" [attr.aria-label]="i18n.t({ th: 'ตู้ที่ใช้เฟิร์มแวร์ล่าสุด', en: 'Boxes on the latest firmware' })">
+      <section class="card easy-only easy-fw flex flex-col gap-[6px] text-center" [attr.aria-label]="i18n.t({ th: 'ตู้ที่ใช้เฟิร์มแวร์ล่าสุด', en: 'Boxes on the latest firmware' })">
         <span class="muted">{{ i18n.t({ th: 'ตู้ที่ใช้รุ่นล่าสุด', en: 'Boxes on the latest version' }) }}</span>
         <strong class="easy-n">{{ applied() }}<small> / {{ boxesTotal() }}</small></strong>
         <span class="fbar" aria-hidden="true"><i [style.width.%]="appliedPct()"></i></span>
@@ -51,7 +51,7 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
               @if (f.version === auto()) {
                 <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'In use' }) }}</span>
               }
-              <span class="muted small block">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
+              <span class="muted small block [display:block]">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
             </span>
             @if (f.version !== auto()) {
               <button type="button" class="btn secondary pick" [disabled]="busy()" (click)="setAuto(f.version)">{{ i18n.t({ th: 'ใช้รุ่นนี้', en: 'Use' }) }}</button>
@@ -113,20 +113,13 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
       flex: 1;
       min-inline-size: 0;
     }
-    .block {
-      display: block;
-    }
     .pick {
       inline-size: auto;
       min-block-size: 44px;
       padding: 6px 14px;
     }
     .easy-fw {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
       padding: 24px 20px;
-      text-align: center;
     }
     .easy-n {
       font-size: var(--fs-3xl);

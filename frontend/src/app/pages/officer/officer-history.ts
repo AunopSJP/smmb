@@ -88,13 +88,13 @@ class HistoryCache {
         <span class="icon-bubble" [class.danger]="chipTone(l) === 'danger'" [class.ok]="chipTone(l) === 'ok'"><app-icon [name]="icon(l)" [size]="20" /></span>
         <span class="grow">
           <strong>{{ title(l) }}</strong>
-          <span class="muted small block">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
+          <span class="muted small block [display:block]">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
         </span>
         <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
       </ng-template>
       }
       @if (!more() && cache.page > 1 && !loading()) {
-        <p class="muted small end" role="status">{{ i18n.t({ th: 'แสดงครบ ' + logs().length + ' รายการ', en: 'All ' + logs().length + ' entries shown' }) }}</p>
+        <p class="muted small end text-center" role="status">{{ i18n.t({ th: 'แสดงครบ ' + logs().length + ' รายการ', en: 'All ' + logs().length + ' entries shown' }) }}</p>
       }
       @if (more()) {
         <button type="button" class="btn secondary" [disabled]="loading()" (click)="loadMore()">{{ i18n.t({ th: 'ดูเพิ่ม', en: 'Show more' }) }}</button>
@@ -109,11 +109,7 @@ class HistoryCache {
       flex: 1;
       min-inline-size: 0;
     }
-    .block {
-      display: block;
-    }
     .end {
-      text-align: center;
       margin: 0;
     }
     /* หัวข้อวัน: ชิดรายการของตัวเอง ห่างจากกลุ่มก่อนหน้า */

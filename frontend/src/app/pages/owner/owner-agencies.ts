@@ -73,19 +73,19 @@ const km = (a: LatLng, b: LatLng): number => {
       }
       <div class="list-col">
       @if (sorted().length) {
-        <h2 class="list-title">
+        <h2 class="list-title text-text">
           {{ i18n.t({ th: 'พบ ' + sorted().length + ' หน่วยงาน', en: sorted().length + ' agencies' }) }}
           @if (home()) { <span class="muted"> · {{ i18n.t({ th: 'เรียงตามระยะจากบ้านคุณ', en: 'nearest first' }) }}</span> }
         </h2>
       }
-      <div class="ag-list">
+      <div class="ag-list flex flex-col gap-[12px]">
         @for (a of sorted(); track a.item.id; let i = $index) {
           <article class="ag card" [class.on]="selected() === a.item.id">
             <button type="button" class="ag-head" (click)="toggle(a.item.id)" [attr.aria-expanded]="selected() === a.item.id">
               <span class="num" aria-hidden="true">{{ i + 1 }}</span>
               <span class="grow">
                 <strong>{{ a.item.name }}</strong>
-                <span class="meta">
+                <span class="meta flex flex-wrap items-center gap-[4px_8px] [margin-block-start:4px]">
                   <span class="chip">{{ typeLabel(a.item.type) }}</span>
                   @if (a.cov) { <span class="chip"><app-icon name="check" [size]="14" />{{ i18n.t({ th: 'ดูแลบ้านคุณอยู่', en: 'Covers your home' }) }}</span> }
                   @if (a.item.id === nearestId()) { <span class="chip">{{ i18n.t({ th: 'ใกล้ที่สุด', en: 'Nearest' }) }}</span> }
@@ -165,14 +165,6 @@ const km = (a: LatLng, b: LatLng): number => {
       margin: 4px 4px 0;
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
-      color: var(--text);
-    }
-    .meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 4px 8px;
-      margin-block-start: 4px;
     }
     .dist {
       display: flex;
@@ -230,11 +222,6 @@ const km = (a: LatLng, b: LatLng): number => {
     }
     .map-toggle:active {
       transform: scale(0.98);
-    }
-    .ag-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
     }
     .ag {
       padding: 0;

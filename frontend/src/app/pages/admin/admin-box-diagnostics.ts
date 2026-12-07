@@ -32,7 +32,7 @@ import { seenText } from './admin-box-shared';
         <h2 class="section-title">{{ i18n.t({ th: 'ทดสอบเสียง Buzzer', en: 'Buzzer test' }) }}</h2>
         <section class="card stack">
           <p class="muted small">{{ i18n.t({ th: 'กดแล้วตู้ที่ออนไลน์จะส่งเสียงตามรูปแบบนั้นทันที (ต้องยืนอยู่ใกล้ตู้) · ใช้ตรวจสอบว่าลำโพง/ขาต่อทำงาน และให้ช่างรู้จักความหมายของเสียงแต่ละแบบ', en: 'The online box plays that pattern right away (stand near it) · checks the buzzer wiring and teaches what each sound means' }) }}</p>
-          <div class="beeps">
+          <div class="beeps [display:grid] [grid-template-columns:repeat(auto-fill,_minmax(190px,_1fr))] gap-[10px]">
             @for (p of beepPatterns; track p.v) {
               <button type="button" class="beep" [class.on]="b.buzzer.pattern === p.v && b.buzzer.status === 'pending'" [disabled]="beepBusy()" (click)="testBeep(p.v)">
                 <strong>{{ i18n.t(p.label) }}</strong>
@@ -99,11 +99,6 @@ import { seenText } from './admin-box-shared';
 
   `,
   styles: `
-.beeps {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-  gap: 10px;
-}
 .beep {
   display: flex;
   flex-direction: column;
