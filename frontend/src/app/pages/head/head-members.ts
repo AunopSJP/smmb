@@ -41,7 +41,7 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       @if (failed()) {
         <app-load-error (retry)="reload()" />
       }
-      <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'มุมมอง', en: 'View' })">
+      <div class="segmented easy-hide [&_button]:min-h-11!" role="group" [attr.aria-label]="i18n.t({ th: 'มุมมอง' , en: 'View' })">
         <button type="button" [attr.aria-pressed]="view() === 'pending'" (click)="view.set('pending')">{{ i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) }} {{ pending().length }}</button>
         <button type="button" [attr.aria-pressed]="view() === 'all'" (click)="view.set('all')">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }} {{ team().length + pending().length }}</button>
       </div>
@@ -50,7 +50,7 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       }
       @if (pending().length && (view() === 'pending' || display.easyMode())) {
         <h2 class="section-title">{{ i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Asking to join' }) }}</h2>
-        <div class="pend-grid">
+        <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:items-start">
         @for (m of pending(); track m.id) {
           <section class="card">
             <strong>{{ m.display_name }}</strong>
@@ -59,8 +59,8 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
             }
             <p class="muted small">{{ i18n.t({ th: 'ขอเมื่อ ', en: 'Asked ' }) }}{{ when(m.joined_at) }}</p>
             <!-- โทรยืนยันตัวตนก่อนอนุมัติ -->
-            <a class="btn secondary call" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
-            <div class="two">
+            <a class="btn secondary call w-auto! min-h-12! easy:min-h-15! px-[18px]! py-2! no-underline!" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
+            <div class="grid grid-cols-2 gap-3 mt-2">
               <button type="button" class="btn secondary" [disabled]="busy()" (click)="decide(m, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
               <button type="button" class="btn" [disabled]="busy()" (click)="decide(m, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
             </div>
@@ -74,12 +74,12 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
         <h2 class="section-title">{{ i18n.t({ th: 'ทีมตอนนี้', en: 'Your team' }) }} ({{ team().length }})</h2>
         @for (m of showAllTeam() ? easyTeam() : easyTeam().slice(0, 3); track m.id) {
           <div class="card easy-member flex items-center gap-[12px]">
-            <span class="grow">
+            <span class="flex-1 min-w-0">
               <strong>{{ m.display_name }}</strong>
               <span class="muted small block [display:block]">{{ m.position || zones(m) }}</span>
               @if (m.status === 'disabled') { <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span> }
             </span>
-            <a class="btn secondary call" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
+            <a class="btn secondary call w-auto! min-h-12! easy:min-h-15! px-[18px]! py-2! no-underline!" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
           </div>
         }
         @if (team().length > 3 && !showAllTeam()) {
@@ -92,10 +92,10 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       <nav class="list">
         <!-- D5: จัดกลุ่มตามสถานะ (หัวหน้า / ใช้งาน / ปิดสิทธิ์) -->
         @for (g of teamGroups(); track g.key) {
-          <p class="group-head flex justify-between p-[12px_16px] bg-icon-bg text-text-muted">{{ g.label }} <span class="n">{{ g.items.length }}</span></p>
+          <p class="group-head m-0! border-t border-line text-sm! font-strong! flex justify-between p-[12px_16px] bg-icon-bg text-text-muted">{{ g.label }} <span class="n">{{ g.items.length }}</span></p>
         @for (m of g.items; track m.id) {
           <a class="row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
-            <span class="grow">
+            <span class="flex-1 min-w-0">
               <strong>{{ m.display_name }}@if (m.id === meId()) { <span class="muted small"> ({{ i18n.t({ th: 'คุณ', en: 'you' }) }})</span> }</strong>
               @if (m.zones.length) { <span class="muted small block [display:block]">{{ zones(m) }}</span> }
             </span>
@@ -112,65 +112,11 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       </nav>
       <section class="card">
         <span class="muted small">{{ i18n.t({ th: 'รหัสกลุ่ม (ให้ลูกทีมใช้สมัคร)', en: 'Group code (for your team to sign up)' }) }}</span>
-        <p class="code">{{ code() }}</p>
-        <a class="small tap" [routerLink]="url('L03')">{{ i18n.t({ th: 'แชร์ / แก้ช่องทางติดต่อ', en: 'Share / edit contact' }) }}</a>
+        <p class="code text-xl! font-strong! tracking-[0.06em]!">{{ code() }}</p>
+        <a class="small tap text-brand-text! font-strong!" [routerLink]="url('L03')">{{ i18n.t({ th: 'แชร์ / แก้ช่องทางติดต่อ', en: 'Share / edit contact' }) }}</a>
       </section>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .group-head {
-      margin: 0;
-      border-block-start: 1px solid var(--line);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .pend-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    @media (min-width: 1024px) {
-      .pend-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-      }
-    }
-    .segmented button {
-      min-block-size: 44px;
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-block-start: 8px;
-    }
-    .tel {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      font-weight: var(--fw-strong);
-    }
-    .call {
-      inline-size: auto;
-      min-block-size: 48px;
-      padding: 8px 18px;
-      text-decoration: none;
-    }
-    .code {
-      font-size: var(--fs-xl);
-      font-weight: var(--fw-strong);
-      letter-spacing: 0.06em;
-    }
-    a.small {
-      color: var(--brand-text);
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class HeadMembers implements OnInit {
@@ -280,39 +226,39 @@ export class HeadMembers implements OnInit {
   template: `
     @if (member(); as m) {
       <app-page-header [caption]="i18n.t({ th: 'สมาชิก', en: 'Member' })" [title]="m.display_name" [back]="url('L05')" />
-      <div class="stack grow">
+      <div class="stack flex-1 min-w-0">
         <!-- โหมดง่าย: สรุปใหญ่ + ปุ่มโทร (ตาม HeadMember_E) -->
         <section class="card easy-only">
-          <strong class="easy-name">{{ m.display_name }}</strong>
+          <strong class="block text-xl">{{ m.display_name }}</strong>
           <p class="muted">{{ m.position || '—' }} · {{ zones(m) }}</p>
           <p>{{ i18n.t({ th: 'ตรวจล่าสุด ', en: 'Last inspection ' }) }}{{ when(m.last_inspection_at) }}</p>
-          <a class="btn secondary call-btn" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
+          <a class="btn secondary mt-2.5 no-underline!" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
         </section>
         <section class="card easy-hide">
-          <dl class="kv">
+          <dl class="kv [&_dd_a[href^=tel:]]:inline-flex [&_dd_a[href^=tel:]]:items-center [&_dd_a[href^=tel:]]:min-h-11 [&_dd_a[href^=tel:]]:py-1">
             <dt>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</dt><dd>{{ m.name }}</dd>
             <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt><dd>{{ m.phone }}</dd>
             <dt>{{ i18n.t({ th: 'ตำแหน่ง / ยศ', en: 'Position' }) }}</dt><dd>{{ m.position || '—' }}</dd>
             <dt>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</dt>
             <dd>{{ m.status === 'active' ? i18n.t({ th: 'ใช้งาน', en: 'Active' }) : m.status === 'pending' ? i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) : i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}{{ m.is_head ? ' · ' + i18n.t({ th: 'หัวหน้า', en: 'Head' }) : '' }}</dd>
             <dt>{{ i18n.t({ th: 'โซน', en: 'Zones' }) }}</dt>
-            <dd>@for (z of m.zones; track z.id) { <a class="zl" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">{{ z.name }}</a> } @empty { — }</dd>
+            <dd>@for (z of m.zones; track z.id) { <a class="inline-flex items-center min-h-11 ms-2 text-brand-text font-strong" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">{{ z.name }}</a> } @empty { — }</dd>
             <dt>{{ i18n.t({ th: 'ตรวจล่าสุด', en: 'Last inspection' }) }}</dt><dd>{{ when(m.last_inspection_at) }}</dd>
           </dl>
         </section>
         @if (m.status === 'active' && !m.zones.length) {
           <p class="info-box small" role="status">
             {{ i18n.t({ th: 'ยังไม่ได้ใส่เข้าโซน', en: 'Not in any zone yet' }) }}
-            <a class="zl" [routerLink]="url('L06')">{{ i18n.t({ th: 'ไปที่โซน', en: 'Go to zones' }) }}</a>
+            <a class="inline-flex items-center min-h-11 ms-2 text-brand-text font-strong" [routerLink]="url('L06')">{{ i18n.t({ th: 'ไปที่โซน', en: 'Go to zones' }) }}</a>
           </p>
         }
-        <a class="btn secondary call-btn easy-hide" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
+        <a class="btn secondary mt-2.5 no-underline! easy-hide" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
         @if (self()) {
           <p class="muted small">{{ i18n.t({ th: 'นี่คือบัญชีของคุณ — เปลี่ยนรหัสที่ "บัญชีของฉัน"', en: 'This is you — change your password in “My account”' }) }}</p>
         } @else {
           <div class="stack">
             @if (m.status === 'pending') {
-              <div class="two">
+              <div class="grid grid-cols-2 gap-3">
                 <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('reject')">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
                 <button type="button" class="btn" [disabled]="busy()" (click)="run('approve')">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
               </div>
@@ -324,8 +270,8 @@ export class HeadMembers implements OnInit {
               }
               <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('reset')">{{ i18n.t({ th: 'รีเซ็ตรหัสผ่าน', en: 'Reset password' }) }}</button>
               <!-- การกระทำเสี่ยงแยกกลุ่ม มีหัวข้อ ไม่ปนกับปุ่มปกติ -->
-              <h2 class="risk">{{ i18n.t({ th: 'ต้องระวัง', en: 'Be careful' }) }}</h2>
-              <button type="button" class="btn secondary danger-outline" [disabled]="busy()" (click)="run('disable')">{{ i18n.t({ th: 'ปิดสิทธิ์ (ถอดออกจากทุกโซน)', en: 'Disable (removes from all zones)' }) }}</button>
+              <h2 class="mt-2 mb-0 text-text-muted text-sm font-strong">{{ i18n.t({ th: 'ต้องระวัง', en: 'Be careful' }) }}</h2>
+              <button type="button" class="btn secondary danger-outline text-ib-warn-fg!" [disabled]="busy()" (click)="run('disable')">{{ i18n.t({ th: 'ปิดสิทธิ์ (ถอดออกจากทุกโซน)', en: 'Disable (removes from all zones)' }) }}</button>
             } @else {
               <button type="button" class="btn" [disabled]="busy()" (click)="run('enable')">{{ i18n.t({ th: 'เปิดสิทธิ์อีกครั้ง', en: 'Re-enable' }) }}</button>
             }
@@ -334,7 +280,7 @@ export class HeadMembers implements OnInit {
         @if (temp(); as t) {
           <div class="info-box">
             <span class="small">{{ i18n.t({ th: 'รหัสชั่วคราว (แสดงครั้งเดียว — ให้ลูกทีมเปลี่ยนตอนเข้าสู่ระบบ)', en: 'Temporary password (shown once — they change it at sign-in)' }) }}</span>
-            <p class="temp">{{ t }}</p>
+            <p class="text-xl font-strong tracking-[0.06em]">{{ t }}</p>
             <button type="button" class="btn secondary" (click)="copyTemp(t)">{{ i18n.t({ th: 'คัดลอกรหัส', en: 'Copy password' }) }}</button>
           </div>
         }
@@ -342,53 +288,6 @@ export class HeadMembers implements OnInit {
     } @else {
       <app-page-header [title]="i18n.t({ th: 'สมาชิก', en: 'Member' })" [back]="url('L05')" />
       <app-loading-rows [rows]="3" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
-    }
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .easy-name {
-      display: block;
-      font-size: var(--fs-xl);
-    }
-    .call-btn {
-      margin-block-start: 10px;
-      text-decoration: none;
-    }
-    /* เบอร์โทรในตารางข้อมูล: ให้พื้นที่แตะ ≥44px โดยไม่ทำให้ตัวอักษรขยับ */
-    .kv dd a[href^='tel:'] {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      padding-block: 4px;
-    }
-    .temp {
-      font-size: var(--fs-xl);
-      font-weight: var(--fw-strong);
-      letter-spacing: 0.06em;
-    }
-    .danger-outline {
-      color: var(--ib-warn-fg);
-    }
-    .risk {
-      margin: 8px 0 0;
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .zl {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      margin-inline-start: 8px;
-      color: var(--brand-text);
-      font-weight: var(--fw-strong);
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
     }
   `,
 })
