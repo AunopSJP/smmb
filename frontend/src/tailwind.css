@@ -93,10 +93,21 @@
   --radius-pill: 999px;
   
   --spacing: 4px;
+  --animate-skeleton: skeleton-pulse 1.4s ease-in-out infinite;
   
   --breakpoint-sm: 701px;
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 /* variant ของแอป */

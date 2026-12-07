@@ -24,7 +24,7 @@ lines.push('--font-sans: var(--font);', '--font-mono: var(--font-mono, "JetBrain
 // มุมโค้ง: ใช้ชื่อใหม่ (ห้ามซ้ำกับตัวแปรเดิม --radius-* เพราะ inline จะวนรอบตัวเอง)
 lines.push('--radius-chip: var(--radius-xs);', '--radius-control: var(--radius-sm);', '--radius-card: var(--radius);', '--radius-sheet: var(--radius-lg);', '--radius-pill: 999px;', '');
 
-lines.push('--spacing: 4px;', '');
+lines.push('--spacing: 4px;', '--animate-skeleton: skeleton-pulse 1.4s ease-in-out infinite;', '');
 // breakpoint เดิม: ≤700 / ≥701 · ≤1023 / ≥1024 · ≥1280 (max-* ของ Tailwind เป็น "<" จึงตรงขอบ)
 lines.push('--breakpoint-sm: 701px;', '--breakpoint-lg: 1024px;', '--breakpoint-xl: 1280px;');
 
@@ -39,6 +39,16 @@ const out = `/* Tailwind v4 — สร้างโดย visual/gen-theme.mjs (�
 @theme inline {
   --*: initial;
   ${lines.join('\n  ')}
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 /* variant ของแอป */
