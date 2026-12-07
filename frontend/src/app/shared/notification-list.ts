@@ -86,45 +86,47 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
   selector: 'app-notification-list',
   imports: [Icon, LoadingRows, EmptyState, LoadError],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex flex-col gap-2.5' },
   template: `
-    <div class="bar">
-      <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'กรองการแจ้งเตือน', en: 'Filter notifications' })">
-        <button type="button" [attr.aria-pressed]="!onlyUnread()" (click)="onlyUnread.set(false)">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
-        <button type="button" [attr.aria-pressed]="onlyUnread()" (click)="onlyUnread.set(true)">
+    <!-- แถบกรองแบบเส้นใต้: ไม่มีรางเทา/แคปซูล/วงแดง — ตัวที่เลือกบอกด้วยเส้นใต้กับน้ำหนักตัวอักษร · ห้ามตัดคำในแท็บ ให้แท็บกว้างตามข้อความแล้วค่อยตัดบรรทัดที่แถบแทน -->
+    <div class="flex items-end justify-between flex-wrap gap-x-3 border-b border-line">
+      <div class="segmented easy-hide flex-none! gap-5! p-0! rounded-none! bg-transparent!" role="group" [attr.aria-label]="i18n.t({ th: 'กรองการแจ้งเตือน', en: 'Filter notifications' })">
+        <button type="button" class="flex-none! min-h-11! mb-[-1px]! px-0.5! border-b-2! border-transparent! rounded-none! bg-transparent! [box-shadow:none]! text-text-muted! whitespace-nowrap aria-pressed:border-brand-text! aria-pressed:text-text!" [attr.aria-pressed]="!onlyUnread()" (click)="onlyUnread.set(false)">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
+        <button type="button" class="flex-none! min-h-11! mb-[-1px]! px-0.5! border-b-2! border-transparent! rounded-none! bg-transparent! [box-shadow:none]! text-text-muted! whitespace-nowrap aria-pressed:border-brand-text! aria-pressed:text-text!" [attr.aria-pressed]="onlyUnread()" (click)="onlyUnread.set(true)">
           {{ i18n.t({ th: 'ยังไม่อ่าน', en: 'Unread' }) }}
           @if (unreadCount()) {
-            <span class="n">{{ unreadCount() }}</span>
+            <span class="ms-1 text-brand-text font-strong tabular-nums">{{ unreadCount() }}</span>
           }
         </button>
       </div>
-      <button type="button" class="read-all" [disabled]="!unreadCount() || marking()" (click)="readAll()">
+      <button type="button" class="inline-flex min-h-11 items-center gap-1.5 ms-auto px-0.5 border-0 bg-transparent text-brand-text [font:inherit] text-sm font-strong cursor-pointer disabled:text-text-muted disabled:opacity-60 disabled:cursor-default" [disabled]="!unreadCount() || marking()" (click)="readAll()">
         <app-icon name="check" [size]="16" />
         {{ i18n.t({ th: 'อ่านทั้งหมด', en: 'Mark all read' }) }}
       </button>
     </div>
 
     @for (g of groups(); track g.key) {
-      <h2 class="day m-[8px_4px_0]! text-text-muted">{{ g.label }}</h2>
-      <div class="feed flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden">
+      <h2 class="m-[8px_4px_0]! text-sm font-strong text-text-muted">{{ g.label }}</h2>
+      <div class="flex flex-col rounded-card bg-surface [box-shadow:var(--shadow)] overflow-hidden">
         @for (r of g.rows; track r.n.id) {
           @let n = r.n;
           @let l = look(n.type);
-          <button type="button" class="item" [class.unread]="r.unread.length" (click)="open(r)">
-            <span class="dot-icon" [class]="'tone-' + (l.tone || 'plain')">
+          <button type="button" class="relative flex items-start gap-3 w-full px-4 py-3.5 border-0 bg-transparent [font:inherit] text-inherit text-start cursor-pointer not-first:border-t not-first:border-line hover:bg-icon-bg" (click)="open(r)">
+            <span class="grid place-items-center flex-none size-10 rounded-control {{ toneClass(l.tone) }}">
               <app-icon [name]="l.icon" [size]="20" />
             </span>
-            <span class="txt flex-1 [min-inline-size:0] flex flex-col gap-[3px]">
-              <span class="top">
-                <strong>{{ plain(n.title) }}</strong>
+            <span class="flex-1 min-w-0 flex flex-col gap-[3px]">
+              <span class="flex items-baseline gap-2 {{ r.unread.length ? 'pe-2.5' : '' }}">
+                <strong class="flex-1 min-w-0 {{ r.unread.length ? 'font-strong' : 'font-semibold' }}">{{ plain(n.title) }}</strong>
                 @if (r.count > 1) {
-                  <span class="times flex-none p-[0_8px] rounded-[999px] bg-icon-bg text-text-muted whitespace-nowrap">{{ r.count }} {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</span>
+                  <span class="flex-none px-2 rounded-[999px] bg-icon-bg text-text-muted whitespace-nowrap text-xs font-strong">{{ r.count }} {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</span>
                 }
-                <time class="easy-hide" [attr.datetime]="n.created_at">{{ when(n.created_at) }}</time>
+                <time class="easy-hide flex-none text-xs text-text-muted" [attr.datetime]="n.created_at">{{ when(n.created_at) }}</time>
               </span>
-              <span class="body easy-hide">{{ n.body || '—' }}</span>
+              <span class="easy-hide [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden text-sm text-text-muted leading-[1.45] wrap-anywhere">{{ n.body || '—' }}</span>
             </span>
             @if (r.unread.length) {
-              <span class="new" [attr.aria-label]="i18n.t({ th: 'ยังไม่อ่าน', en: 'Unread' })"></span>
+              <span class="absolute top-[18px] end-2.5 size-2 rounded-full bg-brand" [attr.aria-label]="i18n.t({ th: 'ยังไม่อ่าน', en: 'Unread' })"></span>
             }
           </button>
         }
@@ -144,157 +146,13 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
       }
     }
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    /* แถบกรองแบบเส้นใต้: ไม่มีรางเทา/แคปซูล/วงแดง — ตัวที่เลือกบอกด้วยเส้นใต้กับน้ำหนักตัวอักษร */
-    .bar {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      column-gap: 12px;
-      border-block-end: 1px solid var(--line);
-    }
-    /* ห้ามตัดคำในแท็บกรอง (เช่น "ยังไม่อ่าน") — ให้แท็บกว้างตามข้อความแล้วค่อยตัดบรรทัดที่แถบแทน */
-    .bar .segmented {
-      flex: none;
-      gap: 20px;
-      padding: 0;
-      border-radius: 0;
-      background: none;
-    }
-    .bar .segmented button {
-      flex: 0 0 auto;
-      min-block-size: 44px;
-      margin-block-end: -1px;
-      padding: 0 2px;
-      border-block-end: 2px solid transparent;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-      color: var(--text-muted);
-      white-space: nowrap;
-    }
-    .bar .segmented button[aria-pressed='true'] {
-      border-block-end-color: var(--brand-text);
-      color: var(--text);
-    }
-    .n {
-      margin-inline-start: 4px;
-      color: var(--brand-text);
-      font-weight: var(--fw-strong);
-      font-variant-numeric: tabular-nums;
-    }
-    .read-all {
-      display: inline-flex;
-      min-block-size: 44px;
-      align-items: center;
-      gap: 6px;
-      margin-inline-start: auto;
-      padding: 0 2px;
-      border: 0;
-      background: none;
-      color: var(--brand-text);
-      font: inherit;
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-      cursor: pointer;
-    }
-    .read-all[disabled] {
-      color: var(--text-muted);
-      opacity: 0.6;
-      cursor: default;
-    }
-    .day {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .item {
-      position: relative;
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      inline-size: 100%;
-      padding: 14px 16px;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    .item + .item {
-      border-block-start: 1px solid var(--line);
-    }
-    @media (hover: hover) {
-      .item:hover {
-        background: var(--icon-bg);
-      }
-    }
-    .dot-icon {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 40px;
-      block-size: 40px;
-      border-radius: var(--radius-sm);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-    }
-    .tone-ok { background: var(--ok-bg); color: var(--ok); }
-    .tone-warn { background: var(--warn-bg); color: var(--warn); }
-    .tone-danger { background: var(--danger-bg); color: var(--sos); }
-    .top {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-    .top strong {
-      flex: 1;
-      min-inline-size: 0;
-      font-weight: 600;
-    }
-    .unread .top strong {
-      font-weight: var(--fw-strong);
-    }
-    time {
-      flex: none;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
-    .times {
-      font-size: var(--fs-xs);
-      font-weight: var(--fw-strong);
-    }
-    .body {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
-      overflow: hidden;
-      font-size: var(--fs-sm);
-      color: var(--text-muted);
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-    .new {
-      position: absolute;
-      inset-block-start: 18px;
-      inset-inline-end: 10px;
-      inline-size: 8px;
-      block-size: 8px;
-      border-radius: 50%;
-      background: var(--brand);
-    }
-    .unread .top {
-      padding-inline-end: 10px;
-    }
-  `,
 })
 export class NotificationList implements OnInit {
+  /** สีวงไอคอนตามระดับความสำคัญ */
+  protected toneClass(tone: '' | 'warn' | 'danger' | 'ok'): string {
+    return { '': 'bg-icon-bg text-text-muted', ok: 'bg-ok-bg text-ok', warn: 'bg-warn-bg text-warn', danger: 'bg-danger-bg text-sos' }[tone];
+  }
+
   /** ตัดอีโมจิหน้าข้อความ (ข้อความจากเซิร์ฟเวอร์มีไว้ให้ push) — ระดับความสำคัญแสดงด้วยไอคอนด้านซ้ายอยู่แล้ว */
   protected plain(title: string | null | undefined): string {
     return (title ?? '').replace(/^[\p{Extended_Pictographic}️‍\s]+/u, '').trim() || '—';

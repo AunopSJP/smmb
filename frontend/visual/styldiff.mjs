@@ -36,7 +36,7 @@ const [A, B] = out;
 let n = 0;
 console.log('elements', A.length, B.length);
 for (let i = 0; i < Math.min(A.length, B.length); i++) {
-  const d = PROPS.filter((k) => A[i].v[k] !== B[i].v[k] && !(k === 'border-radius' && /3.35544e+07px/.test(B[i].v[k]) && /^(50%|999d*px|d{4,}px)$/.test(A[i].v[k])));
+  const d = PROPS.filter((k) => A[i].v[k] !== B[i].v[k] && !(k === 'border-radius' && /3\.35544e\+07px/.test(B[i].v[k]) && /^(50%|\d{3,}px)$/.test(A[i].v[k])));
   if (d.length && n++ < 25) console.log(`#${i} ${B[i].id}`.slice(0, 70), d.map((k) => `${k}: ${A[i].v[k]} → ${B[i].v[k]}`).join(' | ').slice(0, 200));
 }
 console.log('elements with differences:', n);
