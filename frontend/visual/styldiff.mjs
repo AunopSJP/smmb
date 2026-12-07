@@ -4,6 +4,16 @@ import { chromium } from '@playwright/test';
 const [role, path, width = '390'] = process.argv.slice(2);
 const ACC = { owner: '0812345678', head: '0823456789', officer: '0834567890', admin: '0800000001' };
 const PROPS = ['color', 'background-color', 'border-top-color', 'border-top-width', 'border-radius', 'margin-top', 'margin-bottom', 'padding-top', 'padding-left', 'font-size', 'font-weight', 'line-height', 'display', 'gap', 'width', 'height', 'text-decoration-color', 'opacity', 'box-shadow'];
+const MODE = process.env.MODE ?? 'default', THEME = process.env.THEME ?? 'light';
+const setPrefs = async (web, mode, theme) => {
+  if (!ACC[role]) return;
+  const c = await (await chromium.launch()).newContext();
+  await c.request.post(`${web}/api/v1/auth/signin`, { data: { phone: ACC[role], password: 'demo1234' } });
+  await c.request.patch(`${web}/api/v1/me`, { data: { prefs: { theme, lang: 'th', text_size: 'normal', simple_home: mode === 'easy', night_auto_dark: false, easy_mode: mode === 'easy', ui_mode: mode, muted_types: [] } } });
+  await c.request.post(`${web}/api/v1/auth/signout`).catch(() => {});
+  await c.browser().close();
+};
+await setPrefs('http://localhost:4212', MODE, THEME);
 const b = await chromium.launch({ args: ['--disable-gpu-rasterization', '--disable-gpu-compositing'] });
 const out = [];
 for (const web of ['http://localhost:4212', 'http://localhost:4213']) {
@@ -21,6 +31,7 @@ for (const web of ['http://localhost:4212', 'http://localhost:4213']) {
   await c.close();
 }
 await b.close();
+await setPrefs('http://localhost:4212', 'default', 'light');
 const [A, B] = out;
 let n = 0;
 console.log('elements', A.length, B.length);
