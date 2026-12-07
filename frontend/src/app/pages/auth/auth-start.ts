@@ -24,7 +24,7 @@ import { PasswordField } from './auth-parts';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-brand />
-    <div class="stack grow">
+    <div class="stack flex-1">
       <div class="result">
         <span class="big-icon warn" aria-hidden="true"><app-icon name="info" [size]="32" /></span>
         <h1>{{ i18n.t({ th: 'โปรดเปิดในเบราว์เซอร์', en: 'Please open this in your browser' }) }}</h1>
@@ -44,11 +44,6 @@ import { PasswordField } from './auth-parts';
         <button type="button" class="btn secondary" (click)="copy()">{{ i18n.t({ th: 'คัดลอกลิงก์', en: 'Copy link' }) }}</button>
       </div>
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
   `,
 })
 export class AuthLine {
@@ -71,9 +66,9 @@ export class AuthLine {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-brand />
-    <div class="stack grow">
+    <div class="stack flex-1">
       <div>
-        <h1>{{ i18n.t({ th: 'ติดตั้งเป็นแอป', en: 'Install the app' }) }}</h1>
+        <h1 class="text-xl!">{{ i18n.t({ th: 'ติดตั้งเป็นแอป', en: 'Install the app' }) }}</h1>
         <p class="muted small">{{ i18n.t({ th: 'ทำครั้งเดียว จากนั้นเปิดจากไอคอนได้ทันที', en: 'Do this once, then open it from the icon' }) }}</p>
       </div>
       <ol class="card how">
@@ -84,7 +79,7 @@ export class AuthLine {
             <text x="120" y="28" text-anchor="middle" class="tiny">smmb · hub</text>
             <rect x="1" y="52" width="238" height="37" rx="14" class="dock" />
             <path d="M28 70l8-7v14zM66 63v14M62 70h8" class="ico" />
-            <circle cx="120" cy="70" r="17" class="ring" />
+            <circle cx="120" cy="70" r="17" class="dashring" />
             <path d="M120 78V62M113 68l7-7 7 7M113 71v8h14v-8" class="ico hi" />
             <rect x="170" y="63" width="14" height="14" rx="3" class="ico" />
             <path d="M205 63v14M198 70h14" class="ico" />
@@ -120,16 +115,6 @@ export class AuthLine {
     </div>
   `,
   styles: `
-    .grow {
-      flex: 1;
-    }
-    h1 {
-      font-size: var(--fs-xl);
-    }
-    .android {
-      background: var(--brand-lighter);
-      color: var(--brand-text);
-    }
     .pic {
       display: block;
       inline-size: 100%;
@@ -162,7 +147,7 @@ export class AuthLine {
       .hi {
         stroke: var(--brand);
       }
-      .ring {
+      .dashring {
         fill: none;
         stroke: var(--brand);
         stroke-width: 2.5;
@@ -212,8 +197,8 @@ export class AuthInstall {
   imports: [Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack grow">
-      <div class="result">
+    <div class="stack flex-1">
+      <div class="result pt-12!">
         <span class="big-icon info"><app-icon name="bell" [size]="32" /></span>
         <h1>{{ i18n.t({ th: 'เปิดการแจ้งเตือน', en: 'Turn on notifications' }) }}</h1>
         <p class="muted small">
@@ -231,14 +216,6 @@ export class AuthInstall {
         <a class="btn secondary" [routerLink]="url('A04')">{{ i18n.t({ th: 'ข้ามไปก่อน', en: 'Skip for now' }) }}</a>
       </div>
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .result {
-      padding-block-start: 48px;
-    }
   `,
 })
 export class AuthNotifications {
@@ -294,27 +271,27 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
     <app-brand [hero]="true" />
     @if (choose(); as roles) {
       <div class="stack">
-        <h1>{{ i18n.t({ th: 'เข้าใช้งานเป็น', en: 'Continue as' }) }}</h1>
+        <h1 class="text-xl! mt-2!">{{ i18n.t({ th: 'เข้าใช้งานเป็น', en: 'Continue as' }) }}</h1>
         <p class="muted small easy-hide">{{ i18n.t({ th: 'บัญชีนี้มีหลายบทบาท — เลือกที่จะใช้ตอนนี้', en: 'This account has several roles — pick one for now' }) }}</p>
         <nav class="list">
           @for (r of roles; track r) {
-            <button type="button" class="row pick" (click)="enter(r)">
+            <button type="button" class="row border-0! bg-transparent! [font:inherit]! text-inherit! text-start! w-full! cursor-pointer" (click)="enter(r)">
               <span class="icon-bubble"><app-icon [name]="roleChoice[r].icon" [size]="20" /></span>
-              <strong class="grow">{{ i18n.t(roleChoice[r].label) }}</strong>
+              <strong class="flex-1 min-w-0">{{ i18n.t(roleChoice[r].label) }}</strong>
               <app-icon name="chevronRight" [size]="18" />
             </button>
           }
         </nav>
       </div>
     } @else {
-      <form class="stack grow" (submit)="$event.preventDefault(); submit()">
-        <h1>{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</h1>
+      <form class="stack flex-1" (submit)="$event.preventDefault(); submit()">
+        <h1 class="text-xl! mt-2!">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</h1>
         @if (asRole(); as r) {
-          <p class="role-line">{{ i18n.t(r) }}</p>
+          <p class="-mt-2! mb-0! text-text-muted text-base">{{ i18n.t(r) }}</p>
         }
         
         @if (error(); as e) {
-          <p class="card err" id="signin-error" role="alert" data-testid="signin-error">
+          <p class="card bg-danger-bg! text-sos! shadow-none!" id="signin-error" role="alert" data-testid="signin-error">
             <strong>{{ i18n.t(e.title) }}</strong><br />
             <span class="small">{{ i18n.t(e.sub) }}</span>
           </p>
@@ -322,7 +299,7 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
         @if (session.me(); as me) {
           @if (!me.roles.length) {
             <p class="info-box small">{{ i18n.t({ th: 'เข้าสู่ระบบอยู่แล้วในชื่อ ', en: 'Signed in as ' }) }}{{ me.display_name }} — {{ i18n.t({ th: 'บัญชีนี้ยังไม่มีบทบาทที่ใช้งานได้', en: 'this account has no usable role yet' }) }}</p>
-            <button type="button" class="link center" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบเพื่อใช้บัญชีอื่น', en: 'Sign out to use another account' }) }}</button>
+            <button type="button" class="inline-flex! items-center! min-h-11! text-brand-text! font-strong! center" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบเพื่อใช้บัญชีอื่น', en: 'Sign out to use another account' }) }}</button>
           }
         }
         <label class="field" [class.invalid]="phoneMissing()">
@@ -331,112 +308,37 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
         </label>
         <app-password-field [value]="password()" (valueChange)="password.set($event); passwordMissing.set(false)" [invalid]="passwordMissing() || (!!error() && !!errorInfo())" />
         <!-- B2: ปุ่มข้อความกดได้จริง เปิดคำอธิบายทุกโหมด (เดิมเป็นตัวแดงที่กดไม่ได้และถูกซ่อนในโหมดง่าย) -->
-        <button type="button" class="forgot-link" [attr.aria-expanded]="forgotOpen()" (click)="forgotOpen.set(!forgotOpen())">
+        <button type="button" class="self-start min-h-11! py-1! px-0! border-0! bg-transparent! text-brand-text! [font-family:inherit]! [font-size:inherit]! [line-height:inherit]! font-strong! underline underline-offset-[3px] cursor-pointer" [attr.aria-expanded]="forgotOpen()" (click)="forgotOpen.set(!forgotOpen())">
           {{ i18n.t({ th: 'ลืมรหัสผ่าน?', en: 'Forgot your password?' }) }}
         </button>
         @if (forgotOpen()) {
-          <div class="info-box forgot-box" role="status">
+          <div class="info-box flex! flex-col! gap-3!" role="status">
             @if (showOfficerHelp()) {
-              <p><strong>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }}</strong> — {{ i18n.t({ th: 'ขอให้หัวหน้าหน่วยงานรีเซ็ตรหัสให้', en: 'ask your agency head to reset it' }) }}</p>
+              <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }}</strong> — {{ i18n.t({ th: 'ขอให้หัวหน้าหน่วยงานรีเซ็ตรหัสให้', en: 'ask your agency head to reset it' }) }}</p>
             }
             @if (showAdminHelp()) {
-              <p>
+              <p class="m-0! leading-[1.5]!">
                 <strong>{{ i18n.t({ th: 'เจ้าของบ้าน / หัวหน้า / ช่าง / แอดมิน', en: 'Homeowners / heads / installers / admins' }) }}</strong> — {{ i18n.t({ th: 'ติดต่อผู้ดูแลระบบ', en: 'contact the system admin' }) }}
               </p>
               @if (support(); as contact) {
                 @if (phoneHref(contact); as tel) {
                   <a class="btn secondary" [href]="tel">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ contact }}</a>
                 } @else {
-                  <p><strong>{{ contact }}</strong></p>
+                  <p class="m-0! leading-[1.5]!"><strong>{{ contact }}</strong></p>
                 }
               }
             }
-            <p class="muted small">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
+            <p class="muted small m-0! leading-[1.5]!">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
           </div>
         }
 
-        <div class="stack auth-actions">
+        <div class="stack mt-auto min-[700px]:mt-6">
           <button type="submit" class="btn" data-testid="signin-submit" [disabled]="busy()">{{ errorInfo() ? i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) : i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</button>
-          <p class="center no-account">
-            {{ i18n.t({ th: 'ยังไม่มีบัญชี? ', en: 'No account? ' }) }}<a class="link" [routerLink]="url('A05')">{{ i18n.t({ th: 'สมัครสมาชิก', en: 'Sign up' }) }}</a>
+          <p class="center text-base">
+            {{ i18n.t({ th: 'ยังไม่มีบัญชี? ', en: 'No account? ' }) }}<a class="inline-flex! items-center! min-h-11! text-brand-text! font-strong!" [routerLink]="url('A05')">{{ i18n.t({ th: 'สมัครสมาชิก', en: 'Sign up' }) }}</a>
           </p>
         </div>
       </form>
-    }
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .row .grow {
-      min-inline-size: 0;
-    }
-    h1 {
-      font-size: var(--fs-xl);
-      margin-block-start: 8px;
-    }
-    .err {
-      background: var(--danger-bg);
-      color: var(--sos);
-      box-shadow: none;
-    }
-    .link {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      color: var(--brand-text);
-      font-weight: var(--fw-strong);
-    }
-    .no-account {
-      font-size: var(--fs-base);
-    }
-    /* B2: ปุ่มข้อความ (ไม่ใช่ตัวแดงลอย) — พื้นที่แตะ 44px */
-    .forgot-link {
-      align-self: flex-start;
-      min-block-size: 44px;
-      padding: 4px 0;
-      border: 0;
-      background: none;
-      color: var(--brand-text);
-      font: inherit;
-      font-weight: var(--fw-strong);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-    }
-    .forgot-box {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    /* บทบาทที่กำลังเข้า: บรรทัดบริบทใต้หัวข้อ ไม่ใช่กล่องเตือน */
-    .role-line {
-      margin: -8px 0 0;
-      color: var(--text-muted);
-      font-size: var(--fs-base);
-    }
-    .forgot-box p {
-      margin: 0;
-      line-height: 1.5;
-    }
-    /* ปุ่มหลักอยู่ล่างจอ ใกล้นิ้ว (ผู้ใช้เลือก 2026-11-18) */
-    .auth-actions {
-      margin-block-start: auto;
-    }
-    /* แท็บเล็ต/จอคอม: ปุ่มต่อใต้ช่องสุดท้าย ไม่ปักล่างจอสูง ๆ */
-    @media (min-width: 700px) {
-      .auth-actions {
-        margin-block-start: 24px;
-      }
-    }
-    .pick {
-      inline-size: 100%;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-align: start;
-      cursor: pointer;
     }
   `,
 })
@@ -583,9 +485,9 @@ export class AuthSignin implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-brand />
-    <div class="stack grow">
+    <div class="stack flex-1">
       <div>
-        <h1>{{ i18n.t({ th: 'สมัครเป็นใคร', en: 'Who is signing up' }) }}</h1>
+        <h1 class="text-xl! mt-2!">{{ i18n.t({ th: 'สมัครเป็นใคร', en: 'Who is signing up' }) }}</h1>
         <p class="muted small">{{ i18n.t({ th: 'เลือกอย่างเดียวที่ตรงกับคุณ', en: 'Pick the one that fits you' }) }}</p>
       </div>
       <!-- A3/A5: แถวเมนูธรรมดาในลิสต์เดียว ไม่ใช่การ์ดซ้อนกันต่อรายการ -->
@@ -593,7 +495,7 @@ export class AuthSignin implements OnInit {
         @for (c of choices; track c.code) {
           <a class="menu-row" [routerLink]="url(c.code)">
             <app-icon class="mi" [name]="c.icon" [size]="20" />
-            <span class="grow">
+            <span class="flex-1">
               <strong>{{ i18n.t(c.title) }}</strong>
               <span class="sub">{{ i18n.t(c.sub) }}</span>
             </span>
@@ -601,30 +503,11 @@ export class AuthSignin implements OnInit {
           </a>
         }
       </nav>
-      <p class="center push-end have-account">
-        {{ i18n.t({ th: 'มีบัญชีแล้ว? ', en: 'Have an account? ' }) }}<a class="link" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
+      <p class="center push-end text-base">
+        {{ i18n.t({ th: 'มีบัญชีแล้ว? ', en: 'Have an account? ' }) }}<a class="inline-flex! items-center! min-h-11! text-brand-text! font-strong!" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
       </p>
       
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    h1 {
-      font-size: var(--fs-xl);
-      margin-block-start: 8px;
-    }
-    .link {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      color: var(--brand-text);
-      font-weight: var(--fw-strong);
-    }
-    .have-account {
-      font-size: var(--fs-base);
-    }
   `,
 })
 export class AuthChoose {
