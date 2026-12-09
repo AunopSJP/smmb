@@ -253,52 +253,6 @@ const clockSec = bkkClock;
       font: inherit;
       font-size: var(--fs-sm);
     }
-    /* รายการตัวเลือกตามธีมของแอป (Chrome 135+ ตกแต่ง popup ได้ · เบราว์เซอร์อื่นใช้ popup ปกติของระบบ) */
-    @supports (appearance: base-select) {
-      .period,
-      .period::picker(select) {
-        appearance: base-select;
-      }
-      .period {
-        padding-inline: 14px 10px;
-        gap: 8px;
-      }
-      .period::picker-icon {
-        color: var(--text-muted);
-      }
-      .period::picker(select) {
-        margin-block-start: 4px;
-        padding: 4px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
-        box-shadow: var(--shadow);
-      }
-      .period option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-block-size: 44px;
-        padding-inline: 12px;
-        border-radius: var(--radius-xs);
-        color: var(--text);
-        font-size: var(--fs-sm);
-      }
-      .period option:hover,
-      .period option:focus-visible {
-        background: var(--brand-lighter);
-        outline: 0;
-      }
-      .period option:checked {
-        color: var(--brand-text);
-        font-weight: var(--fw-strong);
-      }
-      .period option::checkmark {
-        order: 1;
-        margin-inline-start: auto;
-        color: var(--brand-text);
-      }
-    }
     .sum {
       margin: 0 4px;
       font-size: var(--fs-sm);

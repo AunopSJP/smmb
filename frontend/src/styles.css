@@ -117,7 +117,7 @@
     --brand-dark: #e8a0a5;
     --brand-light: #2a2b2f;
     --brand-lighter: #222327;
-    --sos: #e8686e;
+    --sos: #f07a80;
     /* พื้นปุ่มโหมดมืด: เข้มพอให้ตัวอักษรขาวผ่าน AA (≥4.5) แต่ยังแยกจากพื้นหลัง ≥3:1 */
     --action-bg: #b03b44;
     --switch-on: color-mix(in srgb, var(--action-bg) 80%, #fff);
@@ -147,7 +147,7 @@
   --brand-dark: #e8a0a5;
   --brand-light: #2a2b2f;
   --brand-lighter: #222327;
-  --sos: #e8686e;
+  --sos: #f07a80;
   /* พื้นปุ่มโหมดมืด: เข้มพอให้ตัวอักษรขาวผ่าน AA (≥4.5) แต่ยังแยกจากพื้นหลัง ≥3:1 */
   --action-bg: #b03b44;
   --switch-on: color-mix(in srgb, var(--action-bg) 80%, #fff);
@@ -873,7 +873,7 @@ app-area-shell main > :not(router-outlet) {
   button {
     /* ใช้ basis ตามข้อความ: แท็บที่ข้อความยาวกว่าได้ที่กว้างขึ้น ไม่ถูกบีบจนตัดคำ */
     flex: 1 1 auto;
-    min-block-size: 38px;
+    min-block-size: 44px;
     padding: 6px 10px;
     border-radius: var(--radius-sm);
     border: 0;
@@ -899,7 +899,7 @@ app-area-shell main > :not(router-outlet) {
   }
   &.chips button {
     flex: none;
-    min-block-size: 34px;
+    min-block-size: 44px;
     padding: 0 14px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--line);
@@ -937,9 +937,7 @@ app-area-shell main > :not(router-outlet) {
 
 /* พื้นที่แตะอย่างน้อย 44px บนมือถือ/แท็บเล็ต (WCAG 2.5.8 · รอบ 8) */
 @media (max-width: 1023px), (pointer: coarse) {
-  .btn,
-  .segmented button,
-  .segmented.chips button {
+  .btn {
     min-block-size: 44px;
   }
 
@@ -1566,7 +1564,8 @@ details.opt {
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 10px;
-    min-block-size: 24px;
+    align-items: center;
+    min-block-size: 44px;
     cursor: pointer;
     list-style: none;
     span:first-child {
@@ -1609,6 +1608,7 @@ details.opt {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-block-size: 44px;
   padding: 8px 14px;
   border: 1.5px solid var(--line-strong, color-mix(in srgb, var(--text-muted) 40%, transparent));
   border-radius: var(--radius-lg);
@@ -2289,7 +2289,7 @@ app-step-progress + form > .card.err:first-child {
     gap: 8px;
     margin: 0 4px 6px;
     padding: 0 10px;
-    min-block-size: 38px;
+    min-block-size: 40px;
     border: 1px solid var(--line-strong, var(--line));
     border-radius: var(--radius-sm);
     background: var(--surface);
@@ -2347,7 +2347,7 @@ app-step-progress + form > .card.err:first-child {
       flex: 1;
       display: grid;
       place-items: center;
-      min-block-size: 34px;
+      min-block-size: 40px;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
       background: transparent;
@@ -2926,4 +2926,71 @@ app-step-progress + form > .card.err:first-child {
 }
 .admin-layout app-admin-box .override > summary {
   margin-block-end: 8px;
+}
+
+/* ── dropdown กลาง: เลิกใช้หน้าตา native ของ OS · ลูกศรเดียวกันทั้งแอป ──────────
+   (เดิมแต่ง base-select ไว้เฉพาะ H12) · !important เพราะกฎ .field/.admin-layout ใช้ background ย่อ */
+select:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23808891' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 12px 8px !important;
+  padding-inline-end: 36px !important;
+  cursor: pointer;
+}
+/* Chrome 135+ ตกแต่ง popup ได้ → ใช้ลูกศรของ picker แทนรูป */
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]) {
+    background-image: none !important;
+    padding-inline-end: 10px !important;
+    gap: 8px;
+  }
+  select:not([multiple])::picker-icon {
+    color: var(--text-muted);
+  }
+  select:not([multiple])::picker(select) {
+    margin-block-start: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  select:not([multiple]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 44px;
+    padding-inline: 12px;
+    border-radius: var(--radius-xs);
+    color: var(--text);
+    font-size: var(--fs-sm);
+  }
+  select:not([multiple]) option:hover,
+  select:not([multiple]) option:focus-visible {
+    background: var(--brand-lighter);
+    outline: 0;
+  }
+  select:not([multiple]) option:checked {
+    color: var(--brand-text);
+    font-weight: var(--fw-strong);
+  }
+  select:not([multiple]) option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--brand-text);
+  }
+}
+
+/* จอสัมผัส: แอดมินบนจอคอมใช้ปุ่ม/ช่อง 40px ให้แน่น — แต่จอสัมผัสต้องแตะได้ ≥44px (WCAG 2.5.8) */
+@media (pointer: coarse) {
+  .admin-layout .btn,
+  .admin-layout .field :is(input, select) {
+    min-block-size: 44px;
+  }
 }

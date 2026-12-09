@@ -41,7 +41,7 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       @if (failed()) {
         <app-load-error (retry)="reload()" />
       }
-      <div class="segmented easy-hide [&_button]:min-h-11!" role="group" [attr.aria-label]="i18n.t({ th: 'มุมมอง' , en: 'View' })">
+      <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'มุมมอง' , en: 'View' })">
         <button type="button" [attr.aria-pressed]="view() === 'pending'" (click)="view.set('pending')">{{ i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) }} {{ pending().length }}</button>
         <button type="button" [attr.aria-pressed]="view() === 'all'" (click)="view.set('all')">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }} {{ team().length + pending().length }}</button>
       </div>
