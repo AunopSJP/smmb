@@ -251,35 +251,27 @@ export class AuthSignupOfficer {
         <app-contact-card class="w-full text-start" [label]="{ th: 'ติดต่อหน่วยงาน · ' + req().agency.th, en: 'Contact the agency · ' + req().agency.en }" [contact]="req().contact" />
         </app-result-view>
       } @else {
-        <div class="result pt-10">
-          <span class="big-icon info tracking-[0.1em]" aria-hidden="true">•••</span>
-          <h1>{{ i18n.t({ th: 'รอหัวหน้ายืนยัน', en: 'Waiting for your head' }) }}</h1>
-          <p class="muted small">
-            {{ i18n.t({ th: 'ส่งคำขอเข้าหน่วยงานแล้ว', en: 'Your request has been sent.' }) }}<br />
-            {{ i18n.t({ th: 'หัวหน้าจะได้รับแจ้งเตือน', en: 'Your head will be notified' }) }}
-          </p>
-          <p class="small">
-            {{ pushOn()
-              ? i18n.t({ th: 'เมื่อหัวหน้ายืนยัน เครื่องนี้จะได้รับแจ้งเตือน', en: 'This device will be notified once your head approves' })
-              : i18n.t({ th: 'ยังไม่ได้เปิดแจ้งเตือน — กลับมาเปิดแอปเพื่อดูผล', en: 'Notifications are off — open the app again to see the result' }) }}
-          </p>
-        </div>
-        <section class="card easy-hide">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ i18n.t(req().agency) }}</dd>
-          </dl>
-        </section>
-        <app-contact-card class="easy-hide" [label]="{ th: 'รอนานเกินไป? ติดต่อหน่วยงาน', en: 'Waiting too long? Contact the agency' }" [contact]="req().contact" />
-        
-        <div class="stack push-end">
-          <app-enable-push [(active)]="pushOn" [label]="{ th: 'เปิดแจ้งเตือนเพื่อรู้ผลทันที', en: 'Turn on notifications to hear right away' }" />
-          <button type="button" [class]="pushOn() ? 'btn' : 'btn secondary'" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
-          @if (otherHome(); as h) {
-            <button type="button" class="btn secondary" (click)="leave(h)">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</button>
-          } @else {
-            <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-          }
-        </div>
+        <app-result-view
+          icon="info"
+          [title]="i18n.t({ th: 'รอหัวหน้ายืนยัน', en: 'Waiting for your head' })"
+          [body]="i18n.t({ th: 'ส่งคำขอเข้าหน่วยงานแล้ว · หัวหน้าจะได้รับแจ้งเตือน', en: 'Your request has been sent. Your head will be notified.' })"
+          [footnote]="pushOn()
+            ? i18n.t({ th: 'เมื่อหัวหน้ายืนยัน เครื่องนี้จะได้รับแจ้งเตือน', en: 'This device will be notified once your head approves' })
+            : i18n.t({ th: 'ยังไม่ได้เปิดแจ้งเตือน — กลับมาเปิดแอปเพื่อดูผล', en: 'Notifications are off — open the app again to see the result' })"
+          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
+          [primaryClass]="pushOn() ? '' : 'secondary'"
+          (primary)="check()"
+          [secondaryLabel]="otherHome() ? i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) : i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="exit()"
+        >
+          <section class="card w-full text-start easy-hide">
+            <dl class="kv">
+              <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ i18n.t(req().agency) }}</dd>
+            </dl>
+          </section>
+          <app-contact-card class="w-full text-start easy-hide" [label]="{ th: 'รอนานเกินไป? ติดต่อหน่วยงาน', en: 'Waiting too long? Contact the agency' }" [contact]="req().contact" />
+          <app-enable-push class="w-full" [(active)]="pushOn" [label]="{ th: 'เปิดแจ้งเตือนเพื่อรู้ผลทันที', en: 'Turn on notifications to hear right away' }" />
+        </app-result-view>
       }
     </div>
   `,
