@@ -5,7 +5,6 @@ import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { InspectionApi, type OfficerBoxDetail } from '../../core/inspection-api';
 import { Session } from '../../core/session';
-import { DisplaySettings } from '../../core/display-settings';
 import { fmtWhen } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
 import { Icon, type IconName } from '../../shared/icon';
@@ -113,7 +112,6 @@ export class OfficerBoxDetailPage implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(InspectionApi);
   private readonly session = inject(Session);
-  private readonly display = inject(DisplaySettings);
   protected readonly nav = inject(HouseNav);
   protected readonly url = screenUrl;
   readonly id = input<string>();

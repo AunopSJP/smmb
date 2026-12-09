@@ -362,13 +362,6 @@ export class OfficerSosList {
       flex-direction: column;
       gap: 12px;
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      line-height: 1.6;
-      opacity: 0.85;
-      overflow-wrap: break-word;
-    }
   `,
 })
 export class OfficerSosCase {
@@ -573,10 +566,6 @@ export class OfficerSosCase {
       /* พื้นเข้มกว่าแถบแดง (ไม่ใช่ขาวโปร่ง) — ตัวอักษรขาวผ่าน 4.5:1 ทั้งสองธีม */
       background: rgb(0 0 0 / 24%);
     }
-    .sub {
-      margin: 0;
-      font-size: var(--fs-sm);
-    }
     .back {
       display: inline-flex;
       align-items: center;
@@ -608,19 +597,8 @@ export class OfficerSosCase {
       padding-block-start: var(--gap);
       border-block-start: 1px solid var(--line);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      opacity: 0.85;
-      overflow-wrap: break-word;
-    }
     .danger-text {
       color: var(--sos);
-    }
-    .tech-muted {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
     }
   `,
 })
@@ -768,11 +746,6 @@ const OUTCOMES: { v: string; label: Tr }[] = [
     textarea:focus {
       border-color: var(--brand-text);
       box-shadow: var(--focus);
-    }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
     }
   `,
 })

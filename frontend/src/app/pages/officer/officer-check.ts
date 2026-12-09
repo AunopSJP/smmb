@@ -4,7 +4,6 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiConfig, apiError, isOffline } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { hhmm, type Inspection, InspectionApi, type OfficerSummary, type ProblemReason, type QrCondition } from '../../core/inspection-api';
-import { fmtTime } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { QrImage } from '../../shared/qr-image';
@@ -84,7 +83,7 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   template: `
     <div class="flex-1 flex flex-col items-center gap-3 pt-3 px-4 pb-0 bg-media-bg text-on-dark">
       <header class="self-stretch flex items-center gap-3">
-        <button type="button" class="grid place-items-center size-10 border-0 rounded-full bg-[rgb(255_255_255/12%)] text-on-dark cursor-pointer easy:size-14" (click)="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+        <button type="button" class="grid place-items-center size-11 border-0 rounded-full bg-[rgb(255_255_255/12%)] text-on-dark cursor-pointer easy:size-14" (click)="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="20" />
         </button>
         <h1 class="text-md easy:text-xl">{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
@@ -104,7 +103,7 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
         <button type="button" class="border-0 rounded-sheet px-[18px] py-2 bg-[rgb(255_255_255/15%)] text-on-dark [font-family:inherit] [font-size:inherit] [line-height:inherit] font-strong cursor-pointer aria-pressed:bg-torch-on-bg aria-pressed:text-torch-on-fg" (click)="message.set(null)">{{ i18n.t({ th: 'สแกนอีกครั้ง', en: 'Scan again' }) }}</button>
       }
       <p class="text-xs opacity-70 easy-hide">{{ i18n.t({ th: 'ใช้ปุ่มในแอปนี้สแกน ไม่ใช่กล้องมือถือ', en: 'Scan with this app, not the phone camera' }) }}</p>
-      <section class="sheet mt-auto self-stretch -mx-4 text-text easy:mt-4">
+      <section class="sheet mt-auto self-stretch -mx-4 text-text">
         <h2 class="easy-hide">{{ i18n.t({ th: 'สแกนไม่ติด?', en: 'Can’t scan?' }) }}</h2>
         <p class="muted small easy-hide">
           {{ i18n.t({ th: 'พิมพ์รหัส 8 ตัวที่อยู่ใต้ QR แทนได้ ระบบจะถามสภาพ QR ต่อ', en: 'Type the 8-character code under the QR instead — we will ask about the QR’s condition' }) }}
@@ -116,20 +115,6 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   styles: `
     .checking {
       margin: 48px 0;
-    }
-    .cam-strip {
-      align-self: stretch;
-      margin: 0;
-      border-radius: var(--radius-xs);
-      background: rgb(0 0 0 / 45%);
-      padding: 4px 10px;
-      font-size: var(--fs-xs);
-      color: rgb(255 255 255 / 85%);
-    }
-    :host-context([data-mode='easy']) .aim {
-      margin-block-start: 40px;
-      font-size: var(--fs-xl);
-      text-align: center;
     }
   `,
 })
@@ -182,7 +167,7 @@ export class OfficerScan implements OnInit {
         <h1 class="text-lg">{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
         <p>{{ i18n.t({ th: 'ครั้งแรกต้องอนุญาตกล้องก่อน', en: 'Allow the camera the first time' }) }}</p>
       </div>
-      <section class="sheet mt-auto self-stretch -mx-4 text-text easy:mt-4" role="dialog" aria-modal="true" aria-labelledby="cam-title">
+      <section class="sheet mt-auto self-stretch -mx-4 text-text" role="dialog" aria-modal="true" aria-labelledby="cam-title">
         <h2 id="cam-title" class="flex items-center gap-2.5 text-md!">
           <span class="icon-bubble"><app-icon name="scan" [size]="20" /></span>
           {{ i18n.t({ th: 'แอปจะขอใช้กล้อง', en: 'The app will ask for the camera' }) }}
@@ -319,11 +304,6 @@ const CAMERA_NOTE: Record<string, Tr> = {
     .err {
       color: var(--sos);
     }
-    .tech {
-      font-size: var(--fs-xs);
-      line-height: 1.7;
-      padding: 8px 12px;
-    }
     :host-context([data-mode='easy']) input {
       font-size: var(--fs-2xl);
       min-block-size: 76px;
@@ -407,12 +387,6 @@ const CONDITIONS: { v: QrCondition; label: Tr; wide?: boolean }[] = [
     }
     .strong {
       font-weight: var(--fw-strong);
-    }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
     }
     .grid {
       display: grid;
@@ -508,10 +482,6 @@ export class OfficerQrCondition implements OnInit {
       display: block;
       margin-block-start: 4px;
     }
-    .tech {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
   `,
 })
 export class OfficerNotSystem {
@@ -570,10 +540,6 @@ const DENIED: Record<string, { title: Tr; body: Tr }> = {
     </div>
   `,
   styles: `
-    .tech {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
   `,
 })
 export class OfficerDenied {
@@ -658,12 +624,6 @@ const PROBLEMS: { v: ProblemReason; label: Tr }[] = [
     .err {
       color: var(--sos);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
     .spinner {
       position: relative;
       display: grid;
@@ -719,10 +679,6 @@ export class OfficerWake implements OnInit {
   protected readonly failed = signal(false);
   protected readonly waited = signal(0);
   private timer: ReturnType<typeof setInterval> | null = null;
-
-  protected copyQr(q: string): void {
-    void navigator.clipboard?.writeText(q).catch(() => undefined);
-  }
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
@@ -949,34 +905,6 @@ interface WakeLockSentinelLike {
         font-variant-numeric: tabular-nums;
       }
     }
-    .block {
-      display: block;
-    }
-    .grid3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      align-self: stretch;
-      div {
-        border-radius: var(--radius-xs);
-        background: var(--bg);
-        padding: 6px 8px;
-        font-size: var(--fs-xs);
-        color: var(--text-muted);
-      }
-      b {
-        display: block;
-        font-size: var(--fs-xs);
-        color: var(--text);
-      }
-    }
-    .tech {
-      align-self: stretch;
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
     .attempts {
       display: flex;
       align-items: center;
@@ -1018,14 +946,6 @@ export class OfficerBadge implements OnInit {
   /** เวลาที่เหลือของงานตรวจ (คนละตัวกับอายุ QR ประจำตัว) · 0 = ยังไม่รู้ */
   protected readonly jobLeft = signal(0);
   protected readonly jobWarn = JOB_WARN_S;
-  /** เวลาหมดอายุจริงจาก server (โหมดละเอียด) */
-  private readonly expiresIso = signal<string | null>(null);
-  protected readonly expText = computed(() => {
-    const iso = this.expiresIso();
-    return iso
-      ? fmtTime(iso, true)
-      : '—';
-  });
   private expiresAt = 0;
   private poll: ReturnType<typeof setInterval> | null = null;
   private clock: ReturnType<typeof setInterval> | null = null;
@@ -1101,7 +1021,6 @@ export class OfficerBadge implements OnInit {
     try {
       const b = await this.api.badge(this.id());
       this.qr.set(b.qr);
-      this.expiresIso.set(b.expires_at);
       this.expiresAt = new Date(b.expires_at).getTime();
       this.left.set(Math.ceil((this.expiresAt - Date.now()) / 1000));
       this.badgeError.set(false);
@@ -1187,11 +1106,6 @@ export class OfficerBadge implements OnInit {
     </div>
   `,
   styles: `
-    .tech {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
   `,
 })
 export class OfficerBadgeFailed implements OnInit {
@@ -1253,7 +1167,7 @@ const HOLD_STALE_MS = 120_000;
       <div class="result">
         <span class="big-icon white"><app-icon name="check" [size]="36" /></span>
         <h1>{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Inspection recorded' }) }}</h1>
-        <p class="house">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ ins()?.box?.house_no }} · {{ time(ins()?.checked_at) }}</p>
+        <p class="house">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ ins()?.box?.house_no }}@if (ins()?.checked_at) { · {{ time(ins()?.checked_at) }}}</p>
         <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านได้รับแจ้งเตือนแล้ว', en: 'The owner has been notified' }) }}</p>
         <!-- อยู่ในกล่องผล เพื่อให้ทั้งก้อนอยู่กลางจอ (กฎ .pad > .result:has(+ .push-end) ใน styles.css) -->
         @if (summary(); as s) {
@@ -1326,17 +1240,10 @@ const HOLD_STALE_MS = 120_000;
       font-size: var(--fs-md);
       font-weight: var(--fw-strong);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      line-height: 1.7;
-      color: rgb(255 255 255 / 82%);
-      overflow-wrap: break-word;
-    }
     .summary {
       align-self: stretch;
       margin-block-start: 8px;
-      background: rgb(255 255 255 / 15%);
+      background: rgb(0 0 0 / 20%);
       border-radius: var(--radius-sm);
       padding: 12px 14px;
     }

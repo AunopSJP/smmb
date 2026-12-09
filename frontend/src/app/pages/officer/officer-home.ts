@@ -5,10 +5,9 @@ import { apiError } from '../../core/api';
 import { DisplaySettings } from '../../core/display-settings';
 import { HouseNav } from '../../core/house-nav';
 import { I18n } from '../../core/i18n';
-import { hhmm, InspectionApi, type MyLog, type OfficerSummary } from '../../core/inspection-api';
+import { hhmm, InspectionApi, type OfficerSummary } from '../../core/inspection-api';
 import { houseHead, houseRest, noneReadyNow, notReadyLabel, orderHouses } from './officer-summary';
 import { Session } from '../../core/session';
-import { fmtWhen } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
@@ -18,20 +17,6 @@ import { liveRefresh } from '../../core/live-refresh';
 
 /** SOS ต้องขึ้นเร็ว — ดึงหน้าหลักใหม่ทุก 5 วิ (และทันทีเมื่อมีแจ้งเตือนเข้า/กลับมาที่แอป) */
 const REFRESH_MS = 5_000;
-
-/** นาทีของวันเวลาไทย (0–1439) — ใช้วาดแถบเวลาตรวจในโหมดละเอียด */
-const bkkMinutes = (): number => {
-  const [h, m] = new Date()
-    .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' })
-    .split(':')
-    .map(Number);
-  return h * 60 + m;
-};
-
-const toMinutes = (hhmm: string): number | null => {
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
-  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
-};
 
 /** O01 หน้าหลักเจ้าหน้าที่ (api.md §6.1) · O01-d นอกเวลาตรวจ · O01-e ตรวจครบแล้ว — ข้อมูลจริง */
 @Component({
@@ -210,17 +195,12 @@ export class OfficerHome {
   protected readonly url = screenUrl;
   protected readonly time = hhmm;
   protected readonly s = signal<OfficerSummary | null>(null);
-  protected readonly logs = signal<MyLog[]>([]);
   protected readonly error = signal(false);
-  private readonly nowMin = signal(bkkMinutes());
-  private logsAt = 0;
   protected readonly caption = computed(() => this.session.me()?.agency?.name ?? '');
   protected readonly windowText = computed(() => {
     const w = this.s()?.window;
     return w ? `${w.start}–${w.end}` : '';
   });
-  protected readonly zoneLabel = computed(() => this.s()?.window?.zone_name ?? '—');
-  protected readonly pushOn = computed(() => this.session.me()?.push.subscribed === true);
   protected readonly percent = computed(() => {
     const s = this.s();
     return s && s.houses_total ? Math.round((s.houses_checked / s.houses_total) * 100) : 0;
@@ -238,23 +218,6 @@ export class OfficerHome {
     const s = this.s();
     return !!s && noneReadyNow(s.houses, s.in_window);
   });
-  /** ช่วงเวลาตรวจบนแถบ 24 ชม. (รอบข้ามเที่ยงคืน = สองช่วง) */
-  protected readonly windowSegments = computed(() => {
-    const w = this.s()?.window;
-    if (!w) return [];
-    const start = toMinutes(w.start);
-    const end = toMinutes(w.end);
-    if (start === null || end === null) return [];
-    const pct = (n: number) => (n / 1440) * 100;
-    return end >= start
-      ? [{ left: pct(start), width: pct(end - start) }]
-      : [
-          { left: pct(start), width: pct(1440 - start) },
-          { left: 0, width: pct(end) },
-        ];
-  });
-  protected readonly nowPct = computed(() => (this.nowMin() / 1440) * 100);
-
   constructor() {
     void this.load();
     liveRefresh(() => this.load(), REFRESH_MS);
@@ -263,7 +226,6 @@ export class OfficerHome {
   async load(): Promise<void> {
     try {
       this.s.set(await this.api.summary());
-      this.nowMin.set(bkkMinutes());
       this.error.set(false);
     } catch (err) {
       if (apiError(err).status !== 401) this.error.set(true);
@@ -282,9 +244,4 @@ export class OfficerHome {
   protected readonly houseHead = houseHead;
 
   protected readonly houseRest = houseRest;
-
-  /** เวลาเต็ม (วันที่ + เวลา) สำหรับโหมดละเอียด */
-  protected fullStamp(iso: string | null): string {
-    return iso ? fmtWhen(iso, this.i18n.lang()) : '';
-  }
 }

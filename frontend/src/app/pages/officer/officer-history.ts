@@ -5,7 +5,7 @@ import { I18n, type Tr } from '../../core/i18n';
 import { DisplaySettings } from '../../core/display-settings';
 import { InspectionApi, type MyLog } from '../../core/inspection-api';
 import { Session } from '../../core/session';
-import { bkkDay, fmtDay, fmtTime, fmtWhenSec } from '../../core/time';
+import { bkkDay, fmtDay, fmtTime } from '../../core/time';
 import { houseHead } from './officer-summary';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
@@ -227,10 +227,5 @@ export class OfficerHistory {
   /** เวลา 24 ชม. (วันอยู่ในหัวข้อกลุ่ม) */
   protected time(iso: string): string {
     return fmtTime(iso);
-  }
-
-  /** เวลาเต็มพร้อมวันที่และวินาที (โหมดละเอียด) */
-  protected stamp(iso: string): string {
-    return fmtWhenSec(iso, this.i18n.lang());
   }
 }
