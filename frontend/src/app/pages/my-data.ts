@@ -31,10 +31,11 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
   selector: 'app-my-data',
   imports: [RouterLink, PageHeader, Icon, EmptyState, LoadingRows, ConfirmDialog, ToastHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' })" [back]="back()" />
 
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       @if (api.availability() === 'no') {
         <app-empty-state
           [title]="i18n.t({ th: 'ฟีเจอร์นี้ยังไม่เปิดให้ใช้', en: 'This feature isn’t available yet' })"
@@ -50,7 +51,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
       } @else {
         <!-- 1) เครื่องที่ล็อกอิน -->
         <section class="card stack">
-          <h2 class="head"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เครื่องที่ล็อกอินอยู่', en: 'Signed-in devices' }) }}</h2>
+          <h2 class="head flex items-center gap-2 text-base"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เครื่องที่ล็อกอินอยู่', en: 'Signed-in devices' }) }}</h2>
           <p class="muted small easy-hide">{{ i18n.t({ th: 'เห็นเครื่องที่ไม่ใช่ของคุณ? กด “ออกจากเครื่องนั้น” แล้วเปลี่ยนรหัสผ่านทันที', en: 'See a device that isn’t yours? Sign it out, then change your password right away.' }) }}</p>
           @if (sessionsFailed()) {
             <app-empty-state kind="error" compact (retry)="loadSessions()" />
@@ -59,15 +60,15 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
           } @else {
             <div class="devices">
               @for (s of sessions(); track s.id) {
-                <div class="device">
-                  <span class="grow">
+                <div class="device flex items-center gap-3 py-2 flex-wrap [.device+&]:border-t [.device+&]:border-line">
+                  <span class="flex-1 min-w-[12ch]">
                     <strong>{{ s.device_label || i18n.t({ th: 'ไม่ทราบเครื่อง', en: 'Unknown device' }) }}</strong>
                     <span class="muted small block [display:block]">{{ i18n.t({ th: 'ใช้ล่าสุด ', en: 'Last used ' }) }}{{ when(s.last_used_at) }}</span>
                   </span>
                   @if (s.current) {
                     <span class="chip ok">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>
                   } @else {
-                    <button type="button" class="btn secondary sm" [disabled]="busy()" (click)="revoke(s)">{{ i18n.t({ th: 'ออกจากเครื่องนั้น', en: 'Sign it out' }) }}</button>
+                    <button type="button" class="btn secondary sm w-auto!" [disabled]="busy()" (click)="revoke(s)">{{ i18n.t({ th: 'ออกจากเครื่องนั้น', en: 'Sign it out' }) }}</button>
                   }
                 </div>
               } @empty {
@@ -82,7 +83,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
 
         <!-- 2) ส่งออกข้อมูล -->
         <section class="card stack">
-          <h2 class="head"><app-icon name="list" [size]="20" />{{ i18n.t({ th: 'ส่งออกข้อมูลของฉัน', en: 'Export my data' }) }}</h2>
+          <h2 class="head flex items-center gap-2 text-base"><app-icon name="list" [size]="20" />{{ i18n.t({ th: 'ส่งออกข้อมูลของฉัน', en: 'Export my data' }) }}</h2>
           <p class="muted small">{{ i18n.t({ th: 'ได้ไฟล์ข้อมูลของบัญชีนี้ ไม่รวมข้อมูลของคนอื่น', en: 'A file with this account’s data only, never anyone else’s' }) }}</p>
           <button type="button" class="btn secondary" [disabled]="busy()" (click)="exportData()">{{ i18n.t({ th: 'ส่งออกข้อมูล', en: 'Export data' }) }}</button>
           @if (exportLink(); as link) {
@@ -97,8 +98,8 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
         </section>
 
         <!-- 3) ลบบัญชี 3 ขั้น -->
-        <section class="card stack danger-zone">
-          <h2 class="head"><app-icon name="alert" [size]="20" />{{ i18n.t({ th: 'ลบบัญชีของฉัน', en: 'Delete my account' }) }}</h2>
+        <section class="card stack danger-zone border border-[var(--line-strong,var(--line))]">
+          <h2 class="head flex items-center gap-2 text-base"><app-icon name="alert" [size]="20" />{{ i18n.t({ th: 'ลบบัญชีของฉัน', en: 'Delete my account' }) }}</h2>
 
           @switch (step()) {
             @case ('preview') {
@@ -154,7 +155,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
               @if (deleteError(); as e) {
                 <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
               }
-              <div class="two">
+              <div class="two grid grid-cols-2 gap-2">
                 <button type="button" class="btn secondary" [disabled]="busy()" (click)="backToPreview()">{{ i18n.t({ th: 'ย้อนกลับ', en: 'Back' }) }}</button>
                 <button type="button" class="btn danger" [disabled]="!canDelete()" (click)="deleteAccount()">{{ busy() ? i18n.t({ th: 'กำลังลบ…', en: 'Deleting…' }) : i18n.t({ th: 'ลบบัญชีถาวร', en: 'Delete permanently' }) }}</button>
               </div>
@@ -175,23 +176,6 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
     <!-- หน้านี้อยู่นอก AreaShell จึงต้องมีกล่องยืนยันและ toast ของตัวเอง -->
     <app-confirm-dialog />
     <app-toast />
-  `,
-  styles: `
-    :host {
-      display: block;
-      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
-      max-inline-size: 720px;
-      margin-inline: auto;
-    }
-    .grow { flex: 1; min-inline-size: 0; }
-    .head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-base); }
-    .device { display: flex; align-items: center; gap: 12px; padding-block: 8px; flex-wrap: wrap; }
-    .device + .device { border-block-start: 1px solid var(--line); }
-    .device .grow { min-inline-size: 12ch; }
-    .sm { inline-size: auto; }
-    .danger-zone { border: 1px solid var(--line-strong, var(--line)); }
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .push-end { margin-block-start: auto; }
   `,
 })
 export class MyData {

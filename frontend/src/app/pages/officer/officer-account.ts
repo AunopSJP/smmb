@@ -18,7 +18,7 @@ import { Confirm } from '../../shared/confirm-dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       <app-push-status [required]="true" deviceLabel="officer" />
 
       <section class="card who flex flex-col gap-[4px] easy-hide">
@@ -29,9 +29,9 @@ import { Confirm } from '../../shared/confirm-dialog';
         } @else if (error()) {
           <span class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดข้อมูลโซนไม่สำเร็จ', en: 'Could not load patrol assignment' }) }}</span>
         } @else if (summary()?.window; as w) {
-          <span class="zone">{{ w.zone_name }} · {{ w.start }}–{{ w.end }}</span>
+          <span class="zone font-strong">{{ w.zone_name }} · {{ w.start }}–{{ w.end }}</span>
         } @else {
-          <span class="zone">{{ summary()?.houses_total ? i18n.t({ th: 'ไม่มีรอบตรวจถัดไปวันนี้', en: 'No more patrol windows today' }) : i18n.t({ th: 'ยังไม่ถูกจัดเข้าโซน', en: 'Not assigned to a zone' }) }}</span>
+          <span class="zone font-strong">{{ summary()?.houses_total ? i18n.t({ th: 'ไม่มีรอบตรวจถัดไปวันนี้', en: 'No more patrol windows today' }) : i18n.t({ th: 'ยังไม่ถูกจัดเข้าโซน', en: 'Not assigned to a zone' }) }}</span>
         }
       </section>
 
@@ -66,21 +66,10 @@ import { Confirm } from '../../shared/confirm-dialog';
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
       </nav>
-      <nav class="menu mydata"><app-my-data-link /></nav>
+      <nav class="menu mydata [&:not(:has(.menu-row))]:hidden"><app-my-data-link /></nav>
       <p class="muted small">{{ i18n.t({ th: 'ลืมรหัสผ่าน ติดต่อหัวหน้าให้รีเซ็ต', en: 'Forgot your password? Ask your head to reset it' }) }}</p>
-      <button type="button" class="btn secondary signout push-end" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
+      <button type="button" class="btn secondary signout push-end [box-shadow:inset_0_0_0_1.5px_var(--line)]!" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
-  `,
-  styles: `
-    .grow { flex: 1; min-inline-size: 0; }
-    /* ลิงก์ซ่อนตัวเองเมื่อ backend ยังไม่พร้อม — กันการ์ดเมนูว่าง */
-    .mydata:not(:has(.menu-row)) { display: none; }
-    .zone { font-weight: var(--fw-strong); }
-    .block { display: block; }
-    .icon-bubble.ok { background: var(--ok-bg); color: var(--ok); }
-    .push-toggle { min-block-size: 44px; padding: 6px 12px; }
-    .signout { color: var(--brand-text); box-shadow: inset 0 0 0 1.5px var(--line); }
-    .tech { margin: 0; font-size: var(--fs-xs); color: var(--text-muted); }
   `,
 })
 export class OfficerAccount {

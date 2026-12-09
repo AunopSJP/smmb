@@ -91,15 +91,15 @@ export function mergeRepeats(list: Notification[]): NotificationRow[] {
     <!-- แถบกรองแบบเส้นใต้: ไม่มีรางเทา/แคปซูล/วงแดง — ตัวที่เลือกบอกด้วยเส้นใต้กับน้ำหนักตัวอักษร · ห้ามตัดคำในแท็บ ให้แท็บกว้างตามข้อความแล้วค่อยตัดบรรทัดที่แถบแทน -->
     <div class="flex items-end justify-between flex-wrap gap-x-3 border-b border-line">
       <div class="segmented easy-hide flex-none! gap-5! p-0! rounded-none! bg-transparent!" role="group" [attr.aria-label]="i18n.t({ th: 'กรองการแจ้งเตือน', en: 'Filter notifications' })">
-        <button type="button" class="flex-none! min-h-11! mb-[-1px]! px-0.5! border-b-2! border-transparent! rounded-none! bg-transparent! [box-shadow:none]! text-text-muted! whitespace-nowrap aria-pressed:border-brand-text! aria-pressed:text-text!" [attr.aria-pressed]="!onlyUnread()" (click)="onlyUnread.set(false)">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
-        <button type="button" class="flex-none! min-h-11! mb-[-1px]! px-0.5! border-b-2! border-transparent! rounded-none! bg-transparent! [box-shadow:none]! text-text-muted! whitespace-nowrap aria-pressed:border-brand-text! aria-pressed:text-text!" [attr.aria-pressed]="onlyUnread()" (click)="onlyUnread.set(true)">
+        <button type="button" class="flex-none! min-h-11! mb-[-1px]! py-0! px-0.5! border-b-2! border-transparent! rounded-none! bg-transparent! [box-shadow:none]! text-text-muted! whitespace-nowrap aria-pressed:border-brand-text! aria-pressed:text-text!" [attr.aria-pressed]="!onlyUnread()" (click)="onlyUnread.set(false)">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
+        <button type="button" class="flex-none! min-h-11! mb-[-1px]! py-0! px-0.5! border-b-2! border-transparent! rounded-none! bg-transparent! [box-shadow:none]! text-text-muted! whitespace-nowrap aria-pressed:border-brand-text! aria-pressed:text-text!" [attr.aria-pressed]="onlyUnread()" (click)="onlyUnread.set(true)">
           {{ i18n.t({ th: 'ยังไม่อ่าน', en: 'Unread' }) }}
           @if (unreadCount()) {
             <span class="ms-1 text-brand-text font-strong tabular-nums">{{ unreadCount() }}</span>
           }
         </button>
       </div>
-      <button type="button" class="inline-flex min-h-11 items-center gap-1.5 ms-auto px-0.5 border-0 bg-transparent text-brand-text [font:inherit] text-sm font-strong cursor-pointer disabled:text-text-muted disabled:opacity-60 disabled:cursor-default" [disabled]="!unreadCount() || marking()" (click)="readAll()">
+      <button type="button" class="inline-flex min-h-11 items-center gap-1.5 ms-auto py-0 px-0.5 border-0 bg-transparent text-brand-text [font:inherit] text-sm! font-strong! cursor-pointer disabled:text-text-muted disabled:opacity-60 disabled:cursor-default" [disabled]="!unreadCount() || marking()" (click)="readAll()">
         <app-icon name="check" [size]="16" />
         {{ i18n.t({ th: 'อ่านทั้งหมด', en: 'Mark all read' }) }}
       </button>

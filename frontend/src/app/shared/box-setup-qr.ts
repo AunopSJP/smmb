@@ -33,29 +33,30 @@ export function setupQrLink(boxId: string, secret: string, serverUrl: string): s
   selector: 'app-box-setup-qr',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, QrImage],
+  host: { class: 'block' },
   template: `
     @if (link(); as l) {
       @if (mode() === 'link') {
-        <div class="stack setup" role="group" [attr.aria-label]="i18n.t({ th: 'ตั้งค่าตู้ด้วยมือถือเครื่องนี้', en: 'Set up the box with this phone' })">
-          <p class="setup-warn [inline-size:100%] p-[10px_12px] rounded-[var(--radius-sm)] bg-sos-bg text-sos-fg"><app-icon name="alert" [size]="18" /> {{ i18n.t({ th: 'ลิงก์นี้เท่ากับรหัสลับ ห้ามส่งต่อ', en: 'This link equals the device secret — do not share it' }) }}</p>
+        <div class="stack setup items-center text-center" role="group" [attr.aria-label]="i18n.t({ th: 'ตั้งค่าตู้ด้วยมือถือเครื่องนี้', en: 'Set up the box with this phone' })">
+          <p class="setup-warn text-sm font-strong [inline-size:100%] p-[10px_12px] rounded-[var(--radius-sm)] bg-sos-bg text-sos-fg"><app-icon name="alert" [size]="18" /> {{ i18n.t({ th: 'ลิงก์นี้เท่ากับรหัสลับ ห้ามส่งต่อ', en: 'This link equals the device secret — do not share it' }) }}</p>
           <ol class="steps m-[0] ps-[20px] text-start">
             <li>{{ i18n.t({ th: 'ไปที่การตั้งค่า Wi-Fi แล้วต่อ Wi-Fi ของตู้ (MAILBOX-…) · อย่าปิดแอปนี้', en: 'Open Wi-Fi settings and join the box network (MAILBOX-…) · keep this app open' }) }}</li>
             <li>{{ i18n.t({ th: 'กลับมาที่แอปนี้ แล้วกดปุ่มด้านล่าง', en: 'Come back here and tap the button below' }) }}</li>
             <li>{{ i18n.t({ th: 'เลือก Wi-Fi บ้านในหน้าตั้งค่าของตู้ แล้วกลับมาใช้อินเทอร์เน็ตตามปกติ', en: 'Pick the home Wi-Fi on the box page, then switch back to your normal internet' }) }}</li>
           </ol>
-          <a class="btn" [href]="l" target="_blank" rel="noopener noreferrer">{{ i18n.t({ th: 'เปิดหน้าตั้งค่าตู้', en: 'Open the box setup page' }) }}</a>
+          <a class="btn w-full!" [href]="l" target="_blank" rel="noopener noreferrer">{{ i18n.t({ th: 'เปิดหน้าตั้งค่าตู้', en: 'Open the box setup page' }) }}</a>
           <p class="muted small">{{ i18n.t({ th: 'จะซ่อนเองใน 10 นาที', en: 'Hides by itself in 10 minutes' }) }}</p>
-          <button type="button" class="btn secondary" (click)="hide()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+          <button type="button" class="btn secondary w-full!" (click)="hide()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
         </div>
       } @else {
-      <div class="stack setup" role="group" [attr.aria-label]="i18n.t({ th: 'QR ตั้งค่าตู้', en: 'Box setup QR' })">
-        <p class="setup-warn [inline-size:100%] p-[10px_12px] rounded-[var(--radius-sm)] bg-sos-bg text-sos-fg"><app-icon name="alert" [size]="18" /> {{ i18n.t({ th: 'QR นี้เท่ากับรหัสลับ ห้ามถ่ายภาพหรือส่งต่อ', en: 'This QR equals the device secret — do not photograph or share it' }) }}</p>
+      <div class="stack setup items-center text-center" role="group" [attr.aria-label]="i18n.t({ th: 'QR ตั้งค่าตู้', en: 'Box setup QR' })">
+        <p class="setup-warn text-sm font-strong [inline-size:100%] p-[10px_12px] rounded-[var(--radius-sm)] bg-sos-bg text-sos-fg"><app-icon name="alert" [size]="18" /> {{ i18n.t({ th: 'QR นี้เท่ากับรหัสลับ ห้ามถ่ายภาพหรือส่งต่อ', en: 'This QR equals the device secret — do not photograph or share it' }) }}</p>
         <div class="qr-box [inline-size:min(100%,_240px)] p-[10px] rounded-[var(--radius-sm)] bg-qr-bg">
           <app-qr-image [text]="l" [label]="i18n.t({ th: 'QR ตั้งค่าตู้ ', en: 'Setup QR ' }) + boxId()" />
         </div>
         <p class="muted small">{{ i18n.t({ th: 'สแกนด้วยมือถือที่ต่อ Wi-Fi ของตู้อยู่แล้ว — หน้า portal จะกรอก URL เซิร์ฟเวอร์ รหัสตู้ และรหัสลับให้เอง', en: 'Scan with the phone already on the box Wi-Fi — the portal fills in the server URL, box ID and secret.' }) }}</p>
         <p class="muted small">{{ i18n.t({ th: 'จะซ่อนเองใน 2 นาที', en: 'Hides by itself in 2 minutes' }) }}</p>
-        <button type="button" class="btn secondary" (click)="hide()">{{ i18n.t({ th: 'ปิด QR', en: 'Close QR' }) }}</button>
+        <button type="button" class="btn secondary w-full!" (click)="hide()">{{ i18n.t({ th: 'ปิด QR', en: 'Close QR' }) }}</button>
       </div>
       }
     } @else {
@@ -79,20 +80,6 @@ export function setupQrLink(boxId: string, secret: string, serverUrl: string): s
     }
   `,
   styles: `
-    :host {
-      display: block;
-    }
-    .setup .btn {
-      inline-size: 100%;
-    }
-    .setup {
-      align-items: center;
-      text-align: center;
-    }
-    .setup-warn {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
     /* ห้ามติดไปกับใบพิมพ์โดยไม่ตั้งใจ — QR นี้เท่ากับรหัสลับ */
     @media print {
       :host {

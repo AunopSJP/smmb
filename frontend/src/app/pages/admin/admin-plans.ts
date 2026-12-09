@@ -36,9 +36,9 @@ function todayInBangkok(): string {
   selector: 'app-user-plan',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card plan">
-      <div class="head">
-        <strong class="grow">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</strong>
+    <section class="card plan flex flex-col gap-2.5">
+      <div class="head flex items-center gap-2">
+        <strong class="flex-1">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</strong>
         <span class="chip" [class.ok]="st().tone === 'ok'" [class.warn]="st().tone === 'warn'" [class.danger]="st().tone === 'danger'">{{ i18n.t(st().label) }}</span>
       </div>
       @if (current(); as c) {
@@ -67,7 +67,7 @@ function todayInBangkok(): string {
           <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
         }
         <p class="muted small">{{ i18n.t({ th: 'เริ่มใช้วันนี้ · แพ็กเดิมปิดวันนี้และเก็บไว้ในประวัติ', en: 'Starts today · the old plan ends today and stays in the history' }) }}</p>
-        <div class="two">
+        <div class="two grid grid-cols-[1fr_1fr] gap-2.5">
           <button type="button" class="btn secondary" [disabled]="saving()" (click)="editing.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
           <button type="button" class="btn" [disabled]="saving()" (click)="save()">{{ i18n.t({ th: saving() ? 'กำลังบันทึก…' : 'บันทึก', en: saving() ? 'Saving…' : 'Save' }) }}</button>
         </div>
@@ -76,8 +76,8 @@ function todayInBangkok(): string {
       }
 
       <details class="easy-hide">
-        <summary>{{ i18n.t({ th: 'ประวัติแพ็กเกจ', en: 'Plan history' }) }} ({{ history().length }})</summary>
-        <ul class="history">
+        <summary class="cursor-pointer font-strong min-h-11">{{ i18n.t({ th: 'ประวัติแพ็กเกจ', en: 'Plan history' }) }} ({{ history().length }})</summary>
+        <ul class="history list-none mt-2 mx-0 mb-0 p-0 flex flex-col gap-2">
           @for (h of history(); track $index) {
             <li>
               <strong>{{ planName(h.plan_code) }}</strong> · {{ date(h.starts_at) }} – {{ h.ends_at ? date(h.ends_at) : i18n.t({ th: 'ปัจจุบัน', en: 'now' }) }}
@@ -88,42 +88,6 @@ function todayInBangkok(): string {
       </details>
       <p class="muted small">{{ i18n.t({ th: 'SOS และการตรวจตู้ใช้ได้เสมอ ไม่ขึ้นกับแพ็กเกจ', en: 'SOS and inspections always work, whatever the plan' }) }}</p>
     </section>
-  `,
-  styles: `
-    .plan {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .head {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .grow {
-      flex: 1;
-    }
-    .block {
-      display: block;
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    summary {
-      cursor: pointer;
-      font-weight: var(--fw-strong);
-      min-block-size: 44px;
-    }
-    .history {
-      list-style: none;
-      margin: 8px 0 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
   `,
 })
 export class UserPlan {
@@ -244,16 +208,16 @@ export class UserPlan {
       }
       <!-- โหมดง่าย (AdmPlans_E): เฉพาะแพ็กเริ่มต้น + จำนวนบัญชี -->
       @if (defaultPlan(); as d) {
-        <section class="card easy-only easy-plan">
-          <strong>{{ i18n.t(name(d)) }}</strong>
-          <span>{{ i18n.t({ th: 'แพ็กเริ่มต้น · ผู้ใช้ ', en: 'Default plan · ' }) }}{{ d.owners_count }} {{ i18n.t({ th: 'บัญชี', en: 'accounts' }) }}</span>
+        <section class="card easy-only easy-plan flex flex-col gap-1.5 text-center py-6! px-5!">
+          <strong class="text-2xl leading-[1.3]">{{ i18n.t(name(d)) }}</strong>
+          <span class="text-base text-text-muted">{{ i18n.t({ th: 'แพ็กเริ่มต้น · ผู้ใช้ ', en: 'Default plan · ' }) }}{{ d.owners_count }} {{ i18n.t({ th: 'บัญชี', en: 'accounts' }) }}</span>
         </section>
       }
       <p class="muted small easy-only">{{ i18n.t({ th: 'ช่วงทดลองมีแค่แพ็กเกจฟรี · SOS และการตรวจตู้ใช้ได้ทุกแพ็ก · ไม่มีการชำระเงิน', en: 'The trial has only the free plan · SOS and inspections work on every plan · no payments' }) }}</p>
-      <div class="plans easy-hide">
+      <div class="plans easy-hide grid grid-cols-[repeat(auto-fill,minmax(260px,320px))] justify-start gap-3.5">
         @for (p of plans(); track p.code) {
           @if (editingCode() === p.code) {
-            <form class="plan-card stack edit" (submit)="$event.preventDefault(); saveEdit(p.code)">
+            <form class="plan-card stack edit flex flex-col gap-2! py-[18px] px-5 border border-line-strong rounded-card bg-surface min-w-0" (submit)="$event.preventDefault(); saveEdit(p.code)">
               <strong>{{ i18n.t({ th: 'แก้ไขแพ็กเกจ', en: 'Edit plan' }) }} · <span class="mono">{{ p.code }}</span></strong>
               <label class="field">
                 <span>{{ i18n.t({ th: 'ชื่อ (ไทย)', en: 'Name (Thai)' }) }}</span>
@@ -271,15 +235,15 @@ export class UserPlan {
               @if (error(); as e) {
                 <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
               }
-              <div class="two">
+              <div class="two grid grid-cols-[1fr_1fr] gap-2.5">
                 <button type="button" class="btn secondary" [disabled]="busy() !== null" (click)="cancelEdit()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
                 <button type="submit" class="btn" [disabled]="busy() !== null">{{ busy() === p.code ? i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) : i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
               </div>
             </form>
           } @else {
-          <article class="plan-card" [class.default]="p.is_default">
-            <header>
-              <strong>{{ i18n.t(name(p)) }}</strong>
+          <article class="plan-card flex flex-col gap-2 py-[18px] px-5 border border-line-strong rounded-card bg-surface min-w-0 [&.default]:border-ok [&.default]:[box-shadow:inset_0_0_0_1px_var(--ok)]" [class.default]="p.is_default">
+            <header class="flex items-center justify-between gap-2.5">
+              <strong class="text-md">{{ i18n.t(name(p)) }}</strong>
               @if (p.is_default) {
                 <span class="chip ok">{{ i18n.t({ th: 'เริ่มต้น', en: 'Default' }) }}</span>
               } @else if (!p.is_active) {
@@ -289,16 +253,16 @@ export class UserPlan {
               }
             </header>
             @if (p.price_note) {
-              <p class="price">{{ p.price_note }}</p>
+              <p class="price m-0 text-text-muted text-sm">{{ p.price_note }}</p>
             }
-            <p class="owners"><b>{{ p.owners_count }}</b> {{ i18n.t({ th: 'เจ้าของบ้าน', en: 'owners' }) }}</p>
-            <div class="actions">
-              <button type="button" class="mini" [disabled]="busy() !== null" (click)="startEdit(p)">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+            <p class="owners mt-1 mx-0 mb-0.5 text-text-muted text-sm"><b class="text-xl text-text tabular-nums">{{ p.owners_count }}</b> {{ i18n.t({ th: 'เจ้าของบ้าน', en: 'owners' }) }}</p>
+            <div class="actions flex flex-wrap gap-1.5 items-center mt-auto pt-1.5">
+              <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="startEdit(p)">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
               @if (!p.is_default && p.is_active) {
-                <button type="button" class="mini" [disabled]="busy() !== null" (click)="setDefault(p.code)">{{ i18n.t({ th: 'ตั้งเป็นเริ่มต้น', en: 'Make default' }) }}</button>
+                <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="setDefault(p.code)">{{ i18n.t({ th: 'ตั้งเป็นเริ่มต้น', en: 'Make default' }) }}</button>
               }
               @if (!p.is_default) {
-                <button type="button" class="mini" [disabled]="busy() !== null" (click)="toggle(p.code, !p.is_active)">
+                <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="toggle(p.code, !p.is_active)">
                   {{ p.is_active ? i18n.t({ th: 'ปิดให้เลือก', en: 'Stop offering' }) : i18n.t({ th: 'เปิดให้เลือก', en: 'Offer again' }) }}
                 </button>
               }
@@ -331,7 +295,7 @@ export class UserPlan {
           @if (error(); as e) {
             <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
           }
-          <div class="two">
+          <div class="two grid grid-cols-[1fr_1fr] gap-2.5">
             <button type="button" class="btn secondary" [disabled]="busy() !== null" (click)="adding.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
             <button type="submit" class="btn" [disabled]="busy() !== null">{{ i18n.t({ th: busy() === 'create' ? 'กำลังบันทึก…' : 'เพิ่ม', en: busy() === 'create' ? 'Saving…' : 'Add' }) }}</button>
           </div>
@@ -340,116 +304,6 @@ export class UserPlan {
         <button type="button" class="btn secondary easy-hide" (click)="startAdd()">{{ i18n.t({ th: 'เพิ่มแพ็กเกจ', en: 'Add a plan' }) }}</button>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    .plan {
-      align-items: flex-start;
-    }
-    .easy-plan {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      text-align: center;
-      padding: 24px 20px;
-      border-radius: var(--radius);
-    }
-    .easy-plan strong {
-      font-size: var(--fs-2xl);
-      line-height: 1.3;
-    }
-    .easy-plan span {
-      font-size: var(--fs-base);
-      color: var(--text-muted);
-    }
-    .plans {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 320px));
-      justify-content: start;
-      gap: 14px;
-    }
-    .plan-card {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 18px 20px;
-      border: 1px solid var(--line-strong, var(--line));
-      border-radius: var(--radius);
-      background: var(--surface);
-      min-inline-size: 0;
-    }
-    .plan-card.default {
-      border-color: var(--ok);
-      box-shadow: inset 0 0 0 1px var(--ok);
-    }
-    .plan-card header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .plan-card header strong {
-      font-size: var(--fs-md);
-    }
-    .plan-card .price {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-    }
-    .plan-card .owners {
-      margin: 4px 0 2px;
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-    }
-    .plan-card .owners b {
-      font-size: var(--fs-xl);
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-    .mini {
-      min-block-size: 44px;
-      padding: 4px 12px;
-      border-radius: var(--radius-lg);
-      border: 1.5px solid var(--line);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .plan-card .actions {
-      margin-block-start: auto;
-      padding-block-start: 6px;
-    }
-    @media (min-width: 1024px) {
-      .mini {
-        border-width: 1px;
-      }
-      @media (hover: hover) {
-        .mini:hover:not([disabled]) {
-          background: var(--icon-bg);
-        }
-      }
-    }
   `,
 })
 export class AdminPlans implements OnInit {

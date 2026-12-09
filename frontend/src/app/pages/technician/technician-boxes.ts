@@ -36,7 +36,7 @@ const houseText = (houseNo: string | null): Tr =>
           @for (b of list; track b.id) {
             <a class="row" [routerLink]="url('T04')" [queryParams]="{ id: b.id }">
               <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
-              <span class="grow">
+              <span class="flex-1 min-w-0 text-start">
                 <strong>{{ b.id }}</strong>
                 <span class="small block [display:block]">{{ i18n.t(house(b.house_no)) }}</span>
                 <span class="muted small block [display:block]">{{ i18n.t({ th: 'ดูได้ถึง ', en: 'Access until ' }) }}{{ when(b.assigned_until) }}</span>
@@ -55,19 +55,12 @@ const houseText = (houseNo: string | null): Tr =>
       }
 
       <nav class="list">
-        <a class="menu-row" routerLink="/settings/display"><app-icon name="sun" [size]="20" /><span class="grow">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</span></a>
-        <a class="menu-row" [routerLink]="url('A14')"><app-icon name="user" [size]="20" /><span class="grow">{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</span></a>
-        <a class="menu-row" routerLink="/settings/my-data"><app-icon name="list" [size]="20" /><span class="grow">{{ i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' }) }}</span></a>
-        <button type="button" class="menu-row" (click)="signout()"><app-icon name="signout" [size]="20" /><span class="grow">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</span></button>
+        <a class="menu-row" routerLink="/settings/display"><app-icon name="sun" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</span></a>
+        <a class="menu-row" [routerLink]="url('A14')"><app-icon name="user" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</span></a>
+        <a class="menu-row" routerLink="/settings/my-data"><app-icon name="list" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' }) }}</span></a>
+        <button type="button" class="menu-row" (click)="signout()"><app-icon name="signout" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</span></button>
       </nav>
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-      text-align: start;
-    }
   `,
 })
 export class TechnicianBoxes {
@@ -114,7 +107,7 @@ export class TechnicianBoxes {
     <app-page-header [caption]="i18n.t({ th: 'ช่างติดตั้ง', en: 'Installer' })" [title]="id() ?? ''" [back]="url('T03')" />
     @if (box(); as b) {
       <div class="stack">
-        <p class="status" [class.ok]="online()" role="status">
+        <p class="px-3.5 py-3 rounded-control" [class]="online() ? 'bg-ok-bg text-ok' : 'bg-icon-bg text-text-muted'" role="status">
           <strong>{{ i18n.t(house(b.house_no)) }}</strong><br />
           {{ online() ? i18n.t({ th: 'ตู้เชื่อมต่ออินเทอร์เน็ตแล้ว', en: 'Box is online' }) : i18n.t({ th: 'ตู้ยังไม่เชื่อมต่ออินเทอร์เน็ต', en: 'The box is not online yet' }) }}
           · {{ i18n.t(seen(b.last_seen_at)) }}
@@ -130,8 +123,8 @@ export class TechnicianBoxes {
 
         <h2 class="section-title">{{ i18n.t({ th: '3 · เจ้าของบ้านผูกตู้', en: '3 · The owner binds the box' }) }}</h2>
         @if (b.activation; as a) {
-          <figure class="card activation">
-            <app-qr-image [text]="a.url" level="H" [label]="i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' })" />
+          <figure class="card activation flex flex-col items-center gap-2.5 m-0 text-center">
+            <app-qr-image class="w-[min(100%,260px)] p-2.5 rounded-control bg-[var(--qr-bg)]" [text]="a.url" level="H" [label]="i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' })" />
             <figcaption>
               <strong>{{ i18n.t({ th: 'QR เปิดใช้ตู้', en: 'Activation QR' }) }}</strong><br />
               {{ a.print_code }}<br />
@@ -139,39 +132,13 @@ export class TechnicianBoxes {
             </figcaption>
           </figure>
         } @else if (b.bound) {
-          <p class="status ok" role="status">{{ i18n.t({ th: 'ผูกกับเจ้าของบ้านแล้ว', en: 'Already bound to an owner' }) }}</p>
+          <p class="px-3.5 py-3 rounded-control bg-ok-bg text-ok" role="status">{{ i18n.t({ th: 'ผูกกับเจ้าของบ้านแล้ว', en: 'Already bound to an owner' }) }}</p>
         } @else {
           <p class="muted">{{ i18n.t({ th: 'ตู้นี้ไม่มี QR เปิดใช้ตู้ที่ใช้ได้ — ติดต่อแอดมิน', en: 'No usable activation QR — ask the admin' }) }}</p>
         }
       </div>
     } @else {
       <p class="muted" role="status">{{ i18n.t(error() ?? { th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
-    }
-  `,
-  styles: `
-    .status {
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-    }
-    .status.ok {
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-    .activation {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      margin: 0;
-      text-align: center;
-    }
-    .activation app-qr-image {
-      inline-size: min(100%, 260px);
-      padding: 10px;
-      border-radius: var(--radius-sm);
-      background: var(--qr-bg);
     }
   `,
 })

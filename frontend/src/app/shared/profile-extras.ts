@@ -121,6 +121,7 @@ export const careLabel = (v: string, i18n: I18n): string => {
 @Component({
   selector: 'app-profile-extras',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'grid gap-[14px]' },
   template: `
     <!-- ทุกช่องในกลุ่มนี้ไม่บังคับ → พับไว้ ฟอร์มสมัครจะได้เหลือแต่ช่องที่ต้องกรอก (มีข้อมูลอยู่แล้ว/อีเมลผิด = กางให้เอง) -->
     <details class="group form-section opt" [open]="personalOpen() || hasPersonal()" (toggle)="personalOpen.set($any($event.target).open)">
@@ -154,7 +155,7 @@ export const careLabel = (v: string, i18n: I18n): string => {
       <label class="field" [class.invalid]="emailBad()">
         <span>{{ i18n.t({ th: 'อีเมล (ไม่บังคับ)', en: 'Email (optional)' }) }}</span>
         <input type="email" inputmode="email" maxlength="200" autocomplete="email" [value]="value().email" (input)="set('email', $any($event.target).value)" />
-        @if (emailBad()) { <small class="err">{{ i18n.t({ th: 'รูปแบบอีเมลไม่ถูกต้อง', en: 'That email looks wrong' }) }}</small> }
+        @if (emailBad()) { <small class="err text-sos!">{{ i18n.t({ th: 'รูปแบบอีเมลไม่ถูกต้อง', en: 'That email looks wrong' }) }}</small> }
       </label>
     </details>
 
@@ -195,7 +196,7 @@ export const careLabel = (v: string, i18n: I18n): string => {
         <fieldset class="field">
           <legend>{{ i18n.t({ th: 'มีใครที่ต้องดูแลเป็นพิเศษไหม (ไม่บังคับ)', en: 'Anyone who needs extra care? (optional)' }) }}</legend>
           <small>{{ i18n.t({ th: 'เจ้าหน้าที่เห็นเฉพาะตอนคุณกด SOS เพื่อเตรียมตัวก่อนไปถึง', en: 'Officers see this only during your SOS, to prepare before arriving' }) }}</small>
-          <div class="chips">
+          <div class="chips flex flex-wrap gap-2 mt-[6px]">
             @for (c of careOptions; track c.value) {
               <label class="chip-toggle"><input type="checkbox" [checked]="value().care.includes(c.value)" (change)="toggleCare(c.value, $any($event.target).checked)" />{{ i18n.t(c.label) }}</label>
             }
@@ -219,10 +220,7 @@ export const careLabel = (v: string, i18n: I18n): string => {
     }
   `,
   styles: `
-    :host {
-      display: grid;
-      gap: 14px;
-    }
+    /* คง CSS: summary ของ details ใช้ ::after/::-webkit-details-marker + สถานะ [open] */
     details.opt > summary {
       display: flex;
       flex-wrap: wrap;
@@ -257,15 +255,6 @@ export const careLabel = (v: string, i18n: I18n): string => {
     }
     details.opt > summary::after {
       order: 1;
-    }
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-block-start: 6px;
-    }
-    .err {
-      color: var(--sos);
     }
   `,
 })
@@ -312,16 +301,10 @@ export class ProfileExtras {
         @if (type(x.house_type); as ht) { <dt>{{ i18n.t({ th: 'ประเภทบ้าน', en: 'House type' }) }}</dt><dd>{{ ht }}</dd> }
         @if (x.village) { <dt>{{ i18n.t({ th: 'หมู่บ้าน/อาคาร', en: 'Village/building' }) }}</dt><dd>{{ x.village }}</dd> }
         @if (x.residents) { <dt>{{ i18n.t({ th: 'ผู้อยู่อาศัย', en: 'Residents' }) }}</dt><dd>{{ x.residents }} {{ i18n.t({ th: 'คน', en: 'people' }) }}</dd> }
-        @if (x.care.length) { <dt>{{ i18n.t({ th: 'ต้องดูแลพิเศษ', en: 'Needs extra care' }) }}</dt><dd class="care">{{ careText(x.care) }}</dd> }
+        @if (x.care.length) { <dt>{{ i18n.t({ th: 'ต้องดูแลพิเศษ', en: 'Needs extra care' }) }}</dt><dd class="care text-sos font-strong">{{ careText(x.care) }}</dd> }
         @if (x.landmark) { <dt>{{ i18n.t({ th: 'จุดสังเกต', en: 'Landmark' }) }}</dt><dd>{{ x.landmark }}</dd> }
         @if (x.contact_time) { <dt>{{ i18n.t({ th: 'ติดต่อได้ช่วง', en: 'Reachable' }) }}</dt><dd>{{ x.contact_time }}</dd> }
       </dl>
-    }
-  `,
-  styles: `
-    .care {
-      color: var(--sos);
-      font-weight: var(--fw-strong);
     }
   `,
 })

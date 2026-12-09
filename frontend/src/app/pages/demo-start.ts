@@ -15,9 +15,9 @@ import { Icon, type IconName } from '../shared/icon';
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main>
+    <main class="max-w-[480px] mx-auto p-[calc(24px_+_env(safe-area-inset-top))_calc(16px_+_env(safe-area-inset-right))_calc(40px_+_env(safe-area-inset-bottom))_calc(16px_+_env(safe-area-inset-left))] flex flex-col gap-3">
       <header>
-        <h1>Smart Mailbox</h1>
+        <h1 class="text-brand-text text-xl">Smart Mailbox</h1>
         <p class="muted easy-hide">
           {{ i18n.t({ th: 'เดโมขาย · ใช้ข้อมูลตัวอย่างบน Backend จริง · บอร์ดเชื่อมต่อได้', en: 'Sales demo · sample data on the live backend · hardware can connect' }) }}
         </p>
@@ -27,9 +27,9 @@ import { Icon, type IconName } from '../shared/icon';
       <h2 class="section-title">{{ i18n.t({ th: 'ดูในฐานะ', en: 'View as' }) }}</h2>
       <nav class="list">
         @for (a of areas; track a.area) {
-          <button class="row" type="button" [disabled]="busy()" [class.easy-hide]="easyHidden(a.area)" (click)="open(a.area)">
+          <button class="row w-full border-0 bg-transparent active:bg-transparent! [font:inherit] text-inherit text-start cursor-pointer disabled:opacity-60 disabled:cursor-wait" type="button" [disabled]="busy()" [class.easy-hide]="easyHidden(a.area)" (click)="open(a.area)">
             <span class="icon-bubble"><app-icon [name]="a.icon" [size]="22" /></span>
-            <span class="grow">
+            <span class="flex-1">
               <strong>{{ i18n.t(label(a.area)) }}</strong>
               <span class="muted small block [display:block] easy-hide">{{ count(a.area) }} {{ i18n.t({ th: 'หน้า', en: 'screens' }) }}</span>
             </span>
@@ -43,7 +43,7 @@ import { Icon, type IconName } from '../shared/icon';
 
       <h2 class="section-title easy-hide">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</h2>
       <section class="card stack easy-hide">
-        <label class="field">
+        <label class="field items-center justify-between gap-3!">
           <span>{{ i18n.t({ th: 'ภาษา', en: 'Language' }) }}</span>
           <select [value]="display.lang()" (change)="display.lang.set($any($event.target).value)">
             @for (o of langs; track o.v) {
@@ -51,7 +51,7 @@ import { Icon, type IconName } from '../shared/icon';
             }
           </select>
         </label>
-        <label class="field">
+        <label class="field items-center justify-between gap-3!">
           <span>{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
           <select [value]="display.theme()" (change)="display.theme.set($any($event.target).value)">
             @for (o of themes; track o.v) {
@@ -59,7 +59,7 @@ import { Icon, type IconName } from '../shared/icon';
             }
           </select>
         </label>
-        <label class="field">
+        <label class="field items-center justify-between gap-3!">
           <span>{{ i18n.t({ th: 'ขนาดตัวอักษร', en: 'Text size' }) }}</span>
           <select [value]="display.textSize()" (change)="display.textSize.set($any($event.target).value)">
             @for (o of sizes; track o.v) {
@@ -70,41 +70,8 @@ import { Icon, type IconName } from '../shared/icon';
       </section>
     </main>
   `,
+  /* เก็บเป็น CSS: select ต้องชนะ/แพ้กฎ .field select ส่วนกลางตามลำดับเดิม (โฟกัส/โฮเวอร์ยังใช้ของส่วนกลาง) — ใช้ utility ต้อง ! แล้วสถานะโฟกัสเพี้ยน */
   styles: `
-    main {
-      max-inline-size: 480px;
-      margin: 0 auto;
-      padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    h1 {
-      color: var(--brand-text);
-      font-size: var(--fs-xl);
-    }
-    button.row {
-      inline-size: 100%;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-align: start;
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-    .grow {
-      flex: 1;
-    }
-    .field {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
     select {
       font: inherit;
       padding: 8px 10px;

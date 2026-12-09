@@ -15,38 +15,13 @@ import { screenUrl } from '../screens/registry';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (bar(); as b) {
-      <button type="button" (click)="open()">
+      <button type="button" class="flex flex-col items-center w-full min-h-14 px-4 py-2 border-0 bg-sos-bg text-sos-fg [font:inherit] font-strong! cursor-pointer" (click)="open()">
         <strong role="alert">{{ i18n.t(b.title) }}</strong>
-        <span>{{ i18n.t(b.sub) }}</span>
+        <span class="text-sm font-[400]">{{ i18n.t(b.sub) }}</span>
       </button>
     }
   `,
-  styles: `
-    :host {
-      display: block;
-      position: sticky;
-      inset-block-start: 0;
-      z-index: 50;
-    }
-    button {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      inline-size: 100%;
-      min-block-size: 56px;
-      padding: 8px 16px;
-      border: 0;
-      background: var(--sos-bg);
-      color: var(--sos-fg);
-      font: inherit;
-      font-weight: var(--fw-strong);
-      cursor: pointer;
-    }
-    span {
-      font-size: var(--fs-sm);
-      font-weight: 400;
-    }
-  `,
+  host: { class: 'block sticky top-0 z-50' },
 })
 export class SosBanner {
   protected readonly i18n = inject(I18n);

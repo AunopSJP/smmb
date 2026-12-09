@@ -89,8 +89,8 @@ const RESULT_TEXT: Record<string, Tr> = {
         <button type="button" [attr.aria-pressed]="showFilters()" (click)="showFilters.set(!showFilters())">{{ i18n.t({ th: 'ตัวกรองเพิ่มเติม', en: 'More filters' }) }}</button>
       </div>
       @if (showFilters()) {
-      <section class="filters easy-hide" [attr.aria-label]="i18n.t({ th: 'ตัวกรองเพิ่มเติม', en: 'More filters' })">
-        <form class="fgrid" (submit)="$event.preventDefault(); apply()">
+      <section class="flex flex-col gap-2.5 px-4 py-3 border border-line rounded-card bg-surface easy-hide" [attr.aria-label]="i18n.t({ th: 'ตัวกรองเพิ่มเติม', en: 'More filters' })">
+        <form class="flex flex-col gap-3 mt-3" (submit)="$event.preventDefault(); apply()">
           <label class="field">
             <span>{{ i18n.t({ th: 'โซน', en: 'Zone' }) }}</span>
             <select [value]="fZone()" (change)="fZone.set($any($event.target).value)">
@@ -120,7 +120,7 @@ const RESULT_TEXT: Record<string, Tr> = {
             <span>{{ i18n.t({ th: 'บ้านเลขที่ / รหัสตู้', en: 'House no. / box id' }) }}</span>
             <input maxlength="50" [value]="fQ()" (input)="fQ.set($any($event.target).value)" />
           </label>
-          <div class="dates">
+          <div class="grid grid-cols-1 min-[521px]:grid-cols-[repeat(2,minmax(0,1fr))] gap-2">
             <label class="field">
               <span>{{ i18n.t({ th: 'ตั้งแต่วันที่', en: 'From' }) }}</span>
               <input type="date" [value]="fFrom()" (input)="fFrom.set($any($event.target).value)" />
@@ -130,23 +130,23 @@ const RESULT_TEXT: Record<string, Tr> = {
               <input type="date" [value]="fTo()" (input)="fTo.set($any($event.target).value)" />
             </label>
           </div>
-          <div class="factions">
+          <div class="grid grid-cols-2 gap-2">
             <button type="submit" class="btn">{{ i18n.t({ th: 'ใช้ตัวกรอง', en: 'Apply' }) }}</button>
             <button type="button" class="btn secondary" (click)="clearFilters()">{{ i18n.t({ th: 'ล้าง', en: 'Clear' }) }}</button>
           </div>
         </form>
       </section>
       }
-      <ul class="list">
+      <ul class="list list-none m-0! p-0! min-[1280px]:grid! min-[1280px]:grid-cols-[repeat(2,minmax(0,1fr))]! min-[1280px]:gap-x-4 min-[1280px]:[&>.row.muted]:col-span-full">
         @for (g of dayGroups(); track g.key) {
           @if (g.label) {
-            <li class="group-head">{{ g.label }}</li>
+            <li class="px-4 py-2.5 border-t border-line bg-icon-bg text-text-muted text-sm font-strong list-none">{{ g.label }}</li>
           }
         @for (l of g.items; track l.id) {
           @let ok = isOk(l);
           <li class="row">
             <span class="icon-bubble" [class.danger]="!ok"><app-icon [name]="icon(l)" [size]="20" /></span>
-            <span class="grow">
+            <span class="flex-1 min-w-0">
               <strong>{{ l.house_no ?? l.box_id ?? '—' }} · {{ time(l.at) }}</strong>
               <span class="muted small block easy-hide">{{ sub(l) }}</span>
               <span class="muted small block easy-only">{{ l.officer?.display_name ?? '—' }}</span>
@@ -164,7 +164,7 @@ const RESULT_TEXT: Record<string, Tr> = {
       </ul>
       @if (loadFailed()) {
         <p class="row danger-text" role="alert">
-          <span class="grow">{{ i18n.t({ th: 'โหลดประวัติไม่สำเร็จ', en: 'Could not load the log' }) }}</span>
+          <span class="flex-1 min-w-0">{{ i18n.t({ th: 'โหลดประวัติไม่สำเร็จ', en: 'Could not load the log' }) }}</span>
           <button type="button" class="see-all" (click)="retry()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
         </p>
       }
@@ -186,73 +186,6 @@ const RESULT_TEXT: Record<string, Tr> = {
         </button>
       </div>
     </div>
-  `,
-  styles: `
-    /* ≥1280px (คอม): รายการเรียง 2 คอลัมน์ ลดการเลื่อน — ต่ำกว่านั้นเป็นแถวเดียวเหมือนเดิม */
-    @media (min-width: 1280px) {
-      ul.list {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 16px;
-      }
-      ul.list > .row.muted {
-        grid-column: 1 / -1;
-      }
-    }
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    /* D4: ตัวกรองเป็นแคปซูลเห็นตลอด (ไม่ใช่การ์ดพับ) */
-    .filters {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px 16px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-    /* แคปซูลตัวกรองเลื่อนแนวนอนได้ ไม่กินครึ่งจอ */
-    /* D5: หัวกลุ่มตามวันในตาราง */
-    .group-head {
-      padding: 10px 16px;
-      border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-      list-style: none;
-    }
-    .fgrid {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      margin-block-start: 12px;
-    }
-    .dates {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (max-width: 520px) {
-      .dates {
-        grid-template-columns: 1fr;
-      }
-    }
-    .factions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
   `,
 })
 export class HeadLog implements OnInit {
@@ -488,7 +421,7 @@ export class HeadLog implements OnInit {
       <nav class="menu">
         <a class="menu-row" routerLink="/settings/notifications">
           <app-icon class="mi" name="bell" [size]="20" />
-          <span class="grow">
+          <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' }) }}</strong>
             <span class="sub">{{ i18n.t({ th: 'ชนิดที่รับ · ส่งทดสอบ · วิธีแก้ถ้าไม่เด้ง', en: 'What to receive · send a test · fixes if nothing arrives' }) }}</span>
           </span>

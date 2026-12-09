@@ -15,8 +15,8 @@ export interface Step {
   template: `
     <ol class="card steps [list-style:none] m-[0] flex flex-col gap-[14px]">
       @for (s of steps(); track $index; let i = $index) {
-        <li [class.done]="i < current()" [class.now]="i === current()" [attr.aria-current]="i === current() ? 'step' : null">
-          <span class="num" aria-hidden="true">
+        <li [class]="liClass(i)" [attr.aria-current]="i === current() ? 'step' : null">
+          <span [class]="numClass(i)" aria-hidden="true">
             @if (i < current()) {
               <app-icon name="check" [size]="16" />
             } @else {
@@ -24,59 +24,30 @@ export interface Step {
             }
           </span>
           <span>
-            <strong>{{ i18n.t(s.title) }}</strong>
-            <small class="easy-hide">{{ i18n.t(s.sub) }}</small>
+            <strong [class]="i === current() ? 'block' : 'block font-[400]'">{{ i18n.t(s.title) }}</strong>
+            <small class="easy-hide block text-text-muted">{{ i18n.t(s.sub) }}</small>
           </span>
         </li>
       }
     </ol>
-  `,
-  styles: `
-    li {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      color: var(--text-muted);
-    }
-    li.now,
-    li.done {
-      color: var(--text);
-    }
-    strong,
-    small {
-      display: block;
-    }
-    li:not(.now) strong {
-      font-weight: 400;
-    }
-    small {
-      color: var(--text-muted);
-    }
-    .num {
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: 28px;
-      block-size: 28px;
-      border-radius: 50%;
-      border: 1.5px solid currentColor;
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    li.now .num {
-      background: var(--action-bg);
-      border-color: var(--brand-text);
-      color: var(--action-fg);
-    }
-    li.done .num {
-      background: var(--success-bg);
-      border-color: var(--success-bg);
-      color: var(--success-fg);
-    }
   `,
 })
 export class Steps {
   protected readonly i18n = inject(I18n);
   readonly steps = input.required<Step[]>();
   readonly current = input.required<number>();
+
+  /** คลาสแถว: เสร็จ/กำลังทำ = ตัวหนังสือเข้ม · ที่เหลือจาง */
+  protected liClass(i: number): string {
+    const base = i < this.current() ? 'done' : i === this.current() ? 'now' : '';
+    return `${base} flex gap-3 items-start ${base ? 'text-text' : 'text-text-muted'}`.trim();
+  }
+
+  /** คลาสวงเลข: เสร็จ = เขียว · กำลังทำ = แดงแบรนด์ · ที่เหลือขอบ */
+  protected numClass(i: number): string {
+    const base = 'num grid place-items-center flex-none w-7 h-7 rounded-full border-[1.5px] border-solid text-sm font-strong';
+    if (i < this.current()) return `${base} bg-success-bg border-success-bg text-success-fg`;
+    if (i === this.current()) return `${base} bg-action-bg border-brand-text text-action-fg`;
+    return `${base} border-current`;
+  }
 }

@@ -27,8 +27,8 @@ import { PageHeader } from '../../shared/page-header';
       <!-- รหัสกลุ่ม (ตามแคนวาส HeadProfile ทุกโหมด) -->
       <section class="card group flex flex-col gap-[6px] text-center">
         <span class="muted small">{{ i18n.t({ th: 'รหัสกลุ่ม (ให้เจ้าหน้าที่ใช้ขอเข้า)', en: 'Group code (your team uses it to join)' }) }}</span>
-        <p class="code mono">{{ code() || '—' }}</p>
-        <div class="two">
+        <p class="code mono text-xl! font-strong tracking-[0.08em] text-brand-text">{{ code() || '—' }}</p>
+        <div class="two grid grid-cols-[1fr_1fr] gap-[10px]">
           <button type="button" class="btn secondary" (click)="copy()">{{ i18n.t({ th: 'คัดลอก', en: 'Copy' }) }}</button>
           <button type="button" class="btn secondary" [disabled]="busyCode()" (click)="rotate()">{{ i18n.t({ th: 'สร้างรหัสใหม่', en: 'New code' }) }}</button>
         </div>
@@ -38,7 +38,7 @@ import { PageHeader } from '../../shared/page-header';
         <span>{{ i18n.t({ th: 'ช่องทางติดต่อ (แสดงให้คนที่ขอเข้าหน่วยงานเห็น)', en: 'Contact (shown to people asking to join)' }) }}</span>
         <input maxlength="200" [value]="contact()" (input)="contact.set($any($event.target).value)" />
       </label>
-      <h2 class="section-title">{{ i18n.t({ th: 'ที่ตั้งและพื้นที่ดูแล', en: 'Location and coverage' }) }}</h2>
+      <h2 class="section-title mx-0!">{{ i18n.t({ th: 'ที่ตั้งและพื้นที่ดูแล', en: 'Location and coverage' }) }}</h2>
       <label class="field">
         <span>{{ i18n.t({ th: 'ที่ตั้งหน่วยงาน', en: 'Agency address' }) }}</span>
         <input maxlength="300" autocomplete="street-address" [value]="address()" (input)="address.set($any($event.target).value)" />
@@ -47,38 +47,10 @@ import { PageHeader } from '../../shared/page-header';
       @if (api.agency()?.status !== 'approved') {
         <p class="muted small">{{ i18n.t({ th: 'หมุดจะขึ้นบนแผนที่ของเจ้าของบ้านหลังแอดมินอนุมัติหน่วยงาน', en: 'The pin appears on the owners’ map after the admin approves your agency' }) }}</p>
       }
-      <div class="savebar">
+      <div class="savebar sticky bottom-0 z-[2] py-3 [background:linear-gradient(to_bottom,transparent,var(--bg)_30%)]!">
         <button type="button" class="btn" [disabled]="busy() || failed()" (click)="save()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
       </div>
     </div>
-  `,
-  styles: `
-    .code {
-      font-size: var(--fs-xl);
-      font-weight: var(--fw-strong);
-      letter-spacing: 0.08em;
-      color: var(--brand-text);
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    h2.section-title {
-      margin-inline: 0;
-    }
-    /* ฟอร์มยาว: ปุ่มบันทึกติดล่างจอ มีฉากทึบหลังปุ่มไม่ให้ช่องกรอกโผล่ข้างปุ่ม · อยู่ท้ายหน้าตามลำดับปกติ จึงไม่บังช่องสุดท้าย */
-    .savebar {
-      position: sticky;
-      inset-block-end: 0;
-      z-index: 2;
-      padding-block: 12px;
-      background: linear-gradient(to bottom, transparent, var(--bg) 30%);
-    }
-    .meta {
-      margin: 0 2px;
-      overflow-wrap: break-word;
-    }
   `,
 })
 export class HeadAgencyProfile {
