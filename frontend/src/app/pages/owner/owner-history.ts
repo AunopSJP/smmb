@@ -486,30 +486,20 @@ function useEvent(type: BoxEvent['type']) {
             <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
           </section>
         }
-        @if (display.easyMode()) {
-          <section class="ok-hero">
-            <span class="okc"><app-icon name="check" [size]="28" /></span>
-            <div>
-              <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
-              <span class="muted small block">{{ when(h.at) }}</span>
-              @if (h.officer?.display_name; as n) { <span class="small block">{{ n }}</span> }
-            </div>
-          </section>
-        } @else {
           <section class="card result-card">
             <div class="result-head">
               <span class="okc compact"><app-icon name="check" [size]="20" /></span>
               <div class="grow">
                 <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
                 <span class="muted small block">{{ when(h.at) }}</span>
+                @if (h.officer?.display_name; as n) { <span class="small block easy-only">{{ n }}</span> }
               </div>
             </div>
-            <dl class="kv">
+            <dl class="kv easy-hide">
               <dt>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}</dt><dd>{{ h.officer?.display_name || '—' }}</dd>
               <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ h.officer?.agency_name || '—' }}</dd>
             </dl>
           </section>
-        }
         @if (!h.has_photo) {
           <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูปยืนยันสำหรับการตรวจนี้ ผลตรวจยังใช้ได้ตามปกติ', en: 'No photo for this check. The result is still valid.' }) }}</p>
         }
@@ -522,16 +512,6 @@ function useEvent(type: BoxEvent['type']) {
     }
   `,
   styles: `
-    .ok-hero {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 20px;
-      border-radius: var(--radius-lg);
-      background: var(--ok-bg);
-      color: var(--ok);
-      strong { font-size: var(--fs-md); }
-    }
     .photo-card {
       padding: 12px;
       gap: 8px;
@@ -613,15 +593,6 @@ export class OwnerInspection {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
-        @if (display.easyMode()) {
-          <section class="ok-hero info">
-            <span class="okc"><app-icon name="box" [size]="28" /></span>
-            <div>
-              <strong>{{ i18n.t({ th: 'มีของมาส่งที่ตู้', en: 'A parcel arrived' }) }}</strong>
-              <span class="muted small block">{{ when(h.at) }}</span>
-            </div>
-          </section>
-        } @else {
           <section class="card result-card">
             <div class="result-head">
               <span class="okc compact"><app-icon name="box" [size]="20" /></span>
@@ -629,13 +600,12 @@ export class OwnerInspection {
                 <strong>{{ i18n.t({ th: 'มีของมาส่งที่ตู้', en: 'A parcel arrived' }) }}</strong>
                 <span class="muted small block">{{ when(h.at) }}</span>
               </div>
-              <span class="chip">{{ i18n.t({ th: 'แจ้งแล้ว', en: 'Delivered' }) }}</span>
+              <span class="chip easy-hide">{{ i18n.t({ th: 'แจ้งแล้ว', en: 'Delivered' }) }}</span>
             </div>
-            <dl class="kv">
+            <dl class="kv easy-hide">
               <dt>{{ i18n.t({ th: 'แจ้งโดย', en: 'Reported by' }) }}</dt><dd>{{ i18n.t({ th: 'ไรเดอร์', en: 'Rider' }) }}</dd>
             </dl>
           </section>
-        }
         <p class="muted small">{{ i18n.t({ th: 'ไม่เก็บข้อมูลตัวตนไรเดอร์ · ไม่ได้สั่งของหรือไม่มีของในตู้ แจ้งผู้ดูแลได้ บันทึกนี้แก้ไม่ได้', en: 'No rider identity is stored. Not expecting a parcel, or the box is empty? Tell the admin; this log cannot be edited.' }) }}</p>
       </div>
     } @else if (ev.missing()) {
@@ -643,15 +613,6 @@ export class OwnerInspection {
     }
   `,
   styles: `
-    .ok-hero {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 18px;
-      border-radius: var(--radius-lg);
-      background: var(--bg);
-      strong { font-size: var(--fs-md); }
-    }
     .okc {
       display: grid;
       place-items: center;
@@ -722,7 +683,7 @@ export class OwnerDelivery {
       @if (failed()) {
         <app-load-error (retry)="load()" />
       } @else {
-      @if (display.easyMode()) {
+        <div class="easy-only stack">
         <!-- OwnOffline_E: ข้อความใหญ่ + เช็กสั้น ๆ -->
         <section class="easy-warn">
           <strong>{{ i18n.t({ th: 'ตู้ติดต่อไม่ได้', en: 'The mailbox is offline' }) }}</strong>
@@ -733,13 +694,14 @@ export class OwnerDelivery {
           <span>{{ i18n.t({ th: 'ไฟตู้ติดอยู่ไหม', en: 'Is the box powered on?' }) }}</span>
           <span>{{ i18n.t({ th: 'Wi-Fi ที่บ้านใช้ได้ไหม', en: 'Is your home Wi-Fi working?' }) }}</span>
         </section>
-      } @else {
+        </div>
+        <div class="easy-hide stack">
         <section class="hero-warn">
           <span class="circ"><app-icon name="wifi" [size]="30" /></span>
           <strong>{{ headline() }}</strong>
           <span>{{ i18n.t({ th: 'ระหว่างนี้ตรวจตู้และรับของไม่ได้ SOS ยังใช้ได้ตามปกติ', en: 'Until it is back, inspections and parcels cannot be recorded. SOS still works.' }) }}</span>
         </section>
-        <section class="card stack easy-hide">
+        <section class="card stack">
           <strong>{{ i18n.t({ th: 'ลองเช็กตามนี้ก่อน', en: 'Try these first' }) }}</strong>
           <ol class="steps">
             <li><span class="n">1</span><span><strong>{{ i18n.t({ th: 'ตรวจไฟของตู้', en: 'Check the box power' }) }}</strong><small>{{ i18n.t({ th: 'มีคนถอดปลั๊กหรือปิดสวิตช์หรือเปล่า', en: 'Was it unplugged or switched off?' }) }}</small></span></li>
@@ -747,7 +709,7 @@ export class OwnerDelivery {
             <li><span class="n">3</span><span><strong>{{ i18n.t({ th: 'รอสักครู่', en: 'Wait a little' }) }}</strong><small>{{ i18n.t({ th: 'แผงโซลาร์ต้องได้รับแดดในตอนกลางวัน', en: 'The solar panel needs daylight' }) }}</small></span></li>
           </ol>
         </section>
-      }
+        </div>
       <section class="card stack wifi" [class.big]="display.easyMode()">
         <strong class="wifi-title">{{ i18n.t({ th: 'เปลี่ยนเราเตอร์หรือรหัส Wi-Fi', en: 'New router or Wi-Fi password?' }) }}</strong>
         <ol class="steps">
