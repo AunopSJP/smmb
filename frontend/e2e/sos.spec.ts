@@ -92,6 +92,7 @@ test('SOS คืนเรื่อง: กลับเป็นรอคนร�
 
 /** เปิดหน้าเหตุสองเครื่อง: อีกเครื่องรับก่อน → หน้าที่ยังเปิดอยู่ต้องเห็นสถานะใหม่และไม่มีปุ่มรับ */
 test('SOS สองเครื่อง: คนอื่นรับก่อน → หน้าเดิมเปลี่ยนเป็นมีคนรับแล้วและปุ่มรับหาย', async ({ browser }) => {
+  test.setTimeout(180_000); // เผื่อรอ rate limit ของการล็อกอิน (ดู signIn)
   const ownerCtx = await browser.newContext();
   const officerCtx = await browser.newContext();
   const otherCtx = await browser.newContext();
@@ -126,7 +127,7 @@ test('SOS สองเครื่อง: คนอื่นรับก่อ�
   await expect(other.getByText('คุณรับเรื่องแล้ว')).toBeVisible();
 
   // เครื่องแรกโหลดสถานะล่าสุดเอง → บอกว่ามีคนรับแล้ว และไม่มีปุ่มรับให้กดซ้ำ
-  await expect(officer.getByText('มีคนรับแล้ว').first()).toBeVisible({ timeout: 20_000 });
+  await expect(officer.getByText('มีคนรับเรื่องแล้ว').first()).toBeVisible({ timeout: 20_000 });
   await expect(officer.getByRole('button', { name: 'รับเรื่อง', exact: true })).toHaveCount(0);
 
   // เก็บกวาด: เจ้าของยกเลิก SOS ที่มีคนรับแล้ว

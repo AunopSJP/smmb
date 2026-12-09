@@ -146,6 +146,12 @@ export async function signIn(page: Page, phone: string, password: string, expect
   await page.goto('/auth/signin');
   await page.getByTestId('signin-phone').fill(phone);
   await page.getByTestId('password-input').fill(password);
-  await page.getByTestId('signin-submit').click();
+  // ทั้งชุดเทสต์ล็อกอินจาก IP เดียว → อาจชนเพดาน 20 ครั้ง/นาทีของ backend (429) · รอหมดช่วงแล้วลองใหม่ ไม่ลดเพดานจริง
+  for (let attempt = 0; ; attempt++) {
+    const res = page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/signin') && r.request().method() === 'POST');
+    await page.getByTestId('signin-submit').click();
+    if ((await res).status() !== 429 || attempt >= 1) break;
+    await page.waitForTimeout(61_000);
+  }
   await page.waitForURL(expectUrl);
 }
