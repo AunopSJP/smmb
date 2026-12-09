@@ -3,7 +3,6 @@ import { inject, isDevMode } from '@angular/core';
 import { Router } from '@angular/router';
 import { ApiConfig } from './core/api';
 import { guestOnly, homeRedirect, requireRole, requireSignedIn, roleEntry } from './core/session';
-import { AreaShell } from './layout/area-shell';
 import { AREA_PREFIX, SCREENS, type Area } from './screens/registry';
 
 type Loader = NonNullable<Route['loadComponent']>;
@@ -173,7 +172,7 @@ const GUEST_ONLY = new Set(['A03', 'A04', 'A05']);
 function areaRoute(area: Area): Route {
   return {
     path: AREA_PREFIX[area],
-    component: AreaShell,
+    loadComponent: () => import('./layout/area-shell').then((m) => m.AreaShell),
     data: { area },
     children: SCREENS.filter((s) => s.area === area).map((s) => ({
       path: s.path,
