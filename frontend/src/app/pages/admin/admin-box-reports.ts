@@ -173,28 +173,28 @@ const EVENT_TEXT: Record<string, Tr> = {
               <span class="flex-1 min-w-0">
                 <strong>{{ reportTitle(r) }}</strong>
                 @if (resetReason(r.body); as reset) {
-                  <span class="small block [display:block] font-strong" [class.text-sos]="reset.bad">{{ i18n.t(reset.text) }}</span>
+                  <span class="small block font-strong" [class.text-sos]="reset.bad">{{ i18n.t(reset.text) }}</span>
                 }
                 @if (crashHint(r.body); as hint) {
-                  <span class="small block [display:block] font-strong text-sos">{{ i18n.t(hint) }}</span>
+                  <span class="small block font-strong text-sos">{{ i18n.t(hint) }}</span>
                 }
                 @if (scanHint(r.body); as hint) {
-                  <span class="small block [display:block] font-strong text-sos">{{ i18n.t(hint) }}</span>
+                  <span class="small block font-strong text-sos">{{ i18n.t(hint) }}</span>
                 }
-                <span class="muted small block [display:block]">{{ reportLine(r.body) }}</span>
+                <span class="muted small block">{{ reportLine(r.body) }}</span>
                 <details class="mt-1.5">
                   <summary class="small cursor-pointer text-text-muted!">{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }} · {{ r.kind }}</summary>
                 @if (traceLines(r.body); as lines) {
-                  <span class="mono small block [display:block] mt-1.5 leading-[1.5] [overflow-wrap:anywhere]">
+                  <span class="mono small block mt-1.5 leading-[1.5] [overflow-wrap:anywhere]">
                     @for (l of lines; track $index) {
-                      <span class="block [display:block]">{{ l }}</span>
+                      <span class="block">{{ l }}</span>
                     }
                   </span>
                 }
                 @if (crashTrail(r.body); as lines) {
-                  <span class="mono small block [display:block] mt-1.5 leading-[1.5] [overflow-wrap:anywhere]">
+                  <span class="mono small block mt-1.5 leading-[1.5] [overflow-wrap:anywhere]">
                     @for (l of lines; track $index) {
-                      <span class="block [display:block]" [class.text-sos]="$last" [class.font-strong]="$last">{{ i18n.t(l) }}</span>
+                      <span class="block" [class.text-sos]="$last" [class.font-strong]="$last">{{ i18n.t(l) }}</span>
                     }
                   </span>
                 }
@@ -202,8 +202,8 @@ const EVENT_TEXT: Record<string, Tr> = {
                 </details>
               </span>
               <span class="muted small when text-end! flex-none">
-                <span class="block [display:block]">{{ i18n.t(seen(r.at)) }}</span>
-                <span class="block [display:block] mono">{{ whenSec(r.at) }}</span>
+                <span class="block">{{ i18n.t(seen(r.at)) }}</span>
+                <span class="block mono">{{ whenSec(r.at) }}</span>
               </span>
             </div>
           } @empty {

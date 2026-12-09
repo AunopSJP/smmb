@@ -40,10 +40,10 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
           <span class="status-icon grid place-items-center flex-none size-11 rounded-control bg-ok-bg text-ok [.warn_&]:bg-warn-bg [.warn_&]:text-warn [.danger_&]:bg-danger-bg [.danger_&]:text-sos"><app-icon [name]="s().icon" [size]="24" /></span>
           <div class="flex-1 min-w-0">
             <strong>{{ i18n.t(s().label) }}</strong>
-            <span class="muted small block [display:block]">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ d.box.house_no }}@if (d.box.area) { · {{ d.box.area }} }</span>
+            <span class="muted small block">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ d.box.house_no }}@if (d.box.area) { · {{ d.box.area }} }</span>
             <!-- เหตุผลที่ตรวจไม่ได้ อยู่กับสถานะตู้ (ไม่ปนกับประวัติการตรวจด้านล่าง) -->
             @if (!ready()) {
-              <span class="small block [display:block] not-ready [margin-block-start:4px]" role="status">{{ i18n.t(notReadyHint()) }}</span>
+              <span class="small block not-ready [margin-block-start:4px]" role="status">{{ i18n.t(notReadyHint()) }}</span>
             }
           </div>
           <!-- โหมดง่ายซ่อนตารางด้านล่าง จึงโชว์แบตที่นี่แทน (โหมดอื่นมีในตารางแล้ว ไม่ซ้ำ) -->
@@ -71,7 +71,7 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
                 <span class="icon-bubble"><app-icon name="check" [size]="18" /></span>
                 <span class="flex-1 min-w-0">
                   <strong>{{ r.officer_name }}</strong>
-                  <span class="muted small block [display:block]">{{ r.agency_name }}</span>
+                  <span class="muted small block">{{ r.agency_name }}</span>
                 </span>
                 <span class="muted small">{{ when(r.checked_at) }}</span>
               </li>

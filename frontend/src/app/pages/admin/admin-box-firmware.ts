@@ -64,7 +64,7 @@ import { EmptyState } from '../../shared/state-view';
             <div class="row">
               <span class="flex-1 min-w-0">
                 <strong>{{ f.version }}</strong>
-                <span class="muted small block [display:block]">{{ (f.size / 1024).toFixed(0) }} KB · {{ fwDate(f.uploaded_at) }}</span>
+                <span class="muted small block">{{ (f.size / 1024).toFixed(0) }} KB · {{ fwDate(f.uploaded_at) }}</span>
               </span>
               @if (f.version === b.fw) {
                 <span class="chip ok">{{ i18n.t({ th: 'ตู้รันอยู่', en: 'Running' }) }}</span>

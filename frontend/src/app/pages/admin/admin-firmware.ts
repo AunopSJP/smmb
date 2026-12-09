@@ -51,7 +51,7 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
               @if (f.version === auto()) {
                 <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'In use' }) }}</span>
               }
-              <span class="muted small block [display:block]">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
+              <span class="muted small block">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
             </span>
             @if (f.version !== auto()) {
               <button type="button" class="btn secondary pick w-auto! min-h-11! px-3.5! py-1.5!" [disabled]="busy()" (click)="setAuto(f.version)">{{ i18n.t({ th: 'ใช้รุ่นนี้', en: 'Use' }) }}</button>

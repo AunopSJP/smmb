@@ -76,7 +76,7 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
           <div class="card easy-member flex items-center gap-[12px]">
             <span class="flex-1 min-w-0">
               <strong>{{ m.display_name }}</strong>
-              <span class="muted small block [display:block]">{{ m.position || zones(m) }}</span>
+              <span class="muted small block">{{ m.position || zones(m) }}</span>
               @if (m.status === 'disabled') { <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span> }
             </span>
             <a class="btn secondary call w-auto! min-h-12! easy:min-h-15! px-[18px]! py-2! no-underline!" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
@@ -97,7 +97,7 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
           <a class="row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
             <span class="flex-1 min-w-0">
               <strong>{{ m.display_name }}@if (m.id === meId()) { <span class="muted small"> ({{ i18n.t({ th: 'คุณ', en: 'you' }) }})</span> }</strong>
-              @if (m.zones.length) { <span class="muted small block [display:block]">{{ zones(m) }}</span> }
+              @if (m.zones.length) { <span class="muted small block">{{ zones(m) }}</span> }
             </span>
             <span class="muted small desk-only">{{ m.phone }}</span>
             <!-- หัวกลุ่มบอกหัวหน้า/ใช้งานอยู่แล้ว · ชิปเหลือเฉพาะสถานะผิดปกติ -->

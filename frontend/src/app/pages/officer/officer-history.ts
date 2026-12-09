@@ -88,7 +88,7 @@ class HistoryCache {
         <span class="icon-bubble" [class.danger]="chipTone(l) === 'danger'" [class.ok]="chipTone(l) === 'ok'"><app-icon [name]="icon(l)" [size]="20" /></span>
         <span class="flex-1 min-w-0">
           <strong>{{ title(l) }}</strong>
-          <span class="muted small block [display:block]">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
+          <span class="muted small block">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
         </span>
         <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
       </ng-template>

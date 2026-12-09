@@ -63,7 +63,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
                 <div class="device flex items-center gap-3 py-2 flex-wrap [.device+&]:border-t [.device+&]:border-line">
                   <span class="flex-1 min-w-[12ch]">
                     <strong>{{ s.device_label || i18n.t({ th: 'ไม่ทราบเครื่อง', en: 'Unknown device' }) }}</strong>
-                    <span class="muted small block [display:block]">{{ i18n.t({ th: 'ใช้ล่าสุด ', en: 'Last used ' }) }}{{ when(s.last_used_at) }}</span>
+                    <span class="muted small block">{{ i18n.t({ th: 'ใช้ล่าสุด ', en: 'Last used ' }) }}{{ when(s.last_used_at) }}</span>
                   </span>
                   @if (s.current) {
                     <span class="chip ok">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>

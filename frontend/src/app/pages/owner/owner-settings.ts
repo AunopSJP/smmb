@@ -73,7 +73,7 @@ import { fmtDate } from '../../core/time';
               <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
               <span class="flex-1 min-w-0">
                 <strong>{{ b.name || i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</strong>
-                <span class="muted small block [display:block]">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
+                <span class="muted small block">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
             </summary>
@@ -111,7 +111,7 @@ import { fmtDate } from '../../core/time';
                 <dd class="easy-hide">
                   @if (plan(); as p) {
                     {{ p.name || '—' }}
-                    <span class="muted small block [display:block]" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
+                    <span class="muted small block" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
                   } @else {
                     —
                   }
@@ -126,7 +126,7 @@ import { fmtDate } from '../../core/time';
               <span class="icon-bubble"><app-icon name="pin" [size]="20" /></span>
               <span class="flex-1 min-w-0">
                 <strong>{{ i18n.t({ th: 'ที่อยู่บ้าน', en: 'Home address' }) }}</strong>
-                <span class="muted small block [display:block]">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
+                <span class="muted small block">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
             </summary>
@@ -179,7 +179,7 @@ import { fmtDate } from '../../core/time';
               <span class="icon-bubble"><app-icon name="user" [size]="20" /></span>
               <span class="flex-1 min-w-0">
                 <strong>{{ i18n.t({ th: 'ข้อมูลผู้อยู่อาศัย', en: 'Resident details' }) }}</strong>
-                <span class="muted small block [display:block]">{{ extrasSummary() }}</span>
+                <span class="muted small block">{{ extrasSummary() }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
             </summary>

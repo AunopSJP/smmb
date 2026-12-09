@@ -39,7 +39,7 @@ const houseText = (houseNo: string | null): Tr =>
               <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
               <span class="flex-1 min-w-0 text-start">
                 <strong>{{ b.id }}</strong>
-                <span class="small block [display:block]">{{ i18n.t(house(b.house_no)) }}</span>
+                <span class="small block">{{ i18n.t(house(b.house_no)) }}</span>
                 <span class="muted small block easy-hide">{{ i18n.t({ th: 'ดูได้ถึง ', en: 'Access until ' }) }}{{ when(b.assigned_until) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" />

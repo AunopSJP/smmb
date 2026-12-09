@@ -37,10 +37,10 @@ import { screenUrl } from '../../screens/registry';
                 <strong>{{ request.box_id }} · {{ request.house_no ?? i18n.t({ th: 'ยังไม่ระบุบ้าน', en: 'No house number' }) }}</strong>
                 <span class="chip" [class.warn]="request.status === 'open'" [class.ok]="request.status === 'scheduled'">{{ i18n.t(statusLabel(request.status)) }}</span>
               </header>
-              <span class="muted small block [display:block]">{{ request.owner_name }} · {{ request.owner_phone }}</span>
+              <span class="muted small block">{{ request.owner_name }} · {{ request.owner_phone }}</span>
               <a class="btn secondary easy-only call w-auto! self-start my-1.5!" [href]="'tel:' + request.owner_phone">{{ i18n.t({ th: 'โทรหาเจ้าของ', en: 'Call the owner' }) }}</a>
-              <span class="small block [display:block]">{{ reasonLabel(request.reason) }}</span>
-              <span class="muted small block [display:block]">{{ dateTime(request.created_at) }}</span>
+              <span class="small block">{{ reasonLabel(request.reason) }}</span>
+              <span class="muted small block">{{ dateTime(request.created_at) }}</span>
               @if (request.note) { <p class="request-note my-2 [white-space:pre-wrap] [overflow-wrap:break-word]">{{ request.note }}</p> }
               @if (request.status === 'cancelled') {
                 <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิกเมื่อ ', en: 'Cancelled by the owner ' }) }}{{ dateTime(request.cancelled_at) }}</p>

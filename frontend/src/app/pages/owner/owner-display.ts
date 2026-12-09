@@ -30,8 +30,8 @@ import { PageHeader } from '../../shared/page-header';
             <span class="thumb" [attr.data-m]="m.value" aria-hidden="true"><span class="th-top"><b></b><em></em></span><span class="th-hero"><u></u><s></s><s></s></span><span class="th-rows"><i></i><i></i><i></i><i></i></span><span class="th-btn"></span></span>
             <span class="flex-1 min-w-0">
               <strong class="flex items-center gap-2 text-md">{{ i18n.t(m.label) }}@if (display.mode() === m.value) {<span class="tick [display:inline-grid] [place-items:center] [inline-size:22px] [block-size:22px] rounded-[50%] bg-action-bg text-action-fg" aria-hidden="true"><app-icon name="check" [size]="14" /></span>}</strong>
-              <span class="muted small block [display:block] easy-hide">{{ i18n.t(m.hint) }}</span>
-              <span class="muted small block [display:block] easy-only">{{ i18n.t(m.short) }}</span>
+              <span class="muted small block easy-hide">{{ i18n.t(m.hint) }}</span>
+              <span class="muted small block easy-only">{{ i18n.t(m.short) }}</span>
             </span>
           </button>
         }
@@ -61,7 +61,7 @@ import { PageHeader } from '../../shared/page-header';
         </div>
         <p class="m-0 flex flex-col gap-[2px] bg-bg rounded-[var(--radius-sm)] p-[12px_16px]" aria-live="polite">
           <strong>{{ i18n.t({ th: 'ตัวอย่างข้อความ', en: 'Sample text' }) }}</strong>
-          <span class="muted block [display:block]">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจเมื่อ 16:17 น. ตู้ปกติดี', en: 'An officer inspected at 16:17. Mailbox is fine.' }) }}</span>
+          <span class="muted block">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจเมื่อ 16:17 น. ตู้ปกติดี', en: 'An officer inspected at 16:17. Mailbox is fine.' }) }}</span>
         </p>
         <span class="text-sm text-text-muted">{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
@@ -78,7 +78,7 @@ import { PageHeader } from '../../shared/page-header';
         <label class="card flex items-center justify-between gap-3 cursor-pointer easy-hide">
           <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ธีมมืดอัตโนมัติตอนตรวจกลางคืน', en: 'Auto dark theme for night patrols' }) }}</strong>
-            <span class="muted small block [display:block]">{{ i18n.t({ th: '18:00–06:00 · ถนอมสายตา ประหยัดแบตเตอรี่', en: '18:00–06:00 · easier on the eyes, saves battery' }) }}</span>
+            <span class="muted small block">{{ i18n.t({ th: '18:00–06:00 · ถนอมสายตา ประหยัดแบตเตอรี่', en: '18:00–06:00 · easier on the eyes, saves battery' }) }}</span>
           </span>
           <input type="checkbox" class="switch" role="switch" [checked]="display.nightAutoDark()" (change)="display.nightAutoDark.set($any($event.target).checked)" />
         </label>

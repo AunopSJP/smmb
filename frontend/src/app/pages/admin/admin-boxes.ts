@@ -79,7 +79,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
           <a class="row easy-row" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
             <span class="grow">
               <strong>{{ b.house_no ?? b.id }}</strong>
-              <span class="muted small block [display:block]">{{ b.id }}{{ b.battery ? ' · ' + i18n.t({ th: 'แบต ', en: 'battery ' }) + b.battery.pct + '%' : '' }}</span>
+              <span class="muted small block">{{ b.id }}{{ b.battery ? ' · ' + i18n.t({ th: 'แบต ', en: 'battery ' }) + b.battery.pct + '%' : '' }}</span>
             </span>
             <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
           </a>
@@ -146,7 +146,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
             <span class="who flex items-center gap-[12px]">
               <span class="grow">
                 <strong>{{ b.id }}</strong>
-                <span class="muted small block [display:block]">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
+                <span class="muted small block">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
               </span>
             </span>
             <span>

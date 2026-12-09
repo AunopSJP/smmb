@@ -186,7 +186,7 @@ const clockSec = bkkClock;
               <span class="pin" [class.plain]="k.tone === 'plain'" aria-hidden="true"></span>
               <span class="grow">
                 <strong>{{ i18n.t(k.title) }}</strong>
-                <span class="muted small block [display:block] easy-hide">{{ sub(h) }}</span>
+                <span class="muted small block easy-hide">{{ sub(h) }}</span>
               </span>
               <app-icon class="chev" name="chevronRight" [size]="16" />
             </a>

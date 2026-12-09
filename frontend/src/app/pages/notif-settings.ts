@@ -42,7 +42,7 @@ interface Option {
             <div class="device flex items-center gap-3 py-2 [.device+&]:border-t [.device+&]:border-line">
               <span class="flex-1 min-w-0">
                 <strong>{{ d.label }}</strong>
-                <span class="muted small block [display:block]">{{ i18n.t({ th: 'เข้าเมื่อ ', en: 'First seen ' }) }}{{ day(d.first_seen_at) }} · {{ i18n.t({ th: 'ล่าสุด ', en: 'last ' }) }}{{ day(d.last_seen_at) }}</span>
+                <span class="muted small block">{{ i18n.t({ th: 'เข้าเมื่อ ', en: 'First seen ' }) }}{{ day(d.first_seen_at) }} · {{ i18n.t({ th: 'ล่าสุด ', en: 'last ' }) }}{{ day(d.last_seen_at) }}</span>
               </span>
               @if (d.current) {
                 <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>
@@ -65,7 +65,7 @@ interface Option {
             <label class="toggle flex items-center gap-3 py-2 [.toggle+&]:border-t [.toggle+&]:border-line">
               <span class="flex-1 min-w-0">
                 <strong>{{ i18n.t(n.label) }}</strong>
-                <span class="muted small block [display:block] easy-hide">{{ i18n.t(n.hint) }}</span>
+                <span class="muted small block easy-hide">{{ i18n.t(n.hint) }}</span>
               </span>
               <input
                 type="checkbox"

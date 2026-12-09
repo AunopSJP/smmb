@@ -31,7 +31,7 @@ import { Icon, type IconName } from '../shared/icon';
             <span class="icon-bubble"><app-icon [name]="a.icon" [size]="22" /></span>
             <span class="flex-1">
               <strong>{{ i18n.t(label(a.area)) }}</strong>
-              <span class="muted small block [display:block] easy-hide">{{ count(a.area) }} {{ i18n.t({ th: 'หน้า', en: 'screens' }) }}</span>
+              <span class="muted small block easy-hide">{{ count(a.area) }} {{ i18n.t({ th: 'หน้า', en: 'screens' }) }}</span>
             </span>
             <app-icon name="chevronRight" [size]="18" />
           </button>
