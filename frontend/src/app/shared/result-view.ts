@@ -15,7 +15,7 @@ import { Icon, type IconName } from './icon';
   // ห้ามใส่ flex: 1 ที่ .result — host เป็นแถว จะยืดจนเพดาน 440px ไม่มีผล
   host: { class: 'flex flex-1 min-w-0' },
   template: `
-    <section class="flex flex-col items-center justify-center gap-3 w-[min(440px,100%)] mx-auto py-6 text-center wrap-break-word">
+    <section class="flex flex-col items-center justify-center gap-3 w-[min(440px,100%)] mx-auto py-6 text-center wrap-break-word" [class.thumb]="thumb()">
       <!-- 64px: เดิม 92px ทำให้ไอคอนในวงกลมใหญ่กลายเป็นตัวเอกของหน้า ทั้งที่ตัวเอกคือหัวข้อ+ปุ่ม · สีสื่อความหมาย (A9): เขียว = สำเร็จ · ส้ม = ต้องดู · แดง = ปัญหา -->
       <span class="grid place-items-center size-16 rounded-full {{ toneClass() }}" aria-hidden="true">
         <app-icon [name]="icon()" [size]="28" />
@@ -33,14 +33,14 @@ import { Icon, type IconName } from './icon';
 
       <ng-content />
 
-      <div class="flex flex-col gap-3 w-full mt-1">
+      <div class="actions flex flex-col gap-3 w-full mt-1">
         @if (primaryLink()) {
-          <a class="btn min-h-11!" [routerLink]="primaryLink()">{{ primaryLabel() }}</a>
+          <a class="btn min-h-11! {{ primaryClass() }}" [routerLink]="primaryLink()" [queryParams]="primaryQuery()">{{ primaryLabel() }}</a>
         } @else if (primaryLabel()) {
-          <button type="button" class="btn min-h-11!" (click)="primary.emit()">{{ primaryLabel() }}</button>
+          <button type="button" class="btn min-h-11! {{ primaryClass() }}" (click)="primary.emit()">{{ primaryLabel() }}</button>
         }
         @if (secondaryLink()) {
-          <a class="btn secondary min-h-11!" [routerLink]="secondaryLink()">{{ secondaryLabel() }}</a>
+          <a class="btn secondary min-h-11!" [routerLink]="secondaryLink()" [queryParams]="secondaryQuery()">{{ secondaryLabel() }}</a>
         } @else if (secondaryLabel()) {
           <button type="button" class="btn secondary min-h-11!" (click)="secondary.emit()">{{ secondaryLabel() }}</button>
         }
@@ -48,6 +48,16 @@ import { Icon, type IconName } from './icon';
       <!-- มีกล่องไว้ตลอดเพื่อให้โปรแกรมอ่านหน้าจอได้ยินข้อความที่เปลี่ยน -->
       <p class="text-text-muted text-sm leading-[1.5] text-balance empty:absolute" aria-live="polite">{{ footnote() }}</p>
     </section>
+  `,
+  // thumb: หน้าเต็มจอที่ใช้มือเดียว (เจ้าหน้าที่หน้าตู้) — เนื้อหาบน ปุ่มชิดล่างจอ
+  styles: `
+    .thumb {
+      justify-content: flex-start;
+      min-block-size: 100%;
+    }
+    .thumb .actions {
+      margin-block-start: auto;
+    }
   `,
 })
 export class ResultView {
@@ -65,8 +75,14 @@ export class ResultView {
   readonly footnote = input('');
   readonly primaryLabel = input('');
   readonly primaryLink = input<string | null>(null);
+  readonly primaryQuery = input<Record<string, unknown> | null>(null);
+  /** คลาสเพิ่มของปุ่มหลัก เช่น 'orange' (แจ้งปัญหาตู้) */
+  readonly primaryClass = input('');
+  /** ปุ่มชิดล่างจอ (thumb zone) แทนการวางต่อใต้ข้อความ */
+  readonly thumb = input(false);
   readonly secondaryLabel = input('');
   readonly secondaryLink = input<string | null>(null);
+  readonly secondaryQuery = input<Record<string, unknown> | null>(null);
   readonly primary = output<void>();
   readonly secondary = output<void>();
 }

@@ -14,6 +14,7 @@ import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
 import { StepProgress } from '../../shared/step-progress';
+import { ResultView } from '../../shared/result-view';
 import { ContactCard } from '../../shared/contact-card';
 import { EnablePush } from '../../shared/enable-push';
 import { liveRefresh } from '../../core/live-refresh';
@@ -213,19 +214,22 @@ export class AuthSignupOfficer {
 
 @Component({
   selector: 'app-auth-waiting-head',
-  imports: [ContactCard, EnablePush],
+  imports: [ContactCard, EnablePush, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack flex-1">
       @if (state() === 'suspended') {
-        <div class="result pt-10">
-          <span class="big-icon danger" aria-hidden="true">!</span>
-          <h1>{{ i18n.t({ th: 'หน่วยงานถูกระงับ', en: 'Agency suspended' }) }}</h1>
-          <p class="muted small">
-            {{ i18n.t({ th: 'ผู้ดูแลระบบระงับหน่วยงานนี้ชั่วคราว ตอนนี้ตรวจตู้และรับ SOS ไม่ได้', en: 'The admin has suspended this agency. You cannot inspect mailboxes or receive SOS for now.' }) }}
-          </p>
-        </div>
-        <section class="card">
+        <app-result-view
+          icon="alert"
+          tone="danger"
+          [title]="i18n.t({ th: 'หน่วยงานถูกระงับ', en: 'Agency suspended' })"
+          [body]="i18n.t({ th: 'ผู้ดูแลระบบระงับหน่วยงานนี้ชั่วคราว ตอนนี้ตรวจตู้และรับ SOS ไม่ได้', en: 'The admin has suspended this agency. You cannot inspect mailboxes or receive SOS for now.' })"
+          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
+          (primary)="check()"
+          [secondaryLabel]="otherHome() ? i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) : i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="exit()"
+        >
+        <section class="card w-full text-start">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ i18n.t(req().agency) }}</dd>
             @if (suspendReason(); as why) {
@@ -233,34 +237,19 @@ export class AuthSignupOfficer {
             }
           </dl>
         </section>
-        <app-contact-card [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
-
-        <div class="stack push-end">
-          <button type="button" class="btn" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
-          @if (otherHome(); as h) {
-            <button type="button" class="btn secondary" (click)="leave(h)">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</button>
-          } @else {
-            <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-          }
-        </div>
+        <app-contact-card class="w-full text-start" [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
+        </app-result-view>
       } @else if (state() === 'rejected') {
-        <div class="result pt-10">
-          <span class="big-icon danger" aria-hidden="true">✕</span>
-          <h1>{{ i18n.t({ th: 'คำขอถูกปฏิเสธ', en: 'Request declined' }) }}</h1>
-          <p class="muted small">
-            {{ i18n.t({ th: 'หัวหน้าไม่ได้ยืนยันคำขอนี้', en: 'Your head did not approve this request.' }) }}<br />
-            {{ i18n.t({ th: 'ตรวจสอบรหัสกลุ่มกับหัวหน้าอีกครั้ง', en: 'Check the group code with them' }) }}
-          </p>
-        </div>
-        <app-contact-card [label]="{ th: 'ติดต่อหน่วยงาน · ' + req().agency.th, en: 'Contact the agency · ' + req().agency.en }" [contact]="req().contact" />
-        
-        <div class="stack push-end">
-          @if (otherHome(); as h) {
-            <button type="button" class="btn secondary" (click)="leave(h)">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</button>
-          } @else {
-            <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-          }
-        </div>
+        <app-result-view
+          icon="close"
+          tone="danger"
+          [title]="i18n.t({ th: 'คำขอถูกปฏิเสธ', en: 'Request declined' })"
+          [body]="i18n.t({ th: 'หัวหน้าไม่ได้ยืนยันคำขอนี้ · ตรวจสอบรหัสกลุ่มกับหัวหน้าอีกครั้ง', en: 'Your head did not approve this request. Check the group code with them.' })"
+          [secondaryLabel]="otherHome() ? i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) : i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="exit()"
+        >
+        <app-contact-card class="w-full text-start" [label]="{ th: 'ติดต่อหน่วยงาน · ' + req().agency.th, en: 'Contact the agency · ' + req().agency.en }" [contact]="req().contact" />
+        </app-result-view>
       } @else {
         <div class="result pt-10">
           <span class="big-icon info tracking-[0.1em]" aria-hidden="true">•••</span>
@@ -353,6 +342,13 @@ export class AuthWaitingHead implements OnInit {
     } else if (!silent) {
       this.toast.show({ th: 'ยังรอหัวหน้ายืนยันอยู่', en: 'Still waiting for your head' });
     }
+  }
+
+  /** ปุ่มรองของหน้าแจ้งผล: มีบทบาทอื่น → กลับไปใช้ต่อ · ไม่มี → ออกจากระบบ */
+  protected exit(): void {
+    const h = this.otherHome();
+    if (h) this.leave(h);
+    else void this.signout();
   }
 
   protected leave(role: DemoRole): void {

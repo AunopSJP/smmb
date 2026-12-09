@@ -15,6 +15,7 @@ import { StepProgress } from '../../shared/step-progress';
 import { PushStatus } from '../../shared/push-status';
 import { Steps, type Step } from '../../shared/steps';
 import { SIGNUP_ERROR } from '../auth/auth-owner';
+import { ResultView } from '../../shared/result-view';
 import { ContactCard } from '../../shared/contact-card';
 import { PasswordField, TermsCheck } from '../auth/auth-parts';
 import { AgencyFields, agencyDetailPayload, agencyDetailValid, emptyAgencyDetail } from '../../shared/agency-fields';
@@ -243,17 +244,20 @@ export class HeadSignup {
 
 @Component({
   selector: 'app-head-pending',
-  imports: [ContactCard, PushStatus],
+  imports: [ContactCard, PushStatus, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack flex-1">
       @if (state() === 'rejected') {
-        <div class="result pt-10!">
-          <span class="big-icon danger" aria-hidden="true">✕</span>
-          <h1>{{ i18n.t({ th: 'ไม่อนุมัติ', en: 'Not approved' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'ผู้ดูแลระบบไม่อนุมัติหน่วยงานนี้', en: 'The admin did not approve this agency' }) }}</p>
-        </div>
-        <section class="card">
+        <app-result-view
+          icon="close"
+          tone="danger"
+          [title]="i18n.t({ th: 'ไม่อนุมัติ', en: 'Not approved' })"
+          [body]="i18n.t({ th: 'ผู้ดูแลระบบไม่อนุมัติหน่วยงานนี้', en: 'The admin did not approve this agency' })"
+          [secondaryLabel]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="signout()"
+        >
+        <section class="card w-full text-start">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'เหตุผล', en: 'Reason' }) }}</dt>
             <dd>{{ req()?.reject_reason || i18n.t({ th: 'ผู้ดูแลระบบไม่ได้ระบุเหตุผล', en: 'The admin did not give a reason' }) }}</dd>
@@ -263,16 +267,18 @@ export class HeadSignup {
         @if (!support()) {
           <p class="muted small">{{ i18n.t({ th: 'ถ้าสงสัยเรื่องเหตุผลหรืออยากให้ตรวจใหม่ ให้ติดต่อผู้ดูแลระบบทางช่องทางที่ได้รับตอนสมัคร — ออกจากระบบแล้วกลับมาดูใหม่ได้ภายหลัง', en: 'If you have questions or want a second look, contact the admin through the channel you were given when you applied. You can sign out and check again later.' }) }}</p>
         }
-        <div class="stack push-end">
-          <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-        </div>
+        </app-result-view>
       } @else {
-        <div class="result pt-10!">
-          <span class="big-icon info tracking-[0.1em]" aria-hidden="true">•••</span>
-          <h1>{{ i18n.t({ th: 'รอผู้ดูแลระบบตรวจ', en: 'Waiting for the admin' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'ส่งคำขอแล้ว ปกติใช้ไม่เกิน 1 วันทำการ', en: 'Request sent — usually within 1 working day' }) }}</p>
-        </div>
-        <section class="card easy-hide">
+        <app-result-view
+          icon="info"
+          [title]="i18n.t({ th: 'รอผู้ดูแลระบบตรวจ', en: 'Waiting for the admin' })"
+          [body]="i18n.t({ th: 'ส่งคำขอแล้ว ปกติใช้ไม่เกิน 1 วันทำการ', en: 'Request sent — usually within 1 working day' })"
+          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
+          (primary)="check()"
+          [secondaryLabel]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="signout()"
+        >
+        <section class="card easy-hide w-full text-start">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ req()?.name }}</dd>
             @if (req(); as r) {
@@ -281,13 +287,10 @@ export class HeadSignup {
           </dl>
         </section>
         <!-- โหมดละเอียด: สถานะจริงจาก /agency + /me (ตาม AuthPending_A) -->
-        <div class="easy-only">
+        <div class="easy-only w-full text-start">
           <app-push-status [compact]="true" />
         </div>
-        <div class="stack push-end">
-          <button type="button" class="btn" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
-          <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-        </div>
+        </app-result-view>
       }
     </div>
   `,
