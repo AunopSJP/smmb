@@ -591,17 +591,6 @@ const ROLE_LABEL: Record<string, Tr> = {
       text-align: start;
     }
     /* D5: หัวกลุ่มรายชื่อตามสถานะ */
-    .group-head {
-      display: flex;
-      justify-content: space-between;
-      margin: 0;
-      padding: 10px 16px;
-      border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
     .block {
       display: block;
     }

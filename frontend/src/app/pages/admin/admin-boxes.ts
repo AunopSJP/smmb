@@ -183,22 +183,6 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
   `,
   styles: `
     /* D5: หัวกลุ่มในตาราง (จัดกลุ่มตามสถานะ) */
-    .group-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 0;
-      padding: 10px 16px;
-      border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .group-head .n {
-      font-variant-numeric: tabular-nums;
-    }
     .status {
       margin: 0 0 12px;
       padding: 12px 14px;

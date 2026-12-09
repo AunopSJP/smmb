@@ -6,6 +6,7 @@ import { I18n, type Lang, type Tr } from '../../core/i18n';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
+import { settingsContext } from '../../core/settings-context';
 
 @Component({
   selector: 'app-owner-display',
@@ -189,14 +190,8 @@ export class OwnerDisplay {
       this.route.snapshot.data['code'] === 'O13-b' ||
       (this.shared && (this.session.me()?.roles ?? []).some((r) => r === 'officer' || r === 'head')),
   );
-  protected readonly backUrl = computed(() => {
-    if (!this.shared) return screenUrl(this.officer() ? 'O13' : 'H13');
-    const roles = this.session.me()?.roles ?? [];
-    if (roles.includes('admin')) return screenUrl('D16');
-    if (roles.includes('head')) return screenUrl('L11');
-    if (roles.includes('officer')) return screenUrl('O13');
-    return screenUrl('H13');
-  });
+  private readonly ctx = settingsContext();
+  protected readonly backUrl = computed(() => (this.shared ? this.ctx.back() : screenUrl(this.officer() ? 'O13' : 'H13')));
   protected readonly themes: { v: Theme; label: Tr; icon: 'sun' | 'moon' | 'monitor' }[] = [
     { v: 'light', label: { th: 'สว่าง', en: 'Light' }, icon: 'sun' },
     { v: 'dark', label: { th: 'มืด', en: 'Dark' }, icon: 'moon' },

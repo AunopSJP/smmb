@@ -1,13 +1,12 @@
+import { settingsContext } from '../core/settings-context';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { I18n, type Tr } from '../core/i18n';
-import { Session } from '../core/session';
 import { SosAlarm } from '../core/sos-alarm';
 import { DisplaySettings } from '../core/display-settings';
 import { fmtDate } from '../core/time';
-import { screenUrl } from '../screens/registry';
 import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
 import { PushStatus } from '../shared/push-status';
@@ -107,7 +106,11 @@ interface Option {
 })
 export class NotifSettings {
   protected readonly i18n = inject(I18n);
-  private readonly session = inject(Session);
+  /** บทบาท · บรรทัดบน · ปุ่มย้อนกลับ (ร่วมกับหน้า /settings/* อื่น) */
+  private readonly ctx = settingsContext();
+  protected readonly role = this.ctx.role;
+  protected readonly caption = this.ctx.caption;
+  protected readonly back = this.ctx.back;
   private readonly http = inject(HttpClient);
   protected readonly display = inject(DisplaySettings);
   protected readonly alarm = inject(SosAlarm);
@@ -135,32 +138,10 @@ export class NotifSettings {
     return fmtDate(iso, this.i18n.lang());
   }
 
-  protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin'>(() => {
-    const roles = this.session.me()?.roles ?? [];
-    if (roles.includes('admin')) return 'admin';
-    if (roles.includes('head')) return 'head';
-    if (roles.includes('officer')) return 'officer';
-    return 'owner';
-  });
 
-  protected readonly roleLabel = computed<Tr>(() => {
-    switch (this.role()) {
-      case 'admin':
-        return { th: 'ผู้ดูแลระบบ', en: 'Administrator' };
-      case 'head':
-        return { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' };
-      case 'officer':
-        return { th: 'เจ้าหน้าที่', en: 'Officer' };
-      default:
-        return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
-    }
-  });
 
-  /** หัวหน้า/เจ้าหน้าที่: บรรทัดบนเป็นชื่อหน่วยงาน เหมือน L11/O13 */
-  protected readonly caption = computed(() => (this.role() === 'head' || this.role() === 'officer' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
 
   protected readonly required = computed(() => this.role() === 'officer' || this.role() === 'head');
-  protected readonly back = computed(() => screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : 'H13'));
 
   private readonly all: Option[] = [
     { type: 'inspected', label: { th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer inspection' }, hint: { th: 'ทุกครั้งที่ตรวจผ่านหน้าตู้', en: 'Each time the mailbox is checked' } },
