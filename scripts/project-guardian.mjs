@@ -153,13 +153,18 @@ try {
   /** component ย่อย/หน้าสาธารณะที่ไม่ต้องมี marker โหมด (ตั้งใจ) */
   const MODE_EXEMPT = new Set(['frontend/src/app/pages/auth/auth-parts.ts', 'frontend/src/app/pages/error-screen.ts',
     // component ย่อยของ D04 — admin-box.ts ห่อด้วย .easy-hide แล้ว · shared ไม่มี template
-    'frontend/src/app/pages/admin/admin-box-diagnostics.ts', 'frontend/src/app/pages/admin/admin-box-firmware.ts', 'frontend/src/app/pages/admin/admin-box-shared.ts']);
+    'frontend/src/app/pages/admin/admin-box-diagnostics.ts', 'frontend/src/app/pages/admin/admin-box-firmware.ts', 'frontend/src/app/pages/admin/admin-box-shared.ts',
+    // component ย่อยของ D04 / D09 (หน้าแม่มี marker แล้ว) · ใบพิมพ์กระดาษ · O14 ห่อ shared/notification-list ที่จัดโหมดเอง
+    'frontend/src/app/pages/admin/admin-box-technician.ts', 'frontend/src/app/pages/admin/admin-technician-create.ts',
+    'frontend/src/app/pages/admin/admin-box-print-sheet.ts', 'frontend/src/app/pages/officer/officer-notifications.ts']);
   const missing = [];
   for (const file of pages) {
     const src = readFileSync(file, 'utf8');
     const markers = (src.match(/easy-hide|easy-only|adv-only|desk-only/g) ?? []).length;
     const touchesMode = /DisplaySettings|data-mode|easyMode|advancedMode/.test(src);
-    if (markers === 0 && !touchesMode && !MODE_EXEMPT.has(rel(file))) missing.push(rel(file));
+    // ไฟล์ logic ล้วน (ไม่มี template) ไม่มีอะไรให้สลับโหมด
+    const hasTemplate = /template:\s*`/.test(src);
+    if (hasTemplate && markers === 0 && !touchesMode && !MODE_EXEMPT.has(rel(file))) missing.push(rel(file));
   }
   if (missing.length) warn('3-mode coverage', `${missing.length} ไฟล์ไม่มี marker โหมดเลย`, missing.map((f) => `- ${f}`).join('\n'));
   else ok('3-mode coverage', `ทุกหน้า (${pages.length} ไฟล์) มี marker หรืออ่าน DisplaySettings`);
