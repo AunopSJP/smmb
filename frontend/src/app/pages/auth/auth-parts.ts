@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { DisplaySettings } from '../../core/display-settings';
 import { I18n, type Tr } from '../../core/i18n';
 import { PASSWORD_MAX, PASSWORD_MIN } from '../../core/mock/auth-demo';
-import { TERMS_VERSION } from '../../core/terms';
 import { fmtTime } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
 
@@ -79,7 +78,6 @@ export class PasswordField {
 export class TermsCheck {
   protected readonly i18n = inject(I18n);
   protected readonly terms = screenUrl('A13');
-  protected readonly version = TERMS_VERSION;
   readonly checked = model(false);
   /** รหัสหน้าที่จะกลับมาหลังอ่านข้อตกลง */
   readonly from = input.required<string>();

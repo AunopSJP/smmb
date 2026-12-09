@@ -78,14 +78,8 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
         <p class="form-hint">{{ i18n.t({ th: 'กรอกทั้งชื่อและเบอร์ หรือเว้นว่างทั้งคู่ · หัวหน้าหน่วยงานเห็นเพื่อใช้ตอนเกิดเหตุกับคุณ', en: 'Fill in both, or leave both empty · your agency head can see it for emergencies involving you' }) }}</p>
         </div>
       </details>
-      <!-- B4: กลุ่มไม่บังคับพับไว้ท้ายขั้น ไม่ทำให้ขั้น 1 ยาว -->
-      <details class="opt form-section easy-hide">
-        <summary class="form-title">
-          <span>{{ i18n.t({ th: 'ข้อมูลเพิ่มเติม', en: 'More details' }) }}</span>
-          <span class="opt-tag">{{ i18n.t({ th: 'ไม่บังคับ · เพิ่มทีหลังได้', en: 'optional · add later' }) }}</span>
-        </summary>
-        <div class="opt-body"><app-profile-extras kind="officer" [(value)]="extras" [tried]="tried()" /></div>
-      </details>
+      <!-- B4: กลุ่มไม่บังคับ (พับอยู่ในตัว profile-extras เอง) — ไม่ซ้อนการ์ดสองชั้น -->
+      <app-profile-extras class="easy-hide" kind="officer" [(value)]="extras" [tried]="tried()" />
       <p class="small easy-only">{{ i18n.t({ th: 'หัวหน้าต้องอนุมัติก่อน จึงจะเริ่มตรวจได้', en: 'Your head must approve before you can start inspections' }) }}</p>
       
       }
@@ -161,10 +155,6 @@ export class AuthSignupOfficer {
   });
   protected readonly errorCode = signal<string | null>(null);
   protected readonly phoneOk = computed(() => !!normalizePhone(this.f().phone));
-  protected readonly filled = computed(() => {
-    const f = this.f();
-    return !!(f.name.trim() && f.phone && f.password && f.group_code.trim());
-  });
 
   protected set<K extends keyof SignupForm>(key: K, value: SignupForm[K]): void {
     this.f.update((f) => ({ ...f, [key]: value }));
@@ -312,7 +302,6 @@ export class AuthWaitingHead implements OnInit {
   /** ช่องทางติดต่อผู้ดูแลระบบ (GET /support) */
   protected readonly support = signal('');
   protected readonly i18n = inject(I18n);
-  private readonly demo = inject(AuthDemo);
   private readonly session = inject(DemoSession);
   private readonly realSession = inject(Session);
   private readonly toast = inject(Toast);
@@ -413,7 +402,6 @@ export class AuthWaitingHead implements OnInit {
 export class AuthPushRequired {
   protected readonly i18n = inject(I18n);
   private readonly toast = inject(Toast);
-  private readonly session = inject(DemoSession);
   private readonly router = inject(Router);
   protected readonly help = signal(false);
   /** สิทธิ์แจ้งเตือนของเบราว์เซอร์ (แสดงเฉพาะโหมดละเอียด) */
