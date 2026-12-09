@@ -196,14 +196,9 @@
   color: var(--warn);
 }
 .kpi-label,
-.kpi-value,
-.kpi-hint {
+.kpi-value {
   min-inline-size: 0;
   overflow-wrap: break-word;
-}
-.kpi-hint {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
 }
 
 /* แผง */
@@ -421,83 +416,8 @@
 .easy-hero span {
   font-size: var(--fs-base);
 }
-.easy-kpis {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.easy-kpi {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 16px 10px;
-  border: 1px solid var(--line-strong, var(--line));
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: inherit;
-  text-align: center;
-  text-decoration: none;
-}
-@media (hover: hover) {
-  .easy-kpi:hover {
-    border-color: var(--text);
-  }
-}
-.easy-n {
-  font-size: var(--fs-2xl);
-  font-weight: var(--fw-strong);
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-.easy-n.danger {
-  color: var(--sos);
-}
-.easy-n.warn {
-  color: var(--warn);
-}
-.easy-l {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-  line-height: 1.35;
-}
-.easy-actions {
-  display: grid;
-  gap: 10px;
-}
 
 /* โหมดละเอียด (AdmAdv): ตารางแน่น ตัวเลข mono */
-.adv-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.adv-head a {
-  font-size: var(--fs-sm);
-  color: var(--brand-text);
-  font-weight: 600;
-  text-decoration: none;
-}
-.fwrow {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-  gap: 10px;
-  align-items: center;
-  font-size: var(--fs-sm);
-}
-.fbar {
-  display: block;
-  block-size: 8px;
-  border-radius: var(--radius-xs);
-  background: var(--icon-bg);
-  overflow: hidden;
-}
-.fbar i {
-  display: block;
-  block-size: 100%;
-  background: var(--ok);
-}
 .fwbar {
   display: block;
   block-size: 8px;

@@ -859,9 +859,6 @@ export class AdminUsers implements OnInit {
     return this.badges(u).map((b) => this.i18n.t(ROLE_LABEL[b])).join(', ') || this.i18n.t({ th: 'ยังไม่มีบทบาท', en: 'no role yet' });
   }
 
-  protected roleText(u: AdminUser): string {
-    return u.roles.map((r) => `${r.role}:${r.level}:${r.status}`).join(' · ') || '—';
-  }
 
   /** POST /admin/users/:id/reset-password → รหัสชั่วคราว ครั้งเดียว + เตะทุก session */
   protected async reset(u: AdminUser): Promise<void> {

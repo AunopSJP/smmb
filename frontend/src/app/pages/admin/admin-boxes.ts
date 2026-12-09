@@ -126,8 +126,12 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
       <div class="list easy-hide">
         <div class="list-head cols desktop-only">
           @for (h of heads; track h.key) {
-            <button type="button" class="th" [attr.aria-sort]="sortKey() === h.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'" (click)="sortBy(h.key)">
+            <!-- ไม่ใช่ตารางจริง (ไม่มี role columnheader) จึงใช้ aria-pressed + บอกทิศทางเป็นข้อความแทน aria-sort -->
+            <button type="button" class="th" [attr.aria-pressed]="sortKey() === h.key" (click)="sortBy(h.key)">
               {{ i18n.t(h.label) }}<span class="arrow" aria-hidden="true">{{ sortKey() === h.key ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+              @if (sortKey() === h.key) {
+                <span class="sr-only">{{ sortDir() === 'asc' ? i18n.t({ th: ' (เรียงน้อยไปมาก)', en: ' (ascending)' }) : i18n.t({ th: ' (เรียงมากไปน้อย)', en: ' (descending)' }) }}</span>
+              }
             </button>
           }
           <span></span>
@@ -366,27 +370,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
       padding: 6px 8px;
       border-radius: var(--radius-sm);
     }
-    .past-qr summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      min-block-size: 44px;
-    }
-    .past-qr .row.past {
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .past-qr .row .btn {
-      inline-size: auto;
-      min-block-size: 44px;
-      padding: 4px 12px;
-    }
     @media print {
-      .past-qr {
-        display: none;
-      }
       /* พิมพ์ทั้งชุด: ตัดเนื้อหาบนจอออกจากผังกระดาษ (กันหน้าว่างต่อท้าย) */
       .stack:has(> .print-sheet.batch) > :not(.print-sheet) {
         display: none !important;

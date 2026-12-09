@@ -345,10 +345,6 @@ export class AdminPlans implements OnInit {
   }
 
   protected readonly defaultPlan = computed(() => this.plans().find((p) => p.is_default) ?? this.plans()[0] ?? null);
-  protected featuresText(plan: AdminPlan): string {
-    const entries = Object.entries(plan.features ?? {});
-    return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join(', ') : '—';
-  }
 
   protected startEdit(plan: AdminPlan): void {
     this.adding.set(false);

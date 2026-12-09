@@ -354,6 +354,11 @@
   padding-block: 4px;
 }
 /* ปุ่มที่ทำหน้าที่เป็นลิงก์ข้อความ — เดิมไม่มีสไตล์ จึงเป็นปุ่มเทาแบบเบราว์เซอร์ */
+/* ลิงก์ "ดู" ในคอลัมน์ท้ายตาราง: ข้อความสั้นมาก → กว้างอย่างน้อย 44px */
+td.act .tap {
+  min-inline-size: 44px;
+  justify-content: flex-end;
+}
 button.see-all,
 button.tap {
   border: 0;
@@ -2992,5 +2997,13 @@ select:not([multiple]) {
   .admin-layout .btn,
   .admin-layout .field :is(input, select) {
     min-block-size: 44px;
+  }
+}
+
+/* หัวข้อพับ/กาง (<summary>) แตะได้อย่างน้อย 44px ทุกจอ (WCAG 2.5.8) */
+@layer base {
+  summary {
+    min-block-size: 44px;
+    align-content: center;
   }
 }

@@ -155,7 +155,6 @@ export class AdminHub {
   protected readonly firmware = signal<FirmwareInfo[]>([]);
   protected readonly fwAuto = signal<string | null>(null);
   protected readonly configVer = signal<number | null>(null);
-  protected readonly latestFw = computed(() => this.firmware()[0]?.version ?? '');
   protected readonly alertCount = computed(() => {
     const o = this.o();
     if (!o) return 0;
@@ -192,9 +191,4 @@ export class AdminHub {
     if (config) this.configVer.set(config.config_ver);
   }
 
-  protected planText(): string {
-    const plans = this.o()?.owners_by_plan ?? [];
-    const name = (code: string) => code === 'free' ? this.i18n.t({ th: 'ฟรี', en: 'Free' }) : code === 'plus' ? this.i18n.t({ th: 'พลัส', en: 'Plus' }) : code;
-    return plans.length ? plans.map((p) => `${name(p.plan_code)} ${p.owners_count}`).join(' · ') : '—';
-  }
 }

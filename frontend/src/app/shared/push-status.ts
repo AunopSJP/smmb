@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal, ty
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { apiError } from '../core/api';
-import { DisplaySettings } from '../core/display-settings';
 import { I18n, type Tr } from '../core/i18n';
 import { isBrave, PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT, type DiagStep, type PushBlocker, type PushServerStatus } from '../core/push-notifications';
 import { Session } from '../core/session';
@@ -206,7 +205,6 @@ export class PushStatus implements OnInit {
   private readonly push = inject(PushNotifications);
   private readonly session = inject(Session);
   private readonly toast = inject(Toast);
-  private readonly display = inject(DisplaySettings);
   private readonly http = inject(HttpClient);
   protected readonly url = screenUrl;
   protected readonly busy = signal(false);

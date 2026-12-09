@@ -111,18 +111,6 @@ export class AdminFirmware {
     return latest ? this.boxes().filter((b) => b.fw === latest).length : 0;
   });
   protected readonly appliedPct = computed(() => (this.boxesTotal() ? (this.applied() / this.boxesTotal()) * 100 : 0));
-  protected readonly staleBoxes = computed(() => {
-    const latest = this.latest();
-    return latest ? this.boxes().filter((b) => b.fw !== latest).map((b) => b.id) : [];
-  });
-  protected readonly versionGroups = computed(() => {
-    const counts = new Map<string, number>();
-    for (const b of this.boxes()) {
-      const v = b.fw ?? '—';
-      counts.set(v, (counts.get(v) ?? 0) + 1);
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([version, n]) => ({ version, n }));
-  });
 
   constructor() {
     void this.load();

@@ -123,12 +123,8 @@ const fmtDate = (iso: string, lang: 'th' | 'en') => fmtWhen(iso, lang);
       font-weight: var(--fw-strong);
       letter-spacing: 0.08em;
     }
-    .meta,
-    .note {
+    .meta {
       font-size: 9pt;
-    }
-    .note {
-      grid-column: 1 / -1;
     }
   `,
 })
@@ -627,8 +623,6 @@ const REISSUE_STEPS: FlowStep[] = [
       font-size: var(--fs-sm);
       font-weight: var(--fw-strong);
       color: var(--brand-text);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .done .eyebrow {
       color: var(--ok);

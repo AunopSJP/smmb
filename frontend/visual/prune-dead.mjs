@@ -2,6 +2,7 @@
 //   node visual/prune-dead.mjs [--dry] <file.ts>...   (รันจากโฟลเดอร์ frontend)
 // เช็กคลาสจาก template + โค้ด TS ของคอมโพเนนต์เดียวกัน · selector ที่มีคลาสไม่ใช้ = ลบทิ้งเฉพาะส่วนนั้น
 import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import postcss from 'postcss';
 
 const dry = process.argv.includes('--dry');
@@ -15,10 +16,14 @@ for (const f of files) {
     const end = i + 1 < starts.length ? starts[i + 1] : src.length;
     const chunk = src.slice(starts[i], end);
     const tm = chunk.match(/template:\s*`([\s\S]*?)`/);
-    const sm = chunk.match(/styles:\s*\[?\s*`([\s\S]*?)`/);
+    let sm = chunk.match(/styles:\s*\[?\s*`([\s\S]*?)`/);
+    // ไฟล์ CSS แยก (styleUrl) → อ่าน/เขียนไฟล์นั้นแทน
+    const su = !sm && chunk.match(/styleUrl:\s*'([^']+)'/);
+    const cssFile = su ? join(dirname(f), su[1]) : null;
+    if (cssFile) sm = [su[0], readFileSync(cssFile, 'utf8')];
     if (!tm || !sm) continue;
     const tpl = tm[1];
-    const code = chunk.slice(chunk.indexOf(sm[0]) + sm[0].length);
+    const code = cssFile ? chunk.slice(chunk.indexOf('export class')) : chunk.slice(chunk.indexOf(sm[0]) + sm[0].length);
     const used = (c) =>
       new RegExp(String.raw`(^|[^\w-])${c}([^\w-]|$)`).test(tpl) ||
       new RegExp(String.raw`['"]([^'"]*\s)?${c}(\s[^'"]*)?['"]`).test(code);
@@ -45,7 +50,8 @@ for (const f of files) {
     }
     if (!removed.size) continue;
     out.push(`${(chunk.match(/selector:\s*'([^']+)'/) || [])[1]}: ${[...removed].join(' ')}`);
-    if (!dry) {
+    if (!dry && cssFile) writeFileSync(cssFile, root.toString());
+    else if (!dry) {
       const css = root.toString();
       const newChunk = chunk.replace(sm[1], () => css);
       src = src.slice(0, starts[i]) + newChunk + src.slice(end);

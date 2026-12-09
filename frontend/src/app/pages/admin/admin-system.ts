@@ -2,7 +2,6 @@ import { logDetail, logRaw } from '../../core/admin-log-text';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, type OnInit } from '@angular/core';
 import { AdminApi, type AdminLog, type AdminLogType, type BoxConfig } from '../../core/admin-api';
 import { I18n, type Tr } from '../../core/i18n';
-import { Session } from '../../core/session';
 import { bkkDay, fmtDay, fmtWhen } from '../../core/time';
 
 type BoxConfigDefaults = Omit<BoxConfig, 'windows'>;
@@ -363,7 +362,5 @@ export class AdminLogs {
 })
 export class AdminNotifications {
   protected readonly i18n = inject(I18n);
-  private readonly session = inject(Session);
   protected readonly url = screenUrl;
-  protected readonly pushOn = computed(() => this.session.me()?.push.subscribed ?? false);
 }
