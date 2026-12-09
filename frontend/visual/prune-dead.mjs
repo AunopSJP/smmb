@@ -22,7 +22,8 @@ for (const f of files) {
     const cssFile = su ? join(dirname(f), su[1]) : null;
     if (cssFile) sm = [su[0], readFileSync(cssFile, 'utf8')];
     if (!tm || !sm) continue;
-    const tpl = tm[1];
+    // template + host bindings ('[class.x]') = ทุกอย่างในคอมโพเนนต์ยกเว้นก้อน styles
+    const tpl = cssFile ? chunk : chunk.replace(sm[0], '');
     const code = cssFile ? chunk.slice(chunk.indexOf('export class')) : chunk.slice(chunk.indexOf(sm[0]) + sm[0].length);
     const used = (c) =>
       new RegExp(String.raw`(^|[^\w-])${c}([^\w-]|$)`).test(tpl) ||

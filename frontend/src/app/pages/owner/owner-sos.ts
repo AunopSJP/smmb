@@ -192,13 +192,6 @@ function pollSos(api: OwnerApi, id: () => string, onData: (s: Sos) => void, onLi
       color: var(--sos-fg);
       font-size: var(--fs-lg);
     }
-    .adv-line {
-      margin: 0 16px;
-      font-size: var(--fs-xs);
-      text-align: center;
-      opacity: 0.85;
-      overflow-wrap: break-word;
-    }
     .steps {
       list-style: none;
       margin: 0;
@@ -327,17 +320,6 @@ export class SosWaiting {
     </div>
   `,
   styles: `
-    .center {
-      text-align: center;
-    }
-    .adv-note {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      text-align: start;
-      font-size: var(--fs-sm);
-      line-height: 1.6;
-    }
   `,
 })
 export class SosNoOfficer {
@@ -489,9 +471,6 @@ export class SosCancel {
       color: var(--text-muted);
       text-align: center;
     }
-    .adv-card {
-      font-size: var(--fs-sm);
-    }
   `,
 })
 export class SosAccepted {
@@ -508,11 +487,6 @@ export class SosAccepted {
     return bkkClock(iso);
   }
 
-  protected acceptedWithin(): string {
-    const s = this.sos();
-    if (!s?.accepted_by) return '—';
-    return mmss(Math.max(0, Math.round((new Date(s.accepted_by.at).getTime() - new Date(s.created_at).getTime()) / 1000)));
-  }
 
   constructor() {
     pollSos(this.api, () => this.id(), (s) => {

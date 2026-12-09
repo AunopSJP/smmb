@@ -22,7 +22,7 @@ import { AccountActions } from '../auth/auth-account';
 import { extrasFromProfile, extrasPayload, extrasValid, ProfileExtras } from '../../shared/profile-extras';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { bkkClock, fmtDate } from '../../core/time';
+import { fmtDate } from '../../core/time';
 
 @Component({
   selector: 'app-owner-settings',
@@ -376,34 +376,8 @@ export class OwnerSettings {
   protected readonly failed = signal(false);
   /** เครื่องนี้เปิดแจ้งเตือนแล้ว (ใช้ในเมนูโหมดง่าย) */
   protected readonly pushOn = computed(() => this.session.me()?.push.subscribed === true);
-  /** C6: แปลสถานะตู้ (ไม่โชว์ค่าอังกฤษดิบ) */
-  protected statusText(s: BoxDetail['status']): string {
-    const map: Record<BoxDetail['status'], Tr> = {
-      online: { th: 'ออนไลน์', en: 'Online' },
-      offline: { th: 'ไม่ออนไลน์', en: 'Offline' },
-      sleeping: { th: 'ตู้พัก', en: 'Box resting' },
-      service_closed: { th: 'ปิดให้บริการ', en: 'Service closed' },
-      unbound: { th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' },
-    };
-    return this.i18n.t(map[s]);
-  }
 
-  /** C6: แปลสถานะคำสั่ง Wi-Fi */
-  protected wifiStatusText(s: string): string {
-    const map: Record<string, Tr> = {
-      idle: { th: 'ไม่มีคำสั่ง', en: 'No command' },
-      pending: { th: 'รอตู้รับคำสั่ง', en: 'Waiting for the box' },
-      done: { th: 'ตู้รับคำสั่งแล้ว', en: 'Received by the box' },
-      expired: { th: 'หมดอายุ', en: 'Expired' },
-    };
-    return this.i18n.t(map[s] ?? { th: 'ไม่ทราบสถานะ', en: 'Unknown state' });
-  }
 
-  /** ที่อยู่กรอกครบหรือยัง (ใช้ป้ายในเมนูโหมดง่าย) */
-  protected readonly addressReady = computed(() => {
-    const a = this.box()?.address;
-    return !!a && !!(a.line && a.subdistrict && a.district && a.province);
-  });
 
   constructor() {
     void this.api.plan().then((p) => this.plan.set(p)).catch(() => undefined);
@@ -469,10 +443,6 @@ export class OwnerSettings {
     return b.patrol.windows.map((w) => w.join('–')).join(' · ') || '—';
   }
 
-  /** เวลาแบบมีวินาที (โหมดละเอียด) */
-  protected exact(iso: string): string {
-    return bkkClock(iso);
-  }
 
   protected startRename(): void {
     this.draft.set(this.box()?.name ?? '');

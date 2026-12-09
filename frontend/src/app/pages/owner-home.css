@@ -114,9 +114,11 @@
   inset-inline-start: 50%;
   transform: translateX(-50%);
   inline-size: 100vw;
-  inset-block: -32px -24px;
+  inset-block: -16px -24px;
   z-index: -1;
-  background: linear-gradient(to bottom, transparent, var(--bg) 40%);
+  /* พื้นทึบ + เส้นบน (เดิมไล่สีโปร่ง → ทึบ) */
+  background: var(--bg);
+  border-block-start: 1px solid var(--line);
   pointer-events: none;
 }
 /* ระหว่างนับถอยหลัง ซ่อนปุ่มด้วย opacity (ไม่ใช้ visibility/display เพื่อไม่ให้ pointer capture หลุด) */
@@ -223,7 +225,10 @@
   inline-size: 176px;
   block-size: 176px;
   border-radius: 50%;
-  background: conic-gradient(var(--sos-fg) calc(var(--p) * 1turn), color-mix(in srgb, var(--sos-fg) 25%, transparent) 0);
+  background: conic-gradient(
+    var(--sos-fg) calc(var(--p) * 1turn),
+    color-mix(in srgb, var(--sos-fg) 25%, transparent) 0
+  );
   position: relative;
 
   &::before {
@@ -281,17 +286,45 @@
 .art {
   inline-size: min(240px, 68%);
   block-size: auto;
-  .solar { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); }
+  .solar {
+    fill: color-mix(in srgb, var(--text) 18%, var(--surface));
+  }
   /* เส้นขอบสีข้อความรอง: โหมดมืดกรอบตู้ (#111827) กลืนกับการ์ด 1.11:1 ถ้าไม่มีเส้นนี้ */
-  .frame { fill: var(--box-art-frame); stroke: var(--text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-  .panel { fill: var(--action-bg); }
-  .lens { fill: var(--on-dark); opacity: 0.85; }
-  .lens-in { fill: var(--brand-dark); }
-  .wifi { fill: var(--on-dark); opacity: 0.85; }
-  .wifi path { fill: none; stroke: var(--on-dark); stroke-width: 3.5; stroke-linecap: round; }
-  .slot { fill: var(--box-art-frame); }
-  .qr-bg { fill: var(--qr-bg); }
-  .qr-ink { fill: var(--qr-ink); }
+  .frame {
+    fill: var(--box-art-frame);
+    stroke: var(--text-muted);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .panel {
+    fill: var(--action-bg);
+  }
+  .lens {
+    fill: var(--on-dark);
+    opacity: 0.85;
+  }
+  .lens-in {
+    fill: var(--brand-dark);
+  }
+  .wifi {
+    fill: var(--on-dark);
+    opacity: 0.85;
+  }
+  .wifi path {
+    fill: none;
+    stroke: var(--on-dark);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+  }
+  .slot {
+    fill: var(--box-art-frame);
+  }
+  .qr-bg {
+    fill: var(--qr-bg);
+  }
+  .qr-ink {
+    fill: var(--qr-ink);
+  }
 }
 .art.unit {
   flex: none;

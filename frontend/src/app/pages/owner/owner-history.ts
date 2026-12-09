@@ -338,14 +338,6 @@ const clockSec = bkkClock;
         --tc: 72px;
       }
     }
-    .counts {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding-inline: 4px;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
   `,
 })
 export class OwnerHistory {
@@ -448,28 +440,8 @@ export class OwnerHistory {
     return `${this.i18n.t(h.method === 'code' ? { th: 'ไรเดอร์พิมพ์รหัส', en: 'rider typed the code' } : { th: 'ไรเดอร์สแกน QR', en: 'rider scanned the QR' })}`;
   }
 
-  /** OwnHistory_A: ข้อมูลเพิ่มเติมแบบอ่านรู้เรื่อง (ไม่มีรหัสภายใน) */
-  protected tech(h: BoxEvent): string {
-    const qr = h.qr_slot === 2
-      ? this.i18n.t({ th: 'QR สำรอง', en: 'Backup QR' })
-      : this.i18n.t({ th: 'QR หน้าตู้', en: 'Front QR' });
-    if (h.type === 'inspected') {
-      return [qr, h.has_photo ? this.i18n.t({ th: 'มีรูปยืนยัน', en: 'photo attached' }) : '', clockSec(h.at)].filter((x) => x).join(' · ');
-    }
-    return [
-      this.i18n.t(h.method === 'code' ? { th: 'พิมพ์รหัส', en: 'typed code' } : { th: 'สแกน QR', en: 'QR scan' }),
-      clockSec(h.at),
-    ].filter((x) => x).join(' · ');
-  }
 
-  protected countType(t: BoxEvent['type']): number {
-    return this.items().filter((e) => e.type === t).length;
-  }
 
-  /** "เมื่อวาน 21:40" สำหรับการ์ดโหมดง่าย — ใช้รูปแบบกลาง (A8) */
-  protected whenDay(iso: string): string {
-    return fmtDay(iso, this.i18n.lang());
-  }
 }
 
 /** หยิบเหตุการณ์ตาม ?id= — ไม่เจอ → ลองโหลดของตู้ที่ระบุ (?box=) ก่อน แล้วค่อยกลับหน้าประวัติ */
@@ -843,17 +815,6 @@ export class OwnerDelivery {
       line-height: 1.55;
       strong { font-size: var(--fs-lg); }
     }
-    .cell {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 8px;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-    }
-    .label { font-size: var(--fs-xs); color: var(--text-muted); }
-    .adv-cause ol { margin: 6px 0 0; padding-inline-start: 20px; font-size: var(--fs-sm); line-height: 1.7; }
     .steps {
       margin: 0;
       padding: 0;
