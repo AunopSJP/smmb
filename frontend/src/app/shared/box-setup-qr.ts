@@ -62,17 +62,17 @@ export function setupQrLink(boxId: string, secret: string, serverUrl: string): s
     } @else {
       <div class="stack">
         @if (singlePhone()) {
-          <button type="button" class="btn" [disabled]="busy()" (click)="show('link')">
+          <button type="button" class="btn" [class.secondary]="secondary()" [disabled]="busy()" (click)="show('link')">
             <app-icon name="wifi" [size]="18" />
             {{ i18n.t({ th: 'ตั้งค่าด้วยมือถือเครื่องนี้', en: 'Set up with this phone' }) }}
           </button>
-          <p class="muted small">{{ i18n.t({ th: 'กดตอนที่ยังมีอินเทอร์เน็ต ก่อนสลับไป Wi-Fi ของตู้', en: 'Tap while you still have internet, before joining the box Wi-Fi' }) }}</p>
+          <p class="muted small easy-hide">{{ i18n.t({ th: 'กดตอนที่ยังมีอินเทอร์เน็ต ก่อนสลับไป Wi-Fi ของตู้', en: 'Tap while you still have internet, before joining the box Wi-Fi' }) }}</p>
         }
         <button type="button" class="btn secondary" [disabled]="busy()" (click)="show('qr')">
           <app-icon name="scan" [size]="18" />
           {{ busy() ? i18n.t({ th: 'กำลังสร้าง QR…', en: 'Creating the QR…' }) : i18n.t({ th: 'QR ตั้งค่าตู้', en: 'Box setup QR' }) }}
         </button>
-        <p class="muted small">{{ i18n.t({ th: 'สำหรับช่างติดตั้ง: ให้มือถือที่ต่อ Wi-Fi ของตู้แล้วสแกน QR นี้ ระบบจะกรอก URL รหัสตู้ และรหัสลับให้เอง (ไม่ต้องพิมพ์)', en: 'For the installer: scan this QR with the phone already on the box Wi-Fi — the server URL, box ID and secret are filled in (no typing).' }) }}</p>
+        <p class="muted small easy-hide">{{ i18n.t({ th: 'สำหรับช่างติดตั้ง: ให้มือถือที่ต่อ Wi-Fi ของตู้แล้วสแกน QR นี้ ระบบจะกรอก URL รหัสตู้ และรหัสลับให้เอง (ไม่ต้องพิมพ์)', en: 'For the installer: scan this QR with the phone already on the box Wi-Fi — the server URL, box ID and secret are filled in (no typing).' }) }}</p>
         @if (error(); as e) {
           <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
         }
@@ -93,6 +93,8 @@ export class BoxSetupQr {
   /** URL เซิร์ฟเวอร์ที่ตู้ใช้ = origin + apiBase ของหลังบ้าน (ไม่ฮาร์ดโค้ดโดเมน) */
   readonly serverUrl = input.required<string>();
   readonly singlePhone = input(false);
+  /** ขั้นนี้ไม่ใช่ขั้นที่ต้องทำตอนนี้ (เช่น ตู้ออนไลน์แล้ว) → ปุ่มรอง ไม่แย่งปุ่มหลักของหน้า */
+  readonly secondary = input(false);
 
   private readonly api = inject(BOX_TOOLS);
   private readonly offlineHold = inject(OfflineHold);

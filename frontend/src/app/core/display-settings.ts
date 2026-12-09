@@ -116,6 +116,9 @@ export class DisplaySettings {
       this.mutedTypes.set(saved.mutedTypes ?? []);
       this.mode.set(saved.mode ? toUiMode(saved.mode) : saved.easyMode ? 'easy' : 'default');
       this.lang.set(saved.lang);
+    } else if (typeof navigator !== 'undefined' && navigator.language && !/^th(-|$)/i.test(navigator.language)) {
+      // เปิดครั้งแรก (ยังไม่มีค่าที่บันทึก): เครื่องไม่ได้ตั้งภาษาไทย → ใช้อังกฤษ (เช่น ไรเดอร์ต่างชาติ)
+      this.lang.set('en');
     }
     const t = setInterval(() => this.hour.set(bangkokHour()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(t));

@@ -10,6 +10,7 @@ import { screenUrl } from '../../screens/registry';
 import { BoxSetupQr } from '../../shared/box-setup-qr';
 import { BoxTest } from '../../shared/box-test';
 import { Icon } from '../../shared/icon';
+import { MyDataLink } from '../../shared/my-data-link';
 import { PageHeader } from '../../shared/page-header';
 import { QrImage } from '../../shared/qr-image';
 import { seenText } from '../admin/admin-boxes';
@@ -26,7 +27,7 @@ const houseText = (houseNo: string | null): Tr =>
 
 @Component({
   selector: 'app-technician-boxes',
-  imports: [RouterLink, PageHeader, Icon],
+  imports: [RouterLink, PageHeader, Icon, MyDataLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ช่างติดตั้ง', en: 'Installer' })" [title]="i18n.t({ th: 'ตู้ของฉัน', en: 'My mailboxes' })" />
@@ -39,7 +40,7 @@ const houseText = (houseNo: string | null): Tr =>
               <span class="flex-1 min-w-0 text-start">
                 <strong>{{ b.id }}</strong>
                 <span class="small block [display:block]">{{ i18n.t(house(b.house_no)) }}</span>
-                <span class="muted small block [display:block]">{{ i18n.t({ th: 'ดูได้ถึง ', en: 'Access until ' }) }}{{ when(b.assigned_until) }}</span>
+                <span class="muted small block easy-hide">{{ i18n.t({ th: 'ดูได้ถึง ', en: 'Access until ' }) }}{{ when(b.assigned_until) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" />
             </a>
@@ -54,12 +55,21 @@ const houseText = (houseNo: string | null): Tr =>
         <button type="button" class="btn secondary" (click)="load()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
       }
 
-      <nav class="list">
-        <a class="menu-row" routerLink="/settings/display"><app-icon name="sun" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</span></a>
-        <a class="menu-row" [routerLink]="url('A14')"><app-icon name="user" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</span></a>
-        <a class="menu-row" routerLink="/settings/my-data"><app-icon name="list" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' }) }}</span></a>
-        <button type="button" class="menu-row" (click)="signout()"><app-icon name="signout" [size]="20" /><span class="flex-1 min-w-0 text-start">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</span></button>
+      <!-- A3/A4: แถวเมนูแบบเดียวกับบทบาทอื่น · ไอคอน 1 ตัว = 1 ความหมาย (จอ/กุญแจ) -->
+      <nav class="menu">
+        <a class="menu-row" routerLink="/settings/display">
+          <app-icon class="mi" name="monitor" [size]="20" />
+          <span class="grow"><strong>{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</strong></span>
+          <app-icon class="chev" name="chevronRight" [size]="18" />
+        </a>
+        <a class="menu-row" [routerLink]="url('A14')">
+          <app-icon class="mi" name="key" [size]="20" />
+          <span class="grow"><strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}</strong></span>
+          <app-icon class="chev" name="chevronRight" [size]="18" />
+        </a>
+        <app-my-data-link />
       </nav>
+      <button type="button" class="btn secondary push-end" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
     </div>
   `,
 })
@@ -115,11 +125,11 @@ export class TechnicianBoxes {
 
         <h2 class="section-title">{{ i18n.t({ th: '1 · ตั้ง Wi-Fi ให้ตู้', en: '1 · Set up the box Wi-Fi' }) }}</h2>
         <section class="card">
-          <app-box-setup-qr [boxId]="b.id" [serverUrl]="apiUrl" [singlePhone]="true" />
+          <app-box-setup-qr [boxId]="b.id" [serverUrl]="apiUrl" [singlePhone]="true" [secondary]="online()" />
         </section>
 
         <h2 class="section-title">{{ i18n.t({ th: '2 · ทดสอบปลุกตู้และกล้อง', en: '2 · Test wake and camera' }) }}</h2>
-        <app-box-test [boxId]="b.id" (finished)="load()" />
+        <app-box-test [boxId]="b.id" [secondary]="!online()" (finished)="load()" />
 
         <h2 class="section-title">{{ i18n.t({ th: '3 · เจ้าของบ้านผูกตู้', en: '3 · The owner binds the box' }) }}</h2>
         @if (b.activation; as a) {

@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
-import { CODE_ALPHABET, DELIVERY_LIMIT_PER_HOUR, formatCode, normalizeCode } from '../../core/rider-rules';
+import { DELIVERY_LIMIT_PER_HOUR, formatCode, normalizeCode } from '../../core/rider-rules';
 import { screenUrl } from '../../screens/registry';
 import { fmtTime } from '../../core/time';
 import { Brand } from '../../shared/brand';
@@ -124,7 +124,6 @@ export class RiderCode {
   private readonly router = inject(Router);
   protected readonly code = signal('');
   protected readonly fmt = formatCode;
-  protected readonly alphabet = CODE_ALPHABET;
   protected readonly display = inject(DisplaySettings);
   protected press(c: string): void {
     this.tooShort.set(false);
@@ -173,14 +172,7 @@ export class RiderCode {
           <p class="muted small">{{ i18n.t({ th: 'คุณกำลังส่งของที่บ้านเลขที่', en: 'You are delivering to house no.' }) }}</p>
           <p class="text-3xl font-strong leading-[1.15] tabular-nums">{{ t.house_no }}</p>
         </section>
-        <section class="card easy-hide">
-          <ol class="mb-2.5">
-            <li class="items-center!"><strong>{{ i18n.t({ th: 'ใส่ของลงในตู้', en: 'Put the parcel in the box' }) }}</strong></li>
-            <li class="items-center!"><strong>{{ i18n.t({ th: 'กดปุ่ม "วางของในตู้แล้ว" ด้านล่าง', en: 'Tap “Parcel is in the box” below' }) }}</strong></li>
-          </ol>
-          <p class="muted small">{{ i18n.t({ th: 'เจ้าของบ้านจะได้รับแจ้งเตือนทันที', en: 'The owner is notified right away' }) }}</p>
-        </section>
-        <p class="small easy-only">{{ i18n.t({ th: 'วางของลงตู้ก่อน แล้วค่อยกดปุ่ม', en: 'Put the parcel in first, then tap the button' }) }}</p>
+        <p class="small">{{ i18n.t({ th: 'วางของลงตู้ก่อน แล้วค่อยกดปุ่ม', en: 'Put the parcel in first, then tap the button' }) }}</p>
 
         @if (expired()) {
           <p class="card border-2 border-sos text-sos font-strong" role="alert">
@@ -333,10 +325,9 @@ export class RiderClosed {
       icon="alert"
       tone="warn"
       [title]="i18n.t({ th: 'แจ้งส่งของบ่อยเกินไป', en: 'Too many delivery reports' })"
-      [body]="i18n.t({ th: 'ตู้นี้แจ้งส่งของได้ไม่เกิน ' + limit + ' ครั้ง/ชั่วโมง', en: 'This box takes at most ' + limit + ' reports an hour' })"
-      [note]="i18n.t({ th: 'ป้องกันการแจ้งซ้ำจากรูปถ่าย QR', en: 'to stop repeats from photos of the QR' })"
+      [body]="i18n.t({ th: 'ตู้นี้แจ้งส่งของได้ไม่เกิน ' + limit + ' ครั้ง/ชั่วโมง (กันการแจ้งซ้ำจากรูปถ่าย QR)', en: 'This box takes at most ' + limit + ' reports an hour (to stop repeats from photos of the QR)' })"
       [primaryLabel]="i18n.t({ th: 'ลองอีกครั้งภายหลัง', en: 'Try again later' })"
-      [primaryLink]="url('R02')"
+      [primaryLink]="url('R01')"
     >
       <p class="info-box w-full text-start">
         <strong class="text-ok">{{ i18n.t({ th: 'นำของใส่ไว้ในตู้ได้', en: 'Real delivery? Just leave it in the box' }) }}</strong><br />
