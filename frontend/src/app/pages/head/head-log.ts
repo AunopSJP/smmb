@@ -140,7 +140,7 @@ const RESULT_TEXT: Record<string, Tr> = {
       <ul class="list list-none m-0! p-0! min-[1280px]:grid! min-[1280px]:grid-cols-[repeat(2,minmax(0,1fr))]! min-[1280px]:gap-x-4 min-[1280px]:[&>.row.muted]:col-span-full">
         @for (g of dayGroups(); track g.key) {
           @if (g.label) {
-            <li class="px-4 py-2.5 border-t border-line bg-icon-bg text-text-muted text-sm font-strong list-none">{{ g.label }}</li>
+            <li class="px-4 py-2.5 border-t border-line bg-icon-bg text-text-muted text-sm font-strong list-none min-[1280px]:col-span-full">{{ g.label }}</li>
           }
         @for (l of g.items; track l.id) {
           @let ok = isOk(l);
@@ -219,7 +219,6 @@ export class HeadLog implements OnInit {
   protected readonly showFilters = signal(false);
   protected readonly zoneOptions = signal<{ id: string; name: string }[]>([]);
   protected readonly officerOptions = signal<{ id: string; display_name: string }[]>([]);
-  protected readonly filtersActive = computed(() => !!(this.fZone() || this.fOfficer() || this.fQ().trim() || this.fFrom() || this.fTo()));
 
   async ngOnInit(): Promise<void> {
     void this.api.loadAgency().catch(() => undefined);

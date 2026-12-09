@@ -183,10 +183,6 @@ export class HeadSignup {
   protected readonly errorCode = signal<string | null>(null);
   protected readonly phoneOk = computed(() => !!normalizePhone(this.f().phone));
   protected readonly contactOk = computed(() => this.f().contact.trim().length >= 3);
-  protected readonly filled = computed(() => {
-    const f = this.f();
-    return !!(f.agency_name.trim() && f.name.trim() && f.phone && f.password && f.contact.trim());
-  });
 
   protected set<K extends keyof SignupForm>(key: K, value: SignupForm[K]): void {
     this.f.update((f) => ({ ...f, [key]: value }));
@@ -417,7 +413,6 @@ export class HeadApproved implements OnInit {
   /** GET /agency (group_code) — มีหลังแอดมินอนุมัติ */
   protected readonly code = computed(() => showGroupCode(this.api.agency()?.group_code ?? null));
   protected readonly agency = computed(() => this.api.agency()?.name ?? '');
-  protected readonly agencyId = computed(() => this.api.agency()?.id ?? '');
 
   private text(): string {
     // ไม่ฮาร์ดโค้ดโดเมน — ใช้ origin ที่เปิดอยู่

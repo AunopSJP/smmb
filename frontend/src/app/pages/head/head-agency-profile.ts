@@ -47,7 +47,7 @@ import { PageHeader } from '../../shared/page-header';
       @if (api.agency()?.status !== 'approved') {
         <p class="muted small">{{ i18n.t({ th: 'หมุดจะขึ้นบนแผนที่ของเจ้าของบ้านหลังแอดมินอนุมัติหน่วยงาน', en: 'The pin appears on the owners’ map after the admin approves your agency' }) }}</p>
       }
-      <div class="savebar sticky bottom-0 z-[2] py-3 [background:linear-gradient(to_bottom,transparent,var(--bg)_30%)]!">
+      <div class="savebar">
         <button type="button" class="btn" [disabled]="busy() || failed()" (click)="save()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
       </div>
     </div>

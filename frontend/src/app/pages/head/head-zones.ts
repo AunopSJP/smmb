@@ -247,7 +247,7 @@ export class HeadZones implements OnInit {
                 <app-time-select [value]="w[0]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' เริ่ม', en: 'Window ' + (i + 1) + ' from' })" (changed)="setWindow(i, 0, $event)" />
                 <span class="win-to">{{ i18n.t({ th: 'ถึง', en: 'to' }) }}</span>
                 <app-time-select [value]="w[1]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' ถึง', en: 'Window ' + (i + 1) + ' to' })" (changed)="setWindow(i, 1, $event)" />
-                <button type="button" class="icon-btn grid place-items-center flex-none size-10 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
+                <button type="button" class="icon-btn grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
                   <app-icon name="close" [size]="18" />
                 </button>
                 @if (bad) {
@@ -321,7 +321,7 @@ export class HeadZones implements OnInit {
                     <span class="chip warn mt-1">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
                   }
                 </span>
-                <button type="button" class="icon-btn grid place-items-center flex-none size-10 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
+                <button type="button" class="icon-btn grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
                   <app-icon name="close" [size]="18" />
                 </button>
               </div>
@@ -529,10 +529,6 @@ export class HeadZones implements OnInit {
     }
     .block {
       display: block;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
     }
     .danger-outline {
       color: var(--sos);
