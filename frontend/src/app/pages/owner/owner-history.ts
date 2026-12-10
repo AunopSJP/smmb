@@ -480,12 +480,6 @@ function useEvent(type: BoxEvent['type']) {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
-        @if (h.has_photo) {
-          <section class="card stack photo-card">
-            <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
-            <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
-          </section>
-        }
           <section class="card result-card">
             <div class="result-head">
               <span class="okc compact"><app-icon name="check" [size]="20" /></span>
@@ -500,10 +494,16 @@ function useEvent(type: BoxEvent['type']) {
               <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ h.officer?.agency_name || '—' }}</dd>
             </dl>
           </section>
+        @if (h.has_photo) {
+          <section class="card stack photo-card">
+            <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
+            <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
+          </section>
+        }
         @if (!h.has_photo) {
           <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูปยืนยันสำหรับการตรวจนี้ ผลตรวจยังใช้ได้ตามปกติ', en: 'No photo for this check. The result is still valid.' }) }}</p>
         }
-        <p class="muted small foot">
+        <p class="muted small">
           <span class="easy-hide">{{ i18n.t({ th: 'ตู้อ่าน QR ประจำตัวเจ้าหน้าที่ได้ → ตรวจผ่าน · เห็นเฉพาะคุณและผู้ดูแลระบบ · ', en: 'Box read the officer’s personal QR → passed · Visible only to you and the admin · ' }) }}</span>{{ i18n.t({ th: 'รูปลบเองใน 30 วัน', en: 'Photos are deleted after 30 days' }) }}
         </p>
       </div>
@@ -512,18 +512,16 @@ function useEvent(type: BoxEvent['type']) {
     }
   `,
   styles: `
+    /* จอคอม: คอลัมน์เดียวกว้างพอดีรูป ไม่ให้การ์ดยืดจนเหลือที่ว่างข้างรูป */
+    :host {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 560px;
+      margin-inline: auto;
+    }
     .photo-card {
       padding: 12px;
       gap: 8px;
-    }
-    .foot {
-      order: 2;
-    }
-    /* จอแคบ: ตอบก่อนว่า "ผ่านไหม" แล้วค่อยเลื่อนไปดูรูป */
-    @media (max-width: 767px) {
-      .photo-card {
-        order: 1;
-      }
     }
     .okc {
       display: grid;
