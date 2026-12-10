@@ -421,7 +421,7 @@ export class AuthActivate implements OnInit {
     <app-page-header [caption]="i18n.t({ th: 'ผูกตู้', en: 'Link a mailbox' })" [title]="i18n.t({ th: 'ตั้งชื่อตู้', en: 'Name your mailbox' })" [back]="backUrl()" />
     <form class="stack flex-1" (submit)="$event.preventDefault(); save()">
       <p class="ok-text flex items-center gap-1.5 font-strong"><app-icon name="check" [size]="18" /> {{ i18n.t({ th: 'พบตู้ ', en: 'Found mailbox ' }) }}{{ boxId() }}{{ i18n.t({ th: ' แล้ว', en: '' }) }}</p>
-      <label class="field" [class.invalid]="!valid()">
+      <label class="field" [class.invalid]="name().length > 0 && !valid()">
         <span>{{ i18n.t({ th: 'ชื่อตู้', en: 'Mailbox name' }) }}</span>
         <input maxlength="40" [value]="name()" (input)="name.set($any($event.target).value)" />
         <small class="easy-hide">{{ i18n.t({ th: 'ไม่เกิน 40 ตัว', en: 'Up to 40 characters' }) }}</small>
@@ -490,7 +490,7 @@ export class AuthNameBox {
         <h1 class="text-xl!">{{ i18n.t({ th: 'ตู้เป็นของคุณแล้ว', en: 'The mailbox is yours' }) }}</h1>
         <p>{{ boxInfo()?.name }} · {{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ boxInfo()?.house_no }}</p>
       </div>
-      <section class="bg-[rgb(255_255_255/15%)] rounded-control px-3.5 py-3">
+      <section class="bg-[rgb(0_0_0/18%)] rounded-control px-3.5 py-3">
         <strong>{{ i18n.t({ th: 'อีก 2 อย่างก่อนบ้านจะได้รับการดูแล', en: '2 more steps before your house is looked after' }) }}</strong>
         <ol class="flex flex-col gap-3.5 mt-2.5 mb-0 ps-5">
           <li>

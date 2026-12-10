@@ -74,6 +74,7 @@ export function houseProfilePayload(p: HouseProfileForm): Record<string, unknown
   selector: 'app-house-fields',
   imports: [MapPin, ProfileExtras, PlacePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'grid gap-[14px]' },
   template: `
     <section class="form-section">
       <h2 class="form-title">{{ i18n.t({ th: 'ที่อยู่และตำแหน่งบ้าน', en: 'Address and location' }) }}</h2>
@@ -107,22 +108,6 @@ export function houseProfilePayload(p: HouseProfileForm): Record<string, unknown
       </div>
       <p class="form-hint">{{ i18n.t({ th: 'กรอกทั้งชื่อและเบอร์ หรือเว้นว่างทั้งคู่', en: 'Fill in both name and phone, or leave both empty' }) }}</p>
     </section>
-  `,
-  styles: `
-    :host {
-      display: grid;
-      gap: 14px;
-    }
-    fieldset {
-      border: 0;
-      padding: 0;
-      margin: 0;
-    }
-    legend {
-      padding: 0;
-      margin-block-end: 6px;
-      font-weight: 600;
-    }
   `,
 })
 export class HouseFields {

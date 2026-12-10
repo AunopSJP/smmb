@@ -3,7 +3,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal, ty
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { apiError } from '../core/api';
-import { DisplaySettings } from '../core/display-settings';
 import { I18n, type Tr } from '../core/i18n';
 import { isBrave, PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT, type DiagStep, type PushBlocker, type PushServerStatus } from '../core/push-notifications';
 import { Session } from '../core/session';
@@ -35,7 +34,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       <!-- เปิดแล้ว: ไม่ต้องมีแถบให้กดเปิดอีก -->
     } @else if (on()) {
       <div class="card status ok">
-        <strong class="lead"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้รับแจ้งเตือนอยู่', en: 'This device gets notifications' }) }}</strong>
+        <strong class="lead inline-flex items-center gap-2"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้รับแจ้งเตือนอยู่', en: 'This device gets notifications' }) }}</strong>
         <div class="row-btns flex gap-[8px] flex-wrap [margin-block-start:4px] easy-hide">
           <button type="button" class="btn secondary" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งทดสอบ', en: 'Send a test' }) }}</button>
           <button type="button" class="btn secondary" [disabled]="busy() || diagBusy()" (click)="diagnose()">{{ i18n.t({ th: 'ตรวจแจ้งเตือน (ละเอียด)', en: 'Check notifications (detailed)' }) }}</button>
@@ -49,7 +48,7 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       <!-- C4: หน้าอื่น (compact) = แถบบรรทัดเดียว + ปุ่ม "เปิด" · หน้าหลัก/ตั้งค่าการแจ้งเตือน = แบบเต็ม -->
       @if (compact()) {
         <div class="card status warn bar" role="status">
-          <strong class="lead"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
+          <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
           <!-- เครื่องนี้กดเปิดตรง ๆ ไม่ได้ (iPhone ยังไม่ติดตั้ง / LINE / เคยปฏิเสธสิทธิ์) → พาไปหน้าที่มีคำแนะนำเต็ม -->
           @if (blocker()) {
             <a class="btn secondary" routerLink="/settings/notifications">{{ i18n.t({ th: 'ดูวิธีเปิด', en: 'How to turn on' }) }}</a>
@@ -57,15 +56,15 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
             <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on' }) }}</button>
           }
           @if (dismissible() && !required()) {
-            <button type="button" class="x" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })"><app-icon name="close" [size]="16" /></button>
+            <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })"><app-icon name="close" [size]="16" /></button>
           }
         </div>
       } @else {
       <div class="card status warn">
         <div class="warn-head flex items-start gap-[8px]">
-          <strong class="lead"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
+          <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
           @if (dismissible() && !required()) {
-            <button type="button" class="x" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
+            <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
           }
         </div>
         <!-- เบราว์เซอร์ไม่รองรับ + ไม่บังคับเปิด: ไม่มีปุ่มให้กด จึงเหลือคำแนะนำบรรทัดเดียว ไม่กินจอแรก -->
@@ -104,10 +103,10 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
       <div class="card diag flex flex-col gap-[6px] [margin-block-start:8px]" role="status">
         <strong>{{ i18n.t({ th: 'ผลการตรวจ', en: 'Check results' }) }}</strong>
         @for (s of diag(); track $index) {
-          <div class="diag-step" [class.bad]="!s.ok">
-            <span class="lead"><app-icon [name]="s.ok ? 'check' : 'alert'" [size]="16" />{{ i18n.t(s.label) }}</span>
-            @if (!s.ok && s.fix) { <small class="fix">{{ i18n.t(s.fix) }}</small> }
-            @if (readable(s.detail); as d) { <small class="fix">{{ i18n.t(d) }}</small> }
+          <div class="diag-step flex flex-col gap-[2px]" [class.bad]="!s.ok">
+            <span class="lead inline-flex items-center gap-2"><app-icon [name]="s.ok ? 'check' : 'alert'" [size]="16" />{{ i18n.t(s.label) }}</span>
+            @if (!s.ok && s.fix) { <small class="fix text-brand-text [overflow-wrap:break-word]">{{ i18n.t(s.fix) }}</small> }
+            @if (readable(s.detail); as d) { <small class="fix text-brand-text [overflow-wrap:break-word]">{{ i18n.t(d) }}</small> }
           </div>
         }
         @if (diagBusy()) { <small>{{ i18n.t({ th: 'กำลังตรวจ…', en: 'Checking…' }) }}</small> }
@@ -115,23 +114,6 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
     }
   `,
   styles: `
-    .lead {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .diag-step {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      small {
-        color: var(--text-muted);
-        overflow-wrap: break-word;
-      }
-      .fix {
-        color: var(--brand-text);
-      }
-    }
     .status {
       display: flex;
       flex-direction: column;
@@ -203,17 +185,6 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
         padding-inline: 26px 0;
       }
     }
-    .x {
-      flex: none;
-      min-inline-size: 44px;
-      min-block-size: 44px;
-      margin: -10px -10px 0 0;
-      border: 0;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: var(--fs-md);
-      cursor: pointer;
-    }
   `,
 })
 export class PushStatus implements OnInit {
@@ -234,7 +205,6 @@ export class PushStatus implements OnInit {
   private readonly push = inject(PushNotifications);
   private readonly session = inject(Session);
   private readonly toast = inject(Toast);
-  private readonly display = inject(DisplaySettings);
   private readonly http = inject(HttpClient);
   protected readonly url = screenUrl;
   protected readonly busy = signal(false);

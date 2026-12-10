@@ -4,8 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiConfig, apiError, isOffline } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { hhmm, type Inspection, InspectionApi, type OfficerSummary, type ProblemReason, type QrCondition } from '../../core/inspection-api';
-import { fmtTime } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
+import { ResultView } from '../../shared/result-view';
 import { Icon } from '../../shared/icon';
 import { QrImage } from '../../shared/qr-image';
 import { cameraAsked, cameraPermission, markCameraAsked, QrScanner, type ScannerFailure } from '../../shared/qr-scanner';
@@ -84,7 +84,7 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   template: `
     <div class="flex-1 flex flex-col items-center gap-3 pt-3 px-4 pb-0 bg-media-bg text-on-dark">
       <header class="self-stretch flex items-center gap-3">
-        <button type="button" class="grid place-items-center size-10 border-0 rounded-full bg-[rgb(255_255_255/12%)] text-on-dark cursor-pointer easy:size-14" (click)="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+        <button type="button" class="grid place-items-center size-11 border-0 rounded-full bg-[rgb(255_255_255/12%)] text-on-dark cursor-pointer easy:size-14" (click)="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="20" />
         </button>
         <h1 class="text-md easy:text-xl">{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
@@ -104,7 +104,7 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
         <button type="button" class="border-0 rounded-sheet px-[18px] py-2 bg-[rgb(255_255_255/15%)] text-on-dark [font-family:inherit] [font-size:inherit] [line-height:inherit] font-strong cursor-pointer aria-pressed:bg-torch-on-bg aria-pressed:text-torch-on-fg" (click)="message.set(null)">{{ i18n.t({ th: 'สแกนอีกครั้ง', en: 'Scan again' }) }}</button>
       }
       <p class="text-xs opacity-70 easy-hide">{{ i18n.t({ th: 'ใช้ปุ่มในแอปนี้สแกน ไม่ใช่กล้องมือถือ', en: 'Scan with this app, not the phone camera' }) }}</p>
-      <section class="sheet mt-auto self-stretch -mx-4 text-text easy:mt-4">
+      <section class="sheet mt-auto self-stretch -mx-4 text-text">
         <h2 class="easy-hide">{{ i18n.t({ th: 'สแกนไม่ติด?', en: 'Can’t scan?' }) }}</h2>
         <p class="muted small easy-hide">
           {{ i18n.t({ th: 'พิมพ์รหัส 8 ตัวที่อยู่ใต้ QR แทนได้ ระบบจะถามสภาพ QR ต่อ', en: 'Type the 8-character code under the QR instead — we will ask about the QR’s condition' }) }}
@@ -116,20 +116,6 @@ async function startInspection(api: InspectionApi, router: Router, body: Paramet
   styles: `
     .checking {
       margin: 48px 0;
-    }
-    .cam-strip {
-      align-self: stretch;
-      margin: 0;
-      border-radius: var(--radius-xs);
-      background: rgb(0 0 0 / 45%);
-      padding: 4px 10px;
-      font-size: var(--fs-xs);
-      color: rgb(255 255 255 / 85%);
-    }
-    :host-context([data-mode='easy']) .aim {
-      margin-block-start: 40px;
-      font-size: var(--fs-xl);
-      text-align: center;
     }
   `,
 })
@@ -182,7 +168,7 @@ export class OfficerScan implements OnInit {
         <h1 class="text-lg">{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan the mailbox QR' }) }}</h1>
         <p>{{ i18n.t({ th: 'ครั้งแรกต้องอนุญาตกล้องก่อน', en: 'Allow the camera the first time' }) }}</p>
       </div>
-      <section class="sheet mt-auto self-stretch -mx-4 text-text easy:mt-4" role="dialog" aria-modal="true" aria-labelledby="cam-title">
+      <section class="sheet mt-auto self-stretch -mx-4 text-text" role="dialog" aria-modal="true" aria-labelledby="cam-title">
         <h2 id="cam-title" class="flex items-center gap-2.5 text-md!">
           <span class="icon-bubble"><app-icon name="scan" [size]="20" /></span>
           {{ i18n.t({ th: 'แอปจะขอใช้กล้อง', en: 'The app will ask for the camera' }) }}
@@ -319,11 +305,6 @@ const CAMERA_NOTE: Record<string, Tr> = {
     .err {
       color: var(--sos);
     }
-    .tech {
-      font-size: var(--fs-xs);
-      line-height: 1.7;
-      padding: 8px 12px;
-    }
     :host-context([data-mode='easy']) input {
       font-size: var(--fs-2xl);
       min-block-size: 76px;
@@ -408,12 +389,6 @@ const CONDITIONS: { v: QrCondition; label: Tr; wide?: boolean }[] = [
     .strong {
       font-weight: var(--fw-strong);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -471,48 +446,39 @@ export class OfficerQrCondition implements OnInit {
 
 @Component({
   selector: 'app-officer-not-system',
-  imports: [RouterLink, Icon],
+  imports: [ResultView, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pad">
-      <div class="result">
-        <span class="big-icon danger" aria-hidden="true">!</span>
-        <h1 class="danger-text">{{ i18n.t({ th: 'QR นี้ไม่ใช่ของระบบ', en: 'This QR is not from our system' }) }}</h1>
+      <app-result-view
+        icon="alert"
+        tone="danger"
+        [thumb]="true"
+        [title]="i18n.t({ th: 'QR นี้ไม่ใช่ของระบบ', en: 'This QR is not from our system' })"
+        [primaryLabel]="i18n.t({ th: 'พิมพ์รหัสใต้ QR', en: 'Type the code' })"
+        [primaryLink]="url('O02-b')"
+        [secondaryLabel]="i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' })"
+        [secondaryLink]="url('O01')"
+      >
         @if (alerted() || link()) {
-        <p class="muted small easy-hide">
-          {{ i18n.t({ th: 'อาจมีคนแปะ QR ปลอมทับไว้ อย่าสแกนด้วยกล้องมือถือธรรมดา · ไม่ได้บันทึกการตรวจ', en: 'Someone may have stuck a fake QR on top. Don’t scan it with the normal camera · not recorded' }) }}
-        </p>
+          <p class="muted small easy-hide">
+            {{ i18n.t({ th: 'อาจมีคนแปะ QR ปลอมทับไว้ อย่าสแกนด้วยกล้องมือถือธรรมดา · ไม่ได้บันทึกการตรวจ', en: 'Someone may have stuck a fake QR on top. Don’t scan it with the normal camera · not recorded' }) }}
+          </p>
         }
-        <p class="info-box">
+        <p class="info-box w-full text-start">
           @if (alerted()) {
             <strong class="ok-text"><app-icon name="check" [size]="14" /> {{ i18n.t({ th: 'แจ้งผู้ดูแลระบบแล้วอัตโนมัติ', en: 'Admin alerted automatically' }) }}</strong>
           } @else {
             <strong>{{ i18n.t({ th: 'บันทึกการสแกนแล้ว · ถ้าสงสัยให้แจ้งหัวหน้า', en: 'The scan is recorded · tell your head if it looks suspicious' }) }}</strong>
           }
           @if (alerted() || link()) {
-            <span class="muted easy-hide next-step">{{ i18n.t({ th: 'ถ้าเป็น QR ที่ติดอยู่หน้าตู้: ถ่ายภาพไว้เป็นหลักฐาน แจ้งหัวหน้า แล้วลองพิมพ์รหัสใต้ QR แทน', en: 'If this is the sticker on the mailbox: photograph it, tell your head, and try typing the code under it' }) }}</span>
+            <span class="muted easy-hide block mt-1">{{ i18n.t({ th: 'ถ้าเป็น QR ที่ติดอยู่หน้าตู้: ถ่ายภาพไว้เป็นหลักฐาน แจ้งหัวหน้า แล้วลองพิมพ์รหัสใต้ QR แทน', en: 'If this is the sticker on the mailbox: photograph it, tell your head, and try typing the code under it' }) }}</span>
           }
         </p>
-      </div>
-      <div class="stack push-end">
-        <a class="btn" [routerLink]="url('O02-b')">{{ i18n.t({ th: 'พิมพ์รหัสใต้ QR', en: 'Type the code' }) }}</a>
-        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
-      </div>
+      </app-result-view>
     </div>
   `,
-  styles: `
-    .danger-text {
-      color: var(--sos);
-    }
-    .next-step {
-      display: block;
-      margin-block-start: 4px;
-    }
-    .tech {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
-  `,
+
 })
 export class OfficerNotSystem {
   /** ?alerted=1 — server ส่งแจ้งเตือนถึงแอดมินจริง */
@@ -550,31 +516,29 @@ const DENIED: Record<string, { title: Tr; body: Tr }> = {
 
 @Component({
   selector: 'app-officer-denied',
-  imports: [RouterLink],
+  imports: [ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let d = text();
     <div class="pad">
-      <div class="result">
-        <span class="big-icon warn" aria-hidden="true">!</span>
-        <h1>{{ i18n.t(d.title) }}</h1>
-        <p class="muted small">{{ i18n.t(d.body) }}</p>
+      <app-result-view
+        icon="alert"
+        tone="warn"
+        [thumb]="true"
+        [title]="i18n.t(d.title)"
+        [body]="i18n.t(d.body)"
+        [primaryLabel]="i18n.t({ th: 'สแกนหลังอื่น', en: 'Scan another' })"
+        [primaryLink]="url(reason() === 'invalid' ? 'O02-b' : 'O02')"
+        [secondaryLabel]="i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' })"
+        [secondaryLink]="url('O01')"
+      >
         @if (reason() === 'window' && start()) {
-          <p class="info-box">{{ i18n.t({ th: 'รอบถัดไป ', en: 'Next round ' }) }}<strong>{{ start() }}–{{ end() }}</strong></p>
+          <p class="info-box w-full">{{ i18n.t({ th: 'รอบถัดไป ', en: 'Next round ' }) }}<strong>{{ start() }}–{{ end() }}</strong></p>
         }
-      </div>
-      <div class="stack push-end">
-        <a class="btn" [routerLink]="url(reason() === 'invalid' ? 'O02-b' : 'O02')">{{ i18n.t({ th: 'สแกนหลังอื่น', en: 'Scan another' }) }}</a>
-        <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
-      </div>
+      </app-result-view>
     </div>
   `,
-  styles: `
-    .tech {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
-  `,
+
 })
 export class OfficerDenied {
   protected readonly i18n = inject(I18n);
@@ -658,12 +622,6 @@ const PROBLEMS: { v: ProblemReason; label: Tr }[] = [
     .err {
       color: var(--sos);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
     .spinner {
       position: relative;
       display: grid;
@@ -719,10 +677,6 @@ export class OfficerWake implements OnInit {
   protected readonly failed = signal(false);
   protected readonly waited = signal(0);
   private timer: ReturnType<typeof setInterval> | null = null;
-
-  protected copyQr(q: string): void {
-    void navigator.clipboard?.writeText(q).catch(() => undefined);
-  }
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
@@ -949,34 +903,6 @@ interface WakeLockSentinelLike {
         font-variant-numeric: tabular-nums;
       }
     }
-    .block {
-      display: block;
-    }
-    .grid3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      align-self: stretch;
-      div {
-        border-radius: var(--radius-xs);
-        background: var(--bg);
-        padding: 6px 8px;
-        font-size: var(--fs-xs);
-        color: var(--text-muted);
-      }
-      b {
-        display: block;
-        font-size: var(--fs-xs);
-        color: var(--text);
-      }
-    }
-    .tech {
-      align-self: stretch;
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
     .attempts {
       display: flex;
       align-items: center;
@@ -1018,14 +944,6 @@ export class OfficerBadge implements OnInit {
   /** เวลาที่เหลือของงานตรวจ (คนละตัวกับอายุ QR ประจำตัว) · 0 = ยังไม่รู้ */
   protected readonly jobLeft = signal(0);
   protected readonly jobWarn = JOB_WARN_S;
-  /** เวลาหมดอายุจริงจาก server (โหมดละเอียด) */
-  private readonly expiresIso = signal<string | null>(null);
-  protected readonly expText = computed(() => {
-    const iso = this.expiresIso();
-    return iso
-      ? fmtTime(iso, true)
-      : '—';
-  });
   private expiresAt = 0;
   private poll: ReturnType<typeof setInterval> | null = null;
   private clock: ReturnType<typeof setInterval> | null = null;
@@ -1101,7 +1019,6 @@ export class OfficerBadge implements OnInit {
     try {
       const b = await this.api.badge(this.id());
       this.qr.set(b.qr);
-      this.expiresIso.set(b.expires_at);
       this.expiresAt = new Date(b.expires_at).getTime();
       this.left.set(Math.ceil((this.expiresAt - Date.now()) / 1000));
       this.badgeError.set(false);
@@ -1154,7 +1071,7 @@ export class OfficerBadge implements OnInit {
 
 @Component({
   selector: 'app-officer-badge-failed',
-  imports: [RouterLink],
+  imports: [RouterLink, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pad">
@@ -1170,28 +1087,28 @@ export class OfficerBadge implements OnInit {
         <a class="btn secondary" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
       </div>
       } @else {
-      <div class="result">
-        <span class="big-icon danger" aria-hidden="true">!</span>
-        <h1>{{ i18n.t({ th: 'ตู้สแกนไม่ผ่าน', en: 'The box couldn’t scan your QR' }) }}</h1>
-        <p class="muted small">{{ i18n.t({ th: 'ตู้อาจมีปัญหา เช่น กล้องสกปรก', en: 'The box may have a problem, like a dirty camera' }) }}</p>
-        <p class="info-box muted">
+      <app-result-view
+        icon="alert"
+        tone="danger"
+        [thumb]="true"
+        [title]="i18n.t({ th: 'ตู้สแกนไม่ผ่าน', en: 'The box couldn’t scan your QR' })"
+        [body]="i18n.t({ th: 'ตู้อาจมีปัญหา เช่น กล้องสกปรก', en: 'The box may have a problem, like a dirty camera' })"
+        [primaryLabel]="i18n.t({ th: 'แจ้งปัญหาตู้', en: 'Report a box problem' })"
+        [primaryLink]="url('O05')"
+        [primaryQuery]="{ id: id(), problem: 1, reason: 'scan_failed_3' }"
+        primaryClass="orange"
+        [secondaryLabel]="i18n.t({ th: 'สแกนใหม่ / หลังถัดไป', en: 'Scan again / next house' })"
+        [secondaryLink]="url('O02')"
+      >
+        <p class="info-box muted w-full">
           {{ i18n.t({ th: 'บ้านนี้ยังไม่นับว่าตรวจแล้ว', en: 'This house is not counted as checked' }) }}<br />
           {{ i18n.t({ th: 'กดแจ้งปัญหา ระบบจะบอกเจ้าของบ้านและผู้ดูแลระบบให้', en: 'Report it and we’ll tell the owner and the admin' }) }}
         </p>
-      </div>
-      <div class="stack push-end">
-        <a class="btn orange" [routerLink]="url('O05')" [queryParams]="{ id: id(), problem: 1, reason: 'scan_failed_3' }">{{ i18n.t({ th: 'แจ้งปัญหาตู้', en: 'Report a box problem' }) }}</a>
-        <a class="btn secondary" [routerLink]="url('O02')">{{ i18n.t({ th: 'สแกนใหม่ / หลังถัดไป', en: 'Scan again / next house' }) }}</a>
-      </div>
+      </app-result-view>
       }
     </div>
   `,
   styles: `
-    .tech {
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-      overflow-wrap: break-word;
-    }
   `,
 })
 export class OfficerBadgeFailed implements OnInit {
@@ -1253,7 +1170,7 @@ const HOLD_STALE_MS = 120_000;
       <div class="result">
         <span class="big-icon white"><app-icon name="check" [size]="36" /></span>
         <h1>{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Inspection recorded' }) }}</h1>
-        <p class="house">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ ins()?.box?.house_no }} · {{ time(ins()?.checked_at) }}</p>
+        <p class="house">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ ins()?.box?.house_no }}@if (ins()?.checked_at) { · {{ time(ins()?.checked_at) }}}</p>
         <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านได้รับแจ้งเตือนแล้ว', en: 'The owner has been notified' }) }}</p>
         <!-- อยู่ในกล่องผล เพื่อให้ทั้งก้อนอยู่กลางจอ (กฎ .pad > .result:has(+ .push-end) ใน styles.css) -->
         @if (summary(); as s) {
@@ -1326,17 +1243,10 @@ const HOLD_STALE_MS = 120_000;
       font-size: var(--fs-md);
       font-weight: var(--fw-strong);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      line-height: 1.7;
-      color: rgb(255 255 255 / 82%);
-      overflow-wrap: break-word;
-    }
     .summary {
       align-self: stretch;
       margin-block-start: 8px;
-      background: rgb(255 255 255 / 15%);
+      background: rgb(0 0 0 / 20%);
       border-radius: var(--radius-sm);
       padding: 12px 14px;
     }

@@ -15,6 +15,7 @@ import { StepProgress } from '../../shared/step-progress';
 import { PushStatus } from '../../shared/push-status';
 import { Steps, type Step } from '../../shared/steps';
 import { SIGNUP_ERROR } from '../auth/auth-owner';
+import { ResultView } from '../../shared/result-view';
 import { ContactCard } from '../../shared/contact-card';
 import { PasswordField, TermsCheck } from '../auth/auth-parts';
 import { AgencyFields, agencyDetailPayload, agencyDetailValid, emptyAgencyDetail } from '../../shared/agency-fields';
@@ -39,9 +40,9 @@ const typeLabel = (v: SignupForm['agency_type']) => AGENCY_TYPES.find((t) => t.v
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ขั้น ' + step() + ' จาก 4 · ', en: 'Step ' + step() + ' of 4 · ' }) + i18n.t(stepNames[step() - 1])" [title]="i18n.t({ th: 'สมัครหน่วยงาน', en: 'Register an agency' })" [back]="step() === 1 ? url('A05') : undefined" />
     <app-step-progress [count]="4" [current]="step()" [label]="{ th: 'ขั้นตอนการสมัคร', en: 'Signup progress' }" />
-    <form class="stack grow" (submit)="$event.preventDefault(); step() < 4 ? next() : submit()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); step() < 4 ? next() : submit()">
       @if (stepError(); as e) {
-        <p class="card err" role="alert" id="signup-error">{{ i18n.t(e) }}</p>
+        <p class="card bg-danger-bg! text-sos! shadow-none!" role="alert" id="signup-error">{{ i18n.t(e) }}</p>
       }
       @if (step() === 1) {
       <section class="form-section">
@@ -66,7 +67,7 @@ const typeLabel = (v: SignupForm['agency_type']) => AGENCY_TYPES.find((t) => t.v
         <span>{{ i18n.t({ th: 'ชื่อหน่วยงาน', en: 'Agency name' }) }}</span>
         <input autocomplete="organization" [value]="f().agency_name" (input)="set('agency_name', $any($event.target).value)" />
       </label>
-      <fieldset class="type">
+      <fieldset class="border-0 m-0 p-0 [&>legend]:font-strong [&>legend]:text-base [&>legend]:p-0 [&>legend]:mb-1.5">
         <legend>{{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}</legend>
         <div class="segmented chips">
           @for (t of types; track t.v) {
@@ -106,7 +107,7 @@ const typeLabel = (v: SignupForm['agency_type']) => AGENCY_TYPES.find((t) => t.v
           <dt>{{ i18n.t({ th: 'ช่องทางติดต่อ', en: 'Contact' }) }}</dt><dd>{{ f().contact }}</dd>
           <dt>{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</dt><dd>{{ f().name }} · {{ f().phone }}</dd>
         </dl>
-        <div class="two">
+        <div class="grid grid-cols-2 gap-2.5">
           <button type="button" class="btn secondary" (click)="step.set(1)">{{ i18n.t({ th: 'แก้ข้อมูลหัวหน้า', en: 'Edit head' }) }}</button>
           <button type="button" class="btn secondary" (click)="step.set(2)">{{ i18n.t({ th: 'แก้ข้อมูลหน่วยงาน', en: 'Edit agency' }) }}</button>
         </div>
@@ -117,7 +118,7 @@ const typeLabel = (v: SignupForm['agency_type']) => AGENCY_TYPES.find((t) => t.v
         <p class="danger-text small" role="alert">
           {{ i18n.t(errors[e]) }}
           @if (e === 'PHONE_TAKEN') {
-            · <a [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
+            · <a class="text-inherit! font-strong!" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
           }
         </p>
       }
@@ -130,26 +131,6 @@ const typeLabel = (v: SignupForm['agency_type']) => AGENCY_TYPES.find((t) => t.v
         <button type="button" class="btn secondary" (click)="step.set(step() - 1)">{{ i18n.t({ th: 'ย้อนกลับ', en: 'Back' }) }}</button>
       }
     </form>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .type {
-      border: 0;
-      margin: 0;
-      padding: 0;
-      legend {
-        font-weight: var(--fw-strong);
-        font-size: var(--fs-base);
-        padding: 0;
-        margin-block-end: 6px;
-      }
-    }
-    a {
-      color: inherit;
-      font-weight: var(--fw-strong);
-    }
   `,
 })
 export class HeadSignup {
@@ -203,10 +184,6 @@ export class HeadSignup {
   protected readonly errorCode = signal<string | null>(null);
   protected readonly phoneOk = computed(() => !!normalizePhone(this.f().phone));
   protected readonly contactOk = computed(() => this.f().contact.trim().length >= 3);
-  protected readonly filled = computed(() => {
-    const f = this.f();
-    return !!(f.agency_name.trim() && f.name.trim() && f.phone && f.password && f.contact.trim());
-  });
 
   protected set<K extends keyof SignupForm>(key: K, value: SignupForm[K]): void {
     this.f.update((f) => ({ ...f, [key]: value }));
@@ -267,17 +244,20 @@ export class HeadSignup {
 
 @Component({
   selector: 'app-head-pending',
-  imports: [ContactCard, PushStatus],
+  imports: [ContactCard, PushStatus, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack grow">
+    <div class="stack flex-1">
       @if (state() === 'rejected') {
-        <div class="result">
-          <span class="big-icon danger" aria-hidden="true">✕</span>
-          <h1>{{ i18n.t({ th: 'ไม่อนุมัติ', en: 'Not approved' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'ผู้ดูแลระบบไม่อนุมัติหน่วยงานนี้', en: 'The admin did not approve this agency' }) }}</p>
-        </div>
-        <section class="card">
+        <app-result-view
+          icon="close"
+          tone="danger"
+          [title]="i18n.t({ th: 'ไม่อนุมัติ', en: 'Not approved' })"
+          [body]="i18n.t({ th: 'ผู้ดูแลระบบไม่อนุมัติหน่วยงานนี้', en: 'The admin did not approve this agency' })"
+          [secondaryLabel]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="signout()"
+        >
+        <section class="card w-full text-start">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'เหตุผล', en: 'Reason' }) }}</dt>
             <dd>{{ req()?.reject_reason || i18n.t({ th: 'ผู้ดูแลระบบไม่ได้ระบุเหตุผล', en: 'The admin did not give a reason' }) }}</dd>
@@ -287,16 +267,18 @@ export class HeadSignup {
         @if (!support()) {
           <p class="muted small">{{ i18n.t({ th: 'ถ้าสงสัยเรื่องเหตุผลหรืออยากให้ตรวจใหม่ ให้ติดต่อผู้ดูแลระบบทางช่องทางที่ได้รับตอนสมัคร — ออกจากระบบแล้วกลับมาดูใหม่ได้ภายหลัง', en: 'If you have questions or want a second look, contact the admin through the channel you were given when you applied. You can sign out and check again later.' }) }}</p>
         }
-        <div class="stack push-end">
-          <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-        </div>
+        </app-result-view>
       } @else {
-        <div class="result">
-          <span class="big-icon info dots" aria-hidden="true">•••</span>
-          <h1>{{ i18n.t({ th: 'รอผู้ดูแลระบบตรวจ', en: 'Waiting for the admin' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'ส่งคำขอแล้ว ปกติใช้ไม่เกิน 1 วันทำการ', en: 'Request sent — usually within 1 working day' }) }}</p>
-        </div>
-        <section class="card easy-hide">
+        <app-result-view
+          icon="info"
+          [title]="i18n.t({ th: 'รอผู้ดูแลระบบตรวจ', en: 'Waiting for the admin' })"
+          [body]="i18n.t({ th: 'ส่งคำขอแล้ว ปกติใช้ไม่เกิน 1 วันทำการ', en: 'Request sent — usually within 1 working day' })"
+          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
+          (primary)="check()"
+          [secondaryLabel]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="signout()"
+        >
+        <section class="card easy-hide w-full text-start">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ req()?.name }}</dd>
             @if (req(); as r) {
@@ -305,26 +287,12 @@ export class HeadSignup {
           </dl>
         </section>
         <!-- โหมดละเอียด: สถานะจริงจาก /agency + /me (ตาม AuthPending_A) -->
-        <div class="easy-only">
+        <div class="easy-only w-full text-start">
           <app-push-status [compact]="true" />
         </div>
-        <div class="stack push-end">
-          <button type="button" class="btn" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
-          <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-        </div>
+        </app-result-view>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .result {
-      padding-block-start: 40px;
-    }
-    .dots {
-      letter-spacing: 0.1em;
-    }
   `,
 })
 export class HeadPending implements OnInit {
@@ -386,23 +354,23 @@ const NEXT_STEPS: Step[] = [
   template: `
     <app-page-header [caption]="agency() + ' · ' + i18n.t({ th: 'หัวหน้าหน่วยงาน', en: 'Agency head' })" [title]="i18n.t({ th: 'อนุมัติแล้ว', en: 'Approved' })" [bell]="url('L09')" />
     <div class="stack">
-      <section class="code-card">
-        <p class="small strong">{{ i18n.t({ th: 'รหัสกลุ่มของหน่วยงาน', en: 'Your agency’s group code' }) }}</p>
-        <p class="code">{{ code() }}</p>
+      <section class="text-center px-4 py-[18px] rounded-card bg-ok-bg text-ok">
+        <p class="small font-strong">{{ i18n.t({ th: 'รหัสกลุ่มของหน่วยงาน', en: 'Your agency’s group code' }) }}</p>
+        <p class="text-2xl font-strong tracking-[0.06em] tabular-nums">{{ code() }}</p>
         <p class="small">{{ i18n.t({ th: 'ส่งให้ลูกทีมใช้ตอนสมัคร', en: 'Your team uses it to sign up' }) }}</p>
       </section>
-      <div class="two">
+      <div class="grid grid-cols-2 gap-2.5">
         <button type="button" class="btn secondary" (click)="copy()">{{ i18n.t({ th: 'คัดลอกรหัสกลุ่ม', en: 'Copy code' }) }}</button>
         <button type="button" class="btn" (click)="share()">{{ i18n.t({ th: 'แชร์ให้ลูกทีม', en: 'Share with team' }) }}</button>
       </div>
-      <section class="card contact">
+      <section class="card flex flex-col gap-2">
         <span class="muted small">{{ i18n.t({ th: 'ช่องทางติดต่อหน่วยงาน (แสดงให้คนที่ขอเข้าเห็น)', en: 'Agency contact (shown to people asking to join)' }) }}</span>
         @if (editingContact()) {
-          <input class="contact-input" maxlength="200" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+          <input class="min-h-12 px-3 py-2 rounded-control border-[1.5px] border-line bg-surface text-text [font:inherit]" maxlength="200" [value]="draft()" (input)="draft.set($any($event.target).value)" />
           @if (draft().trim().length < 3) {
             <span class="danger-text small">{{ i18n.t({ th: 'อย่างน้อย 3 ตัวอักษร', en: 'At least 3 characters' }) }}</span>
           }
-          <div class="two">
+          <div class="grid grid-cols-2 gap-2.5">
             <button type="button" class="btn secondary" (click)="editingContact.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
             <button type="button" class="btn" [disabled]="draft().trim().length < 3" (click)="saveContact()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
           </div>
@@ -414,43 +382,6 @@ const NEXT_STEPS: Step[] = [
       <h2 class="section-title easy-hide">{{ i18n.t({ th: 'ต่อไปต้องทำ', en: 'Next steps' }) }}</h2>
       <div class="easy-hide"><app-steps [steps]="steps" [current]="0" /></div>
     </div>
-  `,
-  styles: `
-    .code-card {
-      text-align: center;
-      padding: 18px 16px;
-      border-radius: var(--radius);
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-    .strong {
-      font-weight: var(--fw-strong);
-    }
-    .code {
-      font-size: var(--fs-2xl);
-      font-weight: var(--fw-strong);
-      letter-spacing: 0.06em;
-      font-variant-numeric: tabular-nums;
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .contact {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .contact-input {
-      min-block-size: 48px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--line);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-    }
   `,
 })
 export class HeadApproved implements OnInit {
@@ -485,7 +416,6 @@ export class HeadApproved implements OnInit {
   /** GET /agency (group_code) — มีหลังแอดมินอนุมัติ */
   protected readonly code = computed(() => showGroupCode(this.api.agency()?.group_code ?? null));
   protected readonly agency = computed(() => this.api.agency()?.name ?? '');
-  protected readonly agencyId = computed(() => this.api.agency()?.id ?? '');
 
   private text(): string {
     // ไม่ฮาร์ดโค้ดโดเมน — ใช้ origin ที่เปิดอยู่

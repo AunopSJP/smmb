@@ -166,14 +166,6 @@ export class AuthLine {
       .app {
         fill: var(--brand);
       }
-      .mail {
-        fill: var(--on-dark);
-      }
-      .mailline {
-        fill: none;
-        stroke: var(--brand);
-        stroke-width: 1.5;
-      }
       .ghost {
         fill: var(--bg);
         stroke: var(--text-muted);
@@ -186,8 +178,6 @@ export class AuthLine {
 export class AuthInstall {
   protected readonly i18n = inject(I18n);
   protected readonly url = screenUrl;
-  /** ข้อมูลเครื่อง (แสดงเฉพาะโหมดละเอียด) */
-  protected readonly ua = navigator.userAgent;
 }
 
 // ── A03 · เปิดแจ้งเตือน ─────────────────────────────────────

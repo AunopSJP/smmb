@@ -80,30 +80,30 @@ const ZONE_ERROR: Record<string, Tr> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'โซน', en: 'Zones' })" [bell]="url('L09')" />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       <div class="filter-row flex gap-[12px] items-center">
         <div class="segmented grow-seg flex-1 easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
           <button type="button" [attr.aria-pressed]="scope() === 'mine'" (click)="scope.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
           <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</button>
         </div>
-        <a class="btn add" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้างโซน', en: 'New zone' }) }}</a>
+        <a class="btn add w-auto! min-h-11! py-2! px-4! text-sm! easy:min-h-15! easy:text-md!" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้างโซน', en: 'New zone' }) }}</a>
       </div>
       @if (shown().length) {
         <!-- แถวเดียวกับ L04: จุดสถานะ + ชื่อ + จำนวนบ้าน · ข้อความบอกเหตุเสมอ ไม่พึ่งสีอย่างเดียว -->
         <nav class="list zones" [attr.aria-label]="i18n.t({ th: 'โซนทั้งหมด', en: 'All zones' })">
           @for (z of shown(); track z.id) {
             @let miss = missing(z);
-            <a class="row zone" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
-              <span class="grow">
+            <a class="row zone items-stretch! [&>app-icon]:self-center [&>app-icon]:text-text-muted" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
+              <span class="flex-1 min-w-0">
                 <span class="zt flex justify-between items-baseline gap-[12px]">
-                  <span class="zn">
+                  <span class="zn flex flex-wrap items-center gap-2 min-w-0 [&_strong]:text-md [&_strong]:[overflow-wrap:anywhere]">
                     <span class="dot" [attr.data-s]="miss.length ? 'warn' : z.officers_count ? 'run' : 'idle'" aria-hidden="true"></span>
                     <strong>{{ z.name }}</strong>
                     @if (z.is_mine) {
                       <span class="chip">{{ i18n.t({ th: 'โซนที่ฉันอยู่', en: 'My zone' }) }}</span>
                     }
                   </span>
-                  <span class="zc flex-none text-text-muted">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
+                  <span class="zc tabular-nums flex-none text-text-muted">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
                 </span>
                 @if (miss.length) {
                   <span class="muted small block">{{ i18n.t({ th: 'ยังตรวจไม่ได้ · ', en: 'Not inspectable · ' }) }}{{ missingText(miss) }}</span>
@@ -134,44 +134,7 @@ const ZONE_ERROR: Record<string, Tr> = {
     </div>
   `,
   styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .add {
-      inline-size: auto;
-      min-block-size: 44px;
-      padding: 8px 16px;
-      font-size: var(--fs-sm);
-    }
-    .block {
-      display: block;
-    }
-    .zone {
-      align-items: stretch;
-    }
-    .zone > app-icon {
-      align-self: center;
-      color: var(--text-muted);
-    }
-    .zn {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      min-inline-size: 0;
-    }
-    .zn strong {
-      font-size: var(--fs-md);
-      overflow-wrap: anywhere;
-    }
-    .zc {
-      font-variant-numeric: tabular-nums;
-    }
-    .warn-text {
-      color: var(--ib-warn-fg);
-      font-weight: var(--fw-strong);
-    }
+    /* คง CSS: จุดสถานะใช้ attribute selector ทับ .dot ส่วนกลาง + media 2 คอลัมน์ใช้ selector ลูก (> * + *, :last-child:nth-child) */
     .dot[data-s='warn'] {
       background: var(--ib-warn-fg);
     }
@@ -284,7 +247,7 @@ export class HeadZones implements OnInit {
                 <app-time-select [value]="w[0]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' เริ่ม', en: 'Window ' + (i + 1) + ' from' })" (changed)="setWindow(i, 0, $event)" />
                 <span class="win-to">{{ i18n.t({ th: 'ถึง', en: 'to' }) }}</span>
                 <app-time-select [value]="w[1]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' ถึง', en: 'Window ' + (i + 1) + ' to' })" (changed)="setWindow(i, 1, $event)" />
-                <button type="button" class="icon-btn grid place-items-center flex-none size-10 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
+                <button type="button" class="icon-btn grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
                   <app-icon name="close" [size]="18" />
                 </button>
                 @if (bad) {
@@ -358,7 +321,7 @@ export class HeadZones implements OnInit {
                     <span class="chip warn mt-1">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
                   }
                 </span>
-                <button type="button" class="icon-btn grid place-items-center flex-none size-10 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
+                <button type="button" class="icon-btn grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
                   <app-icon name="close" [size]="18" />
                 </button>
               </div>
@@ -566,10 +529,6 @@ export class HeadZones implements OnInit {
     }
     .block {
       display: block;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
     }
     .danger-outline {
       color: var(--sos);

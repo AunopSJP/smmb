@@ -18,29 +18,15 @@ const WHY: Record<PushBlocker, Tr> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (active()) {
-      <p class="on" role="status">{{ i18n.t({ th: 'เปิดแจ้งเตือนบนเครื่องนี้แล้ว', en: 'Notifications are on for this device' }) }}</p>
+      <p class="on m-0 text-sm font-strong" role="status">{{ i18n.t({ th: 'เปิดแจ้งเตือนบนเครื่องนี้แล้ว', en: 'Notifications are on for this device' }) }}</p>
     } @else {
       <button type="button" [class]="buttonClass()" [disabled]="busy()" (click)="enable()">{{ i18n.t(label()) }}</button>
       @if (error(); as e) {
-        <p class="why" role="alert">{{ i18n.t(e) }}</p>
+        <p class="why m-0 text-sm" role="alert">{{ i18n.t(e) }}</p>
       }
     }
   `,
-  styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      align-self: stretch;
-    }
-    p {
-      margin: 0;
-      font-size: var(--fs-sm);
-    }
-    .on {
-      font-weight: var(--fw-strong);
-    }
-  `,
+  host: { class: 'flex flex-col gap-[6px] self-stretch' },
 })
 export class EnablePush implements OnInit {
   protected readonly i18n = inject(I18n);

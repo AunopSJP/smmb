@@ -170,40 +170,40 @@ const EVENT_TEXT: Record<string, Tr> = {
         <div class="list easy-hide">
           @for (r of showAll() ? b.reports : b.reports.slice(0, 3); track $index) {
             <div class="row">
-              <span class="grow">
+              <span class="flex-1 min-w-0">
                 <strong>{{ reportTitle(r) }}</strong>
                 @if (resetReason(r.body); as reset) {
-                  <span class="small block [display:block] reset" [class.bad]="reset.bad">{{ i18n.t(reset.text) }}</span>
+                  <span class="small block font-strong" [class.text-sos]="reset.bad">{{ i18n.t(reset.text) }}</span>
                 }
                 @if (crashHint(r.body); as hint) {
-                  <span class="small block [display:block] reset bad">{{ i18n.t(hint) }}</span>
+                  <span class="small block font-strong text-sos">{{ i18n.t(hint) }}</span>
                 }
                 @if (scanHint(r.body); as hint) {
-                  <span class="small block [display:block] reset bad">{{ i18n.t(hint) }}</span>
+                  <span class="small block font-strong text-sos">{{ i18n.t(hint) }}</span>
                 }
-                <span class="muted small block [display:block]">{{ reportLine(r.body) }}</span>
-                <details class="raw">
-                  <summary class="small">{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }} · {{ r.kind }}</summary>
+                <span class="muted small block">{{ reportLine(r.body) }}</span>
+                <details class="mt-1.5">
+                  <summary class="small cursor-pointer text-text-muted!">{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }} · {{ r.kind }}</summary>
                 @if (traceLines(r.body); as lines) {
-                  <span class="mono small block [display:block] trace">
+                  <span class="mono small block mt-1.5 leading-[1.5] [overflow-wrap:anywhere]">
                     @for (l of lines; track $index) {
-                      <span class="block [display:block]">{{ l }}</span>
+                      <span class="block">{{ l }}</span>
                     }
                   </span>
                 }
                 @if (crashTrail(r.body); as lines) {
-                  <span class="mono small block [display:block] trace">
+                  <span class="mono small block mt-1.5 leading-[1.5] [overflow-wrap:anywhere]">
                     @for (l of lines; track $index) {
-                      <span class="block [display:block]" [class.last]="$last">{{ i18n.t(l) }}</span>
+                      <span class="block" [class.text-sos]="$last" [class.font-strong]="$last">{{ i18n.t(l) }}</span>
                     }
                   </span>
                 }
-                  <pre class="mono small">{{ raw(r.body) }}</pre>
+                  <pre class="mono small mt-1.5 mx-0 mb-0 p-2 rounded-chip bg-bg whitespace-pre-wrap [overflow-wrap:anywhere]">{{ raw(r.body) }}</pre>
                 </details>
               </span>
               <span class="muted small when text-end! flex-none">
-                <span class="block [display:block]">{{ i18n.t(seen(r.at)) }}</span>
-                <span class="block [display:block] mono">{{ whenSec(r.at) }}</span>
+                <span class="block">{{ i18n.t(seen(r.at)) }}</span>
+                <span class="block mono">{{ whenSec(r.at) }}</span>
               </span>
             </div>
           } @empty {
@@ -217,46 +217,10 @@ const EVENT_TEXT: Record<string, Tr> = {
           <h2 class="section-title easy-hide">{{ i18n.t({ th: 'คำขอที่ลายเซ็นไม่ผ่าน', en: 'Rejected box requests' }) }}</h2>
           <div class="list easy-hide">
             @for (a of b.auth_failures; track $index) {
-              <div class="row"><span class="grow"><strong>{{ a.reason }}</strong></span><span class="muted small">{{ i18n.t(seen(a.at)) }}</span></div>
+              <div class="row"><span class="flex-1 min-w-0"><strong>{{ a.reason }}</strong></span><span class="muted small">{{ i18n.t(seen(a.at)) }}</span></div>
             }
           </div>
         }
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .reset {
-      font-weight: var(--fw-strong);
-    }
-    .reset.bad {
-      color: var(--sos);
-    }
-    .trace {
-      margin-block-start: 6px;
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-    .trace .last {
-      color: var(--sos);
-      font-weight: var(--fw-strong);
-    }
-    .raw {
-      margin-block-start: 6px;
-      summary {
-        cursor: pointer;
-        color: var(--text-muted);
-      }
-      pre {
-        margin: 6px 0 0;
-        padding: 8px;
-        border-radius: var(--radius-xs);
-        background: var(--bg);
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-    }
   `,
 })
 export class AdminBoxReports {

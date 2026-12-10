@@ -5,7 +5,7 @@ import { I18n, type Tr } from '../../core/i18n';
 import { DisplaySettings } from '../../core/display-settings';
 import { InspectionApi, type MyLog } from '../../core/inspection-api';
 import { Session } from '../../core/session';
-import { bkkDay, fmtDay, fmtTime, fmtWhenSec } from '../../core/time';
+import { bkkDay, fmtDay, fmtTime } from '../../core/time';
 import { houseHead } from './officer-summary';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
@@ -50,7 +50,7 @@ class HistoryCache {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="session.me()?.agency?.name ?? ''" [title]="i18n.t({ th: 'ประวัติ', en: 'History' })" />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       @if (logs().length) {
       <div class="segmented chips easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'กรองผล', en: 'Filter' })">
         <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
@@ -71,7 +71,7 @@ class HistoryCache {
         }
       } @else {
       @for (g of groups(); track g.key) {
-        <h2 class="section-title day">{{ g.label }}</h2>
+        <h2 class="section-title day mt-3! mb-0! first-of-type:mt-0!">{{ g.label }}</h2>
         <ul class="list">
           @for (l of g.rows; track l.id) {
             <li>
@@ -86,15 +86,15 @@ class HistoryCache {
       }
       <ng-template #body let-l>
         <span class="icon-bubble" [class.danger]="chipTone(l) === 'danger'" [class.ok]="chipTone(l) === 'ok'"><app-icon [name]="icon(l)" [size]="20" /></span>
-        <span class="grow">
+        <span class="flex-1 min-w-0">
           <strong>{{ title(l) }}</strong>
-          <span class="muted small block [display:block]">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
+          <span class="muted small block">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
         </span>
         <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
       </ng-template>
       }
       @if (!more() && cache.page > 1 && !loading()) {
-        <p class="muted small end text-center" role="status">{{ i18n.t({ th: 'แสดงครบ ' + logs().length + ' รายการ', en: 'All ' + logs().length + ' entries shown' }) }}</p>
+        <p class="muted small end text-center m-0" role="status">{{ i18n.t({ th: 'แสดงครบ ' + logs().length + ' รายการ', en: 'All ' + logs().length + ' entries shown' }) }}</p>
       }
       @if (more()) {
         <button type="button" class="btn secondary" [disabled]="loading()" (click)="loadMore()">{{ i18n.t({ th: 'ดูเพิ่ม', en: 'Show more' }) }}</button>
@@ -103,22 +103,6 @@ class HistoryCache {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดหน้าถัดไปไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วกด “ดูเพิ่ม” อีกครั้ง', en: 'Couldn’t load more — check your connection and tap “Show more” again' }) }}</p>
       }
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .end {
-      margin: 0;
-    }
-    /* หัวข้อวัน: ชิดรายการของตัวเอง ห่างจากกลุ่มก่อนหน้า */
-    .day {
-      margin-block: 12px 0;
-    }
-    .day:first-of-type {
-      margin-block-start: 0;
-    }
   `,
 })
 export class OfficerHistory {
@@ -243,10 +227,5 @@ export class OfficerHistory {
   /** เวลา 24 ชม. (วันอยู่ในหัวข้อกลุ่ม) */
   protected time(iso: string): string {
     return fmtTime(iso);
-  }
-
-  /** เวลาเต็มพร้อมวันที่และวินาที (โหมดละเอียด) */
-  protected stamp(iso: string): string {
-    return fmtWhenSec(iso, this.i18n.lang());
   }
 }

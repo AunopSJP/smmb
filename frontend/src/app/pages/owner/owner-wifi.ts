@@ -8,7 +8,6 @@ import { I18n, type Tr } from '../../core/i18n';
 import { screenUrl } from '../../screens/registry';
 import { PageHeader } from '../../shared/page-header';
 import { EmptyState, LoadingRows } from '../../shared/state-view';
-import { bkkClock } from '../../core/time';
 
 @Component({
   selector: 'app-owner-wifi',
@@ -152,21 +151,7 @@ export class OwnerWifi {
     this.timer = null;
   }
 
-  /** เวลาแบบมีวินาที (โหมดละเอียด) */
-  /** C6: แปลสถานะคำสั่ง Wi-Fi ไม่โชว์ค่าอังกฤษดิบ */
-  protected wifiStatusText(s: string): string {
-    const map: Record<string, { th: string; en: string }> = {
-      idle: { th: 'ไม่มีคำสั่ง', en: 'No command' },
-      pending: { th: 'รอตู้รับคำสั่ง', en: 'Waiting for the box' },
-      done: { th: 'ตู้รับคำสั่งแล้ว', en: 'Received by the box' },
-      expired: { th: 'หมดอายุ', en: 'Expired' },
-    };
-    return this.i18n.t(map[s] ?? { th: 'ไม่ทราบสถานะ', en: 'Unknown state' });
-  }
 
-  protected exact(iso: string): string {
-    return bkkClock(iso);
-  }
 
   protected steps(apName: string): { title: Tr; sub: Tr }[] {
     return [

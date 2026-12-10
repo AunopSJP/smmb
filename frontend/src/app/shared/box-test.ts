@@ -32,22 +32,22 @@ const STATE: Record<Job['status'] | 'starting', { label: Tr; tone: '' | 'ok' | '
       }
     } @else {
       @let st = state();
-      <section class="card stack test">
-        <p class="status" [class.ok]="st.tone === 'ok'" [class.warn]="st.tone === 'warn'" [class.danger]="st.tone === 'danger'" role="status">
+      <section class="card stack test gap-[10px]!">
+        <p [class]="toneClass()" role="status">
           {{ i18n.t(st.label) }}
         </p>
         @if (job(); as j) {
           @if (frame(); as src) {
-            <figure class="live">
-              <img [src]="src" [alt]="i18n.t({ th: 'ภาพสดจากกล้องตู้', en: 'Live view from the box camera' })" />
-              <span class="guide" aria-hidden="true"></span>
-              <figcaption class="muted small">{{ i18n.t({ th: 'วาง QR ให้อยู่ในกรอบสีแดง ไม่ให้ถูกตัดขอบ · ภาพรีเฟรชทุก 1–3 วินาที', en: 'Keep the QR inside the red frame, uncropped · refreshes every 1–3 s' }) }}</figcaption>
+            <figure class="live relative m-0">
+              <img class="block w-full h-auto object-contain rounded-control bg-print-ink" [src]="src" [alt]="i18n.t({ th: 'ภาพสดจากกล้องตู้', en: 'Live view from the box camera' })" />
+              <span class="guide absolute start-[12.5%] top-[8.5%] w-[75%] h-[83%] border-[3px] border-solid border-brand rounded-chip pointer-events-none [box-shadow:0_0_0_1px_rgb(255_255_255/53%)]" aria-hidden="true"></span>
+              <figcaption class="muted small mt-[6px] text-center">{{ i18n.t({ th: 'วาง QR ให้อยู่ในกรอบสีแดง ไม่ให้ถูกตัดขอบ · ภาพรีเฟรชทุก 1–3 วินาที', en: 'Keep the QR inside the red frame, uncropped · refreshes every 1–3 s' }) }}</figcaption>
             </figure>
           } @else if (j.status === 'delivered' || j.status === 'ready') {
             <p class="muted small center">{{ i18n.t({ th: 'รอภาพจากกล้อง…', en: 'Waiting for the camera picture…' }) }}</p>
           }
           @if (j.status === 'ready') {
-            <div class="qr"><app-qr-image [text]="'SMMB-TEST ' + j.id" label="test QR" /></div>
+            <div class="qr w-[min(72vw,280px)] mx-auto bg-qr-bg p-2 rounded-control"><app-qr-image [text]="'SMMB-TEST ' + j.id" label="test QR" /></div>
             <p class="muted small center">{{ i18n.t({ th: 'ลองได้ ' + attemptsLeft() + ' ครั้ง', en: attemptsLeft() + ' tries left' }) }}</p>
           }
           <dl class="kv small">
@@ -64,68 +64,6 @@ const STATE: Record<Job['status'] | 'starting', { label: Tr; tone: '' | 'ok' | '
           <button type="button" class="btn secondary" (click)="reset()">{{ i18n.t({ th: 'ทดสอบอีกครั้ง', en: 'Test again' }) }}</button>
         }
       </section>
-    }
-  `,
-  styles: `
-    .test {
-      gap: 10px;
-    }
-    .status {
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-weight: var(--fw-strong);
-    }
-    .status.ok {
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-    .status.warn {
-      background: var(--warn-bg, var(--icon-bg));
-      color: var(--warn, var(--text));
-    }
-    .status.danger {
-      background: var(--danger-bg, var(--icon-bg));
-      color: var(--danger, var(--sos));
-    }
-    .qr {
-      inline-size: min(72vw, 280px);
-      margin: 0 auto;
-      background: var(--qr-bg);
-      padding: 8px;
-      border-radius: var(--radius-sm);
-    }
-    .center {
-      text-align: center;
-    }
-    .live {
-      position: relative;
-      margin: 0;
-      img {
-        display: block;
-        inline-size: 100%;
-        block-size: auto;
-        object-fit: contain;
-        border-radius: var(--radius-sm);
-        background: var(--print-ink);
-      }
-      /* กรอบกลางภาพที่ตู้ใช้อ่านรอบปกติ (75% × 83%) — นอกกรอบอ่านได้เฉพาะเฟรมเต็มที่สุ่มสแกนบางครั้ง */
-      .guide {
-        position: absolute;
-        inset-inline-start: 12.5%;
-        inset-block-start: 8.5%;
-        inline-size: 75%;
-        block-size: 83%;
-        border: 3px solid var(--brand);
-        border-radius: var(--radius-xs);
-        pointer-events: none;
-        box-shadow: 0 0 0 1px rgb(255 255 255 / 53%);
-      }
-      figcaption {
-        margin-block-start: 6px;
-        text-align: center;
-      }
     }
   `,
 })
@@ -146,6 +84,20 @@ export class BoxTest {
   protected readonly state = computed(() => STATE[this.job()?.status ?? 'starting']);
   protected readonly done = computed(() => ['passed', 'failed', 'expired'].includes(this.job()?.status ?? ''));
   protected readonly attemptsLeft = computed(() => Math.max(0, (this.job()?.max_attempts ?? 3) - (this.job()?.attempts.length ?? 0)));
+  /** สีแถบสถานะตามผลงาน (ok เขียว · warn เหลือง · danger แดง · ไม่มี = เทา) */
+  protected readonly toneClass = computed(() => {
+    const base = 'status p-[12px_14px] rounded-control font-strong';
+    switch (this.state().tone) {
+      case 'ok':
+        return `${base} ok bg-ok-bg text-ok`;
+      case 'warn':
+        return `${base} warn bg-warn-bg text-warn`;
+      case 'danger':
+        return `${base} danger bg-danger-bg text-sos`;
+      default:
+        return `${base} bg-icon-bg text-text-muted`;
+    }
+  });
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor() {

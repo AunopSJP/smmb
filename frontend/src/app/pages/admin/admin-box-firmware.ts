@@ -21,19 +21,19 @@ import { EmptyState } from '../../shared/state-view';
         <section class="card stack">
           <div class="fw-now flex items-baseline justify-between gap-[12px]">
             <span class="muted">{{ i18n.t({ th: 'ตู้รันเวอร์ชัน', en: 'Box is running' }) }}</span>
-            <strong class="fw-ver">{{ b.fw ?? '—' }}</strong>
+            <strong class="fw-ver text-xl">{{ b.fw ?? '—' }}</strong>
           </div>
           @if (b.fw_target && b.fw_stuck) {
             <div class="info-box" role="alert">
               <strong class="warn-text">{{ i18n.t({ th: 'ตู้โหลดไฟล์ ' + b.fw_target + ' ไปแล้ว แต่ยังรายงานเป็น ' + (b.fw ?? '—'), en: 'The box downloaded ' + b.fw_target + ' but still reports ' + (b.fw ?? '—') }) }}</strong>
               <p class="small">{{ i18n.t({ th: 'มักเกิดจากชื่อเวอร์ชันที่ตั้งตอนอัปโหลดไม่ตรงกับเลขที่ฝังในไฟล์ (FW_VERSION) หรือบอร์ดลงไฟล์ไม่สำเร็จ · ให้อัปโหลดไฟล์ด้วยชื่อที่ตรงกับเลขในไฟล์ แล้วกดอัปเดตใหม่ หรือกด "ลองอีกครั้ง" เพื่อให้ตู้โหลดอีกครั้ง', en: 'Usually the version name given at upload differs from the number built into the file (FW_VERSION), or the board could not install it · upload the file under the matching name and update again, or press "Retry" to let the box download once more' }) }}</p>
-              <button type="button" class="btn secondary fw-act" (click)="setTarget(b.fw_target)">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
+              <button type="button" class="btn secondary fw-act w-auto! min-h-11! px-3.5! py-1.5! text-base! flex-none!" (click)="setTarget(b.fw_target)">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
             </div>
           }
           @if (b.fw_target) {
             <div class="fw-pending flex items-center justify-between gap-[12px] p-[10px_12px] rounded-[var(--radius-sm)] bg-warn-bg text-warn">
               <span>{{ i18n.t({ th: 'รอตู้อัปเดตเป็น', en: 'Waiting for the box to update to' }) }} <strong>{{ b.fw_target }}</strong></span>
-              <button type="button" class="btn secondary fw-act" (click)="setTarget(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+              <button type="button" class="btn secondary fw-act w-auto! min-h-11! px-3.5! py-1.5! text-base! flex-none!" (click)="setTarget(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
             </div>
           }
         </section>
@@ -41,17 +41,17 @@ import { EmptyState } from '../../shared/state-view';
         <section class="card stack fw-auto">
           <strong>{{ i18n.t({ th: 'อัปเดตอัตโนมัติทุกตู้', en: 'Automatic update for every box' }) }}</strong>
           @if (fwAuto(); as v) {
-            <p class="row">
+            <p class="row gap-2! flex-wrap">
               <span class="chip ok">{{ i18n.t({ th: 'เปิดอยู่', en: 'On' }) }}</span>
               <span>{{ i18n.t({ th: 'ตู้ที่ออนไลน์จะอัปเดตเป็น ', en: 'Online boxes update to ' }) }}<strong>{{ v }}</strong></span>
             </p>
-            <button type="button" class="btn secondary fw-act" [disabled]="fwAutoBusy()" (click)="setAuto(null)">{{ i18n.t({ th: 'ปิดอัตโนมัติ', en: 'Turn off' }) }}</button>
+            <button type="button" class="btn secondary fw-act w-auto! min-h-11! px-3.5! py-1.5! text-base! flex-none!" [disabled]="fwAutoBusy()" (click)="setAuto(null)">{{ i18n.t({ th: 'ปิดอัตโนมัติ', en: 'Turn off' }) }}</button>
           } @else {
             <p class="muted small">{{ i18n.t({ th: 'ปิดอยู่ · ตู้อัปเดตเมื่อแอดมินกดเท่านั้น', en: 'Off · boxes update only when an admin taps' }) }}</p>
           }
           @if (firmware()[0]; as latest) {
             @if (fwAuto() !== latest.version) {
-              <button type="button" class="btn fw-act" [disabled]="fwAutoBusy()" (click)="setAuto(latest.version)">
+              <button type="button" class="btn fw-act w-auto! min-h-11! px-3.5! py-1.5! text-base! flex-none!" [disabled]="fwAutoBusy()" (click)="setAuto(latest.version)">
                 {{ i18n.t({ th: 'บังคับทุกตู้ใช้ล่าสุด (' + latest.version + ')', en: 'Make every box use the latest (' + latest.version + ')' }) }}
               </button>
             }
@@ -62,17 +62,17 @@ import { EmptyState } from '../../shared/state-view';
         <div class="list">
           @for (f of firmware(); track f.version) {
             <div class="row">
-              <span class="grow">
+              <span class="flex-1 min-w-0">
                 <strong>{{ f.version }}</strong>
-                <span class="muted small block [display:block]">{{ (f.size / 1024).toFixed(0) }} KB · {{ fwDate(f.uploaded_at) }}</span>
+                <span class="muted small block">{{ (f.size / 1024).toFixed(0) }} KB · {{ fwDate(f.uploaded_at) }}</span>
               </span>
               @if (f.version === b.fw) {
                 <span class="chip ok">{{ i18n.t({ th: 'ตู้รันอยู่', en: 'Running' }) }}</span>
               } @else if (f.version === b.fw_target) {
                 <span class="chip warn">{{ i18n.t({ th: 'รอตู้อัปเดต', en: 'Pending' }) }}</span>
               } @else {
-                <button type="button" class="btn fw-act" (click)="setTarget(f.version)">{{ i18n.t({ th: 'อัปเดตตู้นี้', en: 'Update box' }) }}</button>
-                <button type="button" class="btn secondary fw-act" [attr.aria-label]="i18n.t({ th: 'ลบ ', en: 'Delete ' }) + f.version" (click)="removeFirmware(f.version)">
+                <button type="button" class="btn fw-act w-auto! min-h-11! px-3.5! py-1.5! text-base! flex-none!" (click)="setTarget(f.version)">{{ i18n.t({ th: 'อัปเดตตู้นี้', en: 'Update box' }) }}</button>
+                <button type="button" class="btn secondary fw-act w-auto! min-h-11! px-3.5! py-1.5! text-base! flex-none!" [attr.aria-label]="i18n.t({ th: 'ลบ ', en: 'Delete ' }) + f.version" (click)="removeFirmware(f.version)">
                   {{ i18n.t({ th: 'ลบ', en: 'Delete' }) }}
                 </button>
               }
@@ -93,8 +93,8 @@ import { EmptyState } from '../../shared/state-view';
             <input type="text" maxlength="32" [placeholder]="fwSuggest()" [value]="fwVersion()" (input)="fwVersion.set($any($event.target).value)" />
             <small>{{ i18n.t({ th: 'ต้องตรงกับ FW_VERSION ในไฟล์ที่คอมไพล์ (เว้นว่าง = ใช้ที่แนะนำ)', en: 'Must match FW_VERSION compiled into the file (empty = use the suggestion)' }) }}</small>
           </label>
-          <label class="fw-drop" [class.has-file]="fwFile()">
-            <input type="file" accept=".bin" (change)="fwFile.set($any($event.target).files?.[0] ?? null)" />
+          <label class="fw-drop flex items-center justify-center min-h-16 p-3 border-2 border-dashed border-[color:color-mix(in_srgb,var(--text-muted)_55%,transparent)] rounded-control text-text-muted text-center cursor-pointer break-all [&.has-file]:border-solid [&.has-file]:border-ok [&.has-file]:text-text focus-within:[outline:2px_solid_var(--brand)] focus-within:[outline-offset:1px]" [class.has-file]="fwFile()">
+            <input class="absolute size-px opacity-0" type="file" accept=".bin" (change)="fwFile.set($any($event.target).files?.[0] ?? null)" />
             <span>{{ fwFile() ? fwFile()!.name + ' · ' + (fwFile()!.size / 1024).toFixed(0) + ' KB' : i18n.t({ th: 'แตะเพื่อเลือกไฟล์ firmware.bin', en: 'Tap to choose firmware.bin' }) }}</span>
           </label>
           <button type="button" class="btn" [disabled]="uploadingFw() || !fwFile() || !(fwVersion().trim() || fwSuggest())" (click)="uploadFirmware()">
@@ -103,56 +103,6 @@ import { EmptyState } from '../../shared/state-view';
         </section>
 
 
-  `,
-  styles: `
-    .fw-ver {
-      font-size: var(--fs-xl);
-    }
-    .fw-auto .row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .btn.fw-act {
-      inline-size: auto;
-      min-block-size: 44px;
-      padding: 6px 14px;
-      font-size: var(--fs-base);
-      flex: none;
-    }
-    .fw-drop {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-block-size: 64px;
-      padding: 12px;
-      border: 2px dashed color-mix(in srgb, var(--text-muted) 55%, transparent);
-      border-radius: var(--radius-sm);
-      color: var(--text-muted);
-      text-align: center;
-      cursor: pointer;
-      word-break: break-all;
-    }
-    .fw-drop.has-file {
-      border-style: solid;
-      border-color: var(--ok);
-      color: var(--text);
-    }
-    .fw-drop input {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      opacity: 0;
-    }
-    .fw-drop:focus-within {
-      outline: 2px solid var(--brand);
-      outline-offset: 1px;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
   `,
 })
 export class AdminBoxFirmware implements OnInit {

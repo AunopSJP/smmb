@@ -19,7 +19,7 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' })" [back]="url('D16')" />
-    <div class="stack grow">
+    <div class="stack flex-1 min-w-0">
       <section class="card stack easy-hide">
         <strong>{{ i18n.t({ th: 'อัปเดตอัตโนมัติ', en: 'Automatic update' }) }}</strong>
         @if (auto(); as v) {
@@ -31,10 +31,10 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
       </section>
 
       <!-- โหมดง่าย (AdmFirmware_E): ตู้ที่ใช้รุ่นล่าสุด + สถานะอัปเดตอัตโนมัติ -->
-      <section class="card easy-only easy-fw flex flex-col gap-[6px] text-center" [attr.aria-label]="i18n.t({ th: 'ตู้ที่ใช้เฟิร์มแวร์ล่าสุด', en: 'Boxes on the latest firmware' })">
+      <section class="card easy-only easy-fw flex flex-col gap-[6px] text-center py-6! px-5!" [attr.aria-label]="i18n.t({ th: 'ตู้ที่ใช้เฟิร์มแวร์ล่าสุด', en: 'Boxes on the latest firmware' })">
         <span class="muted">{{ i18n.t({ th: 'ตู้ที่ใช้รุ่นล่าสุด', en: 'Boxes on the latest version' }) }}</span>
-        <strong class="easy-n">{{ applied() }}<small> / {{ boxesTotal() }}</small></strong>
-        <span class="fbar" aria-hidden="true"><i [style.width.%]="appliedPct()"></i></span>
+        <strong class="easy-n text-3xl font-strong leading-none text-brand-text tabular-nums">{{ applied() }}<small class="text-md font-semibold text-text-muted"> / {{ boxesTotal() }}</small></strong>
+        <span class="fbar block h-3.5 rounded-chip bg-icon-bg overflow-hidden" aria-hidden="true"><i class="block h-full bg-ok" [style.width.%]="appliedPct()"></i></span>
         <span class="muted small">{{ i18n.t({ th: 'เหลือ ', en: 'Waiting: ' }) }}{{ boxesTotal() - applied() }} {{ i18n.t({ th: 'ตู้ · ตู้จะอัปเดตเองเมื่อออนไลน์', en: 'boxes · they update when online' }) }}</span>
       </section>
       <section class="card easy-only">
@@ -46,15 +46,15 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
       <ul class="list easy-hide">
         @for (f of list(); track f.version) {
           <li class="row">
-            <span class="grow">
+            <span class="flex-1 min-w-0">
               <strong class="mono">{{ f.version }}</strong>
               @if (f.version === auto()) {
                 <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'In use' }) }}</span>
               }
-              <span class="muted small block [display:block]">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
+              <span class="muted small block">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
             </span>
             @if (f.version !== auto()) {
-              <button type="button" class="btn secondary pick" [disabled]="busy()" (click)="setAuto(f.version)">{{ i18n.t({ th: 'ใช้รุ่นนี้', en: 'Use' }) }}</button>
+              <button type="button" class="btn secondary pick w-auto! min-h-11! px-3.5! py-1.5!" [disabled]="busy()" (click)="setAuto(f.version)">{{ i18n.t({ th: 'ใช้รุ่นนี้', en: 'Use' }) }}</button>
             }
           </li>
         } @empty {
@@ -78,73 +78,15 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
           <span>{{ i18n.t({ th: 'ชื่อรุ่น (ต้องตรงกับในไฟล์)', en: 'Version (must match the file)' }) }}</span>
           <input maxlength="32" [value]="version()" (input)="version.set($any($event.target).value)" />
         </label>
-        <label class="file-pick">
-          <input type="file" accept=".bin" (change)="file.set($any($event.target).files?.[0] ?? null)" />
+        <label class="file-pick flex items-center gap-2.5 flex-wrap min-w-0 [&:focus-within_.btn]:[outline:2px_solid_var(--brand)] [&:focus-within_.btn]:[outline-offset:2px]">
+          <input class="absolute size-px opacity-0" type="file" accept=".bin" (change)="file.set($any($event.target).files?.[0] ?? null)" />
           <span class="btn secondary small-btn"><app-icon name="plus" [size]="16" />{{ i18n.t({ th: 'เลือกไฟล์ .bin', en: 'Choose a .bin file' }) }}</span>
-          <span class="muted small">{{ file()?.name ?? i18n.t({ th: 'ยังไม่ได้เลือกไฟล์', en: 'No file selected' }) }}</span>
+          <span class="muted small [overflow-wrap:anywhere]">{{ file()?.name ?? i18n.t({ th: 'ยังไม่ได้เลือกไฟล์', en: 'No file selected' }) }}</span>
         </label>
         <button type="button" class="btn" [disabled]="busy() || !file() || !version().trim()" (click)="upload()">{{ i18n.t({ th: 'อัปโหลด', en: 'Upload' }) }}</button>
       </section>
       <p class="muted small easy-hide">{{ i18n.t({ th: 'ตู้ตรวจไฟล์ก่อนติดตั้ง และย้อนกลับรุ่นเดิมเองถ้าอัปเดตไม่สำเร็จ', en: 'Boxes verify the file first and roll back by themselves if an update fails' }) }}</p>
     </div>
-  `,
-  styles: `
-    .file-pick {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      min-inline-size: 0;
-    }
-    .file-pick input {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      opacity: 0;
-    }
-    .file-pick:focus-within .btn {
-      outline: 2px solid var(--brand);
-      outline-offset: 2px;
-    }
-    .file-pick .muted {
-      overflow-wrap: anywhere;
-    }
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .pick {
-      inline-size: auto;
-      min-block-size: 44px;
-      padding: 6px 14px;
-    }
-    .easy-fw {
-      padding: 24px 20px;
-    }
-    .easy-n {
-      font-size: var(--fs-3xl);
-      font-weight: var(--fw-strong);
-      line-height: 1;
-      color: var(--brand-text);
-      font-variant-numeric: tabular-nums;
-    }
-    .easy-n small {
-      font-size: var(--fs-md);
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-    .fbar {
-      display: block;
-      block-size: 14px;
-      border-radius: var(--radius-xs);
-      background: var(--icon-bg);
-      overflow: hidden;
-    }
-    .fbar i {
-      display: block;
-      block-size: 100%;
-      background: var(--ok);
-    }
   `,
 })
 export class AdminFirmware {
@@ -169,18 +111,6 @@ export class AdminFirmware {
     return latest ? this.boxes().filter((b) => b.fw === latest).length : 0;
   });
   protected readonly appliedPct = computed(() => (this.boxesTotal() ? (this.applied() / this.boxesTotal()) * 100 : 0));
-  protected readonly staleBoxes = computed(() => {
-    const latest = this.latest();
-    return latest ? this.boxes().filter((b) => b.fw !== latest).map((b) => b.id) : [];
-  });
-  protected readonly versionGroups = computed(() => {
-    const counts = new Map<string, number>();
-    for (const b of this.boxes()) {
-      const v = b.fw ?? '—';
-      counts.set(v, (counts.get(v) ?? 0) + 1);
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([version, n]) => ({ version, n }));
-  });
 
   constructor() {
     void this.load();

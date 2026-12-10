@@ -116,8 +116,6 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
   }
 }
 
-/** Screen codes that intentionally remain prototypes; currently all built screens use APIs. */
-const MOCK_SCREENS = new Set<string>();
 
 /**
  * โครงของแต่ละบทบาท: เนื้อหา · แท็บล่าง (ถ้าบทบาทนั้นมี)
@@ -176,7 +174,7 @@ const MOCK_SCREENS = new Set<string>();
               }
               @if (mini() || navQuery() || !groupClosed(g.id)) {
                 @for (it of g.items; track it.code + it.label.en) {
-                  <div class="item" [class.within]="within(it)" [class.easy-hide]="g.id === 'system' && it.code !== 'display'">
+                  <div class="item" [class.within]="within(it)">
                     <a [routerLink]="it.path ?? url(it.code)" routerLinkActive="active"
                       [routerLinkActiveOptions]="{ paths: it.code === 'D01' ? 'exact' : 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
                       [attr.title]="i18n.t(it.label)" (click)="it.children && openItem(it)">
@@ -223,12 +221,6 @@ const MOCK_SCREENS = new Set<string>();
             </button>
           </div>
         </aside>
-      }
-      @if (mock()) {
-        <a class="demo text-center! [font-size:var(--fs-xs)] p-[4px_16px]" routerLink="/demo">
-          {{ i18n.t({ th: 'ต้นแบบ · ข้อมูลจำลอง', en: 'Prototype · sample data' }) }} · {{ i18n.t(areaLabel()) }}
-          <span aria-hidden="true">⇄</span>
-        </a>
       }
       @if (area === 'officer' || area === 'head') {
         <app-sos-banner [head]="area === 'head'" />
@@ -285,12 +277,9 @@ const MOCK_SCREENS = new Set<string>();
     @media (min-width: 1024px) {
       .admin-layout {
         display: grid;
-        grid-template-columns: 240px minmax(0, 1fr);
+        grid-template-columns: 264px minmax(0, 1fr);
         grid-template-rows: auto 1fr;
         align-items: start;
-      }
-      .admin-layout {
-        grid-template-columns: 264px minmax(0, 1fr);
       }
       .admin-layout.nav-mini {
         grid-template-columns: 72px minmax(0, 1fr);
@@ -336,8 +325,8 @@ const MOCK_SCREENS = new Set<string>();
       display: grid;
       place-items: center;
       flex: none;
-      inline-size: 32px;
-      block-size: 32px;
+      inline-size: 40px;
+      block-size: 40px;
       border: 1px solid var(--line-strong, var(--line));
       border-radius: var(--radius-xs);
       background: var(--surface);
@@ -364,8 +353,8 @@ const MOCK_SCREENS = new Set<string>();
       inset-inline-end: 4px;
       display: grid;
       place-items: center;
-      inline-size: 28px;
-      block-size: 28px;
+      inline-size: 36px;
+      block-size: 36px;
       border: 0;
       border-radius: var(--radius-xs);
       background: transparent;
@@ -373,7 +362,7 @@ const MOCK_SCREENS = new Set<string>();
       cursor: pointer;
     }
     .item:has(.twisty) > a {
-      padding-inline-end: 36px;
+      padding-inline-end: 44px;
     }
     @media (hover: hover) {
       .twisty:hover {
@@ -572,8 +561,8 @@ const MOCK_SCREENS = new Set<string>();
       display: grid;
       place-items: center;
       flex: none;
-      inline-size: 36px;
-      block-size: 36px;
+      inline-size: 40px;
+      block-size: 40px;
       border: 0;
       border-radius: var(--radius-xs);
       background: transparent;
@@ -585,12 +574,6 @@ const MOCK_SCREENS = new Set<string>();
         background: var(--danger-bg);
         color: var(--sos);
       }
-    }
-    .demo {
-      display: block;
-      background: var(--brand-light);
-      color: var(--brand-dark);
-      text-decoration: none;
     }
     /* จอใหญ่ (คอม/iPad): จำกัดความกว้างเนื้อหาให้อ่านง่าย กึ่งกลางจอ · มือถือเต็มจอเหมือนเดิม */
     main {
@@ -604,6 +587,7 @@ const MOCK_SCREENS = new Set<string>();
       flex-direction: column;
     }
     main.full {
+      max-inline-size: none;
       padding: 0;
     }
     /* หน้าลูกเต็มความสูง: อยู่ใน styles.css (สไตล์ของ component นี้ไปไม่ถึงหน้าลูก) */
@@ -755,8 +739,6 @@ export class AreaShell {
   protected readonly frameArea = computed<Area>(() => this.accountFrom()?.area ?? this.area);
   /** แท็บ "ตั้งค่า" ของบทบาทนั้นเรืองอยู่ตอนอยู่หน้าย่อย */
   protected readonly forceTab = computed(() => this.accountFrom()?.from);
-  /** แถบ "ต้นแบบ" เฉพาะหน้าที่ยังเป็นข้อมูลจำลอง — ที่เหลือใช้ API จริงทั้งหมด */
-  protected readonly mock = computed(() => MOCK_SCREENS.has(this.code() ?? ''));
 
   /** หน้าลูกปัจจุบันเป็นหน้าเต็มจอไหม (เช่น SOS) → ซ่อนแท็บล่าง */
   private readonly code = toSignal(

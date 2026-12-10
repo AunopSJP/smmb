@@ -20,13 +20,6 @@ import { PageHeader } from '../../shared/page-header';
       <app-notification-list />
     </div>
   `,
-  styles: `
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
-    }
-  `,
 })
 export class OfficerNotifications {
   protected readonly i18n = inject(I18n);

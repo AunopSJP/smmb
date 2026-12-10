@@ -345,7 +345,6 @@ export class AdminHome implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(Toast);
   protected readonly url = screenUrl;
-  protected readonly lowPct = LOW_BATTERY_PCT;
   protected readonly editingSupport = signal(false);
   protected readonly supportDraft = signal('');
   protected readonly support = signal<string | null>(null);
@@ -366,7 +365,6 @@ export class AdminHome implements OnInit {
   protected readonly qrTotal = computed(() => this.overview()?.qr_issues.total ?? 0);
   protected readonly plans = computed(() => this.overview()?.owners_by_plan ?? []);
   protected readonly sleeping = computed(() => this.overview()?.boxes.sleeping ?? this.boxes().filter((b) => b.status === 'sleeping').length);
-  protected readonly serviceClosed = computed(() => this.overview()?.boxes.service_closed ?? this.boxes().filter((b) => b.status === 'service_closed').length);
   protected readonly unbound = computed(() => this.overview()?.boxes.unbound ?? this.boxes().filter((b) => b.status === 'unbound').length);
   protected readonly sosOpen = computed(() => this.overview()?.sos_open ?? 0);
   /** งานที่ต้องดูในโหมดง่าย = ตู้ไม่ออนไลน์ + เคส QR */
@@ -389,19 +387,6 @@ export class AdminHome implements OnInit {
       ? { th: 'อัปเดตอัตโนมัติ: เปิด · ตู้จะอัปเดตเองเมื่อกลับมาออนไลน์', en: 'Auto update: on · boxes update when they come online' }
       : { th: 'อัปเดตอัตโนมัติ: ปิด · แอดมินกดอัปเดตเอง', en: 'Auto update: off · an admin updates each box' },
   );
-  /** จำนวนตู้แยกตามเวอร์ชันเฟิร์มแวร์ที่ตู้รายงานจริง */
-  protected readonly fwGroups = computed(() => {
-    const counts = new Map<string, number>();
-    for (const b of this.boxes()) {
-      const v = b.fw ?? '—';
-      counts.set(v, (counts.get(v) ?? 0) + 1);
-    }
-    const max = Math.max(1, ...counts.values());
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([version, n]) => ({ version, n, pct: (n / max) * 100 }));
-  });
-  protected readonly pushOn = computed(() => this.session.me()?.push.subscribed ?? false);
 
   /** แท่งซ้อนต่อวัน: ความสูงเทียบวันที่มากที่สุดใน 7 วัน (ไม่นับ SOS ในแท่ง — แสดงเป็นตัวเลขใต้กราฟ) */
   protected readonly activity = computed(() => {

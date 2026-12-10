@@ -408,11 +408,6 @@ export class AdminBox implements OnInit {
   protected readonly serviceBusy = signal(false);
   /** QR ที่ใช้งานอยู่ตอนนี้ (สถานะ active เท่านั้น — QR เปิดใช้ตู้ที่ใช้แล้วย้ายไปรายการประวัติ) */
   protected readonly activeQr = computed(() => (this.box()?.qr ?? []).filter((q) => q.status === 'active'));
-  /** เวอร์ชัน QR เปิดใช้ตู้ล่าสุด (มีจริงในข้อมูลตู้) */
-  protected readonly activationVersion = computed(() => {
-    const list = (this.box()?.qr ?? []).filter((q) => q.slot === 'activate');
-    return list.length ? Math.max(...list.map((q) => q.version)) : null;
-  });
   /** ที่ใช้แล้ว/ถูกยกเลิก/รุ่นเก่า — พับเก็บไว้ ใหม่สุดก่อน */
   protected readonly pastQr = computed(() =>
     (this.box()?.qr ?? []).filter((q) => q.status !== 'active').sort((a, b) => b.issued_at.localeCompare(a.issued_at)),

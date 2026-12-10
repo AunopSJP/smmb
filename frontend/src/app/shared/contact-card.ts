@@ -23,27 +23,17 @@ export function prettyPhone(d: string): string {
   selector: 'app-contact-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card contact">
+    <section class="card contact flex flex-col gap-[6px]">
       <span class="muted small">{{ i18n.t(label()) }}</span>
       @if (contact(); as c) {
         <strong>{{ c }}</strong>
         @if (tel(); as t) {
-          <a class="btn" [href]="'tel:' + t">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ pretty(t) }}</a>
+          <a class="btn mt-1" [href]="'tel:' + t">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ pretty(t) }}</a>
         }
       } @else {
         <span class="muted">{{ i18n.t({ th: 'ยังไม่ได้ตั้งช่องทางติดต่อ', en: 'No contact has been set yet' }) }}</span>
       }
     </section>
-  `,
-  styles: `
-    .contact {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .btn {
-      margin-block-start: 4px;
-    }
   `,
 })
 export class ContactCard {

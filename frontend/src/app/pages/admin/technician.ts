@@ -48,9 +48,9 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
           @for (b of freeBoxes(); track b.id) {
             <a class="row" [routerLink]="url('T01')" [queryParams]="{ id: b.id, from: from() }">
               <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
-              <span class="grow">
+              <span class="flex-1 min-w-0">
                 <strong>{{ b.id }}</strong>
-                <span class="muted small block">{{ i18n.t(seen(b.last_seen_at)) }}</span>
+                <span class="muted small [display:block]">{{ i18n.t(seen(b.last_seen_at)) }}</span>
               </span>
               <app-icon name="chevronRight" [size]="18" />
             </a>
@@ -61,10 +61,10 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
         <a class="btn secondary" [routerLink]="url('D03')">{{ i18n.t({ th: 'ไปหน้าตู้ทั้งหมด', en: 'All boxes' }) }}</a>
       </div>
     } @else if (box(); as b) {
-      <div class="stack grow">
+      <div class="stack flex-1 min-w-0">
         <app-steps [steps]="steps" [current]="step()" />
 
-        <p class="status" [class.ok]="online()" role="status">
+        <p class="px-3.5 py-3 rounded-control font-strong" [class]="online() ? 'bg-ok-bg text-ok' : 'bg-icon-bg text-text-muted'" role="status">
           @if (online()) {
             {{ i18n.t({ th: 'ตู้เชื่อมต่ออินเทอร์เน็ตแล้ว', en: 'Box is online' }) }}
             · {{ i18n.t(seen(b.last_seen_at)) }}
@@ -92,8 +92,8 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
               <button type="button" class="btn" (click)="mounted.set(true)">{{ i18n.t({ th: 'ติดตั้งเสร็จแล้ว', en: 'Mounted' }) }}</button>
             }
             @case (1) {
-              <div class="info-box">
-                <ol>
+              <div class="info-box gap-1.5!">
+                <ol class="m-0 ps-5 flex flex-col gap-1.5">
                   <li>{{ i18n.t({ th: 'ต่อไฟตู้ — ตู้ยังไม่รู้จัก Wi-Fi บ้าน จะปล่อยสัญญาณชื่อ', en: 'Power the box — with no home Wi-Fi it broadcasts' }) }} <strong>{{ ap() }}</strong></li>
                   <li>{{ i18n.t({ th: 'มือถือต่อ Wi-Fi นั้น → หน้าตั้งค่าเปิดขึ้นเอง (หากไม่เปิดขึ้น: ปิดอินเทอร์เน็ตมือถือ แล้วเปิด 192.168.4.1)', en: 'Join it on the phone → the setup page opens (if not: turn off mobile data, open 192.168.4.1)' }) }}</li>
                   <li>{{ i18n.t({ th: 'เลือก Wi-Fi บ้าน (2.4 GHz) → ใส่รหัส → เชื่อมต่อ', en: 'Pick the home Wi-Fi (2.4 GHz) → password → connect' }) }}</li>
@@ -103,9 +103,9 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
               <app-box-setup-qr [boxId]="b.id" [serverUrl]="apiUrl" />
               <p class="muted small center">{{ i18n.t({ th: 'ถ้าเปิดหน้านี้บนมือถือเครื่องที่จะตั้ง Wi-Fi ให้เปิด QR นี้บนอีกเครื่อง (เช่น แล็ปท็อป) แล้วสแกนด้วยมือถือ', en: 'If this page is open on the phone that will set up Wi-Fi, show this QR on another device (e.g. a laptop) and scan it with the phone.' }) }}</p>
               <p class="muted small center" role="status">{{ i18n.t({ th: 'กำลังรอตู้เชื่อมต่ออินเทอร์เน็ต… (ตรวจทุก 3 วินาที)', en: 'Waiting for the box… (checking every 3 s)' }) }}</p>
-              <div class="two">
-                <a class="btn secondary" [routerLink]="url('T02')" [queryParams]="{ id: b.id, from: from() }">{{ i18n.t({ th: 'หน้าตั้งค่าในตู้หน้าตาแบบนี้', en: 'What the box page looks like' }) }}</a>
-                <a class="btn secondary" [routerLink]="url('T02-c')" [queryParams]="{ id: b.id, from: from() }">{{ i18n.t({ th: 'ตู้เชื่อมต่อไม่ได้', en: 'It won’t connect' }) }}</a>
+              <div class="two grid grid-cols-2 gap-2.5">
+                <a class="btn secondary text-base!" [routerLink]="url('T02')" [queryParams]="{ id: b.id, from: from() }">{{ i18n.t({ th: 'หน้าตั้งค่าในตู้หน้าตาแบบนี้', en: 'What the box page looks like' }) }}</a>
+                <a class="btn secondary text-base!" [routerLink]="url('T02-c')" [queryParams]="{ id: b.id, from: from() }">{{ i18n.t({ th: 'ตู้เชื่อมต่อไม่ได้', en: 'It won’t connect' }) }}</a>
               </div>
             }
             @case (2) {
@@ -113,11 +113,11 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
                 <app-qr-scanner class="scanner [display:block] [aspect-ratio:3_/_4] [max-block-size:60vh] rounded-[var(--radius)] overflow-hidden" (scanned)="onScan(which, $event.text)" (failed)="scanning.set(null)" />
                 <button type="button" class="btn secondary" (click)="scanning.set(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
               } @else {
-                <div class="two">
-                  <button type="button" class="btn" [class.tested]="scanned().front" (click)="scanning.set('front')">
+                <div class="two grid grid-cols-2 gap-2.5">
+                  <button type="button" class="btn text-base!" [class]="scanned().front ? 'bg-ok-bg! text-ok! [box-shadow:none]!' : ''" (click)="scanning.set('front')">
                     {{ scanned().front ? '✓ ' : '' }}{{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan front QR' }) }}
                   </button>
-                  <button type="button" class="btn secondary" [class.tested]="scanned().backup" (click)="scanning.set('backup')">
+                  <button type="button" class="btn secondary text-base!" [class]="scanned().backup ? 'bg-ok-bg! text-ok! [box-shadow:none]!' : ''" (click)="scanning.set('backup')">
                     {{ scanned().backup ? '✓ ' : '' }}{{ i18n.t({ th: 'สแกน QR สำรอง', en: 'Scan backup QR' }) }}
                   </button>
                 </div>
@@ -131,13 +131,13 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
               <p class="muted small center">{{ i18n.t({ th: 'ไม่ผ่าน: ตรวจสอบเลนส์ / ระยะ 15–30 ซม. / แสง · ยังไม่ได้แจ้งทีมฮาร์ดแวร์', en: 'Failing: check the lens / 15–30 cm / light · still failing: tell the hardware team' }) }}</p>
             }
             @case (4) {
-              <p class="info-box muted">
+              <p class="info-box gap-1.5! muted">
                 {{ i18n.t({ th: 'ให้เจ้าของบ้านสมัครในแอป แล้วสแกน QR เปิดใช้ตู้ (อยู่ในตู้) — รหัสใต้ QR: ', en: 'The owner signs up and scans the activation QR (inside the box) — code under it: ' }) }}<strong>{{ activateCode() }}</strong>
               </p>
               <p class="muted small center" role="status">{{ i18n.t({ th: 'รอเจ้าของบ้านผูกตู้…', en: 'Waiting for the owner to bind the box…' }) }}</p>
             }
             @default {
-              <p class="status ok center" role="status">
+              <p class="px-3.5 py-3 rounded-control font-strong bg-ok-bg text-ok center" role="status">
                 {{ i18n.t({ th: 'ติดตั้งเสร็จ · ผูกกับบ้าน ', en: 'Installed · bound to house ' }) }}{{ b.house_no }}
               </p>
               <a class="btn" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">{{ i18n.t({ th: 'ดูรายละเอียดตู้', en: 'Box details' }) }}</a>
@@ -148,61 +148,6 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
       </div>
     } @else {
       <p class="muted">{{ notFound() ? i18n.t({ th: 'ไม่พบตู้นี้', en: 'Box not found' }) : i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
-    }
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .block {
-      display: block;
-    }
-    .status {
-      padding: 12px 14px;
-      border-radius: var(--radius-sm);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-weight: var(--fw-strong);
-    }
-    .status.ok {
-      background: var(--ok-bg);
-      color: var(--ok);
-    }
-    .two {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .two .btn {
-      font-size: var(--fs-base);
-    }
-    .btn.tested {
-      background: var(--ok-bg);
-      color: var(--ok);
-      box-shadow: none;
-    }
-    ol {
-      margin: 0;
-      padding-inline-start: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .center {
-      text-align: center;
-    }
-    .adv-step {
-      display: grid;
-      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-      gap: 8px;
-      align-items: center;
-      padding-block: 5px;
-      border-block-start: 1px solid var(--line);
-      font-size: var(--fs-sm);
-    }
-    .adv-step:first-child {
-      border-block-start: 0;
     }
   `,
 })
@@ -437,40 +382,23 @@ export class TechWifi {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon, RouterLink],
   template: `
-    <div class="stack grow">
+    <div class="stack flex-1">
       <div class="result">
         <span class="big-icon info"><app-icon name="wifi" [size]="34" /></span>
         <h1>{{ i18n.t({ th: 'ฟังเสียงตู้', en: 'Listen to the box' }) }}</h1>
         <p class="muted">{{ i18n.t({ th: 'ตู้ไม่มีไฟสถานะ ใช้เสียงติ๊ดบอก (นับจำนวนครั้ง)', en: 'The box has no status light — count its ticks' }) }}</p>
       </div>
-      <div class="info-box">
-        <p><span class="beep" aria-hidden="true">•</span> {{ i18n.t({ th: 'ติ๊ด 1 ครั้ง = เชื่อมต่ออินเทอร์เน็ตได้ / พร้อมสแกน', en: '1 tick = online / ready to scan' }) }}</p>
-        <p><span class="beep" aria-hidden="true">• •</span> {{ i18n.t({ th: 'ติ๊ด 2 ครั้ง = อ่าน QR ผ่าน', en: '2 ticks = QR passed' }) }}</p>
-        <p><span class="beep" aria-hidden="true">• • • •</span> {{ i18n.t({ th: 'ติ๊ด 4 ครั้ง = อ่านไม่ผ่านครบทุกครั้ง (ไม่ผ่าน)', en: '4 ticks = failed every try' }) }}</p>
-        <p><span class="beep" aria-hidden="true">•&nbsp;&nbsp;• •</span> {{ i18n.t({ th: 'ติ๊ด 1 · เว้น · ติ๊ด 2 = เชื่อมต่ออินเทอร์เน็ต/เซิร์ฟเวอร์ไม่ได้', en: '1 tick · pause · 2 ticks = no network / server' }) }}</p>
+      <div class="info-box gap-1.5!">
+        <p><span class="inline-block min-w-[3.5em] [font-family:var(--mono,ui-monospace,monospace)] [font-weight:600] text-brand-text" aria-hidden="true">•</span> {{ i18n.t({ th: 'ติ๊ด 1 ครั้ง = เชื่อมต่ออินเทอร์เน็ตได้ / พร้อมสแกน', en: '1 tick = online / ready to scan' }) }}</p>
+        <p><span class="inline-block min-w-[3.5em] [font-family:var(--mono,ui-monospace,monospace)] [font-weight:600] text-brand-text" aria-hidden="true">• •</span> {{ i18n.t({ th: 'ติ๊ด 2 ครั้ง = อ่าน QR ผ่าน', en: '2 ticks = QR passed' }) }}</p>
+        <p><span class="inline-block min-w-[3.5em] [font-family:var(--mono,ui-monospace,monospace)] [font-weight:600] text-brand-text" aria-hidden="true">• • • •</span> {{ i18n.t({ th: 'ติ๊ด 4 ครั้ง = อ่านไม่ผ่านครบทุกครั้ง (ไม่ผ่าน)', en: '4 ticks = failed every try' }) }}</p>
+        <p><span class="inline-block min-w-[3.5em] [font-family:var(--mono,ui-monospace,monospace)] [font-weight:600] text-brand-text" aria-hidden="true">•&nbsp;&nbsp;• •</span> {{ i18n.t({ th: 'ติ๊ด 1 · เว้น · ติ๊ด 2 = เชื่อมต่ออินเทอร์เน็ต/เซิร์ฟเวอร์ไม่ได้', en: '1 tick · pause · 2 ticks = no network / server' }) }}</p>
       </div>
       <div class="stack push-end">
         <a class="btn" [routerLink]="url('T01')">{{ i18n.t({ th: 'กลับเช็กลิสต์', en: 'Back to checklist' }) }}</a>
         <a class="btn secondary" [routerLink]="url('T02-c')">{{ i18n.t({ th: 'ตู้เชื่อมต่อไม่ได้', en: 'It won’t connect' }) }}</a>
       </div>
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    .beep {
-      display: inline-block;
-      min-inline-size: 3.5em;
-      font-family: var(--mono, ui-monospace, monospace);
-      font-weight: 600;
-      color: var(--brand-text);
-    }
-    .info-box {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
   `,
 })
 export class TechLights {
@@ -485,14 +413,14 @@ export class TechLights {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack grow">
+    <div class="stack flex-1">
       <div class="result">
         <span class="big-icon danger" aria-hidden="true">!</span>
         <h1>{{ i18n.t({ th: 'ตู้เชื่อมต่อ Wi-Fi ไม่ได้', en: 'The box could not join Wi-Fi' }) }}</h1>
       </div>
-      <div class="info-box">
+      <div class="info-box gap-1.5!">
         <strong>{{ i18n.t({ th: 'ตรวจทีละข้อ', en: 'Check one by one' }) }}</strong>
-        <ol>
+        <ol class="mt-1.5 mx-0 mb-0 ps-5 flex flex-col gap-1">
           <li>{{ i18n.t({ th: 'รหัส Wi-Fi ถูกไหม (ตัวพิมพ์เล็ก/ใหญ่)', en: 'Is the password right? (upper/lower case)' }) }}</li>
           <li>{{ i18n.t({ th: 'เป็น Wi-Fi 2.4 GHz ไหม (5 GHz ใช้ไม่ได้)', en: 'Is it 2.4 GHz Wi-Fi? (5 GHz will not work)' }) }}</li>
           <li>{{ i18n.t({ th: 'สัญญาณถึงตู้ไหม: ย้ายจุดติดตั้ง หรือเพิ่มตัวขยายสัญญาณ', en: 'Does the signal reach? Move the box or add an extender' }) }}</li>
@@ -508,18 +436,6 @@ export class TechLights {
         }
       </div>
     </div>
-  `,
-  styles: `
-    .grow {
-      flex: 1;
-    }
-    ol {
-      margin: 6px 0 0;
-      padding-inline-start: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
   `,
 })
 export class TechWifiFailed {

@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { DisplaySettings } from '../../core/display-settings';
 import { I18n, type Tr } from '../../core/i18n';
 import { PASSWORD_MAX, PASSWORD_MIN } from '../../core/mock/auth-demo';
-import { TERMS_VERSION } from '../../core/terms';
 import { fmtTime } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
 
@@ -26,7 +25,7 @@ import { screenUrl } from '../../screens/registry';
           [value]="value()"
           (input)="value.set($any($event.target).value)"
         />
-        <button type="button" class="toggle" [attr.aria-pressed]="show()" (click)="show.set(!show())">
+        <button type="button" class="toggle flex-none min-h-[52px] px-[14px] py-0 rounded-control border-[1.5px] border-line bg-surface text-text [font-family:inherit] [font-size:inherit] [line-height:inherit] font-strong cursor-pointer" [attr.aria-pressed]="show()" (click)="show.set(!show())">
           {{ show() ? i18n.t({ th: 'ซ่อน', en: 'Hide' }) : i18n.t({ th: 'แสดง', en: 'Show' }) }}
         </button>
       </span>
@@ -39,20 +38,6 @@ import { screenUrl } from '../../screens/registry';
         }
       }
     </label>
-  `,
-  styles: `
-    .toggle {
-      flex: none;
-      min-block-size: 52px;
-      padding: 0 14px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--line);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      font-weight: var(--fw-strong);
-      cursor: pointer;
-    }
   `,
 })
 export class PasswordField {
@@ -79,44 +64,20 @@ export class PasswordField {
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <label class="terms">
-      <input type="checkbox" [checked]="checked()" (change)="checked.set($any($event.target).checked)" />
+    <label class="terms flex items-center gap-[10px] min-h-11 cursor-pointer">
+      <input class="size-6 m-0 accent-[var(--brand-text)] flex-none" type="checkbox" [checked]="checked()" (change)="checked.set($any($event.target).checked)" />
       <span>
-        {{ i18n.t({ th: 'ยอมรับ', en: 'I accept the ' }) }}<a [routerLink]="terms" [queryParams]="{ from: from(), returnTo: returnTo() }">{{ i18n.t({ th: 'ข้อตกลงการใช้งาน', en: 'terms of use' }) }}</a>
+        {{ i18n.t({ th: 'ยอมรับ', en: 'I accept the ' }) }}<a class="inline-flex items-center min-h-11 text-brand-text font-strong" [routerLink]="terms" [queryParams]="{ from: from(), returnTo: returnTo() }">{{ i18n.t({ th: 'ข้อตกลงการใช้งาน', en: 'terms of use' }) }}</a>
       </span>
     </label>
     @if (showError()) {
       <p class="danger-text small" role="alert">{{ i18n.t({ th: 'ต้องยอมรับข้อตกลงก่อน จึงจะสร้างบัญชีได้', en: 'You must accept the terms before an account can be created' }) }}</p>
     }
   `,
-  styles: `
-    .terms {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-block-size: 44px;
-      cursor: pointer;
-    }
-    input {
-      inline-size: 24px;
-      block-size: 24px;
-      margin: 0;
-      accent-color: var(--brand-text);
-      flex: none;
-    }
-    a {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 44px;
-      color: var(--brand-text);
-      font-weight: var(--fw-strong);
-    }
-  `,
 })
 export class TermsCheck {
   protected readonly i18n = inject(I18n);
   protected readonly terms = screenUrl('A13');
-  protected readonly version = TERMS_VERSION;
   readonly checked = model(false);
   /** รหัสหน้าที่จะกลับมาหลังอ่านข้อตกลง */
   readonly from = input.required<string>();

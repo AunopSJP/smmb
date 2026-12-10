@@ -38,6 +38,12 @@ async function renderAsync(subscribed: boolean, compact: boolean, deviceActive: 
 }
 
 describe('PushStatus', () => {
+  // ข้อความที่ตรวจเป็นภาษาไทย — เครื่องเทสต์ตั้งภาษาอังกฤษ ซึ่งจะทำให้แอปเลือกอังกฤษตอนเปิดครั้งแรก
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('th-TH');
+  });
+
   it('shows nothing once on when compact (no banner to turn it on again)', async () => {
     expect((await renderAsync(true, true, true)).textContent?.trim()).toBe('');
   });

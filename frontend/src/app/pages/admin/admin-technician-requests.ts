@@ -17,7 +17,7 @@ import { screenUrl } from '../../screens/registry';
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'คำขอช่าง', en: 'Technician requests' })" [back]="url('D16')" />
     <div class="stack">
       <div class="toolbar easy-hide">
-        <div class="segmented chips" role="group" [attr.aria-label]="i18n.t({ th: 'สถานะคำขอ', en: 'Request status' })">
+        <div class="segmented chips flex-wrap!" role="group" [attr.aria-label]="i18n.t({ th: 'สถานะคำขอ', en: 'Request status' })">
           @for (option of filters; track option.value) {
             <button type="button" [attr.aria-pressed]="filter() === option.value" (click)="filter.set(option.value); load()">{{ i18n.t(option.label) }}</button>
           }
@@ -29,19 +29,19 @@ import { screenUrl } from '../../screens/registry';
           <button type="button" class="btn secondary" (click)="load()">{{ i18n.t({ th: 'ลองใหม่', en: 'Try again' }) }}</button>
         </section>
       }
-      <div class="reqs">
+      <div class="reqs grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-[repeat(2,minmax(0,1fr))] [&>.panel:only-child]:[grid-column:1/-1]">
         @for (request of visible(); track request.id) {
           <article class="panel request">
-            <div class="grow">
+            <div class="flex-1 min-w-0">
               <header class="rhead flex items-center justify-between gap-[8px] [margin-block-end:4px]">
                 <strong>{{ request.box_id }} · {{ request.house_no ?? i18n.t({ th: 'ยังไม่ระบุบ้าน', en: 'No house number' }) }}</strong>
                 <span class="chip" [class.warn]="request.status === 'open'" [class.ok]="request.status === 'scheduled'">{{ i18n.t(statusLabel(request.status)) }}</span>
               </header>
-              <span class="muted small block [display:block]">{{ request.owner_name }} · {{ request.owner_phone }}</span>
-              <a class="btn secondary easy-only call" [href]="'tel:' + request.owner_phone">{{ i18n.t({ th: 'โทรหาเจ้าของ', en: 'Call the owner' }) }}</a>
-              <span class="small block [display:block]">{{ reasonLabel(request.reason) }}</span>
-              <span class="muted small block [display:block]">{{ dateTime(request.created_at) }}</span>
-              @if (request.note) { <p class="request-note [white-space:pre-wrap] [overflow-wrap:break-word]">{{ request.note }}</p> }
+              <span class="muted small block">{{ request.owner_name }} · {{ request.owner_phone }}</span>
+              <a class="btn secondary easy-only call w-auto! self-start my-1.5!" [href]="'tel:' + request.owner_phone">{{ i18n.t({ th: 'โทรหาเจ้าของ', en: 'Call the owner' }) }}</a>
+              <span class="small block">{{ reasonLabel(request.reason) }}</span>
+              <span class="muted small block">{{ dateTime(request.created_at) }}</span>
+              @if (request.note) { <p class="request-note my-2 [white-space:pre-wrap] [overflow-wrap:break-word]">{{ request.note }}</p> }
               @if (request.status === 'cancelled') {
                 <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิกเมื่อ ', en: 'Cancelled by the owner ' }) }}{{ dateTime(request.cancelled_at) }}</p>
                 @if (request.scheduled_at) {
@@ -89,15 +89,8 @@ import { screenUrl } from '../../screens/registry';
     </div>
   `,
   styles: `
-    .grow { flex: 1; min-inline-size: 0; }
-    .reqs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-    @media (min-width: 1100px) { .reqs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .reqs > .panel:only-child { grid-column: 1 / -1; }
-    .request-note { margin: 8px 0; }
     .field { display: grid; gap: 6px; margin: 10px 0; }
     .field input { min-inline-size: 0; min-block-size: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
-    .segmented { flex-wrap: wrap; }
-    .call { inline-size: auto; align-self: flex-start; margin-block: 6px; }
   `,
 })
 export class AdminTechnicianRequests implements OnInit {

@@ -6,6 +6,7 @@ import { I18n, type Lang, type Tr } from '../../core/i18n';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
+import { settingsContext } from '../../core/settings-context';
 
 @Component({
   selector: 'app-owner-display',
@@ -30,8 +31,8 @@ import { PageHeader } from '../../shared/page-header';
             <span class="thumb" [attr.data-m]="m.value" aria-hidden="true"><span class="th-top"><b></b><em></em></span><span class="th-hero"><u></u><s></s><s></s></span><span class="th-rows"><i></i><i></i><i></i><i></i></span><span class="th-btn"></span></span>
             <span class="flex-1 min-w-0">
               <strong class="flex items-center gap-2 text-md">{{ i18n.t(m.label) }}@if (display.mode() === m.value) {<span class="tick [display:inline-grid] [place-items:center] [inline-size:22px] [block-size:22px] rounded-[50%] bg-action-bg text-action-fg" aria-hidden="true"><app-icon name="check" [size]="14" /></span>}</strong>
-              <span class="muted small block [display:block] easy-hide">{{ i18n.t(m.hint) }}</span>
-              <span class="muted small block [display:block] easy-only">{{ i18n.t(m.short) }}</span>
+              <span class="muted small block easy-hide">{{ i18n.t(m.hint) }}</span>
+              <span class="muted small block easy-only">{{ i18n.t(m.short) }}</span>
             </span>
           </button>
         }
@@ -61,7 +62,7 @@ import { PageHeader } from '../../shared/page-header';
         </div>
         <p class="m-0 flex flex-col gap-[2px] bg-bg rounded-[var(--radius-sm)] p-[12px_16px]" aria-live="polite">
           <strong>{{ i18n.t({ th: 'ตัวอย่างข้อความ', en: 'Sample text' }) }}</strong>
-          <span class="muted block [display:block]">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจเมื่อ 16:17 น. ตู้ปกติดี', en: 'An officer inspected at 16:17. Mailbox is fine.' }) }}</span>
+          <span class="muted block">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจเมื่อ 16:17 น. ตู้ปกติดี', en: 'An officer inspected at 16:17. Mailbox is fine.' }) }}</span>
         </p>
         <span class="text-sm text-text-muted">{{ i18n.t({ th: 'ธีม', en: 'Theme' }) }}</span>
         <div class="segmented" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
@@ -78,7 +79,7 @@ import { PageHeader } from '../../shared/page-header';
         <label class="card flex items-center justify-between gap-3 cursor-pointer easy-hide">
           <span class="flex-1 min-w-0">
             <strong>{{ i18n.t({ th: 'ธีมมืดอัตโนมัติตอนตรวจกลางคืน', en: 'Auto dark theme for night patrols' }) }}</strong>
-            <span class="muted small block [display:block]">{{ i18n.t({ th: '18:00–06:00 · ถนอมสายตา ประหยัดแบตเตอรี่', en: '18:00–06:00 · easier on the eyes, saves battery' }) }}</span>
+            <span class="muted small block">{{ i18n.t({ th: '18:00–06:00 · ถนอมสายตา ประหยัดแบตเตอรี่', en: '18:00–06:00 · easier on the eyes, saves battery' }) }}</span>
           </span>
           <input type="checkbox" class="switch" role="switch" [checked]="display.nightAutoDark()" (change)="display.nightAutoDark.set($any($event.target).checked)" />
         </label>
@@ -180,7 +181,6 @@ import { PageHeader } from '../../shared/page-header';
 export class OwnerDisplay {
   protected readonly i18n = inject(I18n);
   protected readonly display = inject(DisplaySettings);
-  protected readonly url = screenUrl;
   private readonly route = inject(ActivatedRoute);
   private readonly session = inject(Session);
   /** เปิดจากเมนูกลาง /settings/display (ทุกบทบาท) — ไม่ใช่ H13-d/O13-b ของเจ้าของ/เจ้าหน้าที่ */
@@ -190,14 +190,8 @@ export class OwnerDisplay {
       this.route.snapshot.data['code'] === 'O13-b' ||
       (this.shared && (this.session.me()?.roles ?? []).some((r) => r === 'officer' || r === 'head')),
   );
-  protected readonly backUrl = computed(() => {
-    if (!this.shared) return screenUrl(this.officer() ? 'O13' : 'H13');
-    const roles = this.session.me()?.roles ?? [];
-    if (roles.includes('admin')) return screenUrl('D16');
-    if (roles.includes('head')) return screenUrl('L11');
-    if (roles.includes('officer')) return screenUrl('O13');
-    return screenUrl('H13');
-  });
+  private readonly ctx = settingsContext();
+  protected readonly backUrl = computed(() => (this.shared ? this.ctx.back() : screenUrl(this.officer() ? 'O13' : 'H13')));
   protected readonly themes: { v: Theme; label: Tr; icon: 'sun' | 'moon' | 'monitor' }[] = [
     { v: 'light', label: { th: 'สว่าง', en: 'Light' }, icon: 'sun' },
     { v: 'dark', label: { th: 'มืด', en: 'Dark' }, icon: 'moon' },
@@ -218,17 +212,4 @@ export class OwnerDisplay {
     { value: 'easy', label: { th: 'โหมดง่าย', en: 'Easy' }, hint: { th: 'ตัวใหญ่ ปุ่มใหญ่ เห็นเฉพาะสิ่งที่จำเป็นจริง ๆ ใช้งานไม่ยาก', en: 'Large text and buttons — only what you really need' }, short: { th: 'ตัวใหญ่ ปุ่มใหญ่', en: 'Large text, large buttons' } },
     { value: 'default', label: { th: 'โหมดปกติ', en: 'Default' }, hint: { th: 'ใช้งานทั่วไป เห็นมากกว่าโหมดง่าย แต่ไม่แสดงรายละเอียดทางเทคนิค', en: 'Everyday use — more than Easy, without technical details' }, short: { th: 'ข้อมูลพอดี', en: 'Just the right amount' } },
   ];
-  protected readonly notifyOptions = computed<{ type: string; label: Tr; hint: Tr }[]>(() =>
-    this.officer()
-      ? [{ type: 'sos_taken', label: { th: 'มีเจ้าหน้าที่รับ SOS แล้ว', en: 'SOS taken by another officer' }, hint: { th: 'แจ้งเมื่อเพื่อนร่วมโซนรับเรื่องไปแล้ว', en: 'When a teammate has taken the case' } }]
-      : [
-          { type: 'inspected', label: { th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer inspection' }, hint: { th: 'ทุกครั้งที่ตรวจผ่านหน้าตู้', en: 'Each time the mailbox is checked' } },
-          { type: 'delivered', label: { th: 'มีของมาส่ง', en: 'Parcel delivered' }, hint: { th: 'เมื่อไรเดอร์แจ้งส่งของที่ตู้', en: 'When a rider reports a drop-off' } },
-          { type: 'technician_scheduled', label: { th: 'นัดช่างแล้ว', en: 'Technician scheduled' }, hint: { th: 'วันเวลาที่ช่างจะมา', en: 'When the technician will visit' } },
-          { type: 'technician_done', label: { th: 'ช่างทำงานเสร็จ', en: 'Technician finished' }, hint: { th: 'ผลการซ่อมหรือติดตั้ง', en: 'Repair or install result' } },
-          { type: 'box_service_opened', label: { th: 'ตู้เปิดให้บริการอีกครั้ง', en: 'Mailbox service resumed' }, hint: { th: 'หลังหยุดให้บริการชั่วคราว', en: 'After a temporary pause' } },
-          { type: 'box_service_closed', label: { th: 'ตู้หยุดให้บริการ', en: 'Mailbox service paused' }, hint: { th: 'เมื่อผู้ดูแลระบบปิดตู้ชั่วคราว', en: 'When an admin pauses the box' } },
-          { type: 'plan_expiring', label: { th: 'แพ็กเกจใกล้หมดอายุ', en: 'Plan expiring' }, hint: { th: 'เตือนก่อนหมด 7 วัน', en: '7 days before it ends' } },
-        ],
-  );
 }

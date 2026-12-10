@@ -186,7 +186,7 @@ const clockSec = bkkClock;
               <span class="pin" [class.plain]="k.tone === 'plain'" aria-hidden="true"></span>
               <span class="grow">
                 <strong>{{ i18n.t(k.title) }}</strong>
-                <span class="muted small block [display:block] easy-hide">{{ sub(h) }}</span>
+                <span class="muted small block easy-hide">{{ sub(h) }}</span>
               </span>
               <app-icon class="chev" name="chevronRight" [size]="16" />
             </a>
@@ -252,52 +252,6 @@ const clockSec = bkkClock;
       color: var(--text);
       font: inherit;
       font-size: var(--fs-sm);
-    }
-    /* รายการตัวเลือกตามธีมของแอป (Chrome 135+ ตกแต่ง popup ได้ · เบราว์เซอร์อื่นใช้ popup ปกติของระบบ) */
-    @supports (appearance: base-select) {
-      .period,
-      .period::picker(select) {
-        appearance: base-select;
-      }
-      .period {
-        padding-inline: 14px 10px;
-        gap: 8px;
-      }
-      .period::picker-icon {
-        color: var(--text-muted);
-      }
-      .period::picker(select) {
-        margin-block-start: 4px;
-        padding: 4px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
-        background: var(--surface);
-        box-shadow: var(--shadow);
-      }
-      .period option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        min-block-size: 44px;
-        padding-inline: 12px;
-        border-radius: var(--radius-xs);
-        color: var(--text);
-        font-size: var(--fs-sm);
-      }
-      .period option:hover,
-      .period option:focus-visible {
-        background: var(--brand-lighter);
-        outline: 0;
-      }
-      .period option:checked {
-        color: var(--brand-text);
-        font-weight: var(--fw-strong);
-      }
-      .period option::checkmark {
-        order: 1;
-        margin-inline-start: auto;
-        color: var(--brand-text);
-      }
     }
     .sum {
       margin: 0 4px;
@@ -383,14 +337,6 @@ const clockSec = bkkClock;
       .log.easy {
         --tc: 72px;
       }
-    }
-    .counts {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding-inline: 4px;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
     }
   `,
 })
@@ -494,28 +440,8 @@ export class OwnerHistory {
     return `${this.i18n.t(h.method === 'code' ? { th: 'ไรเดอร์พิมพ์รหัส', en: 'rider typed the code' } : { th: 'ไรเดอร์สแกน QR', en: 'rider scanned the QR' })}`;
   }
 
-  /** OwnHistory_A: ข้อมูลเพิ่มเติมแบบอ่านรู้เรื่อง (ไม่มีรหัสภายใน) */
-  protected tech(h: BoxEvent): string {
-    const qr = h.qr_slot === 2
-      ? this.i18n.t({ th: 'QR สำรอง', en: 'Backup QR' })
-      : this.i18n.t({ th: 'QR หน้าตู้', en: 'Front QR' });
-    if (h.type === 'inspected') {
-      return [qr, h.has_photo ? this.i18n.t({ th: 'มีรูปยืนยัน', en: 'photo attached' }) : '', clockSec(h.at)].filter((x) => x).join(' · ');
-    }
-    return [
-      this.i18n.t(h.method === 'code' ? { th: 'พิมพ์รหัส', en: 'typed code' } : { th: 'สแกน QR', en: 'QR scan' }),
-      clockSec(h.at),
-    ].filter((x) => x).join(' · ');
-  }
 
-  protected countType(t: BoxEvent['type']): number {
-    return this.items().filter((e) => e.type === t).length;
-  }
 
-  /** "เมื่อวาน 21:40" สำหรับการ์ดโหมดง่าย — ใช้รูปแบบกลาง (A8) */
-  protected whenDay(iso: string): string {
-    return fmtDay(iso, this.i18n.lang());
-  }
 }
 
 /** หยิบเหตุการณ์ตาม ?id= — ไม่เจอ → ลองโหลดของตู้ที่ระบุ (?box=) ก่อน แล้วค่อยกลับหน้าประวัติ */
@@ -554,40 +480,30 @@ function useEvent(type: BoxEvent['type']) {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
-        @if (h.has_photo) {
-          <section class="card stack photo-card">
-            <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
-            <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
-          </section>
-        }
-        @if (display.easyMode()) {
-          <section class="ok-hero">
-            <span class="okc"><app-icon name="check" [size]="28" /></span>
-            <div>
-              <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
-              <span class="muted small block">{{ when(h.at) }}</span>
-              @if (h.officer?.display_name; as n) { <span class="small block">{{ n }}</span> }
-            </div>
-          </section>
-        } @else {
           <section class="card result-card">
             <div class="result-head">
               <span class="okc compact"><app-icon name="check" [size]="20" /></span>
               <div class="grow">
                 <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
                 <span class="muted small block">{{ when(h.at) }}</span>
+                @if (h.officer?.display_name; as n) { <span class="small block easy-only">{{ n }}</span> }
               </div>
             </div>
-            <dl class="kv">
+            <dl class="kv easy-hide">
               <dt>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}</dt><dd>{{ h.officer?.display_name || '—' }}</dd>
               <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ h.officer?.agency_name || '—' }}</dd>
             </dl>
+          </section>
+        @if (h.has_photo) {
+          <section class="card stack photo-card">
+            <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
+            <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
           </section>
         }
         @if (!h.has_photo) {
           <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูปยืนยันสำหรับการตรวจนี้ ผลตรวจยังใช้ได้ตามปกติ', en: 'No photo for this check. The result is still valid.' }) }}</p>
         }
-        <p class="muted small foot">
+        <p class="muted small">
           <span class="easy-hide">{{ i18n.t({ th: 'ตู้อ่าน QR ประจำตัวเจ้าหน้าที่ได้ → ตรวจผ่าน · เห็นเฉพาะคุณและผู้ดูแลระบบ · ', en: 'Box read the officer’s personal QR → passed · Visible only to you and the admin · ' }) }}</span>{{ i18n.t({ th: 'รูปลบเองใน 30 วัน', en: 'Photos are deleted after 30 days' }) }}
         </p>
       </div>
@@ -596,28 +512,16 @@ function useEvent(type: BoxEvent['type']) {
     }
   `,
   styles: `
-    .ok-hero {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 20px;
-      border-radius: var(--radius-lg);
-      background: var(--ok-bg);
-      color: var(--ok);
-      strong { font-size: var(--fs-md); }
+    /* จอคอม: คอลัมน์เดียวกว้างพอดีรูป ไม่ให้การ์ดยืดจนเหลือที่ว่างข้างรูป */
+    :host {
+      display: block;
+      inline-size: 100%;
+      max-inline-size: 560px;
+      margin-inline: auto;
     }
     .photo-card {
       padding: 12px;
       gap: 8px;
-    }
-    .foot {
-      order: 2;
-    }
-    /* จอแคบ: ตอบก่อนว่า "ผ่านไหม" แล้วค่อยเลื่อนไปดูรูป */
-    @media (max-width: 767px) {
-      .photo-card {
-        order: 1;
-      }
     }
     .okc {
       display: grid;
@@ -687,15 +591,6 @@ export class OwnerInspection {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
-        @if (display.easyMode()) {
-          <section class="ok-hero info">
-            <span class="okc"><app-icon name="box" [size]="28" /></span>
-            <div>
-              <strong>{{ i18n.t({ th: 'มีของมาส่งที่ตู้', en: 'A parcel arrived' }) }}</strong>
-              <span class="muted small block">{{ when(h.at) }}</span>
-            </div>
-          </section>
-        } @else {
           <section class="card result-card">
             <div class="result-head">
               <span class="okc compact"><app-icon name="box" [size]="20" /></span>
@@ -703,13 +598,12 @@ export class OwnerInspection {
                 <strong>{{ i18n.t({ th: 'มีของมาส่งที่ตู้', en: 'A parcel arrived' }) }}</strong>
                 <span class="muted small block">{{ when(h.at) }}</span>
               </div>
-              <span class="chip">{{ i18n.t({ th: 'แจ้งแล้ว', en: 'Delivered' }) }}</span>
+              <span class="chip easy-hide">{{ i18n.t({ th: 'แจ้งแล้ว', en: 'Delivered' }) }}</span>
             </div>
-            <dl class="kv">
+            <dl class="kv easy-hide">
               <dt>{{ i18n.t({ th: 'แจ้งโดย', en: 'Reported by' }) }}</dt><dd>{{ i18n.t({ th: 'ไรเดอร์', en: 'Rider' }) }}</dd>
             </dl>
           </section>
-        }
         <p class="muted small">{{ i18n.t({ th: 'ไม่เก็บข้อมูลตัวตนไรเดอร์ · ไม่ได้สั่งของหรือไม่มีของในตู้ แจ้งผู้ดูแลได้ บันทึกนี้แก้ไม่ได้', en: 'No rider identity is stored. Not expecting a parcel, or the box is empty? Tell the admin; this log cannot be edited.' }) }}</p>
       </div>
     } @else if (ev.missing()) {
@@ -717,15 +611,6 @@ export class OwnerInspection {
     }
   `,
   styles: `
-    .ok-hero {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 18px;
-      border-radius: var(--radius-lg);
-      background: var(--bg);
-      strong { font-size: var(--fs-md); }
-    }
     .okc {
       display: grid;
       place-items: center;
@@ -796,7 +681,7 @@ export class OwnerDelivery {
       @if (failed()) {
         <app-load-error (retry)="load()" />
       } @else {
-      @if (display.easyMode()) {
+        <div class="easy-only stack">
         <!-- OwnOffline_E: ข้อความใหญ่ + เช็กสั้น ๆ -->
         <section class="easy-warn">
           <strong>{{ i18n.t({ th: 'ตู้ติดต่อไม่ได้', en: 'The mailbox is offline' }) }}</strong>
@@ -807,13 +692,14 @@ export class OwnerDelivery {
           <span>{{ i18n.t({ th: 'ไฟตู้ติดอยู่ไหม', en: 'Is the box powered on?' }) }}</span>
           <span>{{ i18n.t({ th: 'Wi-Fi ที่บ้านใช้ได้ไหม', en: 'Is your home Wi-Fi working?' }) }}</span>
         </section>
-      } @else {
+        </div>
+        <div class="easy-hide stack">
         <section class="hero-warn">
           <span class="circ"><app-icon name="wifi" [size]="30" /></span>
           <strong>{{ headline() }}</strong>
           <span>{{ i18n.t({ th: 'ระหว่างนี้ตรวจตู้และรับของไม่ได้ SOS ยังใช้ได้ตามปกติ', en: 'Until it is back, inspections and parcels cannot be recorded. SOS still works.' }) }}</span>
         </section>
-        <section class="card stack easy-hide">
+        <section class="card stack">
           <strong>{{ i18n.t({ th: 'ลองเช็กตามนี้ก่อน', en: 'Try these first' }) }}</strong>
           <ol class="steps">
             <li><span class="n">1</span><span><strong>{{ i18n.t({ th: 'ตรวจไฟของตู้', en: 'Check the box power' }) }}</strong><small>{{ i18n.t({ th: 'มีคนถอดปลั๊กหรือปิดสวิตช์หรือเปล่า', en: 'Was it unplugged or switched off?' }) }}</small></span></li>
@@ -821,7 +707,7 @@ export class OwnerDelivery {
             <li><span class="n">3</span><span><strong>{{ i18n.t({ th: 'รอสักครู่', en: 'Wait a little' }) }}</strong><small>{{ i18n.t({ th: 'แผงโซลาร์ต้องได้รับแดดในตอนกลางวัน', en: 'The solar panel needs daylight' }) }}</small></span></li>
           </ol>
         </section>
-      }
+        </div>
       <section class="card stack wifi" [class.big]="display.easyMode()">
         <strong class="wifi-title">{{ i18n.t({ th: 'เปลี่ยนเราเตอร์หรือรหัส Wi-Fi', en: 'New router or Wi-Fi password?' }) }}</strong>
         <ol class="steps">
@@ -889,17 +775,6 @@ export class OwnerDelivery {
       line-height: 1.55;
       strong { font-size: var(--fs-lg); }
     }
-    .cell {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 8px;
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-    }
-    .label { font-size: var(--fs-xs); color: var(--text-muted); }
-    .adv-cause ol { margin: 6px 0 0; padding-inline-start: 20px; font-size: var(--fs-sm); line-height: 1.7; }
     .steps {
       margin: 0;
       padding: 0;

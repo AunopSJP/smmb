@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DisplaySettings } from '../../core/display-settings';
 import { I18n } from '../../core/i18n';
-import { Session } from '../../core/session';
 import { screenUrl } from '../../screens/registry';
 import { NotificationList } from '../../shared/notification-list';
 import { PageHeader } from '../../shared/page-header';
@@ -26,9 +25,7 @@ import { PushStatus } from '../../shared/push-status';
 })
 export class OwnerNotifications {
   protected readonly i18n = inject(I18n);
-  private readonly session = inject(Session);
   private readonly display = inject(DisplaySettings);
   protected readonly url = screenUrl;
-  protected readonly caption = computed(() => this.session.me()?.display_name ?? '');
   protected readonly easy = this.display.easyMode;
 }

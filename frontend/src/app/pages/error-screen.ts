@@ -123,20 +123,6 @@ const SERVER_DOWN: Copy = {
       :host(.offline) {
         padding-block: 12px;
       }
-      :host(.offline) ::ng-deep .result {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-content: center;
-        justify-items: center;
-        column-gap: 24px;
-        row-gap: 8px;
-        inline-size: min(760px, 100%);
-        padding-block: 0;
-      }
-      :host(.offline) ::ng-deep .result > .bubble { grid-area: 1 / 1; align-self: end; }
-      :host(.offline) ::ng-deep .result > .message { grid-area: 2 / 1 / span 2; align-self: start; }
-      :host(.offline) ::ng-deep .result > .actions { grid-area: 3 / 2; margin: 0; }
-      :host(.offline) ::ng-deep .result > .footnote:not(:empty) { grid-area: 4 / 1 / auto / -1; }
       .emergency {
         grid-area: 1 / 2 / span 2;
         margin: 0;
@@ -147,19 +133,9 @@ const SERVER_DOWN: Copy = {
       :host(.offline) {
         padding-block: 8px;
       }
-      :host(.offline) ::ng-deep .result {
-        padding-block: 0;
-        gap: 8px;
-      }
-      :host(.offline) ::ng-deep .result > .bubble {
-        display: none;
-      }
     }
     /* จอแคบและเตี้ย: ตัดคำอธิบายรอง ให้เบอร์ฉุกเฉินอยู่ในจอแรก */
     @media (max-height: 500px) and (max-width: 559px) {
-      :host(.offline) ::ng-deep .result > .message > .body {
-        display: none;
-      }
       .emergency {
         margin: 0;
       }

@@ -6,7 +6,7 @@ import { newPhone } from './helpers/stack';
 test('เปิดลิงก์ตรงตอนยังไม่ล็อกอินต้องไม่เสีย ?next=', async ({ page }) => {
   // หน้าสมัครต้องเปิดได้ ไม่ถูกเด้งไป signin
   await page.goto('/auth/choose');
-  await expect(page.getByText('เลือกให้ตรงกับคุณ')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'สมัครเป็นใคร' })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/auth/choose');
 
   // หน้าที่ต้องล็อกอิน → signin พร้อม next ชี้หน้าเดิม (ไม่ใช่ "/")

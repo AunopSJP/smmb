@@ -33,11 +33,6 @@
     block-size: 16px;
   }
 }
-.easy-sub {
-  font-size: var(--fs-md);
-  line-height: 1.45;
-  color: var(--text-muted);
-}
 .easy-last {
   display: flex;
   flex-direction: column;
@@ -80,11 +75,6 @@
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
-.title-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
 .see-all {
   color: var(--brand);
   font-weight: var(--fw-strong);
@@ -124,9 +114,11 @@
   inset-inline-start: 50%;
   transform: translateX(-50%);
   inline-size: 100vw;
-  inset-block: -32px -24px;
+  inset-block: -16px -24px;
   z-index: -1;
-  background: linear-gradient(to bottom, transparent, var(--bg) 40%);
+  /* พื้นทึบ + เส้นบน (เดิมไล่สีโปร่ง → ทึบ) */
+  background: var(--bg);
+  border-block-start: 1px solid var(--line);
   pointer-events: none;
 }
 /* ระหว่างนับถอยหลัง ซ่อนปุ่มด้วย opacity (ไม่ใช้ visibility/display เพื่อไม่ให้ pointer capture หลุด) */
@@ -233,7 +225,10 @@
   inline-size: 176px;
   block-size: 176px;
   border-radius: 50%;
-  background: conic-gradient(var(--sos-fg) calc(var(--p) * 1turn), color-mix(in srgb, var(--sos-fg) 25%, transparent) 0);
+  background: conic-gradient(
+    var(--sos-fg) calc(var(--p) * 1turn),
+    color-mix(in srgb, var(--sos-fg) 25%, transparent) 0
+  );
   position: relative;
 
   &::before {
@@ -286,45 +281,50 @@
   }
 }
 
-/* สถานะอื่นของหน้าหลัก (H03-b/c/d) */
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 20px 16px;
-  border: 1.5px dashed var(--line);
-  border-radius: var(--radius);
-  text-align: center;
-}
-.status.off {
-  color: var(--orange);
-}
-
 /* ── ยังไม่มีตู้ (เริ่มใช้งาน) ── */
-.onboard {
-  gap: 16px;
-}
-.hero {
-  display: grid;
-  place-items: center;
-  padding: 16px 0 4px;
-}
 /* ภาพตู้ตามของจริง (กรอบดำ แผงแดง ช่องหยอด) — สีทั้งหมดมาจากโทเคน ไม่มีไล่สี/จุดประกาย */
 .art {
   inline-size: min(240px, 68%);
   block-size: auto;
-  .solar { fill: color-mix(in srgb, var(--text) 18%, var(--surface)); }
+  .solar {
+    fill: color-mix(in srgb, var(--text) 18%, var(--surface));
+  }
   /* เส้นขอบสีข้อความรอง: โหมดมืดกรอบตู้ (#111827) กลืนกับการ์ด 1.11:1 ถ้าไม่มีเส้นนี้ */
-  .frame { fill: var(--box-art-frame); stroke: var(--text-muted); stroke-width: 1px; vector-effect: non-scaling-stroke; }
-  .panel { fill: var(--action-bg); }
-  .lens { fill: var(--on-dark); opacity: 0.85; }
-  .lens-in { fill: var(--brand-dark); }
-  .wifi { fill: var(--on-dark); opacity: 0.85; }
-  .wifi path { fill: none; stroke: var(--on-dark); stroke-width: 3.5; stroke-linecap: round; }
-  .slot { fill: var(--box-art-frame); }
-  .qr-bg { fill: var(--qr-bg); }
-  .qr-ink { fill: var(--qr-ink); }
+  .frame {
+    fill: var(--box-art-frame);
+    stroke: var(--text-muted);
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+  }
+  .panel {
+    fill: var(--action-bg);
+  }
+  .lens {
+    fill: var(--on-dark);
+    opacity: 0.85;
+  }
+  .lens-in {
+    fill: var(--brand-dark);
+  }
+  .wifi {
+    fill: var(--on-dark);
+    opacity: 0.85;
+  }
+  .wifi path {
+    fill: none;
+    stroke: var(--on-dark);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+  }
+  .slot {
+    fill: var(--box-art-frame);
+  }
+  .qr-bg {
+    fill: var(--qr-bg);
+  }
+  .qr-ink {
+    fill: var(--qr-ink);
+  }
 }
 .art.unit {
   flex: none;
@@ -338,45 +338,6 @@
   }
   .wifi.dim {
     opacity: 0.4;
-  }
-}
-.intro {
-  text-align: center;
-  h2 {
-    font-size: var(--fs-lg);
-    margin-block-end: 8px;
-  }
-  p {
-    max-inline-size: 34ch;
-    margin-inline: auto;
-    line-height: 1.55;
-  }
-}
-.steps {
-  text-align: start;
-  list-style: none;
-  margin: 0;
-  padding: 8px 16px;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  li {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 12px 0;
-    & + li {
-      border-block-start: 1px solid var(--line);
-    }
-    > span:last-child {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    small {
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-    }
   }
 }
 .num {

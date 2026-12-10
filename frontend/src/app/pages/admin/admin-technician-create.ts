@@ -10,7 +10,7 @@ import { I18n, type Tr } from '../../core/i18n';
   template: `
     <details class="card">
       <summary><strong>{{ i18n.t({ th: 'เพิ่มช่างติดตั้ง', en: 'Add an installer' }) }}</strong></summary>
-      <form class="stack" (submit)="$event.preventDefault(); save()">
+      <form class="stack mt-3" (submit)="$event.preventDefault(); save()">
         <label class="field">
           <span>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</span>
           <input maxlength="100" autocomplete="off" [value]="name()" (input)="name.set($any($event.target).value)" />
@@ -35,11 +35,6 @@ import { I18n, type Tr } from '../../core/i18n';
         }
       </form>
     </details>
-  `,
-  styles: `
-    form {
-      margin-block-start: 12px;
-    }
   `,
 })
 export class AdminTechnicianCreate {

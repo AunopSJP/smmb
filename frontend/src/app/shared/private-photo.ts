@@ -12,24 +12,11 @@ import { I18n } from '../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (url(); as u) {
-      <img [src]="u" [alt]="alt()" />
+      <img class="block w-full max-w-[520px] max-h-[420px] aspect-[4/3] object-contain bg-icon-bg rounded-control mx-auto" [src]="u" [alt]="alt()" />
     } @else if (failed()) {
       <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูป หรือรูปถูกลบแล้ว (เก็บ 30 วัน)', en: 'No photo, or it was deleted (kept 30 days)' }) }}</p>
     } @else {
       <p class="muted small">{{ i18n.t({ th: 'กำลังโหลดรูป…', en: 'Loading photo…' }) }}</p>
-    }
-  `,
-  styles: `
-    img {
-      display: block;
-      inline-size: 100%;
-      max-inline-size: 520px;
-      max-block-size: 420px;
-      aspect-ratio: 4 / 3;
-      object-fit: contain;
-      background: var(--icon-bg);
-      border-radius: var(--radius-sm);
-      margin-inline: auto;
     }
   `,
 })

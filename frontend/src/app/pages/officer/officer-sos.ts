@@ -12,6 +12,7 @@ import { fmtWhen } from '../../core/time';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
+import { ResultView } from '../../shared/result-view';
 import { EmptyState, LoadError } from '../../shared/state-view';
 import { Toast } from '../../core/toast';
 import { LiveRefresh, liveRefresh } from '../../core/live-refresh';
@@ -48,7 +49,7 @@ const go = (router: Router, code: string, id?: string) =>
           <a class="card current mine" [routerLink]="url('O10')" [queryParams]="{ id: c.id }">
             <span class="grow">
               <strong class="big">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</strong>
-              <span class="muted small block [display:block]">{{ c.owner?.name }}</span>
+              <span class="muted small block">{{ c.owner?.name }}</span>
             </span>
             <span class="chip">{{ i18n.t({ th: 'รับแล้วโดยคุณ', en: 'Yours' }) }}</span>
             <app-icon class="go" name="chevronRight" [size]="20" />
@@ -58,7 +59,7 @@ const go = (router: Router, code: string, id?: string) =>
           <a class="card current" [routerLink]="url('O09')" [queryParams]="{ id: c.id }">
             <span class="grow">
               <strong class="big">{{ i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) }}{{ c.house_no }}</strong>
-              <span class="muted small block [display:block]">{{ i18n.t(waited(c)) }} · {{ c.owner?.name }}</span>
+              <span class="muted small block">{{ i18n.t(waited(c)) }} · {{ c.owner?.name }}</span>
             </span>
             <span class="chip danger">{{ i18n.t(c.returned_by_me ? { th: 'คุณคืนแล้ว', en: 'You returned it' } : { th: 'ยังไม่มีคนรับ', en: 'Not accepted' }) }}</span>
             <app-icon class="go" name="chevronRight" [size]="20" />
@@ -78,7 +79,7 @@ const go = (router: Router, code: string, id?: string) =>
             <span class="icon-bubble" [class.ok]="h.status === 'closed'"><app-icon [name]="h.status === 'closed' ? 'check' : 'close'" [size]="20" /></span>
             <span class="grow">
               <strong>{{ i18n.t({ th: 'บ้าน ', en: 'House ' }) }}{{ h.house_no }} · {{ day(h.created_at) }}</strong>
-              <span class="muted small block [display:block]">
+              <span class="muted small block">
                 @if (h.status === 'closed') {
                   {{ i18n.t({ th: 'รับโดย ', en: 'By ' }) }}{{ h.accepted_by?.display_name }} · {{ i18n.t({ th: 'ปิดเรื่องแล้ว', en: 'closed' }) }}
                 } @else {
@@ -167,7 +168,7 @@ export class OfficerSosList {
 
 @Component({
   selector: 'app-officer-sos-case',
-  imports: [RouterLink, Icon, MapPin, SosHouseDetails],
+  imports: [RouterLink, MapPin, SosHouseDetails, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (card(); as c) {
@@ -225,67 +226,81 @@ export class OfficerSosList {
         }
         @case ('taken') {
           <div class="pad">
-            <div class="result">
-              <span class="big-icon info"><app-icon name="info" [size]="30" /></span>
-              <h1>{{ i18n.t({ th: 'มีคนรับเรื่องแล้ว · บ้านเลขที่ ', en: 'Already accepted · House ' }) }}{{ c.house_no }}</h1>
-              <p class="muted small">{{ i18n.t({ th: 'เจ้าหน้าที่คนอื่นรับเรื่องนี้แล้ว · คุณไม่ต้องเข้าไป', en: 'Another officer accepted this case · you don’t need to go' }) }}</p>
-            </div>
-            <section class="card">
-              <dl class="kv">
-                <dt>{{ i18n.t({ th: 'รับโดย', en: 'Accepted by' }) }}</dt>
-                <dd>
-                  {{ c.accepted_by?.display_name ?? takenBy() ?? '—' }}
-                  @if (c.accepted_by?.agency_name) {
-                    · {{ c.accepted_by?.agency_name }}
-                  }
-                </dd>
-                <dt>{{ i18n.t({ th: 'แจ้งเมื่อ', en: 'Reported at' }) }}</dt><dd>{{ time(c.created_at) }}</dd>
-              </dl>
-            </section>
-            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
+            <app-result-view
+              icon="info"
+              [thumb]="true"
+              [title]="i18n.t({ th: 'มีคนรับเรื่องแล้ว · บ้านเลขที่ ', en: 'Already accepted · House ' }) + c.house_no"
+              [body]="i18n.t({ th: 'เจ้าหน้าที่คนอื่นรับเรื่องนี้แล้ว · คุณไม่ต้องเข้าไป', en: 'Another officer accepted this case · you don’t need to go' })"
+              [primaryLabel]="i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' })"
+              [primaryLink]="url('O01')"
+            >
+              <section class="card w-full text-start">
+                <dl class="kv">
+                  <dt>{{ i18n.t({ th: 'รับโดย', en: 'Accepted by' }) }}</dt>
+                  <dd>
+                    {{ c.accepted_by?.display_name ?? takenBy() ?? '—' }}
+                    @if (c.accepted_by?.agency_name) {
+                      · {{ c.accepted_by?.agency_name }}
+                    }
+                  </dd>
+                  <dt>{{ i18n.t({ th: 'แจ้งเมื่อ', en: 'Reported at' }) }}</dt><dd>{{ time(c.created_at) }}</dd>
+                </dl>
+              </section>
+            </app-result-view>
           </div>
         }
         @case ('closed') {
           <div class="pad">
-            <div class="result">
-              <span class="big-icon ok"><app-icon name="check" [size]="30" /></span>
-              <h1>{{ i18n.t({ th: 'SOS นี้ปิดเรื่องแล้ว', en: 'This SOS is closed' }) }}</h1>
-              <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องทำอะไรเพิ่ม', en: 'No action needed' }) }}</p>
-            </div>
-            <section class="card">
-              <dl class="kv">
-                <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
-                @if (c.accepted_by; as a) {
-                  <dt>{{ i18n.t({ th: 'ดูแลโดย', en: 'Handled by' }) }}</dt><dd>{{ a.display_name }} · {{ a.agency_name }}</dd>
-                }
-              </dl>
-            </section>
-            <a class="btn push-end" [routerLink]="url('O12')">{{ i18n.t({ th: 'ดูรายการ SOS', en: 'SOS list' }) }}</a>
+            <app-result-view
+              icon="check"
+              tone="ok"
+              [thumb]="true"
+              [title]="i18n.t({ th: 'SOS นี้ปิดเรื่องแล้ว', en: 'This SOS is closed' })"
+              [body]="i18n.t({ th: 'ไม่ต้องทำอะไรเพิ่ม', en: 'No action needed' })"
+              [primaryLabel]="i18n.t({ th: 'ดูรายการ SOS', en: 'SOS list' })"
+              [primaryLink]="url('O12')"
+            >
+              <section class="card w-full text-start">
+                <dl class="kv">
+                  <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
+                  @if (c.accepted_by; as a) {
+                    <dt>{{ i18n.t({ th: 'ดูแลโดย', en: 'Handled by' }) }}</dt><dd>{{ a.display_name }} · {{ a.agency_name }}</dd>
+                  }
+                </dl>
+              </section>
+            </app-result-view>
           </div>
         }
         @case ('cancelled') {
           <div class="pad">
-            <div class="result">
-              <span class="big-icon"><app-icon name="close" [size]="30" /></span>
-              <h1>{{ i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว', en: 'The owner cancelled the SOS' }) }}</h1>
-              <p class="muted small">{{ i18n.t({ th: 'ไม่ต้องไปที่บ้านนี้แล้ว', en: 'You no longer need to go' }) }}</p>
-            </div>
-            <section class="card">
-              <dl class="kv">
-                <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
-              </dl>
-            </section>
-            <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
+            <app-result-view
+              icon="close"
+              [thumb]="true"
+              [title]="i18n.t({ th: 'เจ้าของบ้านยกเลิก SOS แล้ว', en: 'The owner cancelled the SOS' })"
+              [body]="i18n.t({ th: 'ไม่ต้องไปที่บ้านนี้แล้ว', en: 'You no longer need to go' })"
+              [primaryLabel]="i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' })"
+              [primaryLink]="url('O01')"
+            >
+              <section class="card w-full text-start">
+                <dl class="kv">
+                  <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt><dd>{{ i18n.t({ th: 'เลขที่ ', en: 'No. ' }) }}{{ c.house_no }}</dd>
+                </dl>
+              </section>
+            </app-result-view>
           </div>
         }
         @case ('mine') {
           <div class="pad">
-            <div class="result">
-              <span class="big-icon ok"><app-icon name="check" [size]="30" /></span>
-              <h1>{{ i18n.t({ th: 'คุณรับเรื่องนี้แล้ว', en: 'You accepted this case' }) }}</h1>
-              <p class="muted small">{{ i18n.t({ th: 'เปิดหน้าดูแลเหตุเพื่อดูเส้นทางและปิดเรื่อง', en: 'Open the handling screen for directions and closing' }) }}</p>
-            </div>
-            <a class="btn push-end" [routerLink]="url('O10')" [queryParams]="{ id: c.id }">{{ i18n.t({ th: 'เปิดหน้าดูแลเหตุ', en: 'Open handling' }) }}</a>
+            <app-result-view
+              icon="check"
+              tone="ok"
+              [thumb]="true"
+              [title]="i18n.t({ th: 'คุณรับเรื่องนี้แล้ว', en: 'You accepted this case' })"
+              [body]="i18n.t({ th: 'เปิดหน้าดูแลเหตุเพื่อดูเส้นทางและปิดเรื่อง', en: 'Open the handling screen for directions and closing' })"
+              [primaryLabel]="i18n.t({ th: 'เปิดหน้าดูแลเหตุ', en: 'Open handling' })"
+              [primaryLink]="url('O10')"
+              [primaryQuery]="{ id: c.id }"
+            />
           </div>
         }
         @default {
@@ -294,12 +309,14 @@ export class OfficerSosList {
       }
     } @else if (phase() === 'taken') {
       <div class="pad">
-        <div class="result">
-          <span class="big-icon info"><app-icon name="info" [size]="30" /></span>
-          <h1>{{ i18n.t({ th: 'มีเจ้าหน้าที่รับเรื่องแล้ว', en: 'Another officer accepted' }) }}</h1>
-          <p class="muted small">{{ i18n.t({ th: 'คุณไม่ต้องเข้าไป ทำงานต่อได้ตามปกติ', en: 'You don’t need to go — carry on' }) }}</p>
-        </div>
-        <a class="btn push-end" [routerLink]="url('O01')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
+        <app-result-view
+          icon="info"
+          [thumb]="true"
+          [title]="i18n.t({ th: 'มีเจ้าหน้าที่รับเรื่องแล้ว', en: 'Another officer accepted' })"
+          [body]="i18n.t({ th: 'คุณไม่ต้องเข้าไป ทำงานต่อได้ตามปกติ', en: 'You don’t need to go — carry on' })"
+          [primaryLabel]="i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' })"
+          [primaryLink]="url('O01')"
+        />
       </div>
     } @else {
       <p class="pad muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
@@ -361,13 +378,6 @@ export class OfficerSosList {
       display: flex;
       flex-direction: column;
       gap: 12px;
-    }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      line-height: 1.6;
-      opacity: 0.85;
-      overflow-wrap: break-word;
     }
   `,
 })
@@ -573,10 +583,6 @@ export class OfficerSosCase {
       /* พื้นเข้มกว่าแถบแดง (ไม่ใช่ขาวโปร่ง) — ตัวอักษรขาวผ่าน 4.5:1 ทั้งสองธีม */
       background: rgb(0 0 0 / 24%);
     }
-    .sub {
-      margin: 0;
-      font-size: var(--fs-sm);
-    }
     .back {
       display: inline-flex;
       align-items: center;
@@ -608,19 +614,8 @@ export class OfficerSosCase {
       padding-block-start: var(--gap);
       border-block-start: 1px solid var(--line);
     }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      opacity: 0.85;
-      overflow-wrap: break-word;
-    }
     .danger-text {
       color: var(--sos);
-    }
-    .tech-muted {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
     }
   `,
 })
@@ -768,11 +763,6 @@ const OUTCOMES: { v: string; label: Tr }[] = [
     textarea:focus {
       border-color: var(--brand-text);
       box-shadow: var(--focus);
-    }
-    .tech {
-      margin: 0;
-      font-size: var(--fs-xs);
-      color: var(--text-muted);
     }
   `,
 })

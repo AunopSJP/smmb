@@ -591,17 +591,6 @@ const ROLE_LABEL: Record<string, Tr> = {
       text-align: start;
     }
     /* D5: หัวกลุ่มรายชื่อตามสถานะ */
-    .group-head {
-      display: flex;
-      justify-content: space-between;
-      margin: 0;
-      padding: 10px 16px;
-      border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
     .block {
       display: block;
     }
@@ -859,9 +848,6 @@ export class AdminUsers implements OnInit {
     return this.badges(u).map((b) => this.i18n.t(ROLE_LABEL[b])).join(', ') || this.i18n.t({ th: 'ยังไม่มีบทบาท', en: 'no role yet' });
   }
 
-  protected roleText(u: AdminUser): string {
-    return u.roles.map((r) => `${r.role}:${r.level}:${r.status}`).join(' · ') || '—';
-  }
 
   /** POST /admin/users/:id/reset-password → รหัสชั่วคราว ครั้งเดียว + เตะทุก session */
   protected async reset(u: AdminUser): Promise<void> {

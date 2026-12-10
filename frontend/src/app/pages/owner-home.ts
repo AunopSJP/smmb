@@ -6,7 +6,7 @@ import { apiError } from '../core/api';
 import { DisplaySettings } from '../core/display-settings';
 import { I18n, type Tr } from '../core/i18n';
 import { type BoxDetail, type BoxSummary, minutesAgo, OwnerApi, type Sos, type ZoneRequest } from '../core/owner-api';
-import { bkkDay, fmtDay, fmtTime, fmtWhen, fmtWhenSec } from '../core/time';
+import { bkkDay, fmtDay, fmtTime, fmtWhen } from '../core/time';
 import { screenUrl } from '../screens/registry';
 import { BoxPicker } from '../shared/box-picker';
 import { Confirm } from '../shared/confirm-dialog';
@@ -43,8 +43,8 @@ const REFRESH_MS = 10_000;
   template: `
     @if (noBox()) {
       <app-page-header [title]="i18n.t({ th: 'เริ่มใช้งานตู้ของคุณ', en: 'Set up your mailbox' })" />
-      <div class="stack page onboard">
-        <section class="hero" aria-hidden="true">
+      <div class="stack page onboard gap-4!">
+        <section class="hero grid place-items-center pt-4 pb-1" aria-hidden="true">
           <svg viewBox="0 0 240 170" class="art">
             <!-- ตู้ตามของจริง: กรอบดำ แผงแดง ช่องหยอด + โซลาร์ กล้อง Wi-Fi QR (ตรงกับไอคอนแอป) -->
             <rect x="72" y="8" width="96" height="16" rx="7" class="solar" />
@@ -65,21 +65,21 @@ const REFRESH_MS = 10_000;
           </svg>
         </section>
 
-        <section class="intro">
-          <h2>{{ i18n.t({ th: 'ยังไม่ได้ผูกตู้กับบัญชีนี้', en: 'No mailbox linked to this account' }) }}</h2>
-          <p class="muted">{{ i18n.t({ th: 'ผูกตู้ครั้งเดียว แล้วจะรู้ทันทีเมื่อเจ้าหน้าที่มาตรวจ มีของมาส่ง และกด SOS ขอความช่วยเหลือได้', en: 'Link it once to know right away when an officer checks in or a parcel arrives — and to send SOS' }) }}</p>
+        <section class="intro text-center">
+          <h2 class="text-lg! mb-2!">{{ i18n.t({ th: 'ยังไม่ได้ผูกตู้กับบัญชีนี้', en: 'No mailbox linked to this account' }) }}</h2>
+          <p class="muted max-w-[34ch] mx-auto leading-[1.55]">{{ i18n.t({ th: 'ผูกตู้ครั้งเดียว แล้วจะรู้ทันทีเมื่อเจ้าหน้าที่มาตรวจ มีของมาส่ง และกด SOS ขอความช่วยเหลือได้', en: 'Link it once to know right away when an officer checks in or a parcel arrives — and to send SOS' }) }}</p>
         </section>
 
-        <ol class="steps">
-          <li>
+        <ol class="steps text-start list-none m-0 px-4 py-2 rounded-card bg-surface [box-shadow:var(--shadow)]">
+          <li class="flex items-center gap-4 py-3 not-first:border-t not-first:border-line [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&_small]:text-text-muted [&_small]:text-sm">
             <span class="num">1</span>
             <span><strong>{{ i18n.t({ th: 'เปิดฝาตู้', en: 'Open the mailbox' }) }}</strong><small>{{ i18n.t({ th: 'QR เปิดใช้ตู้ติดอยู่ด้านใน', en: 'The activation QR is inside' }) }}</small></span>
           </li>
-          <li>
+          <li class="flex items-center gap-4 py-3 not-first:border-t not-first:border-line [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&_small]:text-text-muted [&_small]:text-sm">
             <span class="num">2</span>
             <span><strong>{{ i18n.t({ th: 'สแกน QR เปิดใช้ตู้', en: 'Scan the activation QR' }) }}</strong><small>{{ i18n.t({ th: 'หรือพิมพ์รหัส 8 ตัวใต้ QR', en: 'or type the 8-character code below it' }) }}</small></span>
           </li>
-          <li>
+          <li class="flex items-center gap-4 py-3 not-first:border-t not-first:border-line [&>span:last-child]:flex [&>span:last-child]:flex-col [&>span:last-child]:gap-0.5 [&_small]:text-text-muted [&_small]:text-sm">
             <span class="num">3</span>
             <span><strong>{{ i18n.t({ th: 'ตั้งชื่อตู้', en: 'Name your mailbox' }) }}</strong><small>{{ i18n.t({ th: 'เช่น ตู้หน้าบ้าน — พร้อมใช้งานทันที', en: 'e.g. Front gate — ready to use' }) }}</small></span>
           </li>
@@ -210,7 +210,7 @@ const REFRESH_MS = 10_000;
             <section class="card easy-hero" role="status">
               <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'lg' }" />
               <strong><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ easyHeadline(b) }}</strong>
-              <span class="easy-sub">{{ easySubtitle(b) }}</span>
+              <span class="easy-sub text-md leading-[1.45] text-text-muted">{{ easySubtitle(b) }}</span>
             </section>
           }
           <section class="card easy-last">
@@ -266,12 +266,12 @@ const REFRESH_MS = 10_000;
 
         @if (!easy()) {
         <div class="hist flex flex-col gap-[var(--gap)]">
-        <div class="title-row">
+        <div class="title-row flex items-baseline justify-between">
           <h2 class="section-title">{{ i18n.t({ th: 'ล่าสุดที่ตู้หน้าบ้าน', en: 'Latest at your mailbox' }) }}</h2>
           <a class="see-all" [routerLink]="url('H12')">{{ i18n.t({ th: 'ดูทั้งหมด', en: 'See all' }) }}</a>
         </div>
         @if (!b.latest_events.length) {
-          <section class="empty">
+          <section class="empty flex flex-col items-center gap-0.5 px-4 py-5 border-[1.5px] border-dashed border-line rounded-card text-center">
             <strong>{{ i18n.t({ th: 'ยังไม่มีเหตุการณ์', en: 'No activity yet' }) }}</strong>
             <span class="muted small">{{ i18n.t({ th: 'การตรวจและการส่งของจะขึ้นที่นี่', en: 'Inspections and deliveries will show here' }) }}</span>
           </section>
@@ -793,16 +793,7 @@ export class OwnerHome implements OnDestroy {
     return this.i18n.t({ th: b.name + ' ทำงานปกติ', en: b.name + ' is working normally' });
   }
 
-  /** สถานะการชาร์จ (null = ตู้ไม่รายงาน) */
-  protected chargingText(b: BoxDetail): string {
-    if (!b.battery || b.battery.charging === null) return '—';
-    return b.battery.charging ? this.i18n.t({ th: 'โซลาร์ · กำลังชาร์จ', en: 'Solar · charging' }) : this.i18n.t({ th: 'ไม่ได้ชาร์จ', en: 'Not charging' });
-  }
 
-  /** HomeAdv: นับการตรวจในรายการล่าสุด (ข้อมูลเท่าที่ API ส่งมา ไม่เดายอดทั้ง 7 วัน) */
-  protected inspectedRecent(b: BoxDetail): number {
-    return b.latest_events.filter((e) => e.type === 'inspected').length;
-  }
 
   /** โหมดปกติแสดง 4 รายการล่าสุด · โหมดละเอียดแสดงทั้งหมด */
   protected eventsFor(b: BoxDetail): BoxDetail['latest_events'] {
@@ -829,14 +820,7 @@ export class OwnerHome implements OnDestroy {
     return out;
   }
 
-  protected timeSec(iso: string): string {
-    return fmtWhenSec(iso, this.i18n.lang());
-  }
 
-  /** เวลาปัจจุบันของเวลาตรวจ (มีวินาที) */
-  protected nowText(): string {
-    return fmtTime(new Date(), true);
-  }
 
   /** ข้อความเวลาตรวจล่าสุด หรือ '' ถ้ายังไม่เคยมี */
   protected lastInspection(b: BoxDetail): string {
@@ -856,52 +840,15 @@ export class OwnerHome implements OnDestroy {
     return b.latest_events.filter((x) => x.type !== 'inspected' && bkkDay(x.at) === t).length;
   }
 
-  protected windowsText(b: BoxDetail): string {
-    return b.patrol.windows.map(([a, z]) => `${a}–${z}`).join(' · ');
-  }
 
-  /** แถบ 24 ชม.: ช่วงตรวจเป็นแถบเข้ม */
-  protected stripWindows(b: BoxDetail): { left: number; width: number }[] {
-    const m = (t: string) => {
-      const [h, mm] = t.split(':').map(Number);
-      return h * 60 + mm;
-    };
-    return b.patrol.windows.map(([a, z]) => ({ left: (m(a) / 1440) * 100, width: (Math.max(m(z) - m(a), 0) / 1440) * 100 }));
-  }
 
-  protected nowPct(): number {
-    const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number);
-    return ((h * 60 + m) / 1440) * 100;
-  }
 
   /** วันแบบอ่านเร็ว (วันนี้/เมื่อวาน/วันที่) — รูปแบบกลาง (A8) */
   protected day(iso: string): string {
     return fmtDay(iso, this.i18n.lang());
   }
 
-  /** C6: แปลสถานะตู้ทุกค่าเป็นไทย/อังกฤษ (ไม่โชว์ค่าอังกฤษดิบ offline/idle) */
-  protected statusText(s: BoxDetail['status']): string {
-    const map: Record<BoxDetail['status'], { th: string; en: string }> = {
-      online: { th: 'ออนไลน์', en: 'Online' },
-      offline: { th: 'ไม่ออนไลน์', en: 'Offline' },
-      sleeping: { th: 'ตู้พัก', en: 'Box resting' },
-      service_closed: { th: 'ปิดให้บริการ', en: 'Service closed' },
-      unbound: { th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' },
-    };
-    return this.i18n.t(map[s]);
-  }
 
-  /** C6: แปลสถานะสุขภาพ QR */
-  protected qrHealthText(h: string | undefined): string {
-    if (!h) return this.i18n.t({ th: 'ปกติ', en: 'OK' });
-    const map: Record<string, { th: string; en: string }> = {
-      ok: { th: 'ปกติ', en: 'OK' },
-      damaged: { th: 'ชำรุด', en: 'Damaged' },
-      missing: { th: 'หาย', en: 'Missing' },
-      pending: { th: 'รอดำเนินการ', en: 'Pending' },
-    };
-    return this.i18n.t(map[h] ?? { th: 'ต้องตรวจ', en: 'Needs a check' });
-  }
 
   protected startHold(event: Event): void {
     event.preventDefault();

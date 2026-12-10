@@ -79,7 +79,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
           <a class="row easy-row" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
             <span class="grow">
               <strong>{{ b.house_no ?? b.id }}</strong>
-              <span class="muted small block [display:block]">{{ b.id }}{{ b.battery ? ' · ' + i18n.t({ th: 'แบต ', en: 'battery ' }) + b.battery.pct + '%' : '' }}</span>
+              <span class="muted small block">{{ b.id }}{{ b.battery ? ' · ' + i18n.t({ th: 'แบต ', en: 'battery ' }) + b.battery.pct + '%' : '' }}</span>
             </span>
             <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
           </a>
@@ -126,8 +126,12 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
       <div class="list easy-hide">
         <div class="list-head cols desktop-only">
           @for (h of heads; track h.key) {
-            <button type="button" class="th" [attr.aria-sort]="sortKey() === h.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'" (click)="sortBy(h.key)">
+            <!-- ไม่ใช่ตารางจริง (ไม่มี role columnheader) จึงใช้ aria-pressed + บอกทิศทางเป็นข้อความแทน aria-sort -->
+            <button type="button" class="th" [attr.aria-pressed]="sortKey() === h.key" (click)="sortBy(h.key)">
               {{ i18n.t(h.label) }}<span class="arrow" aria-hidden="true">{{ sortKey() === h.key ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+              @if (sortKey() === h.key) {
+                <span class="sr-only">{{ sortDir() === 'asc' ? i18n.t({ th: ' (เรียงน้อยไปมาก)', en: ' (ascending)' }) : i18n.t({ th: ' (เรียงมากไปน้อย)', en: ' (descending)' }) }}</span>
+              }
             </button>
           }
           <span></span>
@@ -142,7 +146,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
             <span class="who flex items-center gap-[12px]">
               <span class="grow">
                 <strong>{{ b.id }}</strong>
-                <span class="muted small block [display:block]">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
+                <span class="muted small block">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
               </span>
             </span>
             <span>
@@ -179,22 +183,6 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
   `,
   styles: `
     /* D5: หัวกลุ่มในตาราง (จัดกลุ่มตามสถานะ) */
-    .group-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 0;
-      padding: 10px 16px;
-      border-block-start: 1px solid var(--line);
-      background: var(--icon-bg);
-      color: var(--text-muted);
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .group-head .n {
-      font-variant-numeric: tabular-nums;
-    }
     .status {
       margin: 0 0 12px;
       padding: 12px 14px;
@@ -366,27 +354,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
       padding: 6px 8px;
       border-radius: var(--radius-sm);
     }
-    .past-qr summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      min-block-size: 44px;
-    }
-    .past-qr .row.past {
-      align-items: flex-start;
-      gap: 10px;
-    }
-    .past-qr .row .btn {
-      inline-size: auto;
-      min-block-size: 44px;
-      padding: 4px 12px;
-    }
     @media print {
-      .past-qr {
-        display: none;
-      }
       /* พิมพ์ทั้งชุด: ตัดเนื้อหาบนจอออกจากผังกระดาษ (กันหน้าว่างต่อท้าย) */
       .stack:has(> .print-sheet.batch) > :not(.print-sheet) {
         display: none !important;

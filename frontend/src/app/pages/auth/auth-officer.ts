@@ -14,6 +14,7 @@ import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
 import { StepProgress } from '../../shared/step-progress';
+import { ResultView } from '../../shared/result-view';
 import { ContactCard } from '../../shared/contact-card';
 import { EnablePush } from '../../shared/enable-push';
 import { liveRefresh } from '../../core/live-refresh';
@@ -78,14 +79,8 @@ import { TERMS, TERMS_VERSION } from '../../core/terms';
         <p class="form-hint">{{ i18n.t({ th: 'กรอกทั้งชื่อและเบอร์ หรือเว้นว่างทั้งคู่ · หัวหน้าหน่วยงานเห็นเพื่อใช้ตอนเกิดเหตุกับคุณ', en: 'Fill in both, or leave both empty · your agency head can see it for emergencies involving you' }) }}</p>
         </div>
       </details>
-      <!-- B4: กลุ่มไม่บังคับพับไว้ท้ายขั้น ไม่ทำให้ขั้น 1 ยาว -->
-      <details class="opt form-section easy-hide">
-        <summary class="form-title">
-          <span>{{ i18n.t({ th: 'ข้อมูลเพิ่มเติม', en: 'More details' }) }}</span>
-          <span class="opt-tag">{{ i18n.t({ th: 'ไม่บังคับ · เพิ่มทีหลังได้', en: 'optional · add later' }) }}</span>
-        </summary>
-        <div class="opt-body"><app-profile-extras kind="officer" [(value)]="extras" [tried]="tried()" /></div>
-      </details>
+      <!-- B4: กลุ่มไม่บังคับ (พับอยู่ในตัว profile-extras เอง) — ไม่ซ้อนการ์ดสองชั้น -->
+      <app-profile-extras class="easy-hide" kind="officer" [(value)]="extras" [tried]="tried()" />
       <p class="small easy-only">{{ i18n.t({ th: 'หัวหน้าต้องอนุมัติก่อน จึงจะเริ่มตรวจได้', en: 'Your head must approve before you can start inspections' }) }}</p>
       
       }
@@ -161,10 +156,6 @@ export class AuthSignupOfficer {
   });
   protected readonly errorCode = signal<string | null>(null);
   protected readonly phoneOk = computed(() => !!normalizePhone(this.f().phone));
-  protected readonly filled = computed(() => {
-    const f = this.f();
-    return !!(f.name.trim() && f.phone && f.password && f.group_code.trim());
-  });
 
   protected set<K extends keyof SignupForm>(key: K, value: SignupForm[K]): void {
     this.f.update((f) => ({ ...f, [key]: value }));
@@ -223,19 +214,22 @@ export class AuthSignupOfficer {
 
 @Component({
   selector: 'app-auth-waiting-head',
-  imports: [ContactCard, EnablePush],
+  imports: [ContactCard, EnablePush, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack flex-1">
       @if (state() === 'suspended') {
-        <div class="result pt-10">
-          <span class="big-icon danger" aria-hidden="true">!</span>
-          <h1>{{ i18n.t({ th: 'หน่วยงานถูกระงับ', en: 'Agency suspended' }) }}</h1>
-          <p class="muted small">
-            {{ i18n.t({ th: 'ผู้ดูแลระบบระงับหน่วยงานนี้ชั่วคราว ตอนนี้ตรวจตู้และรับ SOS ไม่ได้', en: 'The admin has suspended this agency. You cannot inspect mailboxes or receive SOS for now.' }) }}
-          </p>
-        </div>
-        <section class="card">
+        <app-result-view
+          icon="alert"
+          tone="danger"
+          [title]="i18n.t({ th: 'หน่วยงานถูกระงับ', en: 'Agency suspended' })"
+          [body]="i18n.t({ th: 'ผู้ดูแลระบบระงับหน่วยงานนี้ชั่วคราว ตอนนี้ตรวจตู้และรับ SOS ไม่ได้', en: 'The admin has suspended this agency. You cannot inspect mailboxes or receive SOS for now.' })"
+          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
+          (primary)="check()"
+          [secondaryLabel]="otherHome() ? i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) : i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="exit()"
+        >
+        <section class="card w-full text-start">
           <dl class="kv">
             <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ i18n.t(req().agency) }}</dd>
             @if (suspendReason(); as why) {
@@ -243,64 +237,41 @@ export class AuthSignupOfficer {
             }
           </dl>
         </section>
-        <app-contact-card [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
-
-        <div class="stack push-end">
-          <button type="button" class="btn" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
-          @if (otherHome(); as h) {
-            <button type="button" class="btn secondary" (click)="leave(h)">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</button>
-          } @else {
-            <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-          }
-        </div>
+        <app-contact-card class="w-full text-start" [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
+        </app-result-view>
       } @else if (state() === 'rejected') {
-        <div class="result pt-10">
-          <span class="big-icon danger" aria-hidden="true">✕</span>
-          <h1>{{ i18n.t({ th: 'คำขอถูกปฏิเสธ', en: 'Request declined' }) }}</h1>
-          <p class="muted small">
-            {{ i18n.t({ th: 'หัวหน้าไม่ได้ยืนยันคำขอนี้', en: 'Your head did not approve this request.' }) }}<br />
-            {{ i18n.t({ th: 'ตรวจสอบรหัสกลุ่มกับหัวหน้าอีกครั้ง', en: 'Check the group code with them' }) }}
-          </p>
-        </div>
-        <app-contact-card [label]="{ th: 'ติดต่อหน่วยงาน · ' + req().agency.th, en: 'Contact the agency · ' + req().agency.en }" [contact]="req().contact" />
-        
-        <div class="stack push-end">
-          @if (otherHome(); as h) {
-            <button type="button" class="btn secondary" (click)="leave(h)">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</button>
-          } @else {
-            <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-          }
-        </div>
+        <app-result-view
+          icon="close"
+          tone="danger"
+          [title]="i18n.t({ th: 'คำขอถูกปฏิเสธ', en: 'Request declined' })"
+          [body]="i18n.t({ th: 'หัวหน้าไม่ได้ยืนยันคำขอนี้ · ตรวจสอบรหัสกลุ่มกับหัวหน้าอีกครั้ง', en: 'Your head did not approve this request. Check the group code with them.' })"
+          [secondaryLabel]="otherHome() ? i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) : i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="exit()"
+        >
+        <app-contact-card class="w-full text-start" [label]="{ th: 'ติดต่อหน่วยงาน · ' + req().agency.th, en: 'Contact the agency · ' + req().agency.en }" [contact]="req().contact" />
+        </app-result-view>
       } @else {
-        <div class="result pt-10">
-          <span class="big-icon info tracking-[0.1em]" aria-hidden="true">•••</span>
-          <h1>{{ i18n.t({ th: 'รอหัวหน้ายืนยัน', en: 'Waiting for your head' }) }}</h1>
-          <p class="muted small">
-            {{ i18n.t({ th: 'ส่งคำขอเข้าหน่วยงานแล้ว', en: 'Your request has been sent.' }) }}<br />
-            {{ i18n.t({ th: 'หัวหน้าจะได้รับแจ้งเตือน', en: 'Your head will be notified' }) }}
-          </p>
-          <p class="small">
-            {{ pushOn()
-              ? i18n.t({ th: 'เมื่อหัวหน้ายืนยัน เครื่องนี้จะได้รับแจ้งเตือน', en: 'This device will be notified once your head approves' })
-              : i18n.t({ th: 'ยังไม่ได้เปิดแจ้งเตือน — กลับมาเปิดแอปเพื่อดูผล', en: 'Notifications are off — open the app again to see the result' }) }}
-          </p>
-        </div>
-        <section class="card easy-hide">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ i18n.t(req().agency) }}</dd>
-          </dl>
-        </section>
-        <app-contact-card class="easy-hide" [label]="{ th: 'รอนานเกินไป? ติดต่อหน่วยงาน', en: 'Waiting too long? Contact the agency' }" [contact]="req().contact" />
-        
-        <div class="stack push-end">
-          <app-enable-push [(active)]="pushOn" [label]="{ th: 'เปิดแจ้งเตือนเพื่อรู้ผลทันที', en: 'Turn on notifications to hear right away' }" />
-          <button type="button" [class]="pushOn() ? 'btn' : 'btn secondary'" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
-          @if (otherHome(); as h) {
-            <button type="button" class="btn secondary" (click)="leave(h)">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</button>
-          } @else {
-            <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
-          }
-        </div>
+        <app-result-view
+          icon="info"
+          [title]="i18n.t({ th: 'รอหัวหน้ายืนยัน', en: 'Waiting for your head' })"
+          [body]="i18n.t({ th: 'ส่งคำขอเข้าหน่วยงานแล้ว · หัวหน้าจะได้รับแจ้งเตือน', en: 'Your request has been sent. Your head will be notified.' })"
+          [footnote]="pushOn()
+            ? i18n.t({ th: 'เมื่อหัวหน้ายืนยัน เครื่องนี้จะได้รับแจ้งเตือน', en: 'This device will be notified once your head approves' })
+            : i18n.t({ th: 'ยังไม่ได้เปิดแจ้งเตือน — กลับมาเปิดแอปเพื่อดูผล', en: 'Notifications are off — open the app again to see the result' })"
+          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
+          [primaryClass]="pushOn() ? '' : 'secondary'"
+          (primary)="check()"
+          [secondaryLabel]="otherHome() ? i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) : i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
+          (secondary)="exit()"
+        >
+          <section class="card w-full text-start easy-hide">
+            <dl class="kv">
+              <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ i18n.t(req().agency) }}</dd>
+            </dl>
+          </section>
+          <app-contact-card class="w-full text-start easy-hide" [label]="{ th: 'รอนานเกินไป? ติดต่อหน่วยงาน', en: 'Waiting too long? Contact the agency' }" [contact]="req().contact" />
+          <app-enable-push class="w-full" [(active)]="pushOn" [label]="{ th: 'เปิดแจ้งเตือนเพื่อรู้ผลทันที', en: 'Turn on notifications to hear right away' }" />
+        </app-result-view>
       }
     </div>
   `,
@@ -312,7 +283,6 @@ export class AuthWaitingHead implements OnInit {
   /** ช่องทางติดต่อผู้ดูแลระบบ (GET /support) */
   protected readonly support = signal('');
   protected readonly i18n = inject(I18n);
-  private readonly demo = inject(AuthDemo);
   private readonly session = inject(DemoSession);
   private readonly realSession = inject(Session);
   private readonly toast = inject(Toast);
@@ -366,6 +336,13 @@ export class AuthWaitingHead implements OnInit {
     }
   }
 
+  /** ปุ่มรองของหน้าแจ้งผล: มีบทบาทอื่น → กลับไปใช้ต่อ · ไม่มี → ออกจากระบบ */
+  protected exit(): void {
+    const h = this.otherHome();
+    if (h) this.leave(h);
+    else void this.signout();
+  }
+
   protected leave(role: DemoRole): void {
     this.session.role.set(role);
     void this.router.navigateByUrl(ROLE_HOME[role]);
@@ -413,7 +390,6 @@ export class AuthWaitingHead implements OnInit {
 export class AuthPushRequired {
   protected readonly i18n = inject(I18n);
   private readonly toast = inject(Toast);
-  private readonly session = inject(DemoSession);
   private readonly router = inject(Router);
   protected readonly help = signal(false);
   /** สิทธิ์แจ้งเตือนของเบราว์เซอร์ (แสดงเฉพาะโหมดละเอียด) */
