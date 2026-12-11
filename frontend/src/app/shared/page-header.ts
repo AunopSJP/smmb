@@ -16,20 +16,20 @@ import { Icon } from './icon';
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:lg:gap-3.5 in-[.admin-layout]:lg:pt-5 in-[.admin-layout]:lg:pb-4 in-[.admin-layout]:lg:mb-5 in-[.admin-layout]:lg:border-b in-[.admin-layout]:lg:border-line-strong">
+    <header class="flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:gap-2 in-[.admin-layout]:pt-0 in-[.admin-layout]:pb-0 in-[.admin-layout]:mb-6 in-[.admin-layout]:border-0 in-[.admin-layout]:lg:gap-2 in-[.admin-layout]:lg:pt-0 in-[.admin-layout]:lg:pb-0 in-[.admin-layout]:lg:mb-6 in-[.admin-layout]:lg:border-b-0">
       @if (back()) {
-        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10! in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg in-[.admin-layout]:lg:hidden" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:size-9! in-[.admin-layout]:rounded-field in-[.admin-layout]:[box-shadow:none] in-[.admin-layout]:border in-[.admin-layout]:border-line-strong in-[.admin-layout]:lg:size-8! in-[.admin-layout]:lg:hover:bg-icon-bg" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="22" />
         </a>
       }
       <div class="flex-1 min-w-0">
         <!-- จองหนึ่งบรรทัดเสมอ (A6) — หน้าไหนไม่มีบริบทก็ไม่ทำให้ชื่อหน้าขยับขึ้น -->
-        <p class="min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word">{{ context() }}</p>
-        <h1 class="text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:lg:text-xl in-[.admin-layout]:lg:tracking-[-0.01em]">{{ title() }}</h1>
+        <p class="min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word in-[.admin-layout]:text-meta in-[.admin-layout]:leading-5">{{ context() }}</p>
+        <h1 class="text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:text-md in-[.admin-layout]:font-semibold in-[.admin-layout]:leading-6 in-[.admin-layout]:lg:text-md in-[.admin-layout]:lg:tracking-normal">{{ title() }}</h1>
       </div>
       @if (bell()) {
         <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
-        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:lg:size-10! in-[.admin-layout]:lg:border in-[.admin-layout]:lg:border-line-strong in-[.admin-layout]:lg:[box-shadow:none] in-[.admin-layout]:lg:hover:bg-icon-bg relative" [routerLink]="bell()">
+        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:hidden relative" [routerLink]="bell()">
           <app-icon name="bell" [size]="22" />
           <span class="sr-only">{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</span>
           @if (badge()) {

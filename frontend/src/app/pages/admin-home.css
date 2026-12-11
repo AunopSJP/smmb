@@ -28,42 +28,42 @@
   gap: 20px;
 }
 
-/* ตัวเลขสรุป: แถบเดียว (ผู้ใช้เลือก 2026-11-18) — เส้นคั่นบาง ๆ แทนการ์ดแยก · มือถือ 4 ช่อง · จอคอม 7 ช่อง */
+/* ตัวเลขสรุป: การ์ดแยกใบ (Marlow §6.3) — มือถือ 2 ช่อง · จอคอม 4–7 ช่อง */
 .kpis {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--line-strong, var(--line));
-  border: 1px solid var(--line-strong, var(--line));
-  border-radius: var(--radius);
-  overflow: hidden;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .kpis {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-/* โหมดละเอียดบนมือถือแสดง 7 ช่อง (4+3) — ให้ช่องสุดท้ายยืดเต็มแถว ไม่เหลือช่องว่างสีเส้นคั่น */
-@media (max-width: 1023px) {
-  :host-context([data-mode='advanced']) .kpi:last-child {
-    grid-column: span 2;
+@media (min-width: 1280px) {
+  .kpis {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-inline-size: 0;
-  padding: 12px;
+  padding: 16px;
   background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   color: inherit;
   text-decoration: none;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
-/* กฎกลาง "การ์ดแอดมินมือถือ" (styles.css) ให้ .kpi มีมุมมน+เงา — ที่นี่เป็นช่องในแถบเดียว จึงต้องเป็นสี่เหลี่ยมไร้เงา */
 :host .kpis .kpi {
-  border: 0;
-  border-radius: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   box-shadow: none;
 }
 @media (hover: hover) {
@@ -72,15 +72,16 @@
   }
 }
 .kpi-label {
-  font-size: var(--fs-xs);
-  font-weight: 600;
+  font-size: var(--fs-meta);
+  font-weight: 500;
   color: var(--text-muted);
-  line-height: 1.3;
+  line-height: 1.4;
 }
 .kpi-value {
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-strong);
-  line-height: 1.15;
+  font-size: var(--fs-figure);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .kpi-value.danger {

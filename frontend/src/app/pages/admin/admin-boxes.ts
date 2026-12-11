@@ -113,10 +113,10 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
             <option value="none">{{ i18n.t({ th: 'ไม่จัดกลุ่ม', en: 'No grouping' }) }}</option>
           </select>
         </label>
-        <form class="add" (submit)="$event.preventDefault(); register()">
+        <form id="register-boxes" class="add" (submit)="$event.preventDefault(); register()">
           <label class="count">
             <span class="muted small">{{ i18n.t({ th: 'ลงทะเบียนตู้ใหม่', en: 'Register boxes' }) }}</span>
-            <input type="number" min="1" max="50" inputmode="numeric" [value]="count()" (input)="count.set(+$any($event.target).value)" [attr.aria-label]="i18n.t({ th: 'จำนวนตู้', en: 'Count' })" />
+            <input type="number" min="1" max="50" inputmode="numeric" [value]="count()" (input)="count.set(+$any($event.target).value)" id="new-box-count" [attr.aria-label]="i18n.t({ th: 'จำนวนตู้', en: 'Count' })" />
           </label>
           <button type="submit" class="btn" [disabled]="busy() || count() < 1 || count() > 50">
             <app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้าง', en: 'Create' }) }}
@@ -126,7 +126,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
       <div class="list easy-hide">
         <div class="list-head cols desktop-only">
           @for (h of heads; track h.key) {
-            <button type="button" class="th" [attr.aria-sort]="sortKey() === h.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'" (click)="sortBy(h.key)">
+            <button type="button" class="th" [attr.aria-label]="i18n.t(h.label) + (sortKey() === h.key ? ' — ' + i18n.t(sortDir() === 'asc' ? { th: 'น้อยไปมาก', en: 'ascending' } : { th: 'มากไปน้อย', en: 'descending' }) : '')" (click)="sortBy(h.key)">
               {{ i18n.t(h.label) }}<span class="arrow" aria-hidden="true">{{ sortKey() === h.key ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
             </button>
           }
@@ -141,7 +141,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
           <a class="row cols" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
             <span class="who flex items-center gap-[12px]">
               <span class="grow">
-                <strong>{{ b.id }}</strong>
+                <strong class="mono">{{ b.id }}</strong>
                 <span class="muted small block [display:block]">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
               </span>
             </span>
@@ -458,6 +458,8 @@ export class AdminBoxes implements OnInit {
   readonly filterParam = input<string | undefined>(undefined, { alias: 'filter' });
   /** ?q=… — ให้ refresh/back แล้วยังเห็นผลค้นเดิม */
   readonly qParam = input<string | undefined>(undefined, { alias: 'q' });
+  /** ?new=1 — เปิดฟอร์มลงทะเบียนตู้จากปุ่มหลักบนแถบบน */
+  readonly newParam = input<string | undefined>(undefined, { alias: 'new' });
   protected readonly filter = signal<BoxFilter>('all');
   protected readonly filters: { v: BoxFilter; label: Tr }[] = [
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
@@ -563,6 +565,12 @@ export class AdminBoxes implements OnInit {
     const q = this.qParam();
     if (q) this.q.set(q);
     void this.load();
+    if (this.newParam() === '1') {
+      setTimeout(() => {
+        document.getElementById('register-boxes')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        (document.getElementById('new-box-count') as HTMLInputElement | null)?.focus();
+      }, 350);
+    }
   }
 
   /** เก็บคำค้นใน URL (?q=) — แชร์ลิงก์/refresh ไม่หาย */

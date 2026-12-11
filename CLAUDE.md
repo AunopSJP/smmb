@@ -7,6 +7,8 @@
 > **งานค้าง/ช่องโหว่ที่ยืนยันด้วยหลักฐาน + เกณฑ์เสร็จ (W-01…W-18): `docs/FLOW_AND_GAPS.md`** (ตรวจ 2026-11-10 · ก่อนเริ่มงานใหม่ให้ดูว่าตรงกับข้อไหน · แก้เสร็จให้เปลี่ยนสถานะพร้อมหลักฐาน)
 > เฟิร์มแวร์ (✅ 2026-11-04): ส่วนคุยกับเซิร์ฟเวอร์ + OTA = ไลบรารี `firmware/lib/smmb_link/` (ทีม Software ดูแล) · ฮาร์ดแวร์ = `firmware/src/` (ทีม Hardware) ต่อกันผ่าน `LinkHooks` ใน `SmmbLink.h`
 > ผังโค้ดทั้ง repo (graphify): `docs/GRAPH_GUIDE.md` · เปิด `graphify-out/GRAPH_REPORT.md` ก่อนค้นข้ามชั้น
+> **มาตรฐาน UI/สแตก:** `docs/TECH-STACK.md` (เครื่องมือ) + `docs/ui-marlow.md` (หน้าตา) · ใช้กับ **เฉพาะ `/admin/*`** · บันทึกข้อยกเว้น/สถานะ: `docs/UI-ADMIN-MARLOW.md`
+> UI: docs/ui-marlow.md · ใช้กับ: /admin/* · brand: #9a2f36 (มืด #d4787f) · tone: neutral · font: Sarabun (แอดมิน) · primary: brand · DaisyUI prefix `d-`
 > ถ้าไฟล์เหล่านั้นขัดกับไฟล์นี้ ให้ถามผู้ใช้ — อย่าเดา
 
 ## ระบบนี้คืออะไร
