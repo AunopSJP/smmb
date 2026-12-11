@@ -35,6 +35,6 @@ import { TermsService } from './terms.service.js';
     SessionService,
     TermsService,
   ],
-  exports: [AccessService, AccountService, MeService, MyDataService, PasswordService, SessionService, COUNTER_STORE],
+  exports: [AccessService, AccountService, MeService, MyDataService, PasswordService, SessionService, TermsService, COUNTER_STORE],
 })
 export class AuthModule {}

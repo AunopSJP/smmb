@@ -5,7 +5,7 @@ import { isPgError, PG_CHECK_VIOLATION, type Db } from '../db/tx.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 
-export type Role = 'admin' | 'owner' | 'officer' | 'technician';
+export type Role = 'admin' | 'owner' | 'officer' | 'technician' | 'site_owner' | 'guard';
 
 export const adminExclusive = () =>
   new AppError(HttpStatus.FORBIDDEN, 'ADMIN_ROLE_EXCLUSIVE', 'admin accounts cannot have other roles');

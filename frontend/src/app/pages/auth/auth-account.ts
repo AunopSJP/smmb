@@ -26,6 +26,8 @@ const ROLE_LABEL: Record<DemoRole, { label: Tr; icon: IconName }> = {
   head: { label: { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' }, icon: 'user' },
   admin: { label: { th: 'แอดมิน', en: 'Admin' }, icon: 'settings' },
   technician: { label: { th: 'ช่างติดตั้ง', en: 'Installer' }, icon: 'wifi' },
+  site_owner: { label: { th: 'เจ้าของสถานที่', en: 'Site owner' }, icon: 'pin' },
+  guard: { label: { th: 'ยาม', en: 'Guard' }, icon: 'shield' },
 };
 
 /** หน้าที่กดเข้ามา → กลับไปหน้านั้น */

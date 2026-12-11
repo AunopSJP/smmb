@@ -1,0 +1,366 @@
+import { HttpStatus, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import pg from 'pg';
+import { AppError } from '../common/http-exception.filter.js';
+import { PG_POOL } from '../db/db.module.js';
+import { NotificationService } from '../push/notification.service.js';
+import { CodeAttempts } from '../rate-limit/code-attempts.js';
+import { currentRound, nextRound } from './rounds.js';
+import { judgeScan, type ScanReason } from './judge.js';
+import { GUARD_SITES_SQL, isAssigned } from './tour-scope.js';
+import { roundJson, scheduleOf, type CheckpointRow, type QrRow, type SiteRow } from './tour.types.js';
+import { ScanDto } from './tour.dto.js';
+
+interface ScanLookupRow extends QrRow {
+  site_id: string;
+  site_deleted: boolean;
+  checkpoint_deleted: boolean;
+  checkpoint_name: string;
+  cp_lat: number;
+  cp_lng: number;
+  radius_m: number | null;
+  site_name: string;
+  center_lat: number;
+  center_lng: number;
+  site_radius_m: number;
+  owner_user_id: string;
+  round_days: number[];
+  round_every_min: number;
+  round_from: string;
+  round_to: string;
+}
+
+export interface ScanResponse {
+  id: string;
+  at: string;
+  result: 'pass' | 'fail' | 'retry';
+  reason: ScanReason | null;
+  site_name: string | null;
+  checkpoint_name: string | null;
+  progress: { done: number; total: number };
+  distance_site_m: number | null;
+  distance_point_m: number | null;
+  can_report: boolean;
+}
+
+@Injectable()
+export class TourScanService {
+  constructor(
+    @Inject(PG_POOL) private readonly pool: pg.Pool,
+    private readonly codes: CodeAttempts,
+    private readonly notifications: NotificationService,
+  ) {}
+
+  async scan(userId: string, dto: ScanDto, ip: string): Promise<ScanResponse> {
+    const now = new Date();
+    const parsed = parseInput(dto);
+    if (!parsed) throw new AppError(HttpStatus.BAD_REQUEST, 'BAD_QR', 'provide qr_text or code');
+    if (parsed.kind === 'code') await this.codes.check(ip);
+
+    const qr = parsed.kind === 'qr' ? await this.lookup('token', parsed.value) : await this.lookup('print_code', parsed.value);
+    if (!qr) {
+      if (parsed.kind === 'code') await this.codes.fail(ip);
+      const log = await this.insertLog({
+        userId,
+        method: parsed.kind,
+        raw: parsed.raw,
+        result: 'fail',
+        reason: 'BAD_QR',
+        ip,
+        lat: dto.lat ?? null,
+        lng: dto.lng ?? null,
+        accuracy: dto.accuracy ?? null,
+      });
+      return {
+        id: log,
+        at: now.toISOString(),
+        result: 'fail',
+        reason: 'BAD_QR',
+        site_name: null,
+        checkpoint_name: null,
+        progress: { done: 0, total: 0 },
+        distance_site_m: null,
+        distance_point_m: null,
+        can_report: false,
+      };
+    }
+    if (parsed.kind === 'code') await this.codes.succeed(ip);
+
+    const site: SiteRow = {
+      tour_site_id: qr.site_id,
+      owner_user_id: qr.owner_user_id,
+      name: qr.site_name,
+      center_lat: qr.center_lat,
+      center_lng: qr.center_lng,
+      radius_m: qr.site_radius_m,
+      round_days: qr.round_days,
+      round_every_min: qr.round_every_min,
+      round_from: qr.round_from,
+      round_to: qr.round_to,
+      schedule_changed_date: qr.created_date,
+      created_date: qr.created_date,
+      updated_date: qr.created_date,
+      deleted_date: qr.site_deleted ? qr.created_date : null,
+    };
+    const assigned = qr.site_deleted ? false : await isAssigned(this.pool, userId, qr.site_id);
+    const round = assigned && !qr.site_deleted ? currentRound(scheduleOf(site), now) : null;
+    let passedThisRound = false;
+    if (round) {
+      const { rows } = await this.pool.query(
+        `SELECT 1 FROM app.tour_scan_log_tb
+         WHERE user_id = $1 AND tour_checkpoint_id = $2 AND result = 'pass'
+           AND created_date >= $3 AND created_date < $4 LIMIT 1`,
+        [userId, qr.tour_checkpoint_id, round.start, round.end],
+      );
+      passedThisRound = rows.length > 0;
+    }
+
+    const verdict = judgeScan({
+      qr: { status: qr.status, checkpointDeleted: qr.checkpoint_deleted },
+      assigned,
+      inRound: round !== null,
+      lat: dto.lat ?? null,
+      lng: dto.lng ?? null,
+      accuracy: dto.accuracy ?? null,
+      site: { lat: qr.center_lat, lng: qr.center_lng, radius_m: qr.site_radius_m },
+      checkpoint: { lat: qr.cp_lat, lng: qr.cp_lng, radius_m: qr.radius_m },
+      passedThisRound,
+    });
+
+    const logId = await this.insertLog({
+      userId,
+      siteId: qr.site_id,
+      checkpointId: qr.tour_checkpoint_id,
+      qrId: qr.tour_qr_code_id,
+      method: parsed.kind,
+      raw: parsed.raw,
+      lat: dto.lat ?? null,
+      lng: dto.lng ?? null,
+      accuracy: dto.accuracy ?? null,
+      distanceSite: verdict.distance_site_m,
+      distancePoint: verdict.distance_point_m,
+      result: verdict.result,
+      reason: verdict.reason,
+      roundStart: round?.start ?? null,
+      ip,
+    });
+
+    const progress = round ? await this.progress(qr.site_id, round.start, round.end) : { done: 0, total: await this.total(qr.site_id) };
+    const reveal = assigned; // ไม่บอกชื่อสถานที่/จุดให้คนที่ไม่ได้ถูกมอบหมาย
+    return {
+      id: logId,
+      at: now.toISOString(),
+      result: verdict.result,
+      reason: verdict.reason,
+      site_name: reveal ? qr.site_name : null,
+      checkpoint_name: reveal ? qr.checkpoint_name : null,
+      progress,
+      distance_site_m: verdict.distance_site_m,
+      distance_point_m: verdict.distance_point_m,
+      can_report: verdict.result === 'pass',
+    };
+  }
+
+  async mySites(userId: string) {
+    const { rows } = await this.pool.query<SiteRow>(GUARD_SITES_SQL, [userId]);
+    const now = new Date();
+    return Promise.all(
+      rows.map(async (s) => {
+        const round = currentRound(scheduleOf(s), now);
+        return {
+          id: s.tour_site_id,
+          name: s.name,
+          progress: round ? await this.progress(s.tour_site_id, round.start, round.end) : { done: 0, total: await this.total(s.tour_site_id) },
+          current_round: roundJson(round),
+          next_round: roundJson(nextRound(scheduleOf(s), now)),
+        };
+      }),
+    );
+  }
+
+  async mySite(userId: string, siteId: string) {
+    if (!(await isAssigned(this.pool, userId, siteId))) throw new NotFoundException();
+    const { rows } = await this.pool.query<SiteRow>(
+      `SELECT * FROM app.tour_site_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
+      [siteId],
+    );
+    const s = rows[0];
+    if (!s) throw new NotFoundException();
+    const now = new Date();
+    const round = currentRound(scheduleOf(s), now);
+    const { rows: points } = await this.pool.query<CheckpointRow & { done: boolean; has_issue: boolean }>(
+      `SELECT c.*,
+         EXISTS (SELECT 1 FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id
+                 AND l.result = 'pass' AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
+         EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue
+       FROM app.tour_checkpoint_tb c
+       WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL ORDER BY c.name`,
+      [siteId, round?.start ?? null, round?.end ?? null],
+    );
+    return {
+      id: s.tour_site_id,
+      name: s.name,
+      center: { lat: s.center_lat, lng: s.center_lng },
+      radius_m: s.radius_m,
+      progress: round ? await this.progress(siteId, round.start, round.end) : { done: 0, total: points.length },
+      current_round: roundJson(round),
+      next_round: roundJson(nextRound(scheduleOf(s), now)),
+      checkpoints: points.map((p) => ({
+        id: p.tour_checkpoint_id,
+        name: p.name,
+        note: p.note,
+        lat: p.lat,
+        lng: p.lng,
+        radius_m: p.radius_m,
+        status: p.done ? 'done' : p.has_issue ? 'issue' : 'todo',
+      })),
+    };
+  }
+
+  async reportIssue(userId: string, scanId: string, note: string) {
+    const { rows } = await this.pool.query<{
+      tour_scan_log_id: string;
+      user_id: string;
+      tour_site_id: string;
+      tour_checkpoint_id: string;
+      result: string;
+      created_date: Date;
+      owner_user_id: string;
+      site_name: string;
+      checkpoint_name: string;
+      guard_name: string;
+      existing: boolean;
+    }>(
+      `SELECT l.*, s.owner_user_id, s.name AS site_name, c.name AS checkpoint_name, u.display_name AS guard_name,
+              EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_scan_log_id = l.tour_scan_log_id) AS existing
+       FROM app.tour_scan_log_tb l
+       JOIN app.tour_site_tb s ON s.tour_site_id = l.tour_site_id
+       JOIN app.tour_checkpoint_tb c ON c.tour_checkpoint_id = l.tour_checkpoint_id
+       JOIN app.user_tb u ON u.user_id = l.user_id
+       WHERE l.tour_scan_log_id = $1 AND l.user_id = $2`,
+      [scanId, userId],
+    );
+    const s = rows[0];
+    if (!s || s.result !== 'pass') throw new NotFoundException();
+    if (Date.now() - s.created_date.getTime() > 30 * 60_000) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'ISSUE_REPORT_EXPIRED', 'you can report a problem within 30 minutes of the scan');
+    }
+    if (s.existing) throw new AppError(HttpStatus.CONFLICT, 'ISSUE_ALREADY_REPORTED', 'a problem was already reported for this scan');
+
+    const { rows: ins } = await this.pool.query<{ tour_issue_id: string }>(
+      `INSERT INTO app.tour_issue_tb (tour_scan_log_id, tour_site_id, tour_checkpoint_id, user_id, note)
+       VALUES ($1,$2,$3,$4,$5) RETURNING tour_issue_id`,
+      [scanId, s.tour_site_id, s.tour_checkpoint_id, userId, note.trim()],
+    );
+    await this.notifications.notify([s.owner_user_id], {
+      type: 'tour_issue',
+      data: {
+        site_name: s.site_name,
+        checkpoint_name: s.checkpoint_name,
+        guard_name: s.guard_name,
+        note: note.trim().slice(0, 120),
+      },
+      link: `/site/s/${s.tour_site_id}/log?tab=issues`,
+      tag: `tour-issue-${ins[0].tour_issue_id}`,
+    });
+    return { id: ins[0].tour_issue_id };
+  }
+
+  // ── helpers ───────────────────────────────────────────────────────────────
+
+  private async lookup(column: 'token' | 'print_code', value: string): Promise<ScanLookupRow | null> {
+    const { rows } = await this.pool.query<ScanLookupRow>(
+      `SELECT q.*, s.tour_site_id AS site_id, s.name AS site_name, s.owner_user_id,
+              s.center_lat, s.center_lng, s.radius_m AS site_radius_m,
+              s.round_days, s.round_every_min, s.round_from, s.round_to,
+              (s.deleted_date IS NOT NULL) AS site_deleted,
+              c.name AS checkpoint_name, c.lat AS cp_lat, c.lng AS cp_lng, c.radius_m,
+              (c.deleted_date IS NOT NULL) AS checkpoint_deleted
+       FROM app.tour_qr_code_tb q
+       JOIN app.tour_checkpoint_tb c ON c.tour_checkpoint_id = q.tour_checkpoint_id
+       JOIN app.tour_site_tb s ON s.tour_site_id = c.tour_site_id
+       WHERE q.${column} = $1`,
+      [value],
+    );
+    return rows[0] ?? null;
+  }
+
+  private async insertLog(p: {
+    userId: string;
+    siteId?: string;
+    checkpointId?: string;
+    qrId?: string;
+    method: 'qr' | 'code';
+    raw: string | null;
+    lat: number | null;
+    lng: number | null;
+    accuracy: number | null;
+    distanceSite?: number | null;
+    distancePoint?: number | null;
+    result: 'pass' | 'fail' | 'retry';
+    reason: string | null;
+    roundStart?: Date | null;
+    ip: string;
+  }): Promise<string> {
+    const { rows } = await this.pool.query<{ tour_scan_log_id: string }>(
+      `INSERT INTO app.tour_scan_log_tb
+         (user_id, tour_site_id, tour_checkpoint_id, tour_qr_code_id, method, raw, lat, lng, accuracy_m,
+          distance_site_m, distance_point_m, result, reason, round_start_date, ip)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       RETURNING tour_scan_log_id`,
+      [
+        p.userId,
+        p.siteId ?? null,
+        p.checkpointId ?? null,
+        p.qrId ?? null,
+        p.method,
+        p.raw,
+        p.lat,
+        p.lng,
+        p.accuracy,
+        p.distanceSite ?? null,
+        p.distancePoint ?? null,
+        p.result,
+        p.reason,
+        p.roundStart ?? null,
+        p.ip,
+      ],
+    );
+    return String(rows[0].tour_scan_log_id);
+  }
+
+  private async progress(siteId: string, start: Date, end: Date) {
+    const { rows } = await this.pool.query<{ done: string; total: string }>(
+      `SELECT count(DISTINCT c.tour_checkpoint_id) AS total, count(DISTINCT l.tour_checkpoint_id) FILTER (WHERE l.result = 'pass') AS done
+       FROM app.tour_checkpoint_tb c
+       LEFT JOIN app.tour_scan_log_tb l ON l.tour_checkpoint_id = c.tour_checkpoint_id
+         AND l.result = 'pass' AND l.created_date >= $2 AND l.created_date < $3
+       WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL`,
+      [siteId, start, end],
+    );
+    return { done: Number(rows[0]?.done ?? 0), total: Number(rows[0]?.total ?? 0) };
+  }
+
+  private async total(siteId: string): Promise<number> {
+    const { rows } = await this.pool.query<{ n: string }>(
+      `SELECT count(*) AS n FROM app.tour_checkpoint_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
+      [siteId],
+    );
+    return Number(rows[0].n);
+  }
+}
+
+/** รับทั้งลิงก์เต็ม `/p/<token>` และข้อความ QR ดิบ · หรือรหัส 6 ตัว (มี/ไม่มีขีด) */
+function parseInput(dto: ScanDto): { kind: 'qr' | 'code'; value: string; raw: string } | null {
+  if (dto.qr_text?.trim()) {
+    const text = dto.qr_text.trim();
+    const m = text.match(/\/p\/([A-Za-z0-9]{16})(?:$|\?)/) ?? text.match(/^([A-Za-z0-9]{16})$/);
+    if (m) return { kind: 'qr', value: m[1].toUpperCase(), raw: text.slice(0, 200) };
+    return null;
+  }
+  if (dto.code?.trim()) {
+    const code = dto.code.replace(/[\s-]/g, '').toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(code)) return null;
+    return { kind: 'code', value: code, raw: code };
+  }
+  return null;
+}

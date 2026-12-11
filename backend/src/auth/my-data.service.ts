@@ -17,7 +17,7 @@ export const EXPORT_PER_DAY = 3;
 const SESSIONS_LIMIT = 20;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type DeleteBlocker = 'BOX_BOUND' | 'LAST_HEAD' | 'SOS_OPEN' | 'IS_ADMIN';
+export type DeleteBlocker = 'BOX_BOUND' | 'LAST_HEAD' | 'SOS_OPEN' | 'IS_ADMIN' | 'TOUR_SITES';
 
 export interface MySession {
   id: string;
@@ -172,6 +172,19 @@ export class MyDataService {
         ),
       ]);
 
+    const tourSites = await q<Record<string, unknown>>(
+      `SELECT tour_site_id::text AS id, name, created_date FROM app.tour_site_tb WHERE owner_user_id = $1 AND deleted_date IS NULL`,
+    );
+    const tourScans = await q<Record<string, unknown>>(
+      `SELECT tour_scan_log_id::text AS id, tour_site_id::text AS site_id, tour_checkpoint_id::text AS checkpoint_id,
+              method, lat, lng, accuracy_m, result, reason, created_date
+       FROM app.tour_scan_log_tb WHERE user_id = $1 ORDER BY created_date DESC LIMIT 5000`,
+    );
+    const tourIssues = await q<Record<string, unknown>>(
+      `SELECT tour_issue_id::text AS id, tour_site_id::text AS site_id, tour_checkpoint_id::text AS checkpoint_id,
+              note, status, created_date FROM app.tour_issue_tb WHERE user_id = $1 ORDER BY created_date DESC LIMIT 5000`,
+    );
+
     return {
       exported_at: new Date().toISOString(),
       account: account[0] ?? null,
@@ -186,6 +199,7 @@ export class MyDataService {
       notifications,
       terms_acceptances: terms,
       devices: devices.map((d) => ({ device_label: deviceLabel(d.user_agent), first_seen_at: iso(d.created_date), last_seen_at: iso(d.last_seen_date) })),
+      tour: { sites: tourSites, scans: tourScans, issues: tourIssues },
     };
   }
 
@@ -200,12 +214,14 @@ export class MyDataService {
       is_admin: boolean;
       sos_open: boolean;
       last_head: boolean;
+      tour_sites: number;
     }>(
       `SELECT
          (SELECT count(*)::int FROM app.box_tb WHERE owner_user_id = $1) AS boxes,
          (SELECT count(*)::int FROM app.session_tb WHERE user_id = $1 AND revoked_date IS NULL AND expire_date > now()) AS sessions,
          (SELECT count(*)::int FROM app.notification_tb WHERE user_id = $1) AS notifications,
          (SELECT count(*)::int FROM app.push_subscription_tb WHERE user_id = $1) AS push_subscriptions,
+         (SELECT count(*)::int FROM app.tour_site_tb WHERE owner_user_id = $1 AND deleted_date IS NULL) AS tour_sites,
          EXISTS (SELECT 1 FROM app.user_role_tb WHERE user_id = $1 AND role = 'admin') AS is_admin,
          EXISTS (SELECT 1 FROM app.sos_case_tb WHERE status IN ('open','accepted') AND (owner_user_id = $1 OR accepted_by = $1)) AS sos_open,
          EXISTS (
@@ -225,6 +241,7 @@ export class MyDataService {
     if (r.last_head) blockers.push({ code: 'LAST_HEAD' });
     if (r.sos_open) blockers.push({ code: 'SOS_OPEN' });
     if (r.boxes > 0) blockers.push({ code: 'BOX_BOUND' });
+    if (r.tour_sites > 0) blockers.push({ code: 'TOUR_SITES' });
     return {
       counts: { boxes: r.boxes, sessions: r.sessions, notifications: r.notifications, push_subscriptions: r.push_subscriptions },
       blockers,
@@ -263,6 +280,20 @@ export class MyDataService {
       );
       await this.sessions.revokeAll(db, userId);
       await db.query(`DELETE FROM app.push_subscription_tb WHERE user_id = $1`, [userId]);
+      // แพ็กเกจจุดตรวจ: ออกจากสังกัด/มอบหมายทั้งหมด (ยามลบบัญชีได้เอง · เจ้าของมี blocker ถ้ายังมีสถานที่)
+      await db.query(
+        `UPDATE app.tour_guard_tb SET status = CASE WHEN status = 'pending' THEN 'cancelled' ELSE 'ended' END,
+                ended_by = $1, decided_date = COALESCE(decided_date, now())
+         WHERE guard_user_id = $1 AND status IN ('pending','active')`,
+        [userId],
+      );
+      await db.query(`DELETE FROM app.tour_site_guard_tb WHERE guard_user_id = $1`, [userId]);
+      await db.query(`DELETE FROM app.tour_reset_request_tb WHERE user_id = $1 AND status = 'pending'`, [userId]);
+      await db.query(
+        `UPDATE app.tour_owner_request_tb SET status = 'cancelled', decided_date = now()
+         WHERE user_id = $1 AND status = 'pending'`,
+        [userId],
+      );
       return out[0].until;
     });
     await this.auth.resetFails(userId);

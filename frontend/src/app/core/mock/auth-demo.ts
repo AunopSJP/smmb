@@ -11,7 +11,7 @@ export type SigninError = 'INVALID_CREDENTIALS' | 'ACCOUNT_LOCKED';
 export type SignupError = 'PHONE_TAKEN' | 'GROUP_CODE_INVALID' | 'TERMS_NOT_ACCEPTED';
 export type AddRoleError = 'ROLE_EXISTS' | 'ADMIN_ROLE_EXCLUSIVE' | 'GROUP_CODE_INVALID' | 'TERMS_NOT_ACCEPTED' | 'INVALID';
 export type ActivateError = 'QR_INVALID' | 'BOX_ALREADY_OWNED';
-export type DemoAccountRole = 'owner' | 'officer' | 'head' | 'admin' | 'technician';
+export type DemoAccountRole = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'site_owner' | 'guard';
 
 interface DemoAccount {
   phone: string;
@@ -41,6 +41,8 @@ export const ROLE_HOME: Record<DemoAccountRole, string> = {
   head: '/agency',
   admin: '/admin',
   technician: '/technician',
+  site_owner: '/site',
+  guard: '/guard',
 };
 
 /** เบอร์: ตัดขีด/ช่องว่าง · +66 → 0 · ต้องเป็น 0 + 9 หลัก (api.md §2) */

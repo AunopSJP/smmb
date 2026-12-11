@@ -192,7 +192,7 @@ export interface AdminUser {
   display_name: string;
   phone: string;
   status: 'active' | 'disabled';
-  roles: { role: 'admin' | 'owner' | 'officer' | 'technician'; level: number; status: 'active' | 'disabled' }[];
+  roles: { role: 'admin' | 'owner' | 'officer' | 'technician' | 'site_owner' | 'guard'; level: number; status: 'active' | 'disabled' }[];
   agency: { id: string; name: string; status: string; is_head: boolean } | null;
   created_at: string;
   /** มีค่าเฉพาะบัญชีที่ผู้ใช้ขอลบและยังอยู่ในช่วงพัก (เรียกด้วย `deleted=pending`) */

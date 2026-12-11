@@ -135,12 +135,14 @@ export class NotifSettings {
     return fmtDate(iso, this.i18n.lang());
   }
 
-  protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin'>(() => {
+  protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin' | 'site_owner' | 'guard'>(() => {
     const roles = this.session.me()?.roles ?? [];
     if (roles.includes('admin')) return 'admin';
     if (roles.includes('head')) return 'head';
     if (roles.includes('officer')) return 'officer';
-    return 'owner';
+    if (roles.includes('owner')) return 'owner';
+    if (roles.includes('site_owner')) return 'site_owner';
+    return 'guard';
   });
 
   protected readonly roleLabel = computed<Tr>(() => {
@@ -151,6 +153,10 @@ export class NotifSettings {
         return { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' };
       case 'officer':
         return { th: 'เจ้าหน้าที่', en: 'Officer' };
+      case 'site_owner':
+        return { th: 'เจ้าของสถานที่', en: 'Site owner' };
+      case 'guard':
+        return { th: 'ยาม', en: 'Guard' };
       default:
         return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
     }
@@ -160,7 +166,9 @@ export class NotifSettings {
   protected readonly caption = computed(() => (this.role() === 'head' || this.role() === 'officer' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
 
   protected readonly required = computed(() => this.role() === 'officer' || this.role() === 'head');
-  protected readonly back = computed(() => screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : 'H13'));
+  protected readonly back = computed(() =>
+    screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : this.role() === 'site_owner' ? 'P08' : this.role() === 'guard' ? 'G07' : 'H13'),
+  );
 
   private readonly all: Option[] = [
     { type: 'inspected', label: { th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer inspection' }, hint: { th: 'ทุกครั้งที่ตรวจผ่านหน้าตู้', en: 'Each time the mailbox is checked' } },
@@ -173,6 +181,8 @@ export class NotifSettings {
     { type: 'plan_expiring', label: { th: 'แพ็กเกจใกล้หมดอายุ', en: 'Plan expiring' }, hint: { th: 'เตือนก่อนหมด 7 วัน', en: '7 days before it ends' } },
     { type: 'box_service_opened', label: { th: 'ตู้เปิดให้บริการอีกครั้ง', en: 'Mailbox service resumed' }, hint: { th: 'หลังหยุดให้บริการชั่วคราว', en: 'After a temporary pause' } },
     { type: 'box_service_closed', label: { th: 'ตู้หยุดให้บริการ', en: 'Mailbox service paused' }, hint: { th: 'เมื่อผู้ดูแลระบบปิดตู้ชั่วคราว', en: 'When an admin pauses the box' } },
+    { type: 'tour_missed', label: { th: 'รอบตรวจมีจุดพลาด', en: 'Missed checkpoints' }, hint: { th: 'เมื่อจบรอบแล้วยังมีจุดที่ไม่มีใครสแกน', en: 'When a round ends with unscanned checkpoints' } },
+    { type: 'tour_issue', label: { th: 'ยามแจ้งปัญหา', en: 'Guard reported a problem' }, hint: { th: 'ข้อความจากยามหลังตรวจผ่าน', en: 'A note from a guard after a scan' } },
   ];
 
   protected readonly mutable = computed<Option[]>(() => {
@@ -183,7 +193,11 @@ export class NotifSettings {
           ? ['sos_taken']
           : this.role() === 'head'
             ? ['sos_taken', 'qr_health', 'technician_scheduled', 'technician_done']
-            : ['qr_health', 'technician_scheduled', 'technician_done', 'plan_expiring', 'box_service_opened', 'box_service_closed'],
+            : this.role() === 'site_owner'
+              ? ['tour_missed', 'tour_issue']
+              : this.role() === 'guard'
+                ? []
+                : ['qr_health', 'technician_scheduled', 'technician_done', 'plan_expiring', 'box_service_opened', 'box_service_closed'],
     );
     return this.all.filter((o) => types.has(o.type));
   });

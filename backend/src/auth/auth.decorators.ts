@@ -7,7 +7,7 @@ export const IS_PUBLIC = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
 /** บทบาทที่ route ต้องใช้ (มีอย่างใดอย่างหนึ่งก็พอ) */
-export type RequiredRole = 'owner' | 'officer' | 'head' | 'admin' | 'technician';
+export type RequiredRole = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'site_owner' | 'guard';
 export const ROLES = 'roles';
 export const RequireRole = (...roles: RequiredRole[]) => SetMetadata(ROLES, roles);
 

@@ -210,12 +210,14 @@ export class MyData {
     canSubmitDelete({ typed: this.typed(), password: this.password(), lang: this.i18n.lang(), blockers: this.preview()?.blockers ?? [], busy: this.busy() }),
   );
 
-  protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin'>(() => {
+  protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin' | 'site_owner' | 'guard'>(() => {
     const roles = this.session.me()?.roles ?? [];
     if (roles.includes('admin')) return 'admin';
     if (roles.includes('head')) return 'head';
     if (roles.includes('officer')) return 'officer';
-    return 'owner';
+    if (roles.includes('owner')) return 'owner';
+    if (roles.includes('site_owner')) return 'site_owner';
+    return 'guard';
   });
   protected readonly roleLabel = computed<Tr>(() => {
     switch (this.role()) {
@@ -225,13 +227,19 @@ export class MyData {
         return { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' };
       case 'officer':
         return { th: 'เจ้าหน้าที่', en: 'Officer' };
+      case 'site_owner':
+        return { th: 'เจ้าของสถานที่', en: 'Site owner' };
+      case 'guard':
+        return { th: 'ยาม', en: 'Guard' };
       default:
         return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
     }
   });
   /** เจ้าหน้าที่/หัวหน้า: บรรทัดบนเป็นชื่อหน่วยงานเหมือนหน้าตั้งค่า */
   protected readonly caption = computed(() => (this.role() === 'officer' || this.role() === 'head' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
-  protected readonly back = computed(() => screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : 'H13'));
+  protected readonly back = computed(() =>
+    screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : this.role() === 'site_owner' ? 'P08' : this.role() === 'guard' ? 'G07' : 'H13'),
+  );
 
   constructor() {
     void this.check();

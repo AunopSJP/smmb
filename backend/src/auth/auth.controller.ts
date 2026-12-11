@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Inject, Param, Patch, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import pg from 'pg';
 import { PG_POOL } from '../db/db.module.js';
+import { AppError } from '../common/http-exception.filter.js';
 import { RateLimit } from '../rate-limit/rate-limit.guard.js';
 import { Auth, Public, RequireRole } from './auth.decorators.js';
 import { AllowDuringSetup } from './account-setup.guard.js';
@@ -206,7 +207,14 @@ export class MeController {
   @HttpCode(HttpStatus.OK)
   @Post('terms')
   async acceptTerms(@Auth() auth: AuthContext, @Body() dto: AcceptTermsDto, @Req() req: Request): Promise<Me> {
-    await this.terms.assertCurrent(this.pool, dto.terms_version);
+    // รองรับทั้งฉบับกลาง (global) และฉบับของแพ็กเกจจุดตรวจ (tour) — ต้องเป็นฉบับปัจจุบันของ scope ใด scope หนึ่ง
+    const [isGlobal, isTour] = await Promise.all([
+      this.terms.isCurrent(this.pool, dto.terms_version, 'global'),
+      this.terms.isCurrent(this.pool, dto.terms_version, 'tour'),
+    ]);
+    if (!isGlobal && !isTour) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'TERMS_NOT_ACCEPTED', 'accept the current terms to continue');
+    }
     await this.terms.accept(this.pool, auth.userId, dto.terms_version, meta(req));
     return this.me.build(auth.userId, undefined, auth.sessionId);
   }
@@ -230,7 +238,7 @@ export class TermsController {
 
   @Public()
   @Get('current')
-  current(): Promise<CurrentTerms> {
-    return this.terms.current();
+  current(@Query('scope') scope?: string): Promise<CurrentTerms> {
+    return this.terms.current(undefined, scope === 'tour' ? 'tour' : 'global');
   }
 }

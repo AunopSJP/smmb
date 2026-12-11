@@ -57,7 +57,7 @@ export const DEFAULT_PREFS: Prefs = {
 export interface Me {
   id: string;
   roles: RequiredRole[];
-  levels: Partial<Record<'owner' | 'officer' | 'admin' | 'technician', number>>;
+  levels: Partial<Record<'owner' | 'officer' | 'admin' | 'technician' | 'site_owner' | 'guard', number>>;
   status: 'active' | 'disabled';
   agency_status: 'pending' | 'active' | 'rejected' | 'disabled' | 'suspended' | null;
   name: string;
@@ -70,12 +70,16 @@ export interface Me {
   must_change_password: boolean;
   /** ข้อตกลงเปลี่ยนแล้วยังไม่กดยอมรับ → client ไปหน้า A13 (route อื่นตอบ 403 TERMS_UPDATE_REQUIRED) */
   terms_update_required: boolean;
+  /** ข้อตกลงของแพ็กเกจจุดตรวจ (scope tour) ที่ยังไม่ยอมรับ — บล็อกเฉพาะพื้นที่ /site /guard */
+  terms_tour_required: boolean;
+  /** สถานะคำขอเปิดใช้แพ็กเกจจุดตรวจล่าสุด (P00) — null = ไม่เคยขอ */
+  tour_request_status: 'pending' | 'approved' | 'rejected' | 'cancelled' | null;
   perm_version: number;
   /** รายละเอียดเพิ่มที่ผู้ใช้กรอกเอง (✅ 2026-11-06) — ของตัวเองเท่านั้น */
   profile: Record<string, unknown>;
 }
 
-const ROLE_ORDER: RequiredRole[] = ['owner', 'officer', 'head', 'admin', 'technician'];
+const ROLE_ORDER: RequiredRole[] = ['owner', 'officer', 'head', 'admin', 'technician', 'site_owner', 'guard'];
 
 @Injectable()
 export class MeService {
@@ -178,6 +182,12 @@ export class MeService {
     if (!u) throw new Error(`user ${userId} not found`);
     const access = await this.access.load(userId, db);
     const termsUpdateRequired = await this.terms.needsAcceptance(db, userId);
+    const hasTourRole = access.roles.has('site_owner') || access.roles.has('guard');
+    const termsTourRequired = hasTourRole ? await this.terms.needsAcceptance(db, userId, 'tour') : false;
+    const { rows: tourReq } = await db.query<{ status: Me['tour_request_status'] }>(
+      `SELECT status FROM app.tour_owner_request_tb WHERE user_id = $1 ORDER BY created_date DESC LIMIT 1`,
+      [userId],
+    );
     const subscribed = sessionId
       ? (
           await db.query(`SELECT 1 FROM app.push_subscription_tb WHERE session_id = $1 LIMIT 1`, [sessionId])
@@ -208,6 +218,8 @@ export class MeService {
       push: { subscribed },
       must_change_password: u.must_change_password,
       terms_update_required: termsUpdateRequired,
+      terms_tour_required: termsTourRequired,
+      tour_request_status: tourReq[0]?.status ?? null,
       perm_version: u.perm_version,
       profile: u.profile ?? {},
     };

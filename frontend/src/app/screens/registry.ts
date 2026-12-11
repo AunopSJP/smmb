@@ -4,7 +4,7 @@ import type { IconName } from '../shared/icon';
 // รายการหน้าจอทั้งหมด — รหัสตรงกับ wireframe (docs/HANDOFF.md §4.1) และ error ใน api.md
 // หน้าที่ยังไม่ได้ทำจริงจะแสดงเป็นหน้าโครง (ชื่อ + คำอธิบาย + ปุ่มไปหน้าถัดไป) เหมือน prototype
 
-export type Area = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'rider' | 'auth';
+export type Area = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'rider' | 'auth' | 'site' | 'guard';
 
 export interface ScreenDef {
   code: string;
@@ -41,6 +41,8 @@ export const AREA_PREFIX: Record<Area, string> = {
   technician: 'technician',
   rider: 'r',
   auth: 'auth',
+  site: 'site',
+  guard: 'guard',
 };
 
 export const AREA_LABEL: Record<Area, Tr> = {
@@ -51,6 +53,8 @@ export const AREA_LABEL: Record<Area, Tr> = {
   technician: { th: 'ช่างติดตั้ง', en: 'Installer' },
   rider: { th: 'ไรเดอร์', en: 'Rider' },
   auth: { th: 'เข้าสู่ระบบ / สมัคร', en: 'Sign-in / sign-up' },
+  site: { th: 'เจ้าของสถานที่', en: 'Site owner' },
+  guard: { th: 'ยาม', en: 'Guard' },
 };
 
 /** แท็บล่างของแต่ละบทบาท — ตาม wireframe */
@@ -77,6 +81,15 @@ export const TABS: Partial<Record<Area, TabDef[]>> = {
     { code: 'D03', icon: 'box', label: { th: 'ตู้', en: 'Boxes' } },
     { code: 'D09', icon: 'user', label: { th: 'ผู้ใช้', en: 'Users' } },
     { code: 'D16', icon: 'settings', label: { th: 'ระบบ', en: 'System' } },
+  ],
+  site: [
+    { code: 'P01', icon: 'pin', label: { th: 'สถานที่', en: 'Sites' } },
+    { code: 'P07', icon: 'user', label: { th: 'ยาม', en: 'Guards' } },
+    { code: 'P08', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
+  ],
+  guard: [
+    { code: 'G01', icon: 'home', label: { th: 'หน้าหลัก', en: 'Home' } },
+    { code: 'G07', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
   ],
 };
 
@@ -120,6 +133,27 @@ export const SCREENS: ScreenDef[] = [
   s('H15', 'owner', 'family', 'สมาชิกในบ้าน', 'Family members', { proposal: true, next: ['H15-b', 'H15-c'] }),
   s('H15-b', 'owner', 'family/invite', 'เชิญสมาชิก', 'Invite a member', { proposal: true }),
   s('H15-c', 'owner', 'family/member-home', 'หน้าหลักของสมาชิก', 'Member home', { proposal: true }),
+
+  // ── แพ็กเกจจุดตรวจ: เจ้าของสถานที่ (P) / ยาม (G) ───────────
+  s('P01', 'site', '', 'สถานที่', 'Sites', { next: ['P02', 'P03', 'P07', 'P09'] }),
+  s('P02', 'site', 'new', 'เพิ่มสถานที่', 'New site', { noTabs: true }),
+  s('P00', 'site', 'pending', 'รออนุมัติ', 'Waiting for approval', { noTabs: true }),
+  s('P03', 'site', 's/:id', 'ภาพรวมสถานที่', 'Site overview', { noTabs: true, next: ['P04', 'P05', 'P06'] }),
+  s('P04', 'site', 's/:id/edit', 'แก้ไขสถานที่', 'Edit site', { noTabs: true }),
+  s('P05', 'site', 's/:id/qr', 'พิมพ์ QR', 'Print QR', { noTabs: true }),
+  s('P06', 'site', 's/:id/log', 'บันทึก', 'Logs', { noTabs: true }),
+  s('P07', 'site', 'guards', 'ยาม', 'Guards'),
+  s('P08', 'site', 'settings', 'ตั้งค่า', 'Settings'),
+  s('P09', 'site', 'notifications', 'แจ้งเตือน', 'Notifications', { noTabs: true }),
+  s('G01', 'guard', '', 'หน้าหลัก', 'Home', { next: ['G02', 'G04', 'G07'] }),
+  s('G02', 'guard', 'scan', 'สแกนจุดตรวจ', 'Scan checkpoint', { noTabs: true, next: ['G03'] }),
+  s('G03', 'guard', 'result', 'ผลการสแกน', 'Scan result', { noTabs: true }),
+  s('G04', 'guard', 'site/:id', 'จุดตรวจของสถานที่', 'Site checkpoints', { noTabs: true }),
+  s('G05', 'guard', 'issue/:scanId', 'แจ้งปัญหา', 'Report a problem', { noTabs: true }),
+  s('G06', 'guard', 'invites', 'คำชวนเป็นยาม', 'Guard invites', { noTabs: true }),
+  s('G07', 'guard', 'settings', 'ตั้งค่า', 'Settings'),
+  s('A17', 'auth', 'signup/site-owner', 'สมัคร · เจ้าของสถานที่', 'Sign up · site owner', { waitingDecision: false, next: ['P00'] }),
+  s('D18', 'admin', 'tour', 'คำขอแพ็กเกจจุดตรวจ', 'Guard-tour requests', { noTabs: true }),
 
   // ── เจ้าหน้าที่ ─────────────────────────────────────────────
   // สถานะหน้าหลัก O01-b/c/d/e: /officer?state=sos_incoming|handling|off_hours|all_done
