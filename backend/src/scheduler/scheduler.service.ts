@@ -9,6 +9,7 @@ import { DELETE_RECOVERY_DAYS } from '../auth/my-data.service.js';
 import { withTx } from '../db/tx.js';
 import { NotificationService } from '../push/notification.service.js';
 import { TourRoundService } from '../tour/tour-round.service.js';
+import { PlanService } from '../plan/plan.service.js';
 
 const TICK_MS = 60_000;
 /** ไม่มี long-poll เกินนี้ระหว่างเวลาตรวจ = ตู้หลุด (design §8) */
@@ -52,6 +53,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     private readonly configs: BoxConfigService,
     private readonly notifications: NotificationService,
     private readonly tourRounds: TourRoundService,
+    private readonly plans: PlanService,
   ) {}
 
   onModuleInit(): void {
@@ -77,6 +79,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
         await this.safely('cleanup', () => this.cleanup());
         await this.safely('anonymize', () => this.anonymizeDeleted());
         await this.safely('plans', () => this.watchPlans());
+      await this.safely('plan-expiry', () => this.plans.revertExpired(now));
         await this.safely('addresses', () => this.watchAddresses());
         await this.safely('qr-swap', () => this.watchBackupSwaps(now));
       }
@@ -298,6 +301,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       );
       total += await run(`DELETE FROM app.tour_scan_log_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
       total += await run(`DELETE FROM app.tour_round_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
+      await run(`DELETE FROM app.plan_payment_slip_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
       await run(`UPDATE app.tour_guard_invite_tb SET status = 'expired', decided_date = now()
                  WHERE status = 'pending' AND expires_date < now()`);
       total += await run(`DELETE FROM app.data_access_log_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);

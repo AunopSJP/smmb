@@ -128,6 +128,7 @@ export const SCREENS: ScreenDef[] = [
   s('H13-b', 'owner', 'settings/wifi', 'เปลี่ยน Wi-Fi', 'Change Wi-Fi', { next: ['H13-c'] }),
   s('H13-c', 'owner', 'settings/technician', 'แจ้งช่าง', 'Request a technician'),
   s('H13-d', 'owner', 'settings/display', 'การแสดงผล', 'Display'),
+  s('H13-e', 'owner', 'settings/plan', 'แพ็กเกจ', 'Plan', { noTabs: true }),
   s('H14', 'owner', 'notifications', 'แจ้งเตือน', 'Notifications'),
   s('H16', 'owner', 'agencies', 'หน่วยงานใกล้บ้าน', 'Agencies near you', { noTabs: true }),
   s('H15', 'owner', 'family', 'สมาชิกในบ้าน', 'Family members', { proposal: true, next: ['H15-b', 'H15-c'] }),

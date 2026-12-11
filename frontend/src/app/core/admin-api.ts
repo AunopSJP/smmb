@@ -253,6 +253,9 @@ export interface AdminPlan {
   features: Record<string, number | boolean>;
   is_default: boolean;
   is_active: boolean;
+  is_self_serve: boolean;
+  price_amount: number;
+  billing_period: 'month' | 'year' | null;
   owners_count: number;
 }
 
@@ -434,7 +437,17 @@ export class AdminApi {
   }
   updatePlan(
     code: string,
-    input: { is_default?: boolean; is_active?: boolean; name_th?: string; name_en?: string; price_note?: string | null },
+    input: {
+      is_default?: boolean;
+      is_active?: boolean;
+      is_self_serve?: boolean;
+      name_th?: string;
+      name_en?: string;
+      price_note?: string | null;
+      price_amount?: number;
+      billing_period?: 'month' | 'year' | null;
+      features?: Record<string, number | boolean>;
+    },
   ): Promise<AdminPlan> {
     return firstValueFrom(this.http.patch<AdminPlan>(`/api/v1/admin/plans/${encodeURIComponent(code)}`, input));
   }

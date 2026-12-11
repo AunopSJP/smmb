@@ -1,0 +1,234 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { apiError } from '../../core/api';
+import { I18n, type Tr } from '../../core/i18n';
+import { PlanApi, type PaymentInfo, type PlanOption, type PlanRequest, type PlanOptions } from '../../core/plan-api';
+import { Session } from '../../core/session';
+import { fmtWhen } from '../../core/time';
+import { PageHeader } from '../../shared/page-header';
+const STATUS: Record<PlanRequest['status'], Tr> = {
+  pending_payment: { th: 'รอชำระเงิน/แนบสลิป', en: 'Waiting for payment/slip' },
+  pending_review: { th: 'รอแอดมินตรวจสลิป', en: 'Waiting for slip review' },
+  approved: { th: 'อนุมัติแล้ว', en: 'Approved' },
+  rejected: { th: 'ไม่ผ่าน', en: 'Rejected' },
+  cancelled: { th: 'ยกเลิกแล้ว', en: 'Cancelled' },
+};
+
+/** H13-e · เปลี่ยนแพ็กเกจ (เจ้าของบ้าน) */
+@Component({
+  selector: 'app-owner-plan',
+  imports: [PageHeader],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-page-header [title]="i18n.t({ th: 'แพ็กเกจ', en: 'Plan' })" back="/home/settings" />
+    <div class="stack">
+      @if (options(); as o) {
+        <section class="card">
+          <p class="muted small">{{ i18n.t({ th: 'แพ็กที่ใช้อยู่', en: 'Current plan' }) }}</p>
+          <strong class="text-lg">{{ o.current.name || '—' }}</strong>
+          <p class="muted small">
+            @if (o.current.price_amount) { {{ o.current.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} / {{ periodLabel(o.current.billing_period) }} }
+            @else { {{ i18n.t({ th: 'ฟรี', en: 'Free' }) }} }
+          </p>
+          @if (o.current.ends_at) { <p class="muted small">{{ i18n.t({ th: 'ใช้ได้ถึง', en: 'Valid until' }) }} {{ when(o.current.ends_at) }}</p> }
+          <p class="muted small easy-hide">{{ i18n.t({ th: 'SOS และการตรวจตู้ใช้ได้เสมอ ไม่ขึ้นกับแพ็กเกจ', en: 'SOS and inspections always work, whatever the plan' }) }}</p>
+        </section>
+
+        <h2 class="text-base">{{ i18n.t({ th: 'เปลี่ยนแพ็กเกจ', en: 'Change plan' }) }}</h2>
+        @for (p of o.data; track p.code) {
+          <section class="card">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <strong>{{ p.name }}</strong>
+                <p class="muted small">
+                  @if (p.price_amount) { {{ p.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} / {{ periodLabel(p.billing_period) }} }
+                  @else { {{ i18n.t({ th: 'ฟรี', en: 'Free' }) }} }
+                </p>
+                @if (p.price_note) { <p class="muted small">{{ p.price_note }}</p> }
+                <ul class="m-0 ps-5 small">
+                  @for (f of featureList(p); track f.key) { <li>{{ f.text }}</li> }
+                </ul>
+              </div>
+              @if (p.is_current) { <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'Current' }) }}</span> }
+            </div>
+            @if (!p.is_current) {
+              @if (p.price_amount > 0) {
+                <button class="btn mt-2" [disabled]="busy()" (click)="request(p)">{{ i18n.t({ th: 'ขอเปลี่ยนแพ็กนี้', en: 'Request this plan' }) }}</button>
+              } @else {
+                <button class="btn secondary mt-2" [disabled]="busy()" (click)="switchFree(p)">{{ i18n.t({ th: 'ใช้แพ็กนี้', en: 'Use this plan' }) }}</button>
+              }
+            }
+          </section>
+        }
+
+        @if (payment(); as pay) {
+          <section class="card">
+            <h2 class="text-base">{{ i18n.t({ th: 'วิธีชำระเงิน', en: 'How to pay' }) }}</h2>
+            @if (pay.bank) { <p class="small">{{ i18n.t({ th: 'ธนาคาร', en: 'Bank' }) }}: {{ pay.bank }}</p> }
+            @if (pay.account_no) { <p class="small">{{ i18n.t({ th: 'เลขบัญชี', en: 'Account no.' }) }}: <span class="mono">{{ pay.account_no }}</span></p> }
+            @if (pay.account_name) { <p class="small">{{ i18n.t({ th: 'ชื่อบัญชี', en: 'Account name' }) }}: {{ pay.account_name }}</p> }
+            @if (pay.promptpay) { <p class="small">PromptPay: <span class="mono">{{ pay.promptpay }}</span></p> }
+            @if (pay.note) { <p class="muted small">{{ pay.note }}</p> }
+            @if (activeRequest(); as r) {
+              <p class="small">{{ i18n.t({ th: 'ยอดที่ต้องโอน', en: 'Amount' }) }}: <strong>{{ r.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }}</strong></p>
+              <label class="field">
+                <span>{{ i18n.t({ th: 'แนบสลิป (JPG/PNG/WebP ไม่เกิน 2 MB)', en: 'Attach slip (JPG/PNG/WebP up to 2 MB)' }) }}</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pickSlip($event)" />
+              </label>
+              @if (r.has_slip) { <p class="ok-text small">{{ i18n.t({ th: 'แนบสลิปแล้ว — รอแอดมินตรวจ', en: 'Slip attached — waiting for review' }) }}</p> }
+              <button class="btn secondary small mt-1" (click)="cancel(r)">{{ i18n.t({ th: 'ยกเลิกคำขอ', en: 'Cancel request' }) }}</button>
+            }
+          </section>
+        }
+
+        @if (requests().length) {
+          <section class="card">
+            <h2 class="text-base">{{ i18n.t({ th: 'คำขอของฉัน', en: 'My requests' }) }}</h2>
+            @for (r of requests(); track r.id) {
+              <div class="row">
+                <div class="min-w-0">
+                  <strong>{{ r.to_plan_name }}</strong>
+                  <p class="muted small">{{ i18n.t(STATUS[r.status]) }} · {{ when(r.created_at) }}</p>
+                  @if (r.reason) { <p class="danger-text small">{{ r.reason }}</p> }
+                </div>
+                @if (r.has_slip) { <button class="btn secondary small" (click)="viewSlip(r)">{{ i18n.t({ th: 'ดูสลิป', en: 'View slip' }) }}</button> }
+              </div>
+            }
+          </section>
+        }
+      } @else {
+        <p class="muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
+      }
+      @if (error(); as e) { <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p> }
+      @if (msg(); as m) { <p class="ok-text small" role="status">{{ i18n.t(m) }}</p> }
+    </div>
+  `,
+})
+export class OwnerPlan implements OnInit {
+  protected readonly i18n = inject(I18n);
+  private readonly api = inject(PlanApi);
+  private readonly session = inject(Session);
+  private readonly router = inject(Router);
+  protected readonly STATUS = STATUS;
+  protected readonly options = signal<PlanOptions | null>(null);
+  protected readonly requests = signal<PlanRequest[]>([]);
+  protected readonly payment = signal<PaymentInfo | null>(null);
+  protected readonly activeRequest = signal<PlanRequest | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<Tr | null>(null);
+  protected readonly msg = signal<Tr | null>(null);
+
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  protected async load(): Promise<void> {
+    try {
+      const o = await this.api.options();
+      this.options.set(o);
+      const requests = await this.api.myRequests();
+      this.requests.set(requests);
+      const active = requests.find((r) => r.status === 'pending_payment' || r.status === 'pending_review') ?? null;
+      this.activeRequest.set(active);
+      this.payment.set(active ? (o.payment ?? null) : null);
+    } catch {
+      this.error.set({ th: 'โหลดแพ็กเกจไม่สำเร็จ', en: 'Could not load plans' });
+    }
+  }
+
+  protected periodLabel(p: 'month' | 'year' | null | undefined): string {
+    return p === 'year' ? this.i18n.t({ th: 'ปี', en: 'year' }) : this.i18n.t({ th: 'เดือน', en: 'month' });
+  }
+
+  protected featureList(p: PlanOption): { key: string; text: string }[] {
+    const out: { key: string; text: string }[] = [];
+    const days = p.features['history_days'];
+    if (typeof days === 'number') out.push({ key: 'history_days', text: this.i18n.t({ th: `ดูย้อนหลัง ${days} วัน`, en: `History for ${days} days` }) });
+    const family = p.features['family_members'];
+    if (typeof family === 'number' && family > 0) out.push({ key: 'family_members', text: this.i18n.t({ th: `สมาชิกในบ้าน ${family} คน`, en: `${family} family members` }) });
+    return out;
+  }
+
+  protected async switchFree(p: PlanOption): Promise<void> {
+    if (!confirm(this.i18n.t({ th: `เปลี่ยนเป็นแพ็ก ${p.name} ทันที?`, en: `Switch to ${p.name} now?` }))) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.api.switchFree(p.code);
+      await this.session.refresh();
+      this.msg.set({ th: 'เปลี่ยนแพ็กเกจแล้ว', en: 'Plan changed' });
+      await this.load();
+    } catch (err) {
+      this.error.set(this.mapError(apiError(err).code));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async request(p: PlanOption): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const out = await this.api.requestChange(p.code);
+      this.payment.set(out.payment);
+      this.activeRequest.set(out.request);
+      this.msg.set({ th: 'สร้างคำขอแล้ว — โอนเงินและแนบสลิปด้านล่าง', en: 'Request created — pay and attach the slip below' });
+      await this.load();
+    } catch (err) {
+      this.error.set(this.mapError(apiError(err).code));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async pickSlip(event: Event): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    const req = this.activeRequest();
+    if (!file || !req) return;
+    if (file.size > 2_000_000 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.error.set({ th: 'สลิปต้องเป็น JPG/PNG/WebP ไม่เกิน 2 MB', en: 'Slip must be JPG/PNG/WebP up to 2 MB' });
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.api.uploadSlip(req.id, file);
+      this.msg.set({ th: 'แนบสลิปแล้ว — รอแอดมินตรวจ', en: 'Slip attached — waiting for review' });
+      await this.load();
+    } catch (err) {
+      this.error.set(this.mapError(apiError(err).code));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async cancel(r: PlanRequest): Promise<void> {
+    if (!confirm(this.i18n.t({ th: 'ยกเลิกคำขอนี้?', en: 'Cancel this request?' }))) return;
+    await this.api.cancel(r.id);
+    await this.load();
+  }
+
+  protected async viewSlip(r: PlanRequest): Promise<void> {
+    try {
+      const blob = await this.api.mySlip(r.id);
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener');
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      this.error.set({ th: 'เปิดสลิปไม่สำเร็จ', en: 'Could not open the slip' });
+    }
+  }
+
+  protected when(iso: string): string {
+    return fmtWhen(iso, this.i18n.lang());
+  }
+
+  private mapError(code: string | null): Tr {
+    if (code === 'PLAN_REQUEST_PENDING') return { th: 'มีคำขอรออยู่แล้ว — แนบสลิปหรือยกเลิกก่อน', en: 'A request is already waiting — attach a slip or cancel it' };
+    if (code === 'PLAN_ALREADY_ACTIVE') return { th: 'แพ็กนี้ใช้อยู่แล้ว', en: 'This plan is already active' };
+    if (code === 'PLAN_NOT_SELECTABLE') return { th: 'แพ็กนี้ไม่เปิดให้เลือกแล้ว', en: 'This plan is no longer offered' };
+    if (code === 'PAYMENT_REQUIRED') return { th: 'แพ็กนี้ต้องชำระเงินก่อน', en: 'This plan needs payment first' };
+    if (code === 'SLIP_INVALID') return { th: 'สลิปไม่ถูกต้อง/ใหญ่เกิน 2 MB', en: 'Invalid slip or larger than 2 MB' };
+    return { th: 'ดำเนินการไม่สำเร็จ ลองอีกครั้ง', en: 'Action failed — try again' };
+  }
+}

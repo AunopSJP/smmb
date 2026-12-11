@@ -39,7 +39,7 @@ export class RejectNulPipe implements PipeTransform {
 }
 
 /** เมธอดที่เปลี่ยนข้อมูลต้องส่ง JSON เท่านั้น — form-urlencoded จากเว็บอื่นทำ login CSRF ได้ (ไม่ต้องผ่าน CORS preflight) */
-const JSON_ONLY_EXEMPT = /^\/(v1\/box\/|api\/v1\/admin\/firmware(\/|$))/;
+const JSON_ONLY_EXEMPT = /^\/(v1\/box\/|api\/v1\/admin\/firmware(\/|$)|api\/v1\/me\/plan-requests\/[^/]+\/slip$)/;
 export function requireJsonBody() {
   return (req: express.Request, res: express.Response, next: express.NextFunction): void => {
     const hasBody = Number(req.headers['content-length'] ?? 0) > 0 || req.headers['transfer-encoding'] !== undefined;
@@ -144,6 +144,12 @@ export function configureApp(app: NestExpressApplication): void {
   // ใช้ req.path (ไม่มี query string) — เดิมใช้ regex กับ req.url ทำให้ URL ที่มี ?query ไม่ match แล้วตกไปใช้เพดาน 16kb
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (/^\/v1\/box\/jobs\/[^/]+\/photo$/.test(req.path)) return rawPhoto(req, res, next);
+    next();
+  });
+  // สลิปโอนเงินของเจ้าของบ้าน — ไบต์ดิบ ≤ 2 MB (ตรวจหัวไฟล์ใน service)
+  const rawSlip = express.raw({ type: () => true, limit: '3mb' });
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.method === 'POST' && /^\/api\/v1\/me\/plan-requests\/[^/]+\/slip$/.test(req.path)) return rawSlip(req, res, next);
     next();
   });
   app.use('/v1/box', express.raw({ type: () => true, limit: '16kb' }));

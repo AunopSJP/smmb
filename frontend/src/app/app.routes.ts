@@ -66,6 +66,7 @@ const BUILT: Record<string, Loader> = {
   'H13-b': () => owner.wifi().then((m) => m.OwnerWifi),
   'H13-c': () => owner.technician().then((m) => m.OwnerTechnician),
   'H13-d': () => owner.display().then((m) => m.OwnerDisplay),
+  'H13-e': () => import('./pages/owner/owner-plan').then((m) => m.OwnerPlan),
   H14: () => import('./pages/owner/owner-notifications').then((m) => m.OwnerNotifications),
   H16: () => import('./pages/owner/owner-agencies').then((m) => m.OwnerAgencies),
   L10: () => import('./pages/head/head-agency-profile').then((m) => m.HeadAgencyProfile),

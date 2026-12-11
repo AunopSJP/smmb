@@ -16,8 +16,14 @@ export interface AdminPlanDto {
   features: Record<string, number | boolean>;
   is_default: boolean;
   is_active: boolean;
+  is_self_serve: boolean;
+  price_amount: number;
+  billing_period: 'month' | 'year' | null;
   owners_count: number;
 }
+
+/** feature ที่ระบบรู้จัก (เพิ่ม key ใหม่ต้องบังคับใช้จริงใน service ที่เกี่ยวข้อง) */
+export const PLAN_FEATURE_KEYS = ['history_days', 'family_members'] as const;
 
 export interface UserPlanDto {
   id: string;
@@ -43,6 +49,7 @@ export class AdminPlanService {
   async list(): Promise<AdminPlanDto[]> {
     const { rows } = await this.pool.query<PlanRow>(
       `SELECT p.plan_code AS code, p.name_th, p.name_en, p.price_note, p.features, p.is_default, p.is_active,
+              p.is_self_serve, p.price_amount, p.billing_period,
               count(DISTINCT up.user_id) FILTER (WHERE tstzrange(up.start_date, up.end_date) @> now())::int AS owners_count
        FROM app.plan_tb p
        LEFT JOIN app.user_plan_tb up ON up.plan_code = p.plan_code
@@ -75,13 +82,28 @@ export class AdminPlanService {
 
   async update(
     code: string,
-    input: { is_default?: boolean; is_active?: boolean; name_th?: string; name_en?: string; price_note?: string | null },
+    input: {
+      is_default?: boolean;
+      is_active?: boolean;
+      is_self_serve?: boolean;
+      name_th?: string;
+      name_en?: string;
+      price_note?: string | null;
+      price_amount?: number;
+      billing_period?: 'month' | 'year' | null;
+      features?: Record<string, number | boolean>;
+    },
     adminId?: string,
   ): Promise<AdminPlanDto> {
     await withTx(this.pool, async (db) => {
       await db.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [DEFAULT_PLAN_LOCK]);
-      const { rows } = await db.query<{ is_active: boolean; is_default: boolean }>(
-        `SELECT is_active, is_default FROM app.plan_tb WHERE plan_code = $1 FOR UPDATE`,
+      const { rows } = await db.query<{
+        is_active: boolean;
+        is_default: boolean;
+        price_amount: number;
+        billing_period: 'month' | 'year' | null;
+      }>(
+        `SELECT is_active, is_default, price_amount, billing_period FROM app.plan_tb WHERE plan_code = $1 FOR UPDATE`,
         [code],
       );
       const current = rows[0];
@@ -113,6 +135,16 @@ export class AdminPlanService {
       if (input.name_th !== undefined) set('name_th', input.name_th.trim());
       if (input.name_en !== undefined) set('name_en', input.name_en.trim());
       if (input.price_note !== undefined) set('price_note', input.price_note?.trim() || null);
+      if (input.is_self_serve !== undefined) set('is_self_serve', input.is_self_serve);
+      if (input.price_amount !== undefined) set('price_amount', input.price_amount);
+      if (input.billing_period !== undefined) set('billing_period', input.billing_period);
+      if (input.features !== undefined) set('features', JSON.stringify(validateFeatures(input.features)));
+      // ราคา/รอบบิลต้องมาคู่กัน — ใช้ค่าที่จะบันทึกจริง (ค่าใหม่หรือค่าเดิม)
+      const price = input.price_amount ?? current.price_amount;
+      const period = input.billing_period !== undefined ? input.billing_period : current.billing_period;
+      if ((price === 0) !== (period === null)) {
+        throw new ConflictException({ code: 'PLAN_BILLING_PAIR_INVALID' });
+      }
       if (sets.length) await db.query(`UPDATE app.plan_tb SET ${sets.join(', ')} WHERE plan_code = $1`, args);
     });
     if (adminId) {
@@ -207,4 +239,22 @@ function isUniqueViolation(error: unknown): boolean {
 
 function isExclusionViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && error.code === '23P01';
+}
+
+/** ตรวจ feature ที่แอดมินแก้: รับเฉพาะ key ที่ระบบรู้จัก และค่าตัวเลข/บูลีนที่สมเหตุสมผล */
+function validateFeatures(input: Record<string, number | boolean>): Record<string, number | boolean> {
+  const out: Record<string, number | boolean> = {};
+  for (const [key, value] of Object.entries(input ?? {})) {
+    if (!(PLAN_FEATURE_KEYS as readonly string[]).includes(key)) {
+      throw new ConflictException({ code: 'PLAN_FEATURES_INVALID' });
+    }
+    if (typeof value === 'boolean') {
+      out[key] = value;
+    } else if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100_000) {
+      out[key] = Math.round(value);
+    } else {
+      throw new ConflictException({ code: 'PLAN_FEATURES_INVALID' });
+    }
+  }
+  return out;
 }

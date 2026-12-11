@@ -11,6 +11,8 @@ export interface PlanInfo {
   code: string;
   name: string;
   price_note: string | null;
+  price_amount?: number;
+  billing_period?: 'month' | 'year' | null;
   status: 'active' | 'expiring' | 'expired' | 'none';
   starts_at: string | null;
   ends_at: string | null;

@@ -250,6 +250,13 @@ async function seed(c) {
   try {
     const terms = (await q(`SELECT terms_version FROM app.terms_tb WHERE published_date <= now() AND scope = 'global' ORDER BY published_date DESC LIMIT 1`)).rows[0]
       ?.terms_version;
+    // แพ็กเสียเงินตัวอย่างสำหรับทดสอบการเปลี่ยนแพ็ก (dev เท่านั้น)
+    await q(
+      `INSERT INTO app.plan_tb
+         (plan_code, name_th, name_en, features, price_note, is_default, sort_order, is_self_serve, price_amount, billing_period)
+       VALUES ('plus', 'พลัส (จำลอง)', 'Plus (demo)', '{"history_days":365,"family_members":5}', '199 บาท/เดือน (จำลอง)', false, 1, true, 199, 'month')
+       ON CONFLICT (plan_code) DO NOTHING`,
+    );
     const user = async (phone, name, houseNo, role) => {
       const id = (
         await q(`INSERT INTO app.user_tb (phone, name, display_name, house_no, password_hash) VALUES ($1, $2, $2, $3, $4) RETURNING user_id`, [

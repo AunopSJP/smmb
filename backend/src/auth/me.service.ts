@@ -13,6 +13,9 @@ export interface PlanInfo {
   /** แปลตามภาษาที่เลือกไว้กับบัญชี */
   name: string;
   price_note: string | null;
+  /** ราคา (บาท · 0 = ฟรี) และรอบบิลของแพ็กที่ใช้อยู่ (ใช้แสดง/ต่ออายุ) */
+  price_amount: number;
+  billing_period: 'month' | 'year' | null;
   status: 'active' | 'expiring' | 'expired' | 'none';
   starts_at: string | null;
   ends_at: string | null;
@@ -100,12 +103,14 @@ export class MeService {
       name_en: string;
       price_note: string | null;
       features: Record<string, number | boolean>;
+      price_amount: number;
+      billing_period: 'month' | 'year' | null;
       start_date: Date;
       end_date: Date | null;
       lang: string | null;
       current: boolean;
     }>(
-      `SELECT p.plan_code, p.name_th, p.name_en, p.price_note, p.features, up.start_date, up.end_date, u.prefs->>'lang' AS lang,
+      `SELECT p.plan_code, p.name_th, p.name_en, p.price_note, p.features, p.price_amount, p.billing_period, up.start_date, up.end_date, u.prefs->>'lang' AS lang,
               (up.start_date <= now() AND (up.end_date IS NULL OR up.end_date > now())) AS current
        FROM app.user_plan_tb up
        JOIN app.plan_tb p ON p.plan_code = up.plan_code
@@ -116,13 +121,15 @@ export class MeService {
       [userId],
     );
     const r = rows[0];
-    if (!r) return { code: '', name: '', price_note: null, status: 'none', starts_at: null, ends_at: null, features: {} };
+    if (!r) return { code: '', name: '', price_note: null, price_amount: 0, billing_period: null, status: 'none', starts_at: null, ends_at: null, features: {} };
     const left = r.end_date ? r.end_date.getTime() - Date.now() : null;
     const status: PlanInfo['status'] = !r.current ? 'expired' : left !== null && left <= PLAN_EXPIRING_DAYS * 86_400_000 ? 'expiring' : 'active';
     return {
       code: r.plan_code,
       name: r.lang === 'en' ? r.name_en : r.name_th,
       price_note: r.price_note,
+      price_amount: r.price_amount,
+      billing_period: r.billing_period,
       status,
       starts_at: r.start_date.toISOString(),
       ends_at: r.end_date?.toISOString() ?? null,

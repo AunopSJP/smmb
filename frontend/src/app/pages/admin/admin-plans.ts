@@ -7,6 +7,7 @@ import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { PageHeader } from '../../shared/page-header';
 import { LoadingRows } from '../../shared/state-view';
+import { AdminPlanPayments } from './admin-plan-payments';
 
 // แพ็กเกจ (แอดมิน) — api.md §9.7 · design §17 · ไม่มีการชำระเงิน แอดมินเป็นคนตั้ง
 
@@ -193,7 +194,7 @@ export class UserPlan {
 
 @Component({
   selector: 'app-admin-plans',
-  imports: [PageHeader, LoadingRows],
+  imports: [PageHeader, LoadingRows, AdminPlanPayments],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'แพ็กเกจ', en: 'Plans' })" [back]="url('D16')" />
@@ -213,7 +214,8 @@ export class UserPlan {
           <span class="text-base text-text-muted">{{ i18n.t({ th: 'แพ็กเริ่มต้น · ผู้ใช้ ', en: 'Default plan · ' }) }}{{ d.owners_count }} {{ i18n.t({ th: 'บัญชี', en: 'accounts' }) }}</span>
         </section>
       }
-      <p class="muted small easy-only">{{ i18n.t({ th: 'ช่วงทดลองมีแค่แพ็กเกจฟรี · SOS และการตรวจตู้ใช้ได้ทุกแพ็ก · ไม่มีการชำระเงิน', en: 'The trial has only the free plan · SOS and inspections work on every plan · no payments' }) }}</p>
+      <p class="muted small easy-only">{{ i18n.t({ th: 'แพ็กฟรีเลือกเองได้ทันที · แพ็กเสียเงินโอน+แนบสลิปแล้วรอแอดมินอนุมัติ · SOS และการตรวจตู้ใช้ได้ทุกแพ็ก', en: 'Free plans switch instantly · paid plans use bank transfer + slip review · SOS and inspections work on every plan' }) }}</p>
+      <app-admin-plan-payments />
       <div class="plans easy-hide grid grid-cols-[repeat(auto-fill,minmax(260px,320px))] justify-start gap-3.5">
         @for (p of plans(); track p.code) {
           @if (editingCode() === p.code) {
@@ -230,6 +232,28 @@ export class UserPlan {
               <label class="field">
                 <span>{{ i18n.t({ th: 'ข้อความราคา (แสดงผลเท่านั้น · เว้นว่างเพื่อล้าง)', en: 'Price note (display only · leave empty to clear)' }) }}</span>
                 <input maxlength="200" [value]="price()" (input)="price.set($any($event.target).value)" />
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="field">
+                  <span>{{ i18n.t({ th: 'ราคา (บาท · 0 = ฟรี)', en: 'Price (THB · 0 = free)' }) }}</span>
+                  <input type="number" min="0" max="1000000" [value]="priceAmount()" (input)="priceAmount.set(+$any($event.target).value)" />
+                </label>
+                <label class="field">
+                  <span>{{ i18n.t({ th: 'รอบบิล', en: 'Billing' }) }}</span>
+                  <select [value]="billingPeriod()" (change)="billingPeriod.set($any($event.target).value)">
+                    <option value="">{{ i18n.t({ th: 'ไม่มี (ฟรี)', en: 'None (free)' }) }}</option>
+                    <option value="month">{{ i18n.t({ th: 'รายเดือน', en: 'Monthly' }) }}</option>
+                    <option value="year">{{ i18n.t({ th: 'รายปี', en: 'Yearly' }) }}</option>
+                  </select>
+                </label>
+              </div>
+              <label class="row">
+                <input type="checkbox" [checked]="selfServe()" (change)="selfServe.set($any($event.target).checked)" />
+                <span>{{ i18n.t({ th: 'ให้เจ้าของบ้านเลือกแพ็กนี้เอง', en: 'Let homeowners choose this plan' }) }}</span>
+              </label>
+              <label class="field">
+                <span>{{ i18n.t({ th: 'features (JSON)', en: 'features (JSON)' }) }}</span>
+                <input class="mono" [value]="featuresJson()" (input)="featuresJson.set($any($event.target).value)" placeholder='{"history_days":30,"family_members":0}' />
               </label>
               <p class="muted small">{{ i18n.t({ th: 'รหัสแพ็กแก้ไม่ได้ · การแก้ชื่อมีผลกับทุกคนที่ใช้แพ็กนี้ทันที', en: 'The code cannot change · renaming applies to everyone on this plan right away' }) }}</p>
               @if (error(); as e) {
@@ -255,6 +279,11 @@ export class UserPlan {
             @if (p.price_note) {
               <p class="price m-0 text-text-muted text-sm">{{ p.price_note }}</p>
             }
+            <p class="muted small m-0">
+              {{ p.price_amount > 0 ? (p.price_amount + ' บาท/' + (p.billing_period === 'year' ? 'ปี' : 'เดือน')) : 'ฟรี' }}
+              · {{ p.is_self_serve ? 'ให้เจ้าของเลือก' : 'แอดมินตั้งให้' }}
+            </p>
+            <p class="muted small m-0">{{ featuresText(p) }}</p>
             <p class="owners mt-1 mx-0 mb-0.5 text-text-muted text-sm"><b class="text-xl text-text tabular-nums">{{ p.owners_count }}</b> {{ i18n.t({ th: 'เจ้าของบ้าน', en: 'owners' }) }}</p>
             <div class="actions flex flex-wrap gap-1.5 items-center mt-auto pt-1.5">
               <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="startEdit(p)">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
@@ -322,6 +351,10 @@ export class AdminPlans implements OnInit {
   protected readonly nameTh = signal('');
   protected readonly nameEn = signal('');
   protected readonly price = signal('');
+  protected readonly priceAmount = signal(0);
+  protected readonly billingPeriod = signal<'' | 'month' | 'year'>('');
+  protected readonly selfServe = signal(false);
+  protected readonly featuresJson = signal('');
   protected readonly error = signal<Tr | null>(null);
 
   ngOnInit(): void {
@@ -355,6 +388,10 @@ export class AdminPlans implements OnInit {
     this.nameTh.set(plan.name_th);
     this.nameEn.set(plan.name_en);
     this.price.set(plan.price_note ?? '');
+    this.priceAmount.set(plan.price_amount ?? 0);
+    this.billingPeriod.set(plan.billing_period ?? '');
+    this.selfServe.set(plan.is_self_serve);
+    this.featuresJson.set(JSON.stringify(plan.features ?? {}));
     this.error.set(null);
     this.editingCode.set(plan.code);
   }
@@ -374,13 +411,38 @@ export class AdminPlans implements OnInit {
     }
     this.busy.set(code);
     this.error.set(null);
+    let features: Record<string, number | boolean>;
     try {
-      await this.api.updatePlan(code, { name_th: nameTh, name_en: nameEn, price_note: this.price().trim() || null });
+      features = JSON.parse(this.featuresJson() || '{}') as Record<string, number | boolean>;
+    } catch {
+      this.busy.set(null);
+      this.error.set({ th: 'features ต้องเป็น JSON เช่น {"history_days":30}', en: 'features must be JSON, e.g. {"history_days":30}' });
+      return;
+    }
+    try {
+      await this.api.updatePlan(code, {
+        name_th: nameTh,
+        name_en: nameEn,
+        price_note: this.price().trim() || null,
+        price_amount: this.priceAmount(),
+        billing_period: this.billingPeriod() || null,
+        is_self_serve: this.selfServe(),
+        features,
+      });
       this.editingCode.set(null);
       await this.load();
       this.toast.show({ th: 'บันทึกรายละเอียดแพ็กเกจแล้ว', en: 'Plan details saved' });
     } catch (err) {
-      this.error.set(apiError(err).code === 'PLAN_NAME_REQUIRED' ? PLAN_ERROR.NAME_REQUIRED : { th: 'บันทึกไม่สำเร็จ ลองอีกครั้ง', en: 'Could not save. Try again.' });
+      const c = apiError(err).code;
+      this.error.set(
+        c === 'PLAN_NAME_REQUIRED'
+          ? PLAN_ERROR.NAME_REQUIRED
+          : c === 'PLAN_BILLING_PAIR_INVALID'
+            ? { th: 'ราคา 0 ต้องไม่มีรอบบิล · ราคา > 0 ต้องมีรอบบิล', en: 'Free plans have no billing period; paid plans need one' }
+            : c === 'PLAN_FEATURES_INVALID'
+              ? { th: 'features ไม่ถูกต้อง (history_days, family_members)', en: 'Invalid features (history_days, family_members)' }
+              : { th: 'บันทึกไม่สำเร็จ ลองอีกครั้ง', en: 'Could not save. Try again.' },
+      );
     } finally {
       this.busy.set(null);
     }

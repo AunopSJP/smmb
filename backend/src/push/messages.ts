@@ -53,6 +53,9 @@ export const NOTIFICATION_TYPES = [
   'tour_owner_request',
   'tour_owner_result',
   'tour_reset_request',
+  'plan_payment_review',
+  'plan_change_result',
+  'plan_expired',
   'test',
 ] as const;
 
@@ -324,6 +327,24 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
   tour_reset_request: {
     th: (d) => ({ title: '🔑 ยามขอลืมรหัส', body: `${s(d.name)} (${s(d.phone)}) · โทรยืนยันแล้วออกtemp password` }),
     en: (d) => ({ title: '🔑 Guard forgot password', body: `${s(d.name)} (${s(d.phone)}) · verify by phone, then reset` }),
+  },
+  plan_payment_review: {
+    th: () => ({ title: '💳 มีสลิปรอตรวจ', body: 'เจ้าของบ้านแนบสลิปเปลี่ยนแพ็กเกจ — ตรวจแล้วอนุมัติที่หน้าแพ็กเกจ' }),
+    en: () => ({ title: '💳 Payment slip to review', body: 'A homeowner attached a slip for a plan change — review it in Plans' }),
+  },
+  plan_change_result: {
+    th: (d) => ({
+      title: d.approved ? '✅ เปลี่ยนแพ็กเกจแล้ว' : 'คำขอเปลี่ยนแพ็กเกจไม่ผ่าน',
+      body: d.approved ? 'แพ็กใหม่มีผลแล้ว' : s(d.reason, 'ติดต่อผู้ดูแลระบบ'),
+    }),
+    en: (d) => ({
+      title: d.approved ? '✅ Plan changed' : 'Plan change declined',
+      body: d.approved ? 'Your new plan is active' : s(d.reason, 'Contact the administrator'),
+    }),
+  },
+  plan_expired: {
+    th: () => ({ title: 'แพ็กเกจหมดอายุ', body: 'กลับเป็นแพ็กเกจฟรีแล้ว — ต่ออายุได้ที่หน้าตั้งค่า › แพ็กเกจ' }),
+    en: () => ({ title: 'Plan expired', body: 'You are back on the free plan — renew in Settings › Plan' }),
   },
   test: {
     th: () => ({ title: 'Smart Mailbox', body: 'เปิดแจ้งเตือนสำเร็จ ✅' }),
