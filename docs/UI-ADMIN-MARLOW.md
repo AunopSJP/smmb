@@ -1,6 +1,7 @@
 # UI แอดมินตามมาตรฐาน ui-marlow — บันทึกการนำมาใช้
 
 > เริ่ม 2026-12-12 · branch `ui/admin-marlow` · เอกสารอ้างอิง: `docs/ui-marlow.md` (คัดลอกจากไฟล์กลาง) และ `docs/TECH-STACK.md`
+> ข้อยกเว้นระดับโปรเจ็ค/สแตก: `docs/TECH-STACK-DEVIATIONS.md`
 > ขอบเขต: **ทุกหน้า `/admin/*` + D01 (`pages/admin-home.ts`) + โครง `AreaShell` เฉพาะแอดมิน** · ไม่แตะบทบาทอื่น
 
 ## 1. ค่าที่โปรเจ็คเลือก (4 ช่องของ ui-marlow §3)

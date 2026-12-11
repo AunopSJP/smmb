@@ -1,0 +1,51 @@
+# ทะเบียนข้อยกเว้น TECH-STACK (SMMB)
+
+> เอกสารนี้บันทึกจุดที่โปรเจ็คต่างจาก `docs/TECH-STACK.md` ตามข้อกำหนดของ Tech-Stack เอง
+> ("เจ้าของโปรเจ็คสั่งยกเว้นได้ทุกข้อ เมื่อสั่งชัดเจนแล้วให้ทำตามและจดข้อยกเว้นไว้ในเอกสารของโปรเจ็ค")
+> อัปเดต 2026-12-12 · งาน UI แอดมินตาม `docs/ui-marlow.md` ดูรายละเอียดที่ `docs/UI-ADMIN-MARLOW.md`
+
+## 1. ข้อยกเว้นที่มีอยู่ก่อนงาน UI นี้ (โครงสร้างโปรเจ็ค)
+
+Tech-Stack กำหนด Nx/Prisma/hey-api/TanStack Query/Signal Forms/ESLint/Husky แต่โปรเจ็คนี้เลือกโครงเดิมและมีเทสต์/เอกสารรองรับแล้ว — **ไม่แก้ในงาน UI**:
+
+| เรื่อง | Tech-Stack | โปรเจ็คนี้ | เหตุผล/ที่มา |
+|---|---|---|---|
+| โครง repo | Nx monorepo (`apps/web`, `apps/api`) | `frontend/` + `backend/` แยก | เริ่มก่อนใช้ Nx · CLAUDE.md ระบุโครงนี้ |
+| ORM | Prisma 7 | SQL + migration runner เอง (`backend/sql/migrations`) | คุม SQL/trigger/append-only log ได้ตรงกว่า · CLAUDE.md |
+| API client | @nestjs/swagger + @hey-api/openapi-ts | service เขียนมือใน `frontend/src/app/core/*` | รูปแบบ error/`code` ของ `api.md` ไม่ตรง OpenAPI มาตรฐาน |
+| Data fetching | TanStack Angular Query | service + signal | ทำงานร่วมกับ `LiveRefresh` เดิม |
+| ฟอร์ม | Signal Forms | Angular forms เดิม | โค้ดฟอร์มจำนวนมาก · ยังไม่ย้าย |
+| Lint/format | ESLint + Prettier + Husky | oxlint + Prettier (ไม่มี Husky) | มีอยู่ใน CI/`project-guardian` |
+| Error format | `{statusCode,message,errors[]}` | `{code,message}` ตาม `api.md` §0 | client ตัดสินจาก `code` (กฎ CLAUDE.md ข้อ 10) |
+| Pagination | `?page=&pageSize=` | cursor/limit + "โหลดเพิ่ม" | `api.md` เป็นสัญญาที่เจ้าของยืนยัน |
+
+## 2. ข้อยกเว้นของงาน UI แอดมิน (2026-12-12)
+
+เจ้าของเลือก **"ผิว + โครง ทุกหน้าจอ"** และ **"ตัดโหมดง่ายเฉพาะแอดมิน"** ดังนั้น:
+
+1. **DaisyUI prefix `d-`** — ใช้ `d-btn` ฯลฯ ไม่ใช่ `btn` ตามตารางผนวกของ ui-marlow (กันชนคลาสเดิม `btn/card/menu/collapse/status`)
+2. **ธีมชื่อ `light`/`dark`** — ไม่ใช่ `marlow`/`marlow-dark` เพื่อใช้ `data-theme` เดิมของ `DisplaySettings`
+3. **Sarabun เฉพาะ `.admin-layout`** — ทั้งแอปยังใช้ Noto Sans Thai จนกว่าจะอนุมัติสลับทั้งระบบ + re-baseline
+4. **ตัวอักษร 13px คูณ `--text-scale`** — ไม่ล็อกตาย เพื่อคงฟีเจอร์ตั้งขนาดตัวอักษร
+5. **ตัดโหมดง่ายเฉพาะแอดมิน** — `AdminShell` บังคับ `data-mode="default"` ใน `/admin/*`; บทบาทอื่นยังใช้โหมดง่าย
+6. **ไม่มี ⌘K ค้นข้อมูล** — ค้นเฉพาะเมนู/หน้าจาก registry (ไม่แตะ API)
+7. **ไม่มีตัวแบ่งหน้าเลข / เลือกคอลัมน์ / export / กราฟ** — คง "โหลดเพิ่ม" ตาม `api.md`; ECharts ยังไม่มีข้อมูลอนุกรมเวลา
+8. **TanStack Table** ติดตั้งไว้แต่ยังไม่ย้ายตารางเดิม (D03/D09/D11 มี sort/filter/จัดกลุ่ม + backend เป็น cursor/limit)
+9. **ฟอร์มลงทะเบียนตู้ยังเป็นฟอร์มในหน้า** (ปุ่มบนแถบบนพาไป `?new=1` แล้วโฟกัสช่องจำนวน) ไม่ใช่กล่องกลางจอ 480px
+10. **ตารางมือถือของ D01/D03 เป็นการ์ด** ไม่เปลี่ยนเป็นตารางเลื่อนแนวนอน
+
+## 3. สิ่งที่ทำตาม Tech-Stack แล้วในงานนี้
+
+- DaisyUI 5.8.3 (CSS-first `@plugin`) + ธีม 2 ชุด
+- Angular CDK (`cdkTrapFocus` ในลิ้นชัก/ชีต)
+- @ng-icons/core + @ng-icons/lucide (ไอคอนทั้งแอป)
+- @fontsource Sarabun / JetBrains Mono
+- Vitest + Playwright (เพิ่มสคริปต์ตรวจ UI และ e2e)
+- Tailwind v4 CSS config (ไม่มี `tailwind.config.js`)
+
+## 4. เมื่อต้องการปิดข้อยกเว้น
+
+- ย้ายตาราง → TanStack Table + เปลี่ยน API เป็น `page/pageSize` (งาน backend)
+- สลับฟอนต์ทั้งแอป → แก้ `--font` + re-baseline ภาพทุกบทบาท
+- เปิด ⌘K ค้นข้อมูล → เพิ่ม endpoint ค้นหา + @angular/aria combobox
+- เปิดกราฟ → ECharts + endpoint อนุกรมเวลา
