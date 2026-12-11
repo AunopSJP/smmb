@@ -62,7 +62,7 @@
 
 ```sh
 cd frontend
-npx ng build          # ผ่าน · เตือน budget initial 748.70 kB (>500 kB) และ admin-home.css 7.20 kB (>7 kB)
+npx ng build          # ผ่าน · เตือน budget initial 748.83 kB (>500 kB) และ admin-home.css 7.20 kB (>7 kB)
 npx ng test --watch=false   # 35 ไฟล์ · 195 เทสต์ ผ่าน
 node visual/admin-marlow-check.mjs http://localhost:4301
 ```
@@ -76,7 +76,7 @@ node visual/admin-marlow-check.mjs http://localhost:4301
 - TanStack Table: D03 หัวคอลัมน์กดเรียงได้ (สถานะ ▲) · D09 ชื่อ▲ → สถานะเรียงใหม่ · D11 เวลา ▼ → ▲
 - D18: empty-state card ทั้งสองแท็บ
 
-**ผลตรวจรับล่าสุด:** `node visual/verify-admin.mjs` → `problems none` (รวม combobox, dialog 480 + toast + QR, TanStack D03/D09/D11, D18) · axe (WCAG 2A/AA) serious/critical = **none** (17 หน้าแอดมิน × 1440/375 × 2 ธีมสำหรับ 2 หน้าหลัก) · `ng build` 748.70 kB ผ่าน · unit 195/195 · lint มีแค่ warning เดิม 3 รายการ · Playwright: `admin` 3/3 · `a11y` 6/6 · `owner`+`officer`+`regressions`+`signup` 8/8 · `sos` 2/3 โดยข้อ "SOS สองเครื่อง" **fail เหมือนกันบน commit พ่อ `d66a1e2`** (ตรวจด้วย worktree แยก) = ปัญหาเดิม ไม่เกี่ยวกับงาน UI นี้ · `project-guardian --full` ผ่านทุกด่าน (WARN เฉพาะไฟล์ untracked ของงานอื่น + 8 ไฟล์ที่ไม่มี marker โหมด ซึ่งรวม dialog ใหม่ที่ใช้เลย์เอาต์เดียวโดยตั้งใจ)
+**ผลตรวจรับล่าสุด:** `node visual/verify-admin.mjs` → `problems none` (รวม combobox, dialog 480 + toast + QR, TanStack D03/D09/D11, D18) · axe (WCAG 2A/AA) serious/critical = **none** (17 หน้าแอดมิน × 1440/375 × 2 ธีมสำหรับ 2 หน้าหลัก) · `ng build` 748.83 kB ผ่าน · unit 195/195 · lint มีแค่ warning เดิม 3 รายการ · Playwright: `admin` 3/3 · `a11y` 6/6 · `owner`+`officer`+`regressions`+`signup` 8/8 · `sos` 2/3 โดยข้อ "SOS สองเครื่อง" **fail เหมือนกันบน commit พ่อ `d66a1e2`** (ตรวจด้วย worktree แยก) = ปัญหาเดิม ไม่เกี่ยวกับงาน UI นี้ · `project-guardian --full` ผ่านทุกด่าน (WARN เฉพาะไฟล์ untracked ของงานอื่น + 8 ไฟล์ที่ไม่มี marker โหมด ซึ่งรวม dialog ใหม่ที่ใช้เลย์เอาต์เดียวโดยตั้งใจ)
 
 ภาพหลักฐาน: `frontend/.visual/marlow/final-*.png`
 
@@ -88,3 +88,4 @@ node visual/admin-marlow-check.mjs http://localhost:4301
 - สลับฟอนต์ทั้งแอปเป็น Sarabun + re-baseline ภาพทุกบทบาท
 - ตรวจ axe ครบ 768/1024 และทุกหน้า (รอบนี้ตรวจ 1440/375 ของหน้าหลัก + e2e a11y ทุกบทบาท)
 - แก้เทสต์ SOS สองเครื่องที่มีปัญหาเดิมบน `d66a1e2` (ไม่ใช่งาน UI)
+
