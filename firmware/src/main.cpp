@@ -1034,6 +1034,8 @@ void setup()
   delay(200);
   Serial.printf("\n\nSMMB box firmware %s · reset %s · type 'help'\n", FW_VERSION, linkResetReason());
 
+  linkOtaGuardBegin(FW_VERSION); // ต้องมาก่อนอย่างอื่นที่อาจพัง
+
   settingsLoad();
   linkSetup();
   wifiDiagInit();

@@ -150,6 +150,25 @@ const BUILT: Record<string, Loader> = {
   L01: () => headSetup().then((m) => m.HeadSignup),
   L02: () => headSetup().then((m) => m.HeadPending),
   L03: () => headSetup().then((m) => m.HeadApproved),
+  P00: () => import('./pages/tour/tour-owner').then((m) => m.TourSitePending),
+  P01: () => import('./pages/tour/tour-owner').then((m) => m.TourSiteHome),
+  P02: () => import('./pages/tour/tour-owner').then((m) => m.TourSiteNew),
+  P03: () => import('./pages/tour/tour-owner').then((m) => m.TourSiteDetail),
+  P04: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteEdit),
+  P05: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteQr),
+  P06: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteLog),
+  P07: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteGuards),
+  P08: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteSettings),
+  P09: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteNotifications),
+  G01: () => import('./pages/guard/guard').then((m) => m.GuardHome),
+  G02: () => import('./pages/guard/guard').then((m) => m.GuardScan),
+  G03: () => import('./pages/guard/guard').then((m) => m.GuardResult),
+  G04: () => import('./pages/guard/guard').then((m) => m.GuardSitePage),
+  G05: () => import('./pages/guard/guard').then((m) => m.GuardIssue),
+  G06: () => import('./pages/guard/guard').then((m) => m.GuardInvites),
+  G07: () => import('./pages/guard/guard').then((m) => m.GuardSettings),
+  A17: () => import('./pages/auth/join-site').then((m) => m.JoinSite),
+  D18: () => import('./pages/admin/admin-tour').then((m) => m.AdminTour),
 };
 
 /** ใช้ในเทสต์: หน้าที่ทำแล้วทุกหน้าต้องมีอยู่ใน registry */
@@ -164,9 +183,11 @@ const GUARD: Partial<Record<Area, CanActivateFn>> = {
   head: requireRole('head'),
   admin: requireRole('admin'),
   technician: requireRole('technician'),
+  site: requireRole('site_owner'),
+  guard: requireRole('guard'),
 };
 /** หน้าที่ต้องล็อกอินแต่ยังไม่มีบทบาทก็เข้าได้ (รออนุมัติ) */
-const SIGNED_IN_ONLY = new Set(['A11', 'L02']);
+const SIGNED_IN_ONLY = new Set(['A11', 'L02', 'P00', 'G06']);
 /** หน้าก่อนล็อกอิน — ล็อกอินอยู่แล้วเข้าไม่ได้ (เด้งไปหน้าของบทบาท) · A01/A02 เป็นหน้าช่วยเหลือ ต้องเปิดได้ทั้งก่อนและหลังล็อกอิน */
 const GUEST_ONLY = new Set(['A03', 'A04', 'A05']);
 
@@ -208,7 +229,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/demo-start').then((m) => m.DemoStart),
     title: 'Smart Mailbox · demo',
   },
-  ...(['owner', 'officer', 'head', 'admin', 'technician', 'rider', 'auth'] as const).map(areaRoute),
+  ...(['owner', 'officer', 'head', 'admin', 'technician', 'rider', 'auth', 'site', 'guard'] as const).map(areaRoute),
+  // ลิงก์ใน QR จุดตรวจ (PUBLIC_BASE_URL/p/<token>) → หน้าสแกนของยาม (ต้องล็อกอินเป็นยาม)
+  { path: 'p/:token', redirectTo: ({ params }) => `/guard/scan?qr=${encodeURIComponent(params['token'])}` },
+  // ลิงก์คำชวนยาม (PUBLIC_BASE_URL/g/<token>) → หน้าเปิดรับคำชวน (ก่อนล็อกอินได้)
+  { path: 'g/:token', loadComponent: () => import('./pages/tour/invite-landing').then((m) => m.InviteLanding), title: 'คำชวนเป็นยาม · Smart Mailbox' },
+  // สมัครเจ้าของสถานที่ (สมัครเอง → รอแอดมินอนุมัติ)
+  { path: 'join/site', loadComponent: () => import('./pages/auth/join-site').then((m) => m.JoinSite), title: 'สมัครเจ้าของสถานที่ · Smart Mailbox' },
   // ลิงก์ใน QR หน้าตู้ (PUBLIC_BASE_URL/b/<token>) — กล้องมือถือเปิดแล้วไปหน้าส่งของของไรเดอร์ (api.md §5)
   { path: 'in/:role', canActivate: [roleEntry], children: [] },
   { path: 'b/:token', redirectTo: ({ params }) => `/r/deliver?qr=${encodeURIComponent(params['token'])}` },

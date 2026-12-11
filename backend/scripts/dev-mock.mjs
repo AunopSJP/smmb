@@ -9,7 +9,7 @@
 // - ไม่มี Redis ก็ทำงานได้ (rate limit ปล่อยผ่าน) · ทุกคำขอจากตู้พิมพ์ลง console
 // - สร้าง VAPID key ให้เอง (.mockdb.vapid.json) · เจ้าหน้าที่ไม่ถูกบังคับเปิดแจ้งเตือน (SKIP_PUSH_REQUIRED)
 // - ใช้ตอน dev / ทดสอบบอร์ดเท่านั้น — ห้ามใช้กับเซิร์ฟเวอร์จริง
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
@@ -248,7 +248,7 @@ async function seed(c) {
   const q = (sql, params) => c.query(sql, params);
   await q('BEGIN');
   try {
-    const terms = (await q(`SELECT terms_version FROM app.terms_tb WHERE published_date <= now() ORDER BY published_date DESC LIMIT 1`)).rows[0]
+    const terms = (await q(`SELECT terms_version FROM app.terms_tb WHERE published_date <= now() AND scope = 'global' ORDER BY published_date DESC LIMIT 1`)).rows[0]
       ?.terms_version;
     const user = async (phone, name, houseNo, role) => {
       const id = (
@@ -322,6 +322,58 @@ async function seed(c) {
     };
     await box(true); // BX-00001
     await box(false); // BX-00002
+
+    // ── แพ็กเกจจุดตรวจ (tour) — บัญชี/สถานที่/จุดตรวจจำลอง ──────────────────
+    await q(
+      `INSERT INTO app.terms_tb (terms_version, body_md, published_date, scope)
+       SELECT 'tour-dev-2026-12-11', '# แพ็กเกจจุดตรวจ (ฉบับเดโม)<!-- en --># Guard tour (demo)', now(), 'tour'
+       WHERE NOT EXISTS (SELECT 1 FROM app.terms_tb WHERE scope = 'tour')`,
+    );
+    const tourTerms = (await q(`SELECT terms_version FROM app.terms_tb WHERE scope = 'tour' ORDER BY published_date DESC LIMIT 1`)).rows[0]
+      ?.terms_version;
+    const siteOwner = await user('0845678901', 'เจ้าของโกดัง (จำลอง)', null, 'site_owner');
+    const guard = await user('0856789012', 'ยามสมหมาย (จำลอง)', null, 'guard');
+    if (tourTerms) {
+      await q(`INSERT INTO app.terms_acceptance_tb (user_id, terms_version) VALUES ($1,$2), ($3,$2) ON CONFLICT DO NOTHING`, [
+        siteOwner,
+        tourTerms,
+        guard,
+      ]);
+    }
+    const site = (
+      await q(
+        `INSERT INTO app.tour_site_tb (owner_user_id, name, center_lat, center_lng, radius_m)
+         VALUES ($1, 'คลังสินค้าบางนา (จำลอง)', 13.6680, 100.6050, 300) RETURNING tour_site_id`,
+        [siteOwner],
+      )
+    ).rows[0].tour_site_id;
+    const points = [
+      ['ประตูหน้า', 13.6685, 100.6045],
+      ['ประตูหลัง', 13.6675, 100.6055],
+      ['ห้องเย็น', 13.6682, 100.6052],
+      ['ลานจอดรถ', 13.6678, 100.6048],
+    ];
+    for (const [name, lat, lng] of points) {
+      const cp = (
+        await q(
+          `INSERT INTO app.tour_checkpoint_tb (tour_site_id, name, lat, lng, radius_m)
+           VALUES ($1,$2,$3,$4,30) RETURNING tour_checkpoint_id`,
+          [site, name, lat, lng],
+        )
+      ).rows[0].tour_checkpoint_id;
+      await q(`INSERT INTO app.tour_qr_code_tb (tour_checkpoint_id, token, print_code) VALUES ($1,$2,$3)`, [
+        cp,
+        randomBytes(8).toString('hex').toUpperCase(),
+        newPrintCode().slice(0, 6),
+      ]);
+    }
+    await q(`INSERT INTO app.tour_guard_tb (owner_user_id, guard_user_id, status, decided_date) VALUES ($1,$2,'active', now())`, [
+      siteOwner,
+      guard,
+    ]);
+    await q(`INSERT INTO app.tour_site_guard_tb (tour_site_id, guard_user_id) VALUES ($1,$2)`, [site, guard]);
+    console.log('   แพ็กเกจจุดตรวจ: 0845678901 เจ้าของสถานที่ · 0856789012 ยาม (รหัส demo1234)');
+
     await q('COMMIT');
   } catch (err) {
     await q('ROLLBACK');

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="'Noto Sans Thai', sans-serif">
+  <defs>
+    <pattern id="grass" width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill="#E7EADF"/><circle cx="6" cy="8" r="1.4" fill="#CBD3BE"/><circle cx="18" cy="17" r="1.4" fill="#CBD3BE"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#grass)"/>
+  <!-- ลานและถนนภายใน -->
+  <rect x="60" y="80" width="1480" height="860" fill="#ECEAE5"/>
+  <rect x="60" y="470" width="1480" height="90" fill="#D9D6CF"/>
+  <rect x="60" y="80" width="90" height="860" fill="#D9D6CF"/>
+  <g stroke="#FFFFFF" stroke-width="4" stroke-dasharray="26 18"><line x1="150" y1="515" x2="1540" y2="515"/><line x1="105" y1="80" x2="105" y2="940"/></g>
+  <!-- รั้ว -->
+  <rect x="60" y="80" width="1480" height="860" fill="none" stroke="#7E786F" stroke-width="5" stroke-dasharray="16 8"/>
+  <!-- โกดัง -->
+  <g fill="#FFFFFF" stroke="#3B3A38" stroke-width="8">
+    <rect x="200" y="150" width="380" height="290"/>
+    <rect x="640" y="150" width="380" height="290"/>
+    <rect x="1080" y="150" width="380" height="290"/>
+    <rect x="200" y="610" width="300" height="230"/>
+  </g>
+  <g fill="#3B3A38" font-weight="700" text-anchor="middle">
+    <text x="390" y="290" font-size="46">โกดัง A</text>
+    <text x="830" y="290" font-size="46">โกดัง B</text>
+    <text x="1270" y="290" font-size="46">โกดัง C</text>
+    <text x="350" y="735" font-size="38">อาคารสำนักงาน</text>
+  </g>
+  <g fill="#8A847B" font-size="22" text-anchor="middle">
+    <text x="390" y="330">2 ชั้น</text><text x="830" y="330">ชั้นเดียว</text><text x="1270" y="330">ห้องเย็น</text><text x="350" y="775">2 ชั้น</text>
+  </g>
+  <!-- ช่องขนถ่ายสินค้า -->
+  <g fill="#DCD8D0" stroke="#3B3A38" stroke-width="3">
+    <rect x="240" y="440" width="70" height="30"/><rect x="340" y="440" width="70" height="30"/><rect x="440" y="440" width="70" height="30"/>
+    <rect x="680" y="440" width="70" height="30"/><rect x="780" y="440" width="70" height="30"/><rect x="880" y="440" width="70" height="30"/>
+    <rect x="1120" y="440" width="70" height="30"/><rect x="1220" y="440" width="70" height="30"/><rect x="1320" y="440" width="70" height="30"/>
+  </g>
+  <!-- ลานจอดรถ -->
+  <g stroke="#B5AFA6" stroke-width="3">
+    <line x1="600" y1="640" x2="600" y2="760"/><line x1="680" y1="640" x2="680" y2="760"/><line x1="760" y1="640" x2="760" y2="760"/>
+    <line x1="840" y1="640" x2="840" y2="760"/><line x1="920" y1="640" x2="920" y2="760"/><line x1="1000" y1="640" x2="1000" y2="760"/>
+  </g>
+  <text x="800" y="800" font-size="26" fill="#7C766D" text-anchor="middle">ลานจอดรถ</text>
+  <!-- ลานรถบรรทุก -->
+  <rect x="1120" y="620" width="340" height="230" fill="#E2DFD8" stroke="#B5AFA6" stroke-width="3"/>
+  <text x="1290" y="745" font-size="26" fill="#7C766D" text-anchor="middle">ลานพักรถบรรทุก</text>
+  <!-- ป้อมยาม + ประตู -->
+  <rect x="160" y="870" width="80" height="55" fill="#FFFFFF" stroke="#3B3A38" stroke-width="5"/>
+  <text x="200" y="905" font-size="20" fill="#3B3A38" text-anchor="middle">ป้อม</text>
+  <line x1="60" y1="940" x2="150" y2="940" stroke="#ECEAE5" stroke-width="10"/>
+  <text x="105" y="980" font-size="24" fill="#9A2F36" text-anchor="middle">ประตูหน้า</text>
+  <line x1="1540" y1="470" x2="1540" y2="560" stroke="#ECEAE5" stroke-width="10"/>
+  <text x="1500" y="600" font-size="24" fill="#9A2F36" text-anchor="middle">ประตูหลัง</text>
+  <!-- ถังน้ำดับเพลิง -->
+  <circle cx="1490" cy="890" r="30" fill="#FFFFFF" stroke="#3B3A38" stroke-width="5"/>
+  <text x="1490" y="897" font-size="18" fill="#3B3A38" text-anchor="middle">ถังน้ำ</text>
+  <g transform="translate(1500 60)"><circle r="30" fill="#FFFFFF" stroke="#8A847B" stroke-width="2"/><path d="M0 -22 L9 7 L0 2 L-9 7 Z" fill="#3B3A38"/><text y="23" font-size="14" text-anchor="middle" fill="#3B3A38">N</text></g>
+</svg>

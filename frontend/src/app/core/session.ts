@@ -22,6 +22,10 @@ export interface Me {
   prefs: ServerPrefs;
   must_change_password: boolean;
   terms_update_required: boolean;
+  /** ข้อตกลงของแพ็กเกจจุดตรวจ (scope tour) ที่ยังไม่ยอมรับ */
+  terms_tour_required?: boolean;
+  /** สถานะคำขอเปิดใช้แพ็กเกจจุดตรวจล่าสุด (P00) */
+  tour_request_status?: 'pending' | 'approved' | 'rejected' | 'cancelled' | null;
   /** รายละเอียดเพิ่มที่ผู้ใช้กรอกเอง (api.md §3 · ✅ 2026-11-06) */
   profile?: Record<string, unknown>;
 }
@@ -39,7 +43,15 @@ export interface ServerPrefs {
 }
 
 /** หน้าแรกของแต่ละบทบาท */
-export const ROLE_HOME: Record<DemoRole, string> = { owner: '/home', officer: '/officer', head: '/agency', admin: '/admin', technician: '/technician' };
+export const ROLE_HOME: Record<DemoRole, string> = {
+  owner: '/home',
+  officer: '/officer',
+  head: '/agency',
+  admin: '/admin',
+  technician: '/technician',
+  site_owner: '/site',
+  guard: '/guard',
+};
 
 /** บัญชีที่ล็อกอินแล้วแต่ยังไม่มีบทบาทใช้งาน — ไปหน้ารอที่ตรงสถานะ (ห้าม fallback เป็น owner) */
 function pendingPath(me: Me): string {
@@ -48,6 +60,7 @@ function pendingPath(me: Me): string {
   const rejected = me.agency_status === 'rejected';
   if (me.agency?.is_head) return `${screenUrl('L02')}${rejected ? '?state=rejected' : ''}`;
   if (me.agency_status === 'pending' || rejected) return `${screenUrl('A11')}${rejected ? '?state=rejected' : ''}`;
+  if (me.tour_request_status === 'pending' || me.tour_request_status === 'rejected') return screenUrl('P00');
   return screenUrl('A04');
 }
 
@@ -167,6 +180,9 @@ export function requireRole(role: DemoRole): CanActivateFn {
     if (!me) return router.createUrlTree([screenUrl('A04')], { queryParams: { next: state.url } });
     if (me.must_change_password) return router.createUrlTree([screenUrl('A14')], { queryParams: { forced: 1 } });
     if (me.terms_update_required) return router.createUrlTree([screenUrl('A13')], { queryParams: { update: 1 } });
+    if ((role === 'site_owner' || role === 'guard') && me.terms_tour_required) {
+      return router.createUrlTree([screenUrl('A13')], { queryParams: { scope: 'tour', update: 1, next: state.url } });
+    }
     const ok = me.roles.includes(role) || (role === 'officer' && me.roles.includes('head'));
     if (!ok) {
       // กดเข้าพื้นที่เจ้าหน้าที่/หัวหน้าระหว่างหน่วยงานถูกระงับ → บอกเหตุ (บทบาทอื่นยังใช้ได้จากหน้านั้น)

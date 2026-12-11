@@ -450,6 +450,8 @@ const ROLE_LABEL: Record<string, Tr> = {
   officer: { th: 'เจ้าหน้าที่', en: 'Officer' },
   head: { th: 'หัวหน้า', en: 'Head' },
   technician: { th: 'ช่างติดตั้ง', en: 'Installer' },
+  site_owner: { th: 'เจ้าของสถานที่', en: 'Site owner' },
+  guard: { th: 'ยาม', en: 'Guard' },
 };
 
 @Component({
@@ -761,17 +763,19 @@ export class AdminUsers implements OnInit {
   private page = 1;
   /** ?role= จากเมนูย่อยข้างซ้าย */
   readonly roleParam = input<string | undefined>(undefined, { alias: 'role' });
-  protected readonly roleFilter = linkedSignal<'all' | 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'off'>(() => {
+  protected readonly roleFilter = linkedSignal<'all' | 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'site_owner' | 'guard' | 'off'>(() => {
     const r = this.roleParam();
-    return r === 'owner' || r === 'officer' || r === 'head' || r === 'admin' || r === 'technician' || r === 'off' ? r : 'all';
+    return r === 'owner' || r === 'officer' || r === 'head' || r === 'admin' || r === 'technician' || r === 'site_owner' || r === 'guard' || r === 'off' ? r : 'all';
   });
-  protected readonly roleFilters: { v: 'all' | 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'off'; label: Tr }[] = [
+  protected readonly roleFilters: { v: 'all' | 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'site_owner' | 'guard' | 'off'; label: Tr }[] = [
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
     { v: 'owner', label: { th: 'เจ้าของบ้าน', en: 'Owners' } },
     { v: 'officer', label: { th: 'เจ้าหน้าที่', en: 'Officers' } },
     { v: 'head', label: { th: 'หัวหน้า', en: 'Heads' } },
     { v: 'admin', label: { th: 'แอดมิน', en: 'Admins' } },
     { v: 'technician', label: { th: 'ช่างติดตั้ง', en: 'Installers' } },
+    { v: 'site_owner', label: { th: 'เจ้าของสถานที่', en: 'Site owners' } },
+    { v: 'guard', label: { th: 'ยาม', en: 'Guards' } },
     { v: 'off', label: { th: 'ปิดบัญชี', en: 'Disabled' } },
   ];
   private readonly inFilter = (f: string, u: AdminUser): boolean => (f === 'all' ? true : f === 'off' ? u.status === 'disabled' : this.badges(u).includes(f));

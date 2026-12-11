@@ -91,6 +91,7 @@ const ADMIN_NAV: { id: string; title: Tr; items: NavItem[] }[] = [
         ],
       },
       { code: 'D14', icon: 'list', label: { th: 'แพ็กเกจ', en: 'Plans' } },
+      { code: 'D18', icon: 'pin', label: { th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' } },
     ],
   },
   {

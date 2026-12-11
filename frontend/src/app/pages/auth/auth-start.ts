@@ -9,6 +9,7 @@ import { normalizePhone, type DemoAccountRole } from '../../core/mock/auth-demo'
 import { ROLE_HOME, Session } from '../../core/session';
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
+import { TourApi } from '../../core/tour-api';
 import { Brand } from '../../shared/brand';
 import { Icon, type IconName } from '../../shared/icon';
 import { PasswordField } from './auth-parts';
@@ -253,6 +254,8 @@ const AS_ROLE: Record<string, Tr> = {
   head: { th: 'เข้าสู่ระบบสำหรับหัวหน้าหน่วยงาน', en: 'Sign in as agency head' },
   admin: { th: 'เข้าสู่ระบบสำหรับผู้ดูแลระบบ', en: 'Sign in as admin' },
   technician: { th: 'เข้าสู่ระบบสำหรับช่างติดตั้ง', en: 'Sign in as installer' },
+  site_owner: { th: 'เข้าสู่ระบบสำหรับเจ้าของสถานที่', en: 'Sign in as site owner' },
+  guard: { th: 'เข้าสู่ระบบสำหรับยาม', en: 'Sign in as guard' },
 };
 
 const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
@@ -261,6 +264,8 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
   head: { label: { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' }, icon: 'user' },
   admin: { label: { th: 'แอดมิน', en: 'Admin' }, icon: 'settings' },
   technician: { label: { th: 'ช่างติดตั้ง', en: 'Installer' }, icon: 'wifi' },
+  site_owner: { label: { th: 'เจ้าของสถานที่', en: 'Site owner' }, icon: 'pin' },
+  guard: { label: { th: 'ยาม', en: 'Guard' }, icon: 'shield' },
 };
 
 @Component({
@@ -328,6 +333,8 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
                 }
               }
             }
+            <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'ยาม', en: 'Guards' }) }}</strong> — {{ i18n.t({ th: 'กรอกเบอร์ด้านบนแล้วส่งคำขอให้แอดมินรีเซ็ต (โทรยืนยันก่อนออก รหัสชั่วคราว)', en: 'Enter your phone above and send a reset request (the admin verifies by phone)' }) }}</p>
+            <button type="button" class="btn secondary" [disabled]="!phone() || resetBusy()" (click)="guardReset()">{{ resetSent() ? i18n.t({ th: 'ส่งคำขอแล้ว', en: 'Request sent' }) : i18n.t({ th: 'ส่งคำขอลืมรหัส', en: 'Send reset request' }) }}</button>
             <p class="muted small m-0! leading-[1.5]!">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
           </div>
         }
@@ -377,6 +384,20 @@ export class AuthSignin implements OnInit {
   protected readonly error = signal<{ title: Tr; sub: Tr } | null>(null);
   /** รหัส/สถานะจริงของ error — แสดงเฉพาะโหมดละเอียด (กฎข้อ 10: ผู้ใช้ทั่วไปเห็นข้อความ ไม่ใช่ code) */
   protected readonly errorInfo = signal<string | null>(null);  protected readonly choose = signal<DemoAccountRole[] | null>(null);
+  protected readonly resetBusy = signal(false);
+  protected readonly resetSent = signal(false);
+  private readonly tourApi = inject(TourApi);
+
+  protected async guardReset(): Promise<void> {
+    if (this.resetBusy() || !this.phone()) return;
+    this.resetBusy.set(true);
+    try {
+      await this.tourApi.resetRequest(this.phone());
+      this.resetSent.set(true);
+    } finally {
+      this.resetBusy.set(false);
+    }
+  }
 
   protected ready(): boolean {
     return !!normalizePhone(this.phone()) && this.password().length > 0;

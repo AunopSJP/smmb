@@ -20,7 +20,7 @@ import { liveRefresh } from '../../core/live-refresh';
 import { emptyExtras, extrasPayload, extrasValid, ProfileExtras } from '../../shared/profile-extras';
 import { PasswordField, TermsCheck } from './auth-parts';
 import { SIGNUP_ERROR } from './auth-owner';
-import { TERMS, TERMS_VERSION } from '../../core/terms';
+import { TERMS, TERMS_VERSION, type TermsPart } from '../../core/terms';
 
 // เจ้าหน้าที่: A10 สมัครด้วยรหัสกลุ่ม → A11 รอหัวหน้ายืนยัน (A11-b ถูกปฏิเสธ) → A12 ต้องเปิดแจ้งเตือนก่อน — ใช้ API จริง (api.md §2)
 
@@ -454,10 +454,10 @@ export class AuthPushRequired {
   imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header caption="Smart Mailbox" [title]="t().title" [back]="update() ? undefined : backUrl()" />
+    <app-page-header caption="Smart Mailbox" [title]="view().title" [back]="update() ? undefined : backUrl()" />
     <div class="stack flex-1">
-      <p class="muted small easy-hide">{{ intro() }}</p>
-      @for (sec of t().sections; track sec.title; let first = $first; let i = $index) {
+      <p class="muted small easy-hide">{{ view().intro }}</p>
+      @for (sec of view().sections; track sec.title; let first = $first; let i = $index) {
         <section class="card {{ first ? 'shadow-[inset_0_0_0_2px_var(--sos)]!' : '' }}" [class.easy-hide]="i > 1">
           <h2 class="text-base! mb-1.5! {{ first ? 'text-sos!' : '' }}">{{ sec.title }}</h2>
           <ul class="m-0! ps-5 flex flex-col gap-1 text-base">
@@ -467,7 +467,7 @@ export class AuthPushRequired {
           </ul>
         </section>
       }
-      <p class="muted small">{{ i18n.t({ th: 'ฉบับ ', en: 'Version ' }) }}<span class="mono">{{ version }}</span></p>
+      <p class="muted small">{{ i18n.t({ th: 'ฉบับ ', en: 'Version ' }) }}<span class="mono">{{ shownVersion() }}</span></p>
       
       @if (failed()) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'ยอมรับไม่สำเร็จ — ลองอีกครั้ง หรือออกจากระบบ', en: 'Could not accept — try again, or sign out' }) }}</p>
@@ -480,16 +480,25 @@ export class AuthPushRequired {
     </div>
   `,
 })
-export class AuthTerms {
+export class AuthTerms implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly demo = inject(AuthDemo);
   private readonly router = inject(Router);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  /** ?scope=tour — ข้อตกลงของแพ็กเกจจุดตรวจ (ดึงจาก API) */
+  readonly scope = input<string>();
   /** ?from=A06|A10|L01|A15|A16 — กลับไปฟอร์มเดิมพร้อมติ๊กยอมรับให้ */
   readonly from = input<string>();
   readonly returnTo = input<string>();
+  private readonly tourTerms = signal<{ version: string; th: TermsPart; en: TermsPart } | null>(null);
+  protected readonly isTour = computed(() => this.scope() === 'tour');
+  protected readonly view = computed<TermsPart>(() =>
+    this.isTour() ? (this.tourTerms()?.[this.i18n.lang()] ?? { title: 'Guard tour', intro: '', sections: [] }) : TERMS[this.i18n.lang()],
+  );
+  protected readonly shownVersion = computed(() => (this.isTour() ? (this.tourTerms()?.version ?? '') : TERMS_VERSION));
   protected readonly backUrl = computed(() => {
+    if (this.isTour()) return screenUrl('P00');
     const code = this.formOf(this.from()) ? this.from()! : 'A04';
     const target = screenUrl(code);
     const returnTo = this.returnTo();
@@ -519,6 +528,17 @@ export class AuthTerms {
   /** ?update=1 — ข้อตกลงเปลี่ยน ต้องยอมรับก่อนใช้งานต่อ */
   readonly update = input<string>();
 
+  async ngOnInit(): Promise<void> {
+    if (!this.isTour()) return;
+    try {
+      const t = await firstValueFrom(this.http.get<{ version: string; body_md: string }>('/api/v1/terms/current?scope=tour'));
+      const [th, en] = t.body_md.split('<!-- en -->').map((x) => x.trim());
+      this.tourTerms.set({ version: t.version, th: parseTermsPart(th), en: parseTermsPart(en || th) });
+    } catch {
+      this.failed.set(true);
+    }
+  }
+
   /** ยอมรับตอนสมัคร = ส่ง terms_version ไปกับ signup · ข้อตกลงเปลี่ยน = POST /me/terms */
   protected async accept(): Promise<void> {
     if (this.busy()) return;
@@ -526,10 +546,11 @@ export class AuthTerms {
       this.busy.set(true);
       this.failed.set(false);
       try {
-        const terms = await firstValueFrom(this.http.get<{ version: string }>('/api/v1/terms/current'));
+        const scope = this.isTour() ? '?scope=tour' : '';
+        const terms = await firstValueFrom(this.http.get<{ version: string }>(`/api/v1/terms/current${scope}`));
         await firstValueFrom(this.http.post('/api/v1/me/terms', { terms_version: terms.version }));
         await this.session.refresh();
-        void this.router.navigateByUrl('/', { replaceUrl: true });
+        void this.router.navigateByUrl(this.isTour() ? (this.returnTo() || '/site') : '/', { replaceUrl: true });
       } catch {
         this.failed.set(true);
       } finally {
@@ -546,3 +567,17 @@ export class AuthTerms {
     void this.session.signout().then(() => this.router.navigateByUrl('/auth/signin', { replaceUrl: true }));
   }
 }
+
+/** แปลง body_md ของข้อตกลงเป็นหัวข้อ/รายการ (รูปแบบเดียวกับ docs/scripts/gen-terms.mjs) */
+function parseTermsPart(part: string): TermsPart {
+  const lines = part.split('\\n').map((l) => l.trim()).filter(Boolean);
+  const title = (lines.shift() ?? '').replace(/^#\\s+/, '');
+  const intro = lines[0]?.startsWith('##') ? '' : (lines.shift() ?? '');
+  const sections: { title: string; items: string[] }[] = [];
+  for (const l of lines) {
+    if (l.startsWith('## ')) sections.push({ title: l.slice(3), items: [] });
+    else if (l.startsWith('- ')) sections.at(-1)?.items.push(l.slice(2));
+  }
+  return { title, intro, sections };
+}
+

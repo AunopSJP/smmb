@@ -38,7 +38,7 @@ class UserIdParam {
   @Matches(/^U-\d{1,12}$/) id!: string;
 }
 class UserRoleParam extends UserIdParam {
-  @IsIn(['admin', 'owner', 'officer', 'technician']) role!: Role;
+  @IsIn(['admin', 'owner', 'officer', 'technician', 'site_owner', 'guard']) role!: Role;
 }
 
 class ListAgenciesQuery {
@@ -76,7 +76,7 @@ class SupportContactDto {
 }
 
 class ListUsersQuery {
-  @IsOptional() @IsIn(['admin', 'owner', 'officer', 'head', 'technician']) role?: Role | 'head';
+  @IsOptional() @IsIn(['admin', 'owner', 'officer', 'head', 'technician', 'site_owner', 'guard']) role?: Role | 'head';
   @IsOptional() @IsIn(['active', 'disabled']) status?: 'active' | 'disabled';
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   /** `pending` = บัญชีที่ผู้ใช้ขอลบและยังอยู่ในช่วงพัก 7 วัน (กู้ได้) */
@@ -205,6 +205,12 @@ export class AdminController {
   @Post('technicians')
   createTechnician(@Auth() auth: AuthContext, @Body() dto: CreateTechnicianDto) {
     return this.users.createTechnician(auth.userId, dto);
+  }
+
+  /** ทางสำรอง: แอดมินสร้างเจ้าของสถานที่ตรง ๆ (ปกติลูกค้าสมัครเองแล้วอนุมัติที่ D18) */
+  @Post('site-owners')
+  createSiteOwner(@Auth() auth: AuthContext, @Body() dto: CreateTechnicianDto) {
+    return this.users.createSiteOwner(auth.userId, dto);
   }
 
   @Get('users')

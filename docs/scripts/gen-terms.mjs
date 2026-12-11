@@ -5,8 +5,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const [version, migNo] = process.argv.slice(2);
-if (!version || !migNo) throw new Error('usage: node docs/scripts/gen-terms.mjs <version> <migration-number>');
+const [version, migNo, scopeArg] = process.argv.slice(2);
+if (!version || !migNo) throw new Error('usage: node docs/scripts/gen-terms.mjs <version> <migration-number> [global|tour]');
+const scope = scopeArg === 'tour' ? 'tour' : 'global';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const md = readFileSync(join(root, 'docs', `terms-${version}.md`), 'utf8').replace(/\r\n/g, '\n').trim();
@@ -29,16 +30,18 @@ function parse(part) {
 // backend: เก็บทั้งสองภาษาใน body_md เดียว (คั่นด้วย <!-- en -->) — GET /terms/current ส่งให้ client แยกเอง
 const tag = 'terms';
 if (md.includes(`$${tag}$`)) throw new Error('terms text must not contain the dollar-quote tag');
-const sql = `-- ข้อตกลงการใช้งานฉบับ ${version} — สร้างจาก docs/terms-${version}.md ด้วย docs/scripts/gen-terms.mjs (ห้ามแก้ไฟล์นี้)
--- ทุกคนที่ยอมรับฉบับก่อนหน้าจะต้องกดยอมรับฉบับนี้ (403 TERMS_UPDATE_REQUIRED → หน้า A13)
-INSERT INTO app.terms_tb (terms_version, body_md, published_date)
-VALUES ('${version}', $${tag}$${md}$${tag}$, '${version}T00:00:00+07:00')
+const sql = `-- ข้อตกลงการใช้งานฉบับ ${version} (${scope}) — สร้างจาก docs/terms-${version}.md ด้วย docs/scripts/gen-terms.mjs (ห้ามแก้ไฟล์นี้)
+-- scope tour = บังคับเฉพาะผู้ใช้แพ็กเกจจุดตรวจ (ไม่กระทบผู้ใช้กลุ่มอื่น)
+INSERT INTO app.terms_tb (terms_version, body_md, published_date, scope)
+VALUES ('${version}', $${tag}$${md}$${tag}$, '2026-12-11T00:00:00+07:00', '${scope}')
 ON CONFLICT (terms_version) DO NOTHING;
 `;
 const migDir = join(root, 'backend', 'sql', 'migrations');
 writeFileSync(join(migDir, `${migNo}_terms_${version.replace(/-/g, '')}.sql`), sql);
 
-const ts = `// สร้างจาก docs/terms-${version}.md ด้วย docs/scripts/gen-terms.mjs — ห้ามแก้ไฟล์นี้ตรง ๆ
+// ฉบับ global เท่านั้นที่เขียนค่าคงที่ให้หน้าเว็บ (ฉบับ tour อ่านจาก GET /terms/current?scope=tour)
+if (scope === 'global') {
+  const ts = `// สร้างจาก docs/terms-${version}.md ด้วย docs/scripts/gen-terms.mjs — ห้ามแก้ไฟล์นี้ตรง ๆ
 // ของจริงหน้า A13 อ่านจาก GET /api/v1/terms/current (ฉบับเดียวกัน)
 
 export interface TermsPart {
@@ -51,5 +54,6 @@ export const TERMS_VERSION = '${version}';
 
 export const TERMS: { th: TermsPart; en: TermsPart } = ${JSON.stringify({ th: parse(th), en: parse(en) }, null, 2)};
 `;
-writeFileSync(join(root, 'frontend', 'src', 'app', 'core', 'terms.ts'), ts);
-console.log('ok', version);
+  writeFileSync(join(root, 'frontend', 'src', 'app', 'core', 'terms.ts'), ts);
+}
+console.log('ok', version, scope);
