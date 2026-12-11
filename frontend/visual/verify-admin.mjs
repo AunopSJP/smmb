@@ -148,8 +148,18 @@ if (!(await page.getByText('ไม่มีคำขอเปิดใช้ค�
 await page.setViewportSize({ width: 375, height: 812 });
 await page.goto(base + '/admin', { waitUntil: 'networkidle' });
 await page.waitForTimeout(500);
-const overflow375 = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-if (overflow375 > 1) problems.push(`375: horizontal overflow ${overflow375}px`);
+for (const width of [375, 768, 1024, 1440]) {
+  await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+  for (const path of ['/admin', '/admin/boxes']) {
+    await page.goto(base + path, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(350);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (over > 1) problems.push(`${path}@${width}: horizontal overflow ${over}px`);
+  }
+}
+await page.setViewportSize({ width: 375, height: 812 });
+await page.goto(base + '/admin', { waitUntil: 'networkidle' });
+await page.waitForTimeout(400);
 await page.locator('.menu-toggle').click();
 await page.waitForTimeout(300);
 const drawer = await page.evaluate(() => {

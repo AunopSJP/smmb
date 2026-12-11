@@ -3749,6 +3749,12 @@ app-step-progress + form > .card.err:first-child {
   background: rgb(0 0 0 / 40%);
   backdrop-filter: blur(2px);
 }
+/* กล่องโต้ตอบอยู่บอก .admin-layout — ใช้โทเคนธีมกลางและวงโฟกัส 1px */
+.admin-dialog .d-input:focus-visible,
+.admin-dialog .d-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
 .admin-layout .d-btn {
   font-size: var(--fs-body);
   font-weight: 500;
