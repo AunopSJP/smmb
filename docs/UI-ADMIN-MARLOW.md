@@ -65,7 +65,7 @@ node visual/admin-marlow-check.mjs http://localhost:4301
 
 ผลวัดจากเบราว์เซอร์ (1440): breadcrumb "แอดมิน/ภาพรวม" · h1 15px · การ์ด KPI radius 12px · แถบไอคอน 56 · เมนู 248 · แถบบน 56 · ฟอนต์ Sarabun (โหลดจริง) · `data-mode=default` · ธีมมืดพื้น `#0f0f0f` ตัวอักษร `#f5f5f5` · ปุ่มหลักสว่าง ขาวบน `#9a2f36` / มืด หมึกบน `#d4787f` · ลิ้นชัก `role=dialog` + focus trap + ปุ่มปิด · ชีตแจ้งเตือนเปิด/ปิดด้วย Esc ได้ · หน้าเจ้าของบ้านยังใช้งานได้ (`/home`)
 
-**ผลตรวจรับล่าสุด:** `node visual/verify-admin.mjs` → `problems none`, axe (WCAG 2A/AA) serious/critical = **none** (17 หน้าแอดมิน × 1440/375 × 2 ธีมสำหรับ 2 หน้าหลัก) · `ng build` ผ่าน · unit 195/195 · lint มีแค่ warning เดิม 3 รายการ
+**ผลตรวจรับล่าสุด:** `node visual/verify-admin.mjs` → `problems none`, axe (WCAG 2A/AA) serious/critical = **none** (17 หน้าแอดมิน × 1440/375 × 2 ธีมสำหรับ 2 หน้าหลัก) · `ng build` ผ่าน · unit 195/195 · lint มีแค่ warning เดิม 3 รายการ · Playwright: `admin` 3/3 · `a11y` 6/6 · `owner`+`officer`+`regressions` 9/9 · `signup` 2/2 (รันเดี่ยว) · `sos` 2/3 โดยข้อ "SOS สองเครื่อง" **fail เหมือนกันบน commit พ่อ `d66a1e2`** (ตรวจด้วย worktree แยก) = ปัญหาเดิม ไม่เกี่ยวกับงาน UI นี้ · `project-guardian --full` ผ่านทุกด่าน (WARN เฉพาะไฟล์ untracked ของงานอื่น + 7 ไฟล์ที่ไม่มี marker โหมดซึ่งมีอยู่ก่อน)
 
 ภาพหลักฐาน: `frontend/.visual/marlow/final-*.png`
 

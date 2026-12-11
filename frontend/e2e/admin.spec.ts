@@ -4,7 +4,7 @@ import { BoxSim, DEMO, adminApi, boxInfo, signIn } from './helpers/stack';
 test('หัวเมนูแอดมินบนเดสก์ท็อปแสดงรูปโลโก้', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, DEMO.admin, DEMO.password, /\/admin/);
-  const logo = page.locator('aside .brand img.logo');
+  const logo = page.locator('aside .logo img');
   await expect(logo).toBeVisible();
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 });
