@@ -101,10 +101,48 @@ if (dark.theme !== 'dark') problems.push('dark theme not applied');
 await page.keyboard.press('Control+KeyK');
 await page.waitForTimeout(200);
 await page.locator('#admin-search').fill('ตู้');
-await page.waitForTimeout(200);
+await page.waitForTimeout(300);
+if ((await page.locator('[role=listbox] [ngoption]').count()) === 0) problems.push('combobox did not show options');
 await page.keyboard.press('Enter');
 await page.waitForTimeout(900);
 if (!page.url().includes('/admin/boxes')) problems.push(`search did not navigate: ${page.url()}`);
+
+// 4b) กล่องลงทะเบียนตู้ 480px (CDK Dialog) + toast + QR
+await page.goto(base + '/admin/boxes?new=1', { waitUntil: 'networkidle' });
+await page.waitForTimeout(500);
+const dlg = page.locator('app-admin-register-dialog');
+if (!(await dlg.count())) problems.push('register dialog did not open from ?new=1');
+else {
+  const w = await dlg.evaluate((el) => Math.round(el.getBoundingClientRect().width));
+  if (Math.abs(w - 480) > 1) problems.push(`register dialog width ${w} != 480`);
+  await page.locator('.reg-count').fill('1');
+  await page.getByRole('button', { name: 'สร้างตู้', exact: true }).click();
+  await page.waitForTimeout(1200);
+  if (!(await page.locator('.d-toast .d-alert-success').count())) problems.push('toast (DaisyUI alert) missing');
+  const live = await page.locator('.cdk-live-announcer-element').allInnerTexts().catch(() => []);
+  if (!live.some((t) => t.includes('ลงทะเบียนตู้แล้ว'))) problems.push('LiveAnnouncer did not announce toast');
+  if (!(await page.locator('.reg').count())) problems.push('QR result cards missing after dialog');
+}
+
+// 4c) TanStack Table: กดหัวคอลัมน์แล้วลำดับเปลี่ยน + D18 empty state
+await page.goto(base + '/admin/boxes', { waitUntil: 'networkidle' });
+await page.waitForTimeout(700);
+const idsBefore = await page.locator('.list a.row strong.mono').allInnerTexts();
+await page.locator('.list-head .th').filter({ hasText: 'ตู้' }).click();
+await page.waitForTimeout(300);
+const idsAfter = await page.locator('.list a.row strong.mono').allInnerTexts();
+if (idsBefore.join() === idsAfter.join()) problems.push('TanStack sort on D03 did not change order');
+await page.goto(base + '/admin/users', { waitUntil: 'networkidle' });
+await page.waitForTimeout(600);
+if (!(await page.locator('.list-head.ucols .th').count())) problems.push('TanStack headers missing on D09');
+await page.goto(base + '/admin/history', { waitUntil: 'networkidle' });
+await page.waitForTimeout(600);
+await page.locator('.list-head.lcols .th').filter({ hasText: 'รายละเอียด' }).click();
+await page.waitForTimeout(300);
+if (!(await page.locator('.list-head.lcols .arrow').filter({ hasText: '▲' }).count())) problems.push('TanStack time sort did not toggle on D11');
+await page.goto(base + '/admin/tour', { waitUntil: 'networkidle' });
+await page.waitForTimeout(500);
+if (!(await page.getByText('ไม่มีคำขอเปิดใช้ค้างอยู่').count())) problems.push('D18 empty-state card missing');
 
 // 5) ลิ้นชัก 375 + ชีต + focus trap
 await page.setViewportSize({ width: 375, height: 812 });

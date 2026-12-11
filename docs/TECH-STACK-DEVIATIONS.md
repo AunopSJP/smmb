@@ -29,15 +29,17 @@ Tech-Stack กำหนด Nx/Prisma/hey-api/TanStack Query/Signal Forms/ESLint/
 4. **ตัวอักษร 13px คูณ `--text-scale`** — ไม่ล็อกตาย เพื่อคงฟีเจอร์ตั้งขนาดตัวอักษร
 5. **ตัดโหมดง่ายเฉพาะแอดมิน** — `AdminShell` บังคับ `data-mode="default"` ใน `/admin/*`; บทบาทอื่นยังใช้โหมดง่าย
 6. **ไม่มี ⌘K ค้นข้อมูล** — ค้นเฉพาะเมนู/หน้าจาก registry (ไม่แตะ API)
-7. **ไม่มีตัวแบ่งหน้าเลข / เลือกคอลัมน์ / export / กราฟ** — คง "โหลดเพิ่ม" ตาม `api.md`; ECharts ยังไม่มีข้อมูลอนุกรมเวลา
-8. **TanStack Table** ติดตั้งไว้แต่ยังไม่ย้ายตารางเดิม (D03/D09/D11 มี sort/filter/จัดกลุ่ม + backend เป็น cursor/limit)
-9. **ฟอร์มลงทะเบียนตู้ยังเป็นฟอร์มในหน้า** (ปุ่มบนแถบบนพาไป `?new=1` แล้วโฟกัสช่องจำนวน) ไม่ใช่กล่องกลางจอ 480px
+7. **ไม่มีตัวแบ่งหน้าเลข / เลือกคอลัมน์ / กราฟ** — คง "โหลดเพิ่ม" ตาม `api.md`; export CSV ของ log มีแล้ว; ECharts ยังไม่มีข้อมูลอนุกรมเวลา
+8. **TanStack Table** ใช้เรียงคอลัมน์ D03/D09/D11 แล้ว แต่ pagination ยังเป็น cursor/limit + "โหลดเพิ่ม" (ไม่เปลี่ยนสัญญา API)
+9. **ฟอร์มสร้าง** — กล่องลงทะเบียนตู้ใช้ CDK Dialog 480px; ฟอร์มสร้างอื่นของแอดมินยังเป็นฟอร์มในหน้า (ถ้ามี)
 10. **ตารางมือถือของ D01/D03 เป็นการ์ด** ไม่เปลี่ยนเป็นตารางเลื่อนแนวนอน
 
 ## 3. สิ่งที่ทำตาม Tech-Stack แล้วในงานนี้
 
 - DaisyUI 5.8.3 (CSS-first `@plugin`) + ธีม 2 ชุด
-- Angular CDK (`cdkTrapFocus` ในลิ้นชัก/ชีต)
+- Angular CDK (`cdkTrapFocus` ในลิ้นชัก/ชีต · `Dialog` ในกล่องลงทะเบียนตู้ · `LiveAnnouncer` ใน Toast · `ConnectedOverlay` ของช่องค้นหา)
+- `@angular/aria` (combobox + listbox ของช่องค้นหาเมนู)
+- TanStack Table 9 (เรียงคอลัมน์ D03/D09/D11)
 - @ng-icons/core + @ng-icons/lucide (ไอคอนทั้งแอป)
 - @fontsource Sarabun / JetBrains Mono
 - Vitest + Playwright (เพิ่มสคริปต์ตรวจ UI และ e2e)
@@ -45,7 +47,7 @@ Tech-Stack กำหนด Nx/Prisma/hey-api/TanStack Query/Signal Forms/ESLint/
 
 ## 4. เมื่อต้องการปิดข้อยกเว้น
 
-- ย้ายตาราง → TanStack Table + เปลี่ยน API เป็น `page/pageSize` (งาน backend)
+- เพิ่มตัวแบ่งหน้าเลข/เลือกคอลัมน์ → เปลี่ยน API เป็น `page/pageSize` + state ของคอลัมน์ (TanStack มีอยู่แล้ว)
 - สลับฟอนต์ทั้งแอป → แก้ `--font` + re-baseline ภาพทุกบทบาท
-- เปิด ⌘K ค้นข้อมูล → เพิ่ม endpoint ค้นหา + @angular/aria combobox
+- ขยาย ⌘K ไปค้นข้อมูล (ไม่ใช่แค่เมนู) → เพิ่ม endpoint ค้นหา (combobox ใช้ @angular/aria แล้ว)
 - เปิดกราฟ → ECharts + endpoint อนุกรมเวลา

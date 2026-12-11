@@ -1,4 +1,8 @@
 import { A11yModule } from '@angular/cdk/a11y';
+import { Dialog } from '@angular/cdk/dialog';
+import { OverlayModule } from '@angular/cdk/overlay';
+import { Combobox, ComboboxPopup, ComboboxWidget } from '@angular/aria/combobox';
+import { Listbox, Option } from '@angular/aria/listbox';
 import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -23,6 +27,7 @@ import { screen, screenUrl } from '../screens/registry';
 import { Icon, type IconName } from '../shared/icon';
 import { NotificationList } from '../shared/notification-list';
 import { ADMIN_NAV, NAV_KEY, readNav, type NavItem } from './admin-nav';
+import { AdminRegisterDialog } from '../pages/admin/admin-register-dialog';
 
 interface FlatItem {
   code: string;
@@ -40,7 +45,7 @@ interface FlatItem {
  */
 @Component({
   selector: 'app-admin-shell',
-  imports: [RouterOutlet, RouterLink, NgTemplateOutlet, Icon, NotificationList, A11yModule],
+  imports: [RouterOutlet, RouterLink, NgTemplateOutlet, Icon, NotificationList, A11yModule, OverlayModule, Combobox, ComboboxPopup, ComboboxWidget, Listbox, Option],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="admin-shell">
@@ -98,50 +103,62 @@ interface FlatItem {
           </nav>
 
           <div class="top-search">
-            <span class="nav-search">
+            <span #origin class="nav-search">
               <app-icon name="search" [size]="16" />
               <input
                 id="admin-search"
+                ngCombobox
+                #cb="ngCombobox"
                 type="search"
                 autocomplete="off"
-                role="combobox"
-                [attr.aria-expanded]="searchOpen()"
-                aria-controls="admin-search-results"
-                [value]="navQuery()"
+                [(value)]="navQuery"
+                [(expanded)]="searchOpen"
+                (click)="searchOpen.set(true)"
                 [attr.aria-label]="i18n.t({ th: 'ค้นหาเมนู', en: 'Search menus' })"
                 [placeholder]="i18n.t({ th: 'ค้นหาเมนู…', en: 'Find a menu…' })"
                 (focus)="searchOpen.set(true)"
-                (input)="onSearch($any($event.target).value)"
-                (keydown)="onSearchKey($event)"
               />
               <kbd aria-hidden="true">Ctrl K</kbd>
             </span>
-            @if (searchOpen() && navQuery().trim()) {
-              <div id="admin-search-results" class="search-pop" role="listbox">
-                @for (r of results(); track r.code + r.path + r.label.en; let i = $index) {
-                  <button
-                    type="button"
-                    role="option"
-                    [attr.aria-selected]="i === searchIndex()"
-                    [class.on]="i === searchIndex()"
-                    (click)="go(r)"
-                  >
-                    <app-icon [name]="r.icon" [size]="16" />
-                    <span>{{ i18n.t(r.label) }}</span>
-                    <small>{{ i18n.t(groupTitle(r.group)) }}</small>
-                  </button>
-                } @empty {
-                  <p class="empty">{{ i18n.t({ th: 'ไม่พบเมนูที่ค้นหา', en: 'No menus match' }) }}</p>
-                }
-              </div>
-            }
+            <ng-template
+              [cdkConnectedOverlay]="{ origin, usePopover: 'inline', matchWidth: true }"
+              [cdkConnectedOverlayOpen]="searchOpen()"
+            >
+              <ng-template ngComboboxPopup [combobox]="cb" popupType="listbox">
+                <ul
+                  ngComboboxWidget
+                  ngListbox
+                  #lb="ngListbox"
+                  class="search-pop"
+                  [multi]="false"
+                  focusMode="activedescendant"
+                  selectionMode="explicit"
+                  [tabindex]="-1"
+                  [(value)]="selected"
+                  (click)="commit()"
+                  (keydown.enter)="commit()"
+                  [activeDescendant]="lb.activeDescendant()"
+                  [attr.aria-label]="i18n.t({ th: 'ผลค้นหาเมนู', en: 'Menu results' })"
+                >
+                  @for (r of results(); track resultKey(r)) {
+                    <li ngOption [value]="resultKey(r)" [label]="i18n.t(r.label)">
+                      <app-icon [name]="r.icon" [size]="16" />
+                      <span>{{ i18n.t(r.label) }}</span>
+                      <small>{{ i18n.t(groupTitle(r.group)) }}</small>
+                    </li>
+                  } @empty {
+                    <li class="empty">{{ i18n.t({ th: 'ไม่พบเมนูที่ค้นหา', en: 'No menus match' }) }}</li>
+                  }
+                </ul>
+              </ng-template>
+            </ng-template>
           </div>
 
           <div class="top-actions">
-            <a class="d-btn d-btn-sm d-btn-primary top-primary" routerLink="/admin/boxes" [queryParams]="{ new: '1' }">
+            <button type="button" class="d-btn d-btn-sm d-btn-primary top-primary" (click)="openRegister()">
               <app-icon name="plus" [size]="16" />
               <span class="hide-sm">{{ i18n.t({ th: 'ลงทะเบียนตู้', en: 'Register a mailbox' }) }}</span>
-            </a>
+            </button>
             <button
               type="button"
               class="icon-btn"
@@ -183,10 +200,10 @@ interface FlatItem {
           <app-icon name="close" [size]="16" />
         </button>
       </div>
-      <a class="d-btn d-btn-sm d-btn-outline side-create" routerLink="/admin/boxes" [queryParams]="{ new: '1' }">
+      <button type="button" class="d-btn d-btn-sm d-btn-outline side-create" (click)="openRegister()">
         <app-icon name="plus" [size]="16" />
         {{ i18n.t({ th: 'ลงทะเบียนตู้', en: 'Register a mailbox' }) }}
-      </a>
+      </button>
       <label class="nav-search">
         <app-icon name="search" [size]="16" />
         <input
@@ -338,6 +355,7 @@ export class AdminShell {
   protected readonly display = inject(DisplaySettings);
   protected readonly unread = inject(UnreadCount);
   private readonly api = inject(AdminApi);
+  private readonly dialog = inject(Dialog);
   private readonly doc = inject(DOCUMENT);
 
   protected readonly nav = computed(() => {
@@ -353,7 +371,8 @@ export class AdminShell {
   protected readonly drawer = signal(false);
   protected readonly sheet = signal<'notifications' | 'profile' | null>(null);
   protected readonly searchOpen = signal(false);
-  protected readonly searchIndex = signal(0);
+  /** ค่าที่เลือกใน listbox ของ @angular/aria (array เสมอ — multi=false) */
+  protected readonly selected = signal<string[]>([]);
   protected readonly areaLabel = { th: 'แอดมิน', en: 'Admin' };
   protected readonly themes: { v: Theme; icon: IconName; label: { th: string; en: string } }[] = [
     { v: 'light', icon: 'sun', label: { th: 'สว่าง', en: 'Light' } },
@@ -560,33 +579,27 @@ export class AdminShell {
 
   protected onSearch(v: string): void {
     this.navQuery.set(v);
-    this.searchIndex.set(0);
+    this.selected.set([]);
     this.searchOpen.set(true);
   }
 
-  protected onSearchKey(e: KeyboardEvent): void {
-    const n = this.results().length;
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      this.searchIndex.update((i) => (n ? (i + 1) % n : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      this.searchIndex.update((i) => (n ? (i - 1 + n) % n : 0));
-    } else if (e.key === 'Enter') {
-      const r = this.results()[this.searchIndex()];
-      if (r) {
-        e.preventDefault();
-        this.go(r);
-      }
-    } else if (e.key === 'Escape') {
-      this.searchOpen.set(false);
-      (e.target as HTMLInputElement).blur();
-    }
+  /** คีย์ประจำผลลัพธ์ (path + query) ใช้เป็น value ของ ngOption */
+  protected resultKey(r: FlatItem): string {
+    const q = r.query ? new URLSearchParams(r.query).toString() : '';
+    return `${r.path}${q ? '?' + q : ''}|${r.label.en}`;
+  }
+
+  /** เลือกผลลัพธ์จาก listbox (@angular/aria) แล้วพาไปหน้าเป้าหมาย */
+  protected commit(): void {
+    const r = this.results().find((x) => this.resultKey(x) === this.selected()[0]);
+    this.searchOpen.set(false);
+    if (r) this.go(r);
   }
 
   protected go(r: FlatItem): void {
     void this.router.navigate([r.path], { queryParams: r.query ?? null });
     this.navQuery.set('');
+    this.selected.set([]);
     this.searchOpen.set(false);
   }
 
@@ -599,6 +612,18 @@ export class AdminShell {
     return s === 'notifications'
       ? this.i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' })
       : this.i18n.t({ th: 'โปรไฟล์', en: 'Profile' });
+  }
+
+  protected openRegister(): void {
+    this.drawer.set(false);
+    this.sheet.set(null);
+    this.dialog.open(AdminRegisterDialog, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 32px)',
+      panelClass: 'admin-dialog-pane',
+      backdropClass: 'admin-dialog-backdrop',
+      autoFocus: '.reg-count',
+    });
   }
 
   protected signout(): void {

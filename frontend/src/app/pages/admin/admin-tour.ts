@@ -5,11 +5,12 @@ import { I18n, type Tr } from '../../core/i18n';
 import { fmtWhen } from '../../core/time';
 import { TourApi, type TourOwnerRequest, type TourResetRequest } from '../../core/tour-api';
 import { PageHeader } from '../../shared/page-header';
+import { EmptyState } from '../../shared/state-view';
 
 /** D18 · คำขอแพ็กเกจจุดตรวจ (สมัคร/เพิ่มบทบาท + ขอลืมรหัส) */
 @Component({
   selector: 'app-admin-tour',
-  imports: [PageHeader, RouterLink],
+  imports: [PageHeader, RouterLink, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' })" back="/admin/system" />
@@ -19,7 +20,11 @@ import { PageHeader } from '../../shared/page-header';
         <button type="button" role="tab" [attr.aria-selected]="tab() === 'reset'" [class.on]="tab() === 'reset'" (click)="setTab('reset')">{{ i18n.t({ th: 'ขอลืมรหัส', en: 'Password resets' }) }} {{ resets().length }}</button>
       </div>
       @if (tab() === 'owners') {
-        @if (!owners().length) { <p class="muted small">{{ i18n.t({ th: 'ไม่มีคำขอค้าง', en: 'No pending requests' }) }}</p> }
+        @if (!owners().length) {
+          <div class="card">
+            <app-empty-state icon="pin" [title]="i18n.t({ th: 'ไม่มีคำขอเปิดใช้ค้างอยู่', en: 'No package requests waiting' })" [hint]="i18n.t({ th: 'เมื่อเจ้าของสถานที่สมัครแพ็กเกจจุดตรวจ คำขอจะขึ้นที่นี่', en: 'When a site owner applies for the guard-tour package, the request appears here.' })" />
+          </div>
+        }
         @for (r of owners(); track r.id) {
           <div class="card">
             <strong>{{ r.name }}</strong>
@@ -31,7 +36,11 @@ import { PageHeader } from '../../shared/page-header';
           </div>
         }
       } @else {
-        @if (!resets().length) { <p class="muted small">{{ i18n.t({ th: 'ไม่มีคำขอค้าง', en: 'No pending requests' }) }}</p> }
+        @if (!resets().length) {
+          <div class="card">
+            <app-empty-state icon="key" [title]="i18n.t({ th: 'ไม่มีคำขอลืมรหัส', en: 'No password reset requests' })" [hint]="i18n.t({ th: 'ยามที่ลืมรหัสจะส่งคำขอมาที่นี่ — โทรยืนยันก่อนออก รหัสชั่วคราว', en: 'Guards who forget their password send a request here — verify by phone before issuing a temporary password.' })" />
+          </div>
+        }
         @for (r of resets(); track r.id) {
           <div class="card">
             <strong>{{ r.name }}</strong>
