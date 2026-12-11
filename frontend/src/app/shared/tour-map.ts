@@ -102,6 +102,7 @@ export class TourMap {
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
       this.resize?.disconnect();
+      this.map?.stop();
       this.map?.remove();
       this.map = null;
       this.circle = null;
@@ -167,6 +168,8 @@ export class TourMap {
 
     const bounds = L.latLng(center.lat, center.lng).toBounds(radius * 2);
     for (const p of points) bounds.extend([p.lat, p.lng]);
-    map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18 });
+    if (this.host().nativeElement.clientWidth > 0) {
+      map.fitBounds(bounds, { padding: [24, 24], maxZoom: 18, animate: false });
+    }
   }
 }
