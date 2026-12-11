@@ -47,6 +47,11 @@ const PUBLIC = new Set([
   'GET /api/v1/places/provinces',
   'GET /api/v1/places/provinces/:id/districts',
   'GET /api/v1/places/districts/:id/subdistricts',
+  // ✅ 2026-12-11 แพ็กเกจจุดตรวจ — ลิงก์คำชวนและสมัครเจ้าของสถานที่เปิดก่อนล็อกอิน (ไม่มีข้อมูลละเอียด)
+  'POST /api/v1/tour/owner-signup',
+  'POST /api/v1/tour/reset-request',
+  'GET /api/v1/tour/invites/:token',
+  'POST /api/v1/tour/invites/:token/signup',
 ]);
 
 const isPublic = (r: { method: string; path: string }) =>

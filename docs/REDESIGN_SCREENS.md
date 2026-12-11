@@ -341,4 +341,4 @@
 | A17 | `/join/site` | `pages/auth/join-site.ts` | สมัครเจ้าของสถานที่ |
 | D18 | `/admin/tour` | `pages/admin/admin-tour.ts` | คิวอนุมัติ + คำขอลืมรหัส |
 
-แท็บ: site_owner 3 ช่อง (P01/P07/P08) · guard 2 ช่อง (G01/G07) · ทุกหน้าใช้โทเคน/คลาสร่วมของ SMMB · ยังไม่ใส่แผนที่ Leaflet ในรอบนี้ (แสดงพิกัด/นำทางแทน) — เพิ่ม `shared/tour-map.ts` ในรอบถัดไป
+แท็บ: site_owner 3 ช่อง (P01/P07/P08) · guard 2 ช่อง (G01/G07) · ทุกหน้าใช้โทเคน/คลาสร่วมของ SMMB · แผนที่จริง `shared/tour-map.ts` (Leaflet + tile proxy · วงขอบเขต + หมุดสีตามสถานะ) ใช้ใน P03/P04/G04 · P04 แตะแผนที่เพื่อปักจุดได้

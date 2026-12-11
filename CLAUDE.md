@@ -192,8 +192,8 @@ state machine เต็มอยู่ `smmb-design.md` §6 · SOS อยู่ 
 
 - ใช้จริงแล้ว: migration `0055_tour.sql`, `0056_tour_terms_scope.sql`, `0057_terms_20261211tour.sql` · backend `backend/src/tour/` · frontend `pages/tour/`, `pages/guard/`, `pages/admin/admin-tour.ts`, `pages/auth/join-site.ts`
 - API: `/api/v1/tour/*`, `/api/v1/admin/tour/*` (docs/api.md §16) · 7 notification types · terms scope `tour` (1 ฉบับ 2 หมวด)
-- หน้าจอ 19 หน้า (P00–P09, G01–G07, A17, D18) + `/p/:token` `/g/:token`
-- ยังไม่ทำในรอบนี้: แผนที่ Leaflet ในหน้า tour (`shared/tour-map.ts`), e2e บน Postgres จริง, ทดสอบมือถือ/สถานที่จริง, สรุปวันเต็ม/CSV
+- หน้าจอ 19 หน้า (P00–P09, G01–G07, A17, D18) + `/p/:token` `/g/:token` · แผนที่ Leaflet `shared/tour-map.ts` (ขอบเขต + หมุดสีตามสถานะ) ใช้ใน P03/P04/G04
+- ยังไม่ทำในรอบนี้: e2e ของ scheduler ปิดรอบบน DB จริง (มี unit ของ rounds แล้ว), ทดสอบมือถือ/สถานที่จริง, สรุปวันเต็ม/CSV
 - เกณฑ์เสร็จรอบนำร่อง: `project-guardian --full` ผ่าน + ทดสอบมือถือจริง 1 สถานที่ (กล้อง · GPS · iPhone · พิมพ์ QR)
 
 ## ต้องถามผู้ใช้ก่อนแตะส่วนที่เกี่ยวข้อง

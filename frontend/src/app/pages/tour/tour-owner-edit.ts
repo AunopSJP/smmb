@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
@@ -10,6 +10,7 @@ import { screenUrl } from '../../screens/registry';
 import { LoadingRows, LoadError } from '../../shared/state-view';
 import { NotificationList } from '../../shared/notification-list';
 import { Icon } from '../../shared/icon';
+import { TourMap, type TourMapPoint } from '../../shared/tour-map';
 
 const DAYS = [
   { n: 0, th: 'อา', en: 'Sun' },
@@ -24,7 +25,7 @@ const DAYS = [
 /** P04 · แก้ไขสถานที่ (ข้อมูล/จุดตรวจ/รอบ/ยาม) */
 @Component({
   selector: 'app-tour-site-edit',
-  imports: [PageHeader, RouterLink, LoadingRows, LoadError],
+  imports: [PageHeader, RouterLink, LoadingRows, LoadError, TourMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'แก้ไขสถานที่', en: 'Edit site' })" [back]="'/site/s/' + (id() ?? '')" />
@@ -49,6 +50,16 @@ const DAYS = [
 
         @if (tab() === 'points') {
           <section class="stack">
+            @if (detail(); as d) {
+              <app-tour-map
+                [center]="d.site.center"
+                [radius]="d.site.radius_m"
+                [checkpoints]="mapPoints()"
+                [editable]="true"
+                [height]="320"
+                (pointPicked)="cpLat.set($event.lat); cpLng.set($event.lng)"
+              />
+            }
             @for (c of d.checkpoints; track c.id) {
               <div class="card">
                 <div class="flex items-start justify-between gap-2">
@@ -146,6 +157,9 @@ export class TourSiteEdit implements OnInit {
   protected readonly cpLat = signal(13.7563);
   protected readonly cpLng = signal(100.5018);
   protected readonly cpRadius = signal(30);
+  protected readonly mapPoints = computed<TourMapPoint[]>(() =>
+    (this.detail()?.checkpoints ?? []).map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, status: c.status })),
+  );
 
   async ngOnInit(): Promise<void> {
     await this.load();

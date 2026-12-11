@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
@@ -8,6 +8,7 @@ import { TourApi, type TourSite, type TourSiteDetail as TourSiteDetailData } fro
 import { PageHeader } from '../../shared/page-header';
 import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
 import { Icon } from '../../shared/icon';
+import { TourMap, type TourMapPoint } from '../../shared/tour-map';
 
 /** P01 · รายการสถานที่ของเจ้าของ + การ์ด "วันนี้" */
 @Component({
@@ -200,7 +201,7 @@ export class TourSitePending implements OnInit {
 /** P03 · ภาพรวมสถานที่ */
 @Component({
   selector: 'app-tour-site-detail',
-  imports: [PageHeader, RouterLink, LoadingRows, LoadError],
+  imports: [PageHeader, RouterLink, LoadingRows, LoadError, TourMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="detail()?.site?.name ?? i18n.t({ th: 'สถานที่', en: 'Site' })" back="/site" />
@@ -227,6 +228,9 @@ export class TourSitePending implements OnInit {
         </section>
         <section class="card">
           <h2 class="text-base">{{ i18n.t({ th: 'จุดตรวจ', en: 'Checkpoints' }) }}</h2>
+          <app-tour-map [center]="d.site.center" [radius]="d.site.radius_m" [checkpoints]="mapPoints()" [height]="300" />
+        </section>
+        <section class="card">
           @if (!d.checkpoints.length) {
             <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีจุดตรวจ — เพิ่มที่หน้าแก้ไข', en: 'No checkpoints yet — add them on the edit page' }) }}</p>
           } @else {
@@ -252,6 +256,9 @@ export class TourSiteDetail implements OnInit {
   protected readonly detail = signal<TourSiteDetailData | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
+  protected readonly mapPoints = computed<TourMapPoint[]>(() =>
+    (this.detail()?.checkpoints ?? []).map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, status: c.status })),
+  );
 
   async ngOnInit(): Promise<void> {
     await this.load();

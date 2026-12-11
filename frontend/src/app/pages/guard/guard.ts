@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Injectable, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injectable, OnInit, computed, inject, input, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
@@ -9,6 +9,7 @@ import { PageHeader } from '../../shared/page-header';
 import { QrScanner } from '../../shared/qr-scanner';
 import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
 import { Icon } from '../../shared/icon';
+import { TourMap, type TourMapPoint } from '../../shared/tour-map';
 
 /** ผลสแกนล่าสุด — ส่งจาก G02 ไป G03 (ไม่เก็บลง localStorage) */
 @Injectable({ providedIn: 'root' })
@@ -227,7 +228,7 @@ export class GuardResult {
 /** G04 · จุดตรวจของสถานที่ */
 @Component({
   selector: 'app-guard-site',
-  imports: [PageHeader, LoadingRows, LoadError],
+  imports: [PageHeader, LoadingRows, LoadError, TourMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="detail()?.name ?? i18n.t({ th: 'จุดตรวจ', en: 'Checkpoints' })" back="/guard" />
@@ -239,6 +240,7 @@ export class GuardResult {
           <p class="text-3xl font-strong">{{ d.progress.total - d.progress.done }}</p>
           <p class="muted small">{{ i18n.t({ th: 'เหลือ · ตรวจแล้ว', en: 'Remaining · done' }) }} {{ d.progress.done }}/{{ d.progress.total }}</p>
         </div>
+        <app-tour-map [center]="d.center" [radius]="d.radius_m" [checkpoints]="mapPoints()" [height]="300" />
         @if (!d.checkpoints.length) { <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีจุดตรวจ', en: 'No checkpoints' }) }}</p> }
         @for (c of d.checkpoints; track c.id) {
           <div class="card">
@@ -260,6 +262,9 @@ export class GuardSitePage implements OnInit {
   protected readonly detail = signal<GuardSiteDetail | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
+  protected readonly mapPoints = computed<TourMapPoint[]>(() =>
+    (this.detail()?.checkpoints ?? []).map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, status: c.status })),
+  );
 
   async ngOnInit(): Promise<void> {
     await this.load();
