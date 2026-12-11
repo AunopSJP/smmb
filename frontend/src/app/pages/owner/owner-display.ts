@@ -36,6 +36,11 @@ import { PageHeader } from '../../shared/page-header';
           </button>
         }
       </div>
+      @if (isAdmin()) {
+        <p class="muted small m-[0_4px]!">
+          {{ i18n.t({ th: 'บัญชีผู้ดูแล: หน้าผู้ดูแลใช้โหมดปกติเสมอ — ตัวเลือกนี้มีผลกับหน้าของเจ้าของบ้าน/เจ้าหน้าที่/หัวหน้า', en: 'Admin accounts: the admin console always uses Default — this setting applies to homeowner, officer and head pages.' }) }}
+        </p>
+      }
 
       <!-- ภาษาเห็นทุกโหมด: โหมดง่ายซ่อนเฉพาะตัวเลือกการแสดงผล แต่ผู้ใช้ที่อ่านไทยไม่ได้ต้องเปลี่ยนภาษาได้ -->
       <h2 class="m-[8px_4px_0]! text-sm! font-strong! text-text-muted">{{ i18n.t({ th: 'ภาษา · ตัวอักษร · สี', en: 'Language, text and colour' }) }}</h2>
@@ -190,6 +195,8 @@ export class OwnerDisplay {
       this.route.snapshot.data['code'] === 'O13-b' ||
       (this.shared && (this.session.me()?.roles ?? []).some((r) => r === 'officer' || r === 'head')),
   );
+  /** บัญชีผู้ดูแล: หน้าคอนโซลใช้โหมดปกติเสมอ — บอกในหน้าตั้งค่าการแสดงผล */
+  protected readonly isAdmin = computed(() => (this.session.me()?.roles ?? []).includes('admin'));
   protected readonly backUrl = computed(() => {
     if (!this.shared) return screenUrl(this.officer() ? 'O13' : 'H13');
     const roles = this.session.me()?.roles ?? [];
