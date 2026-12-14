@@ -41,7 +41,7 @@ interface Today {
   imports: [RouterLink, PageHeader, Icon, LoadError, EmptyState, PushStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="api.agency()?.name ?? i18n.t({ th: 'หัวหน้าหน่วยงาน', en: 'Agency head' })" [title]="i18n.t({ th: 'หน้าหลัก', en: 'Home' })" [bell]="url('L09')" />
+    <app-page-header [caption]="api.agency()?.name ?? i18n.t({ th: 'หัวหน้าหน่วยงาน', en: 'Agency head' })" [title]="i18n.t({ th: 'ภาพรวมทีมวันนี้', en: 'Team today' })" [bell]="url('L09')" />
 
     <div class="stack">
       <app-push-status [compact]="true" [required]="true" deviceLabel="head" />
