@@ -1276,4 +1276,17 @@ describe('Boxes (e2e)', () => {
       expect((await box(b, 'GET', '/v1/box/jobs?wait=0').expect(200)).body.command.type).toBe('wifi_reset');
     });
   });
+
+  it('D-16: owner requests a new mailbox install and admin updates the queue', async () => {
+    const o = await signupOwner();
+    const contact = phone();
+    const created = await as(o.cookie).post('/api/v1/me/install-requests', { quantity: 2, phone: contact, note: 'โกดังใหม่' }).expect(201);
+    expect(created.body).toMatchObject({ quantity: 2, phone: contact, status: 'pending' });
+    const queue = await as(admin.cookie).get('/api/v1/admin/install-requests?status=pending').expect(200);
+    expect(queue.body.map((r: { id: string }) => r.id)).toContain(created.body.id);
+    const updated = await as(admin.cookie).patch(`/api/v1/admin/install-requests/${created.body.id}`, { status: 'contacted', admin_note: 'โทรแล้ว' }).expect(200);
+    expect(updated.body).toMatchObject({ status: 'contacted', admin_note: 'โทรแล้ว' });
+    const mine = await as(o.cookie).get('/api/v1/me/install-requests').expect(200);
+    expect(mine.body[0]).toMatchObject({ id: created.body.id, status: 'contacted' });
+  });
 });

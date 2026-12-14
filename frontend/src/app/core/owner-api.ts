@@ -71,6 +71,18 @@ export interface ZoneRequest {
   requested_at: string;
 }
 
+export interface InstallRequest {
+  id: string;
+  box_id: string | null;
+  site_id: string | null;
+  quantity: number;
+  phone: string;
+  note: string | null;
+  status: 'pending' | 'contacted' | 'scheduled' | 'done' | 'cancelled';
+  admin_note: string | null;
+  created_at: string;
+}
+
 export interface TechnicianRequest {
   id: string;
   box_id: string;
@@ -216,6 +228,14 @@ export class OwnerApi {
   }
   technicianRequests(id: string): Promise<TechnicianRequest[]> {
     return firstValueFrom(this.http.get<TechnicianRequest[]>(`/api/v1/boxes/${encodeURIComponent(id)}/technician-requests`));
+  }
+
+  /** D-16: ขอติดตั้งตู้ใหม่ (เลือกบ้าน/สถานที่ หรือไม่ระบุ) */
+  requestInstall(input: { box_id?: string; site_id?: string; quantity: number; phone: string; note?: string }): Promise<InstallRequest> {
+    return firstValueFrom(this.http.post<InstallRequest>('/api/v1/me/install-requests', input));
+  }
+  installRequests(): Promise<InstallRequest[]> {
+    return firstValueFrom(this.http.get<InstallRequest[]>('/api/v1/me/install-requests'));
   }
   confirmQrBackupPlaced(id: string): Promise<{ box_id: string; status: 'owner_confirmed' | 'qr_reissued' }> {
     return firstValueFrom(this.http.post<{ box_id: string; status: 'owner_confirmed' | 'qr_reissued' }>(`/api/v1/boxes/${encodeURIComponent(id)}/qr-backup-placed`, {}));

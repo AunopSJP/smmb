@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, type OnInit } from '@angular/core';
-import { AdminApi, type AdminTechnicianRequest } from '../../core/admin-api';
+import { AdminApi, type AdminInstallRequest, type AdminTechnicianRequest } from '../../core/admin-api';
 import { apiError } from '../../core/api';
 import { DisplaySettings } from '../../core/display-settings';
 import { I18n } from '../../core/i18n';
@@ -16,6 +16,22 @@ import { screenUrl } from '../../screens/registry';
   template: `
     <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'คำขอช่าง', en: 'Technician requests' })" [back]="url('D16')" />
     <div class="stack">
+      @if (installs().length) {
+        <section class="card stack">
+          <h2 class="text-base m-0!">{{ i18n.t({ th: 'คำขอติดตั้งตู้', en: 'Mailbox install requests' }) }}</h2>
+          @for (r of installs(); track r.id) {
+            <div class="row">
+              <div class="min-w-0 flex-1">
+                <strong>{{ r.quantity }} {{ i18n.t({ th: 'ใบ', en: 'box(es)' }) }} · {{ r.phone }}</strong>
+                <p class="muted small m-0!">{{ dateTime(r.created_at) }}{{ r.note ? ' · ' + r.note : '' }}</p>
+                <span class="chip warn">{{ r.status }}</span>
+              </div>
+              <button type="button" class="btn secondary small" [disabled]="installBusy() === r.id" (click)="updateInstall(r, 'contacted')">{{ i18n.t({ th: 'ติดต่อแล้ว', en: 'Contacted' }) }}</button>
+              <button type="button" class="btn small" [disabled]="installBusy() === r.id" (click)="updateInstall(r, 'done')">{{ i18n.t({ th: 'ติดตั้งเสร็จ', en: 'Installed' }) }}</button>
+            </div>
+          }
+        </section>
+      }
       <div class="toolbar easy-hide">
         <div class="segmented chips flex-wrap!" role="group" [attr.aria-label]="i18n.t({ th: 'สถานะคำขอ', en: 'Request status' })">
           @for (option of filters; track option.value) {
@@ -106,6 +122,8 @@ export class AdminTechnicianRequests implements OnInit {
     return fmtWhen(iso, this.i18n.lang());
   }
   protected readonly rows = signal<AdminTechnicianRequest[]>([]);
+  protected readonly installs = signal<AdminInstallRequest[]>([]);
+  protected readonly installBusy = signal<string | null>(null);
   protected readonly filter = signal<AdminTechnicianRequest['status']>('open');
   protected readonly schedules = signal<Record<string, string>>({});
   protected readonly notes = signal<Record<string, string>>({});
@@ -126,8 +144,19 @@ export class AdminTechnicianRequests implements OnInit {
     try {
       // โหมดง่าย: เห็นทั้งรอจัดการและนัดแล้วพร้อมกัน (ไม่มีตัวกรองให้กด)
       this.rows.set(await this.api.technicianRequests(this.display.easyMode() ? undefined : this.filter()));
+      this.installs.set(await this.api.installRequests('pending').catch(() => []));
       this.error.set(false);
     } catch { this.error.set(true); }
+  }
+
+  protected async updateInstall(r: AdminInstallRequest, status: AdminInstallRequest['status']): Promise<void> {
+    this.installBusy.set(r.id);
+    try {
+      await this.api.updateInstallRequest(r.id, { status });
+      await this.load();
+    } finally {
+      this.installBusy.set(null);
+    }
   }
 
   protected reasonLabel(reason: AdminTechnicianRequest['reason']): string {

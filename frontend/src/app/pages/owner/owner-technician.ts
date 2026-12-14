@@ -123,6 +123,17 @@ import { bkkClock, fmtWhen } from '../../core/time';
         }
       }
       }
+      <section class="card stack">
+        <h2 class="section-title m-0!">{{ i18n.t({ th: 'ขอติดตั้งตู้ใหม่', en: 'Request a new mailbox' }) }}</h2>
+        <p class="muted small m-0!">{{ i18n.t({ th: 'สำหรับบ้าน/สถานที่ที่ยังไม่มีตู้ — ทีมงานจะโทรกลับเพื่อนัดติดตั้ง', en: 'For a home or site without a mailbox — the team will call you back to schedule installation' }) }}</p>
+        <label class="field"><span>{{ i18n.t({ th: 'จำนวนตู้', en: 'How many boxes' }) }}</span><input type="number" min="1" max="20" [value]="installQty()" (input)="installQty.set(+$any($event.target).value)" /></label>
+        <label class="field"><span>{{ i18n.t({ th: 'เบอร์ติดต่อกลับ', en: 'Call-back number' }) }}</span><input type="tel" inputmode="tel" maxlength="10" [value]="installPhone()" (input)="installPhone.set($any($event.target).value)" /></label>
+        <label class="field"><span>{{ i18n.t({ th: 'หมายเหตุ (ถ้ามี)', en: 'Note (optional)' }) }}</span><textarea rows="2" maxlength="1000" [value]="installNote()" (input)="installNote.set($any($event.target).value)"></textarea></label>
+        @if (installMsg()) { <p class="info-box small m-0!" role="status">{{ i18n.t(installMsg()!) }}</p> }
+        <button type="button" class="btn" [disabled]="installBusy() || !installPhone()" (click)="submitInstall()">
+          {{ installBusy() ? i18n.t({ th: 'กำลังส่ง…', en: 'Sending…' }) : i18n.t({ th: 'ส่งคำขอติดตั้ง', en: 'Send install request' }) }}
+        </button>
+      </section>
       <a class="back-link" [routerLink]="url('H03')">{{ i18n.t({ th: 'กลับหน้าหลัก', en: 'Back to home' }) }}</a>
     </div>
   `,
@@ -327,6 +338,12 @@ export class OwnerTechnician {
   });
   protected readonly confirming = signal<string | null>(null);
   protected readonly cancelling = signal(false);
+  /** D-16: ขอติดตั้งตู้ใหม่ */
+  protected readonly installQty = signal(1);
+  protected readonly installPhone = signal(this.phone);
+  protected readonly installNote = signal('');
+  protected readonly installBusy = signal(false);
+  protected readonly installMsg = signal<{ th: string; en: string } | null>(null);
   protected readonly reasons = [
     { value: 'repair' as const, icon: 'wifi' as const, title: { th: 'ตู้ไม่ออนไลน์', en: 'Mailbox is offline' }, hint: { th: 'ต่อ Wi-Fi ไม่ได้ หรือตู้ขึ้นสถานะไม่ออนไลน์', en: 'Cannot connect to Wi-Fi or shows offline' }, label: { th: 'ตู้ไม่ออนไลน์ / ต่อ Wi-Fi ไม่ได้', en: 'Mailbox offline / cannot connect to Wi-Fi' } },
     { value: 'wifi_change' as const, icon: 'box' as const, title: { th: 'ย้ายตู้ หรือเปลี่ยน Wi-Fi', en: 'Move box or change Wi-Fi' }, hint: { th: 'ย้ายบ้าน หรือเปลี่ยนเราเตอร์/รหัส Wi-Fi', en: 'Moving house, or a new router / Wi-Fi password' }, label: { th: 'ย้ายตู้ / เปลี่ยน Wi-Fi บ้าน', en: 'Move the box / change home Wi-Fi' } },
@@ -368,6 +385,25 @@ export class OwnerTechnician {
   private async loadRequests(id: string): Promise<void> {
     try { this.requests.set(await this.api.technicianRequests(id)); this.error.set(false); }
     catch { this.error.set(true); }
+  }
+
+  /** D-16: ส่งคำขอติดตั้งตู้ใหม่จากหน้าแจ้งช่าง */
+  protected async submitInstall(): Promise<void> {
+    if (this.installBusy() || !this.installPhone()) return;
+    this.installBusy.set(true);
+    this.installMsg.set(null);
+    try {
+      await this.api.requestInstall({
+        quantity: Math.min(Math.max(this.installQty(), 1), 20),
+        phone: this.installPhone(),
+        ...(this.installNote().trim() ? { note: this.installNote().trim() } : {}),
+      });
+      this.installMsg.set({ th: 'ส่งคำขอแล้ว — ทีมงานจะติดต่อกลับ', en: 'Request sent — the team will contact you' });
+    } catch {
+      this.installMsg.set({ th: 'ส่งคำขอไม่สำเร็จ ลองใหม่', en: 'Could not send the request — try again' });
+    } finally {
+      this.installBusy.set(false);
+    }
   }
 
   protected async submit(): Promise<void> {
