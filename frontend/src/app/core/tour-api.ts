@@ -17,6 +17,48 @@ export interface TourRoundInfo {
   total?: number;
 }
 
+/** เส้นทางตรวจ (D-17) — สถานที่หนึ่งมีได้หลายเส้นทาง */
+export interface TourRouteSchedule {
+  days: number[];
+  every_h: number;
+  from: string;
+  to: string;
+}
+
+export interface TourRoute {
+  id: string;
+  name: string;
+  is_default: boolean;
+  schedule: TourRouteSchedule;
+  checkpoint_count: number;
+  checkpoint_ids: string[];
+}
+
+/** แพ็ก/เพดานของจุดตรวจ (D-14 · R1-F2) */
+export interface TourPlanInfo {
+  plan_code: string;
+  name: string;
+  limits: { sites: number; checkpoints: number; guards: number; routes: number; history_days: number };
+  features: Record<string, number | boolean>;
+  locked: string[];
+}
+
+export interface RoutePreview {
+  rounds_today: number;
+  scans_today: number;
+}
+
+/** ข้อมูลที่ส่งไปสร้าง/แก้เส้นทาง (api.md §16) — ช่องที่ไม่ส่ง = คงค่าเดิม/ค่าเริ่มต้น */
+export interface RouteDraft {
+  name?: string;
+  days?: number[];
+  every_h?: number;
+  from?: string;
+  to?: string;
+  /** ไม่ส่ง = ทุกจุดที่ยังใช้งาน */
+  checkpoint_ids?: string[];
+}
+
 export interface TourToday {
   rounds_ended: number;
   rounds_recorded: number;
@@ -30,6 +72,8 @@ export interface TourSite {
   center: { lat: number; lng: number };
   radius_m: number;
   schedule: TourSchedule;
+  /** เส้นทางตรวจ (D-17) — มีเส้นทาง "ทุกจุด" เป็นค่าเริ่มต้นเสมอ */
+  routes?: TourRoute[];
   /** D-19 — สถานที่นี้ใช้เครื่องกลาง */
   shared_device?: boolean;
   /** ช่วงลองใช้ (D-33) */
@@ -297,6 +341,29 @@ export class TourApi {
   }
   qrSheet(siteId: string): Promise<TourQrSheet> {
     return firstValueFrom(this.http.get<TourQrSheet>(`/api/v1/tour/sites/${siteId}/qr-sheet`));
+  }
+
+  // ── เส้นทางตรวจ (D-17 · D-17a · R1-E2) ───────────────────────────────────
+
+  routes(siteId: string): Promise<{ data: TourRoute[] }> {
+    return firstValueFrom(this.http.get<{ data: TourRoute[] }>(`/api/v1/tour/sites/${siteId}/routes`));
+  }
+  createRoute(siteId: string, body: RouteDraft): Promise<{ id: string }> {
+    return firstValueFrom(this.http.post<{ id: string }>(`/api/v1/tour/sites/${siteId}/routes`, body));
+  }
+  updateRoute(routeId: string, body: RouteDraft): Promise<{ ok: true }> {
+    return firstValueFrom(this.http.patch<{ ok: true }>(`/api/v1/tour/routes/${routeId}`, body));
+  }
+  deleteRoute(routeId: string): Promise<{ ok: true }> {
+    return firstValueFrom(this.http.delete<{ ok: true }>(`/api/v1/tour/routes/${routeId}`));
+  }
+  /** พรีวิว "วันนี้ต้องสแกนรวมกี่ครั้ง" ก่อนบันทึก (ไม่เขียนฐานข้อมูล) */
+  previewRoute(siteId: string, body: RouteDraft & { exclude_route_id?: string }): Promise<RoutePreview> {
+    return firstValueFrom(this.http.post<RoutePreview>(`/api/v1/tour/sites/${siteId}/rounds-preview`, body));
+  }
+  /** แพ็ก/เพดานจุดตรวจ — 0 ใน guards/routes = ไม่จำกัด */
+  myPlan(): Promise<TourPlanInfo> {
+    return firstValueFrom(this.http.get<TourPlanInfo>('/api/v1/tour/my/plan'));
   }
 
   // ── เครื่องกลาง (D-19) ────────────────────────────────────────────────────

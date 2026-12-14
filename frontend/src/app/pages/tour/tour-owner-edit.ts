@@ -11,21 +11,12 @@ import { LoadingRows, LoadError } from '../../shared/state-view';
 import { NotificationList } from '../../shared/notification-list';
 import { Icon } from '../../shared/icon';
 import { TourMap, type TourMapPoint } from '../../shared/tour-map';
-
-const DAYS = [
-  { n: 0, th: 'อา', en: 'Sun' },
-  { n: 1, th: 'จ', en: 'Mon' },
-  { n: 2, th: 'อ', en: 'Tue' },
-  { n: 3, th: 'พ', en: 'Wed' },
-  { n: 4, th: 'พฤ', en: 'Thu' },
-  { n: 5, th: 'ศ', en: 'Fri' },
-  { n: 6, th: 'ส', en: 'Sat' },
-];
+import { TourRouteEditor } from './tour-route-editor';
 
 /** P04 · แก้ไขสถานที่ (ข้อมูล/จุดตรวจ/รอบ/ยาม) */
 @Component({
   selector: 'app-tour-site-edit',
-  imports: [PageHeader, RouterLink, LoadingRows, LoadError, TourMap],
+  imports: [PageHeader, RouterLink, LoadingRows, LoadError, TourMap, TourRouteEditor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'site-page' },
   template: `
@@ -59,7 +50,7 @@ const DAYS = [
             </div>
             <div class="card stack">
               <strong>{{ i18n.t({ th: 'โหมดเดินติดตั้ง', en: 'Install mode' }) }}</strong>
-              <p class="muted small m-0!">{{ i18n.t({ th: 'พิมพ์ QR เปล่าไปติดที่จุดจริง แล้วใช้โหมดเดินติดตั้งเก็บพิกัดและผูกจุด', en: 'Print blank QR codes, stick them at the real spots, then use install mode to capture coordinates and bind them' }) }}</p>
+              <p class="muted small m-0! easy-hide">{{ i18n.t({ th: 'พิมพ์ QR เปล่าไปติดที่จุดจริง แล้วใช้โหมดเดินติดตั้งเก็บพิกัดและผูกจุด', en: 'Print blank QR codes, stick them at the real spots, then use install mode to capture coordinates and bind them' }) }}</p>
               <div class="flex flex-wrap gap-2">
                 <button class="btn secondary" (click)="createBlanks()">{{ i18n.t({ th: 'สร้าง QR เปล่า 10 ใบ', en: 'Create 10 blank QR' }) }}</button>
                 <a class="btn secondary" [routerLink]="['/install']" [queryParams]="{ site: id() }">{{ i18n.t({ th: 'เปิดโหมดเดินติดตั้ง', en: 'Open install mode' }) }}</a>
@@ -126,18 +117,13 @@ const DAYS = [
 
         @if (tab() === 'schedule') {
           <section class="stack">
-            <div class="flex flex-wrap gap-1">
-              @for (d of days; track d.n) {
-                <button type="button" class="chip" [class.on]="selectedDays().includes(d.n)" (click)="toggleDay(d.n)">{{ i18n.t({ th: d.th, en: d.en }) }}</button>
-              }
-            </div>
-            <label class="field"><span>{{ i18n.t({ th: 'ทุกกี่ชั่วโมง', en: 'Every (hours)' }) }}</span><input type="number" min="0.5" max="12" step="0.5" [value]="everyH()" (input)="everyH.set(+$any($event.target).value)" /></label>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="field"><span>{{ i18n.t({ th: 'เริ่ม', en: 'From' }) }}</span><input type="time" [value]="from()" (input)="from.set($any($event.target).value)" /></label>
-              <label class="field"><span>{{ i18n.t({ th: 'ถึง', en: 'To' }) }}</span><input type="time" [value]="to() === '24:00' ? '23:59' : to()" (input)="to.set($any($event.target).value)" /></label>
-            </div>
-            <p class="muted small easy-hide">{{ i18n.t({ th: 'ข้ามเที่ยงคืนได้ · 1 ชุดต่อสถานที่', en: 'Overnight is allowed · one schedule per site' }) }}</p>
-            <button class="btn" (click)="saveSchedule()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+            <app-tour-route-editor
+              [siteId]="id() ?? ''"
+              [site]="d.site"
+              [checkpoints]="d.checkpoints"
+              [routesLimit]="routesLimit()"
+              (saved)="load()"
+            />
           </section>
         }
 
@@ -219,7 +205,6 @@ export class TourSiteEdit implements OnInit {
   private readonly api = inject(TourApi);
   private readonly router = inject(Router);
   readonly id = input<string>();
-  protected readonly days = DAYS;
   protected readonly tabs = [
     { id: 'data', label: { th: 'ข้อมูล', en: 'Details' } },
     { id: 'points', label: { th: 'จุดตรวจ', en: 'Checkpoints' } },
@@ -235,10 +220,8 @@ export class TourSiteEdit implements OnInit {
   protected readonly pointError = signal<Tr | null>(null);
   protected readonly name = signal('');
   protected readonly radius = signal(150);
-  protected readonly selectedDays = signal<number[]>([0, 1, 2, 3, 4, 5, 6]);
-  protected readonly everyH = signal(2);
-  protected readonly from = signal('00:00');
-  protected readonly to = signal('24:00');
+  /** เพดานเส้นทางของแพ็ก (0 = ไม่จำกัด) — D-14 · R1-F2 */
+  protected readonly routesLimit = signal(0);
   protected readonly assigned = signal<string[]>([]);
   protected readonly sharedDevices = signal<TourSharedDevices | null>(null);
   protected readonly managerList = signal<TourManagerList | null>(null);
@@ -271,12 +254,9 @@ export class TourSiteEdit implements OnInit {
       this.detail.set(d);
       this.name.set(d.site.name);
       this.radius.set(d.site.radius_m);
-      this.selectedDays.set([...d.site.schedule.days]);
-      this.everyH.set(d.site.schedule.every_h);
-      this.from.set(d.site.schedule.from);
-      this.to.set(d.site.schedule.to);
       this.cpLat.set(d.site.center.lat);
       this.cpLng.set(d.site.center.lng);
+      this.routesLimit.set((await this.api.myPlan().catch(() => null))?.limits.routes ?? 0);
       const g = await this.api.guards();
       this.guards.set(g);
       this.assigned.set(g.guards.filter((x) => x.sites.some((s) => s.id === d.site.id)).map((x) => x.id));
@@ -291,9 +271,6 @@ export class TourSiteEdit implements OnInit {
     }
   }
 
-  protected toggleDay(n: number): void {
-    this.selectedDays.update((d) => (d.includes(n) ? d.filter((x) => x !== n) : [...d, n].sort((a, b) => a - b)));
-  }
   protected toggleGuard(id: string): void {
     this.assigned.update((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
   }
@@ -313,21 +290,6 @@ export class TourSiteEdit implements OnInit {
 
   protected when(iso: string): string {
     return fmtWhen(iso, this.i18n.lang());
-  }
-
-  protected async saveSchedule(): Promise<void> {
-    try {
-      await this.api.updateSite(this.id() ?? '', {
-        days: this.selectedDays(),
-        every_h: this.everyH(),
-        from: this.from(),
-        to: this.to(),
-      });
-      this.msg.set({ th: 'บันทึกรอบแล้ว', en: 'Schedule saved' });
-      await this.load();
-    } catch {
-      this.msg.set({ th: 'รอบตรวจไม่ถูกต้อง', en: 'Invalid schedule' });
-    }
   }
 
   protected async saveGuards(): Promise<void> {

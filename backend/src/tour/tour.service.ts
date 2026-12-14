@@ -6,14 +6,12 @@ import { randomCode } from '../common/codes.js';
 import type { Env } from '../config/env.js';
 import { PG_POOL } from '../db/db.module.js';
 import { isPgError, PG_UNIQUE_VIOLATION, withTx, type Db } from '../db/tx.js';
-import { currentRound, localDayStart, nextRound, roundsForDay, type RoundWindow } from './rounds.js';
+import { localDayStart, roundsForDay } from './rounds.js';
 import {
   iso,
   qrUrl,
   roundJson,
-  routeScheduleJson,
   scheduleJson,
-  scheduleOf,
   isTrialActive,
   type CheckpointJson,
   type CheckpointRow,
@@ -26,7 +24,16 @@ import {
   type SiteJson,
   type SiteRow,
 } from './tour.types.js';
-import { CreateCheckpointDto, CreateRouteDto, CreateSiteDto, LogsQuery, UpdateCheckpointDto, UpdateRouteDto, UpdateSiteDto } from './tour.dto.js';
+import {
+  activePassedSet,
+  activeProgress,
+  previewToday,
+  routeJsonOf,
+  routesState,
+  siteRoutes,
+  type SiteRoute,
+} from './tour-route-state.js';
+import { CreateCheckpointDto, CreateRouteDto, CreateSiteDto, LogsQuery, RoutePreviewDto, UpdateCheckpointDto, UpdateRouteDto, UpdateSiteDto } from './tour.dto.js';
 import { ensureDefaultRoute } from './tour-routes.js';
 import { TourShiftService } from './tour-shift.service.js';
 import { TourPlanService } from './tour-plan.service.js';
@@ -307,6 +314,36 @@ export class TourService {
     return { data: await this.routesFor(s) };
   }
 
+  /**
+   * พรีวิว "วันนี้ต้องสแกนรวมกี่ครั้ง" ก่อนบันทึก (D-17a · R1-E2)
+   * ไม่เขียนฐานข้อมูล · นับเฉพาะรอบวันนี้ที่ยังไม่จบ · สแกนครั้งเดียวนับให้ทุกเส้นทางที่ใช้รอบเดียวกัน
+   */
+  async previewRoute(
+    ownerId: string,
+    siteId: string,
+    dto: RoutePreviewDto,
+  ): Promise<{ rounds_today: number; scans_today: number }> {
+    const s = await this.ownerSite(ownerId, siteId);
+    if (dto.exclude_route_id) await this.ownerRoute(ownerId, dto.exclude_route_id);
+    const days = this.validDays(dto.days ?? [0, 1, 2, 3, 4, 5, 6]);
+    const everyMin = this.everyMin(dto.every_h ?? 2);
+    const from = dto.from ?? '00:00';
+    const to = dto.to ?? '24:00';
+    this.assertRange(from, to, everyMin);
+    const pointIds = await this.routeCheckpoints(s.tour_site_id, dto.checkpoint_ids);
+    const now = new Date();
+    const existing = (await siteRoutes(this.pool, s)).filter((r) => r.id !== dto.exclude_route_id);
+    const draft: SiteRoute = {
+      id: 'draft',
+      name: 'draft',
+      is_default: false,
+      schedule: { days, every_min: everyMin, from, to },
+      checkpointIds: pointIds,
+      scheduleChanged: now,
+    };
+    return previewToday([...existing, draft], now);
+  }
+
   async createRoute(ownerId: string, siteId: string, dto: CreateRouteDto): Promise<{ id: string }> {
     const s = await this.ownerSite(ownerId, siteId);
     await this.plans.assertCanAddRoute(ownerId, s.tour_site_id);
@@ -549,27 +586,32 @@ export class TourService {
     return { ...i, status: 'resolved', resolved_at: i.resolved_at ?? new Date().toISOString() };
   }
 
-  /** สรุปวันนี้ (การ์ดบน P01) — นับรอบที่จบแล้ววันนี้ + รอบปัจจุบัน */
+  /** สรุปวันนี้ (การ์ดบน P01) — นับรอบที่จบแล้ววันนี้ + รอบปัจจุบัน (รวมทุกเส้นทาง D-17) */
   async today(s: SiteRow, now = new Date()) {
-    const schedule = scheduleOf(s);
+    const routes = await siteRoutes(this.pool, s);
+    const state = routesState(routes, now);
     const todayStart = new Date(localDayStart(now));
-    const windows = roundsForDay(schedule, todayStart.getTime()).filter(
-      (r) => r.start.getTime() >= s.schedule_changed_date.getTime() && r.start.getTime() <= now.getTime(),
-    );
-    const ended = windows.filter((r) => r.end.getTime() <= now.getTime());
+    let ended = 0;
+    for (const r of routes) {
+      ended += roundsForDay(r.schedule, todayStart.getTime()).filter(
+        (w) => w.start.getTime() >= r.scheduleChanged.getTime() && w.end.getTime() <= now.getTime(),
+      ).length;
+    }
     const { rows } = await this.pool.query<{ round_start_date: Date; total: number; done: number; missed: number }>(
       `SELECT round_start_date, total, done, cardinality(missed_checkpoint_ids) AS missed
        FROM app.tour_round_tb WHERE tour_site_id = $1 AND round_start_date >= $2`,
       [s.tour_site_id, todayStart],
     );
-    let missed = 0;    for (const r of rows) missed += Number(r.missed);
-    const current = currentRound(schedule, now);
-    const currentProgress = current ? await this.progress(s, current) : { done: 0, total: await this.countCheckpoints(s) };
+    let missed = 0;
+    for (const r of rows) missed += Number(r.missed);
+    const currentProgress = state.current
+      ? await activeProgress(this.pool, s.tour_site_id, state.active)
+      : { done: 0, total: await this.countCheckpoints(s) };
     return {
-      rounds_ended: ended.length,
+      rounds_ended: ended,
       rounds_recorded: rows.length,
       rounds_missed: missed,
-      current: current ? { ...roundJson(current), ...currentProgress } : null,
+      current: state.current ? { ...roundJson(state.current), ...currentProgress } : null,
     };
   }
 
@@ -585,10 +627,11 @@ export class TourService {
   }
 
   private async siteJson(s: SiteRow, now: Date, withToday: boolean): Promise<SiteJson & { today?: unknown }> {
-    const schedule = scheduleOf(s);
-    const current = currentRound(schedule, now);
-    const next = nextRound(schedule, now);
-    const progress = current ? await this.progress(s, current) : { done: 0, total: await this.countCheckpoints(s) };
+    const routes = await siteRoutes(this.pool, s);
+    const state = routesState(routes, now);
+    const progress = state.current
+      ? await activeProgress(this.pool, s.tour_site_id, state.active)
+      : { done: 0, total: await this.countCheckpoints(s) };
     const { rows: m } = await this.pool.query<{ missed: string; issues: string }>(
       `SELECT
          (SELECT COALESCE(sum(cardinality(missed_checkpoint_ids)),0) FROM app.tour_round_tb
@@ -605,10 +648,10 @@ export class TourService {
       shared_device: s.shared_device === true,
       trial_until: iso(s.trial_until),
       trial_active: isTrialActive(s.trial_until, now),
-      routes: await this.routesFor(s),
+      routes: routes.map(routeJsonOf),
       progress,
-      current_round: roundJson(current),
-      next_round: roundJson(next),
+      current_round: roundJson(state.current),
+      next_round: roundJson(state.next),
       missed_24h: Number(m[0]?.missed ?? 0),
       open_issues: Number(m[0]?.issues ?? 0),
       created_at: iso(s.created_date)!,
@@ -625,24 +668,12 @@ export class TourService {
     return Number(rows[0].n);
   }
 
-  private async progress(s: SiteRow, round: RoundWindow): Promise<{ done: number; total: number }> {
-    const { rows } = await this.pool.query<{ done: string; total: string }>(
-      `SELECT count(DISTINCT c.tour_checkpoint_id) AS total,
-              count(DISTINCT l.tour_checkpoint_id) FILTER (WHERE l.result IN ('pass', 'pass_no_gps')) AS done
-       FROM app.tour_checkpoint_tb c
-       LEFT JOIN app.tour_scan_log_tb l ON l.tour_checkpoint_id = c.tour_checkpoint_id
-         AND l.result IN ('pass', 'pass_no_gps') AND l.created_date >= $2 AND l.created_date < $3
-       WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL`,
-      [s.tour_site_id, round.start, round.end],
-    );
-    return { done: Number(rows[0]?.done ?? 0), total: Number(rows[0]?.total ?? 0) };
-  }
-
   private async checkpointsFor(s: SiteRow, now: Date): Promise<(CheckpointJson & { qr_active: boolean; qr_print_code: string | null })[]> {
-    const round = currentRound(scheduleOf(s), now);
+    // นับ "สแกนแล้วรอบนี้" แบบรวมทุกเส้นทางที่กำลังอยู่ในรอบ (D-17 · E2-b)
+    const state = routesState(await siteRoutes(this.pool, s), now);
+    const passed = await activePassedSet(this.pool, s.tour_site_id, state.active);
     const { rows } = await this.pool.query<
       CheckpointRow & {
-        done: boolean;
         last_scan: Date | null;
         last_guard: string | null;
         has_issue: boolean;
@@ -651,8 +682,6 @@ export class TourService {
       }
     >(
       `SELECT c.*,
-         EXISTS (SELECT 1 FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id
-                 AND l.result IN ('pass', 'pass_no_gps') AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
          (SELECT max(l.created_date) FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result IN ('pass', 'pass_no_gps')) AS last_scan,
          (SELECT u.display_name FROM app.tour_scan_log_tb l JOIN app.user_tb u ON u.user_id = l.user_id
           WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result IN ('pass', 'pass_no_gps') ORDER BY l.created_date DESC LIMIT 1) AS last_guard,
@@ -661,7 +690,7 @@ export class TourService {
          (SELECT q.print_code FROM app.tour_qr_code_tb q WHERE q.tour_checkpoint_id = c.tour_checkpoint_id AND q.status = 'active' LIMIT 1) AS qr_print_code
        FROM app.tour_checkpoint_tb c
        WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL ORDER BY c.name`,
-      [s.tour_site_id, round?.start ?? null, round?.end ?? null],
+      [s.tour_site_id],
     );
     return rows.map((r) => ({
       id: r.tour_checkpoint_id,
@@ -672,7 +701,7 @@ export class TourService {
       radius_m: r.radius_m,
       is_indoor: r.is_indoor,
       install_accuracy_m: r.install_accuracy_m ?? null,
-      status: r.done ? 'done' : r.has_issue ? 'issue' : 'todo',
+      status: passed.has(r.tour_checkpoint_id) ? 'done' : r.has_issue ? 'issue' : 'todo',
       last_scan_at: iso(r.last_scan),
       last_guard_name: r.last_guard,
       qr_active: r.qr_active,
@@ -726,26 +755,7 @@ export class TourService {
   }
 
   private async routesFor(site: SiteRow): Promise<RouteJson[]> {
-    const { rows } = await this.pool.query<
-      RouteRow & { checkpoint_count: number; checkpoint_ids: string[] | null }
-    >(
-      `SELECT r.*, count(rc.tour_checkpoint_id)::int AS checkpoint_count,
-              array_remove(array_agg(rc.tour_checkpoint_id), NULL::uuid) AS checkpoint_ids
-       FROM app.tour_route_tb r
-       LEFT JOIN app.tour_route_checkpoint_tb rc ON rc.tour_route_id = r.tour_route_id
-       WHERE r.tour_site_id = $1 AND r.deleted_date IS NULL
-       GROUP BY r.tour_route_id
-       ORDER BY r.is_default DESC, r.created_date`,
-      [site.tour_site_id],
-    );
-    return rows.map((r) => ({
-      id: r.tour_route_id,
-      name: r.name,
-      is_default: r.is_default,
-      schedule: routeScheduleJson(r),
-      checkpoint_count: r.checkpoint_count,
-      checkpoint_ids: r.checkpoint_ids ?? [],
-    }));
+    return (await siteRoutes(this.pool, site)).map(routeJsonOf);
   }
 
   private async createQr(checkpointId: string, siteId: string): Promise<QrRow> {

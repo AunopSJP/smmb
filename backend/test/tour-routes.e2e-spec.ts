@@ -332,4 +332,76 @@ describe('Guard tour routes (e2e)', () => {
     const again = await pool.query(`SELECT 1 FROM app.tour_round_tb WHERE tour_site_id = $1`, [siteId]);
     expect(again.rowCount).toBe(2);
   });
+
+  it('rounds-preview counts today scans across routes without saving (D-17a · R1-E2)', async () => {
+    const owner = await siteOwner();
+    await makePro(owner.id);
+    const siteId = await createSite(owner, 1); // เส้นทางหลักทุก 1 ชม. ทั้งวัน
+    const a = await addPoint(owner, siteId, 'Gate');
+    const b = await addPoint(owner, siteId, 'Yard');
+    const def = (await routesOf(owner, siteId)).find((r) => r.is_default)!;
+
+    const preview = (body: Record<string, unknown>) =>
+      http().post(`/api/v1/tour/sites/${siteId}/rounds-preview`).set('Cookie', owner.cookie).send(body).expect(201);
+
+    // พรีวิวเฉพาะเส้นทางที่กำลังร่าง (ตัดเส้นทางหลักออก)
+    const one = await preview({ every_h: 1, from: '00:00', to: '24:00', checkpoint_ids: [a], exclude_route_id: def.id });
+    expect(one.body.scans_today).toBe(one.body.rounds_today);
+
+    const two = await preview({ every_h: 1, from: '00:00', to: '24:00', checkpoint_ids: [a, b], exclude_route_id: def.id });
+    expect(two.body.rounds_today).toBe(one.body.rounds_today);
+    expect(two.body.scans_today).toBe(two.body.rounds_today * 2);
+
+    // รอบเวลาเดียวกับเส้นทางหลัก → รวมจุดของทั้งสองเส้นทาง แต่ไม่นับจุดซ้ำ
+    const merged = await preview({ every_h: 1, from: '00:00', to: '24:00', checkpoint_ids: [a] });
+    expect(merged.body.rounds_today).toBe(one.body.rounds_today);
+    expect(merged.body.scans_today).toBe(merged.body.rounds_today * 2);
+
+    // ไม่ระบุจุด = ทุกจุดของสถานที่ (a + b)
+    const all = await preview({ every_h: 1, from: '00:00', to: '24:00', exclude_route_id: def.id });
+    expect(all.body.scans_today).toBe(all.body.rounds_today * 2);
+
+    // ไม่ระบุอะไรเลย → ค่าเริ่มต้น (ทุกวัน ทุก 2 ชม. 00:00–24:00) ไม่พัง
+    const defaults = await preview({});
+    expect(defaults.body.rounds_today).toBeGreaterThanOrEqual(0);
+    expect(defaults.body.scans_today).toBeGreaterThanOrEqual(0);
+  });
+
+  it('owner and guard see the round from any route, not only the default (E2-b)', async () => {
+    const owner = await siteOwner();
+    await makePro(owner.id);
+    const siteId = await createSite(owner);
+    const a = await addPoint(owner, siteId, 'Gate');
+    const today = new Date(Date.now() + 7 * 3600_000).getUTCDay();
+    const def = (await routesOf(owner, siteId)).find((r) => r.is_default)!;
+
+    // เส้นทางหลัก: ไม่มีรอบวันนี้ + ไม่มีจุด
+    await http()
+      .patch(`/api/v1/tour/routes/${def.id}`)
+      .set('Cookie', owner.cookie)
+      .send({ days: [(today + 1) % 7], checkpoint_ids: [] })
+      .expect(200);
+    // เส้นทางที่ 2: ตรวจทุกวันทุก 1 ชม. + มีจุด a
+    await http()
+      .post(`/api/v1/tour/sites/${siteId}/routes`)
+      .set('Cookie', owner.cookie)
+      .send({ name: 'ทั้งวัน', days: [0, 1, 2, 3, 4, 5, 6], every_h: 1, from: '00:00', to: '24:00', checkpoint_ids: [a] })
+      .expect(201);
+
+    const site = await http().get(`/api/v1/tour/sites/${siteId}`).set('Cookie', owner.cookie).expect(200);
+    expect(site.body.site.current_round).toBeTruthy();
+    expect(site.body.site.progress).toEqual({ done: 0, total: 1 });
+    expect(site.body.checkpoints.find((c: { id: string }) => c.id === a).status).toBe('todo');
+
+    const guard = await inviteGuard(owner, siteId);
+    const mine = await http().get('/api/v1/tour/my/sites').set('Cookie', guard.cookie).expect(200);
+    const list = mine.body.find((s: { id: string }) => s.id === siteId);
+    expect(list.current_round).toBeTruthy();
+    expect(list.progress).toEqual({ done: 0, total: 1 });
+
+    const detail = await http().get(`/api/v1/tour/my/sites/${siteId}`).set('Cookie', guard.cookie).expect(200);
+    expect(detail.body.current_round).toBeTruthy();
+    expect(detail.body.progress).toEqual({ done: 0, total: 1 });
+    expect(detail.body.checkpoints.find((c: { id: string }) => c.id === a).status).toBe('todo');
+  });
 });

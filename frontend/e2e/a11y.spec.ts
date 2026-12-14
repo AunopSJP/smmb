@@ -111,6 +111,11 @@ test.describe('a11y — หน้าหลักแต่ละบทบาท',
       await page.goto(path);
       expect(await scan(page, label)).toEqual([]);
     }
+    // E2: แท็บ "รอบตรวจ" (ตัวแก้เส้นทาง/ตารางรอบ) ต้องไม่มีปัญหาร้ายแรง
+    await page.goto(`/site/s/${id}/edit`);
+    await page.getByRole('tab', { name: 'รอบตรวจ' }).click();
+    await expect(page.getByTestId('route-editor')).toBeVisible();
+    expect(await scan(page, 'P04 รอบตรวจ')).toEqual([]);
   });
 
   // D4: หน้ายาม G01/G04/G06/G07 + ลิงก์คำชวน
