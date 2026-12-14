@@ -44,6 +44,8 @@ export const NOTIFICATION_TYPES = [
   'zone_join_accepted',
   'zone_join_rejected',
   'zone_left',
+  'agency_request',
+  'agency_request_result',
   'officer_new_device',
   'admin_new_device',
   'tour_missed',
@@ -245,6 +247,20 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
   zone_left: {
     th: (d) => ({ title: 'เจ้าของบ้านเลิกรับการดูแล', body: `บ้านเลขที่ ${s(d.house_no)} ออกจากโซน ${s(d.zone_name)} แล้ว` }),
     en: (d) => ({ title: 'Homeowner ended coverage', body: `House ${s(d.house_no)} has left zone ${s(d.zone_name)}` }),
+  },
+  agency_request: {
+    th: (d) => ({ title: '🏠 เจ้าของบ้านขอให้ดูแล', body: `บ้านเลขที่ ${s(d.house_no)} · ${s(d.owner_name)} ขอให้ ${s(d.agency_name)} ดูแล` }),
+    en: (d) => ({ title: '🏠 Homeowner asked for coverage', body: `House ${s(d.house_no)} · ${s(d.owner_name)} asked ${s(d.agency_name)} to cover it` }),
+  },
+  agency_request_result: {
+    th: (d) => ({
+      title: d.accepted ? '✅ หน่วยงานรับดูแลบ้านแล้ว' : '❌ หน่วยงานปฏิเสธคำขอ',
+      body: `บ้านเลขที่ ${s(d.house_no)} · ${s(d.agency_name)}${d.zone_name ? ` · โซน ${s(d.zone_name)}` : ''}`,
+    }),
+    en: (d) => ({
+      title: d.accepted ? '✅ Agency accepted coverage' : '❌ Agency declined the request',
+      body: `House ${s(d.house_no)} · ${s(d.agency_name)}${d.zone_name ? ` · zone ${s(d.zone_name)}` : ''}`,
+    }),
   },
   officer_new_device: {
     th: (d) => ({ title: '📱 เจ้าหน้าที่เข้าสู่ระบบจากเครื่องใหม่', body: `${s(d.officer_name)} · ${s(d.device)}` }),

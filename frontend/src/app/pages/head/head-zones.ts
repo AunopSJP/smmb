@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, type OnInit, linkedSignal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
-import { HeadApi, type HouseHit, type Member, type Zone, type ZoneDetail, type ZoneHouse, zoneMissing } from '../../core/head-api';
+import { HeadApi, type AgencyRequest, type HouseHit, type Member, type Zone, type ZoneDetail, type ZoneHouse, zoneMissing } from '../../core/head-api';
 import { DisplaySettings } from '../../core/display-settings';
 import { I18n, type Tr } from '../../core/i18n';
 import { fmtWhen } from '../../core/time';
@@ -81,6 +81,25 @@ const ZONE_ERROR: Record<string, Tr> = {
   template: `
     <app-page-header [title]="i18n.t({ th: 'โซน', en: 'Zones' })" [bell]="url('L09')" />
     <div class="stack flex-1 min-w-0">
+      @if (requests().length) {
+        <section class="card stack">
+          <h2 class="text-base m-0!">{{ i18n.t({ th: 'คำขอจากเจ้าของบ้าน', en: 'Coverage requests' }) }}</h2>
+          @for (r of requests(); track r.id) {
+            <div class="row">
+              <div class="min-w-0 flex-1">
+                <strong>{{ r.box.house_no || r.box.name || r.box.id }}</strong>
+                <p class="muted small m-0!">{{ r.owner_name }} · {{ when(r.created_at) }}</p>
+              </div>
+              <select class="field" [value]="zonePick()[r.id] ?? ''" (change)="pickZone(r.id, $any($event.target).value)" [attr.aria-label]="i18n.t({ th: 'เลือกโซน', en: 'Choose zone' })">
+                <option value="">{{ i18n.t({ th: 'เลือกโซน', en: 'Choose zone' }) }}</option>
+                @for (z of zones(); track z.id) { <option [value]="z.id">{{ z.name }}</option> }
+              </select>
+              <button type="button" class="btn small" [disabled]="!zonePick()[r.id] || busyReq() === r.id" (click)="decideRequest(r, true)">{{ i18n.t({ th: 'รับเข้าโซน', en: 'Accept' }) }}</button>
+              <button type="button" class="btn secondary small danger-text" [disabled]="busyReq() === r.id" (click)="decideRequest(r, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+            </div>
+          }
+        </section>
+      }
       <div class="filter-row flex gap-[12px] items-center">
         <div class="segmented grow-seg flex-1 easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
           <button type="button" [attr.aria-pressed]="scope() === 'mine'" (click)="scope.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
@@ -172,6 +191,10 @@ export class HeadZones implements OnInit {
   protected readonly loading = signal(true);
   /** โหลดโซนไม่สำเร็จ (ห้ามขึ้น "ยังไม่มีโซน") */
   protected readonly zonesFailed = signal(false);
+  /** D-09: คำขอจากเจ้าของบ้าน + โซนที่หัวหน้าเลือกให้แต่ละคำขอ */
+  protected readonly requests = signal<AgencyRequest[]>([]);
+  protected readonly zonePick = signal<Record<string, string>>({});
+  protected readonly busyReq = signal<string | null>(null);
 
   /** หัวหน้าคนอื่นแก้โซน → ขึ้นเองโดยไม่ต้องรีเฟรช */
   private readonly _live = liveRefresh(async () => this.zones.set(await this.api.zones('all').catch(() => this.zones())), 15_000);
@@ -180,6 +203,7 @@ export class HeadZones implements OnInit {
     void this.api.loadAgency().catch(() => undefined);
     try {
       this.zones.set(await this.api.zones('all'));
+      this.requests.set(await this.api.agencyRequests().catch(() => []));
       this.zonesFailed.set(false);
     } catch {
       if (!this.zones().length) this.zonesFailed.set(true);
@@ -195,6 +219,28 @@ export class HeadZones implements OnInit {
 
   protected windows(z: Zone): string {
     return z.windows.map((w) => w.join('–')).join(' · ') || '—';
+  }
+
+  protected when(iso: string): string {
+    return fmtWhen(iso, this.i18n.lang());
+  }
+
+  protected pickZone(id: string, zoneId: string): void {
+    this.zonePick.update((m) => ({ ...m, [id]: zoneId }));
+  }
+
+  protected async decideRequest(r: AgencyRequest, accept: boolean): Promise<void> {
+    const zoneId = this.zonePick()[r.id];
+    if (accept && !zoneId) return;
+    this.busyReq.set(r.id);
+    try {
+      await this.api.decideAgencyRequest(r.id, accept, accept ? zoneId : undefined);
+      this.requests.update((list) => list.filter((x) => x.id !== r.id));
+    } catch {
+      // API interceptor แจ้ง error; คงการ์ดไว้ให้ลองใหม่
+    } finally {
+      this.busyReq.set(null);
+    }
   }
 
 }

@@ -204,6 +204,13 @@ export class OwnerApi {
     return firstValueFrom(this.http.delete(`/api/v1/boxes/${encodeURIComponent(boxId)}/agencies/${encodeURIComponent(agencyId)}`));
   }
 
+  /** D-09: ขอให้หน่วยงานดูแลบ้าน (เจ้าของเลือกจาก H16) */
+  requestAgency(boxId: string, agencyId: string): Promise<{ id: string; status: 'pending' }> {
+    return firstValueFrom(
+      this.http.post<{ id: string; status: 'pending' }>(`/api/v1/boxes/${encodeURIComponent(boxId)}/agencies/requests`, { agency_id: agencyId }),
+    );
+  }
+
   setArea(id: string, area: string): Promise<unknown> {
     return firstValueFrom(this.http.patch('/api/v1/boxes/' + encodeURIComponent(id), { area }));
   }

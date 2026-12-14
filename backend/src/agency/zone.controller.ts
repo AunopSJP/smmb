@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Transform } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, IsUUID, Length, Matches, MaxLength } from 'class-validator';
 import { AccessService } from '../auth/access.service.js';
 import { Auth, RequireRole } from '../auth/auth.decorators.js';
 import type { AuthContext } from '../auth/session.service.js';
@@ -155,6 +155,15 @@ class BoxAgencyParam extends BoxIdParam {
   @IsUUID() agency_id!: string;
 }
 
+class RequestAgencyDto {
+  @IsUUID() agency_id!: string;
+}
+
+class DecideAgencyRequestDto {
+  @IsBoolean() accept!: boolean;
+  @IsOptional() @IsUUID() zone_id?: string;
+}
+
 // docs/api.md §4.7 — เจ้าของบ้านดูและเลิกรับการดูแลจากหน่วยงาน
 @Controller('api/v1/boxes/:box_id/agencies')
 export class OwnerBoxAgencyController {
@@ -170,6 +179,14 @@ export class OwnerBoxAgencyController {
   @Delete(':agency_id')
   leave(@Auth() auth: AuthContext, @Param() p: BoxAgencyParam) {
     return this.requests.leave(auth.userId, p.box_id, p.agency_id);
+  }
+
+  /** D-09: เจ้าของเลือกหน่วยงานจาก H16 แล้วส่งคำขอให้ดูแลบ้าน */
+  @RequireRole('owner')
+  @HttpCode(HttpStatus.CREATED)
+  @Post('requests')
+  request(@Auth() auth: AuthContext, @Param() p: BoxIdParam, @Body() body: RequestAgencyDto) {
+    return this.requests.requestAgency(auth.userId, p.box_id, body.agency_id);
   }
 }
 
@@ -196,5 +213,31 @@ export class OwnerZoneRequestController {
   @HttpCode(HttpStatus.OK)
   reject(@Auth() auth: AuthContext, @Param() p: RequestIdParam) {
     return this.requests.decide(auth.userId, p.id, false);
+  }
+}
+
+// docs/api.md §4.6 — D-09: หัวหน้ารับคำขอที่เจ้าของเลือกหน่วยงานเอง
+@Controller('api/v1/agency/agency-requests')
+export class AgencyRequestController {
+  constructor(
+    private readonly requests: ZoneRequestService,
+    private readonly access: AccessService,
+  ) {}
+
+  private async agencyId(auth: AuthContext): Promise<string> {
+    return (await this.access.load(auth.userId)).agency!.id;
+  }
+
+  @RequireRole('head')
+  @Get()
+  async list(@Auth() auth: AuthContext) {
+    return this.requests.listAgencyRequests(await this.agencyId(auth));
+  }
+
+  @RequireRole('head')
+  @Post(':id/decide')
+  @HttpCode(HttpStatus.OK)
+  async decide(@Auth() auth: AuthContext, @Param() p: RequestIdParam, @Body() body: DecideAgencyRequestDto) {
+    return this.requests.decideAgencyRequest(auth.userId, await this.agencyId(auth), p.id, body.accept, body.zone_id);
   }
 }

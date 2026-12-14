@@ -260,8 +260,8 @@ export class ZoneService {
         [zoneId, ids, requestedBy],
       );
       const { rows: created } = await db.query<{ zone_box_request_id: string; box_id: string; owner_user_id: string }>(
-        `INSERT INTO app.zone_box_request_tb (zone_id, box_id, requested_by)
-         SELECT $1, x, $3 FROM unnest($2::text[]) AS x
+        `INSERT INTO app.zone_box_request_tb (zone_id, box_id, agency_id, requested_by)
+         SELECT $1, x, (SELECT agency_id FROM app.zone_tb WHERE zone_id = $1), $3 FROM unnest($2::text[]) AS x
          WHERE NOT EXISTS (SELECT 1 FROM app.zone_box_tb zb WHERE zb.zone_id = $1 AND zb.box_id = x)
          ON CONFLICT DO NOTHING
          RETURNING zone_box_request_id, box_id, (SELECT owner_user_id FROM app.box_tb b WHERE b.box_id = zone_box_request_tb.box_id)`,

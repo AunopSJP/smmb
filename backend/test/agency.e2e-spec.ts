@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { PG_POOL } from '../src/db/db.module.js';
 import { PUSH_SENDER, type PushSender } from '../src/push/push.sender.js';
 import { COUNTER_STORE, MemoryCounterStore } from '../src/rate-limit/rate-limit.store.js';
+import { SHORT_WINDOW } from './all-day-zone.js';
 
 class SilentSender implements PushSender {
   readonly enabled = true;
@@ -351,5 +352,28 @@ describe('Agency + admin (e2e)', () => {
       await signin(o.phone, res.body.temp_password);
       await as(admin.cookie).post(`/api/v1/admin/users/${admin.id}/reset-password`).expect(403);
     });
+  });
+
+  it('D-09: owner asks an agency from the map, head accepts into a zone', async () => {
+    const o = await owner();
+    const ag = await readyAgency();
+    const reg = await as(admin.cookie).post('/api/v1/admin/boxes', { count: 1 }).expect(201);
+    const b = reg.body[0] as { box_id: string; qr: { slot: string | number; print_code: string }[] };
+    await as(o.cookie).post('/api/v1/boxes/activate', { code: b.qr.find((q) => q.slot === 'activate')!.print_code }).expect(200);
+    const zone = await as(ag.cookie).post('/api/v1/agency/zones', { name: 'โซน D09', windows: SHORT_WINDOW }).expect(201);
+
+    const asked = await as(o.cookie).post(`/api/v1/boxes/${b.box_id}/agencies/requests`, { agency_id: ag.agencyId }).expect(201);
+    expect(asked.body.status).toBe('pending');
+
+    const queue = await as(ag.cookie).get('/api/v1/agency/agency-requests').expect(200);
+    expect(queue.body.map((r: { id: string }) => r.id)).toContain(asked.body.id);
+    const noZone = await as(ag.cookie).post(`/api/v1/agency/agency-requests/${asked.body.id}/decide`, { accept: true }).expect(400);
+    expect(noZone.body.code).toBe('ZONE_REQUIRED');
+    await as(ag.cookie).post(`/api/v1/agency/agency-requests/${asked.body.id}/decide`, { accept: true, zone_id: zone.body.id }).expect(200);
+
+    const agencies = await as(o.cookie).get(`/api/v1/boxes/${b.box_id}/agencies`).expect(200);
+    expect(agencies.body.map((a: { id: string }) => a.id)).toContain(ag.agencyId);
+    const again = await as(o.cookie).post(`/api/v1/boxes/${b.box_id}/agencies/requests`, { agency_id: ag.agencyId }).expect(409);
+    expect(again.body.code).toBe('AGENCY_ALREADY_COVERS');
   });
 });
