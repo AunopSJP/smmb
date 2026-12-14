@@ -30,7 +30,7 @@ const houseText = (houseNo: string | null): Tr =>
   imports: [RouterLink, PageHeader, Icon, MyDataLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'ช่างติดตั้ง', en: 'Installer' })" [title]="i18n.t({ th: 'ตู้ของฉัน', en: 'My mailboxes' })" />
+    <app-page-header [caption]="i18n.t({ th: 'ช่างติดตั้ง', en: 'Installer' })" [title]="i18n.t({ th: 'ตู้ที่ได้รับมอบหมาย', en: 'My mailboxes' })" />
     <div class="stack">
       @if (boxes(); as list) {
         <nav class="list">
