@@ -59,8 +59,7 @@ fi
 log "install + build frontend"
 npm --prefix frontend ci
 if [ "$TARGET" = staging ]; then
-  npm --prefix frontend run build -- --configuration production --base-href /smmb-staging/
-  printf '%s\n' '{"apiBase":"/smmb-staging-api","devTools":false}' > frontend/dist/smmb-web/browser/config.json
+  npm --prefix frontend run build:hub:staging
 else
   npm --prefix frontend run build:hub
 fi

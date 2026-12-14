@@ -1,10 +1,9 @@
 import { HttpErrorResponse, type HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, tap, throwError } from 'rxjs';
 import { screenUrl } from '../screens/registry';
 import { ClientErrors } from './client-errors';
-import { PasskeyReauth } from './passkey-reauth';
 import { ApiConfig } from './api-config';
 
 export { ApiConfig } from './api-config';
@@ -38,7 +37,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/')) return next(req);
   const router = inject(Router);
   const clientErrors = inject(ClientErrors);
-  const reauth = inject(PasskeyReauth);
+  const injector = inject(Injector);
   const prepared = req.clone({ url: inject(ApiConfig).apiBase() + req.url, withCredentials: true, setHeaders: { 'X-Device-Id': deviceId() } });
   return next(prepared).pipe(
     tap({
@@ -66,7 +65,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((err: unknown) => {
       const code = err instanceof HttpErrorResponse && err.error && typeof err.error === 'object' ? (err.error as { code?: unknown }).code : null;
       if (err instanceof HttpErrorResponse && err.status === 403 && code === 'PASSKEY_REAUTH_REQUIRED' && !req.headers.has('X-Reauth-Retry')) {
-        return from(reauth.confirm()).pipe(
+        return from(import('./passkey-reauth').then(({ PasskeyReauth }) => injector.get(PasskeyReauth).confirm())).pipe(
           switchMap((ok) => (ok ? next(prepared.clone({ setHeaders: { 'X-Reauth-Retry': '1' } })) : throwError(() => err))),
         );
       }

@@ -78,7 +78,7 @@ import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
               @if (collecting()) {
                 <p class="small">{{ i18n.t({ th: 'กำลังเก็บพิกัด', en: 'Collecting location' }) }} {{ samples().length }}/10…</p>
               } @else if (samples().length) {
-                <p class="small">{{ i18n.t({ th: 'เก็บได้', en: 'Collected' }) }} {{ samples().length }} {{ i18n.t({ th: 'ครั้ง', en: 'samples' }) }} · {{ avgAccuracy() ?? '—' }} m</p>
+                <p class="small easy-hide">{{ i18n.t({ th: 'เก็บได้', en: 'Collected' }) }} {{ samples().length }} {{ i18n.t({ th: 'ครั้ง', en: 'samples' }) }} · {{ avgAccuracy() ?? '—' }} m</p>
                 <label class="field"><span>{{ i18n.t({ th: 'ชื่อจุด', en: 'Checkpoint name' }) }}</span><input maxlength="80" [value]="name()" (input)="name.set($any($event.target).value)" /></label>
                 <label class="row items-center gap-2"><input type="checkbox" [checked]="indoor()" (change)="indoor.set($any($event.target).checked)" /> <span>{{ i18n.t({ th: 'จุดในอาคาร (GPS อ่อน)', en: 'Indoor point (weak GPS)' }) }}</span></label>
                 <button class="btn" [disabled]="busy() || !name().trim()" (click)="save()">{{ i18n.t({ th: 'ผูกจุดนี้', en: 'Bind this point' }) }}</button>

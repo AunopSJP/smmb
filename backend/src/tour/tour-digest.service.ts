@@ -17,8 +17,11 @@ export interface DigestSite {
   issues_open: number;
   anomalies: number;
   login_help: number;
+  disputes_open: number;
   guards: string[];
   percent: number;
+  /** ค่าเฉลี่ย % ครบของ 7 วันก่อนหน้า (ไม่รวมวันนี้) — null เมื่อยังไม่มีข้อมูล (D-39) */
+  avg_7d: number | null;
 }
 
 export interface DigestSummary {
@@ -150,6 +153,15 @@ export class TourDigestService {
     return recipients.size;
   }
 
+  /** บันทึกว่าเจ้าของ/ผู้ดูแลเปิดสรุปของวันนี้ (D-41 metric 5) — วันละครั้งต่อคน */
+  async markOpen(userId: string, now = new Date()): Promise<void> {
+    const date = localDate(now);
+    await this.pool.query(
+      `INSERT INTO app.tour_digest_open_tb (user_id, digest_date) VALUES ($1, $2::date) ON CONFLICT DO NOTHING`,
+      [userId, date],
+    );
+  }
+
   /** สรุปของผู้ใช้ (เจ้าของ + ผู้ดูแล) สำหรับหน้าสรุปในแอป */
   async summary(userId: string, now = new Date()): Promise<DigestSummary> {
     const { rows } = await this.pool.query<{ tour_site_id: string }>(
@@ -198,7 +210,7 @@ export class TourDigestService {
       [siteId, now],
     );
     const r = rows[0];
-    const { rows: extra } = await this.pool.query<{ issues: number; anomalies: number; login_help: number; guards: string[] | null }>(
+    const { rows: extra } = await this.pool.query<{ issues: number; anomalies: number; login_help: number; disputes: number; guards: string[] | null }>(
       `SELECT
          (SELECT count(*)::int FROM app.tour_issue_tb WHERE tour_site_id = $1 AND status = 'open') AS issues,
          (SELECT count(*)::int FROM app.tour_scan_log_tb WHERE tour_site_id = $1 AND anomaly_flag AND created_date > $2::timestamptz - interval '24 hours') AS anomalies,
@@ -206,8 +218,24 @@ export class TourDigestService {
           WHERE rr.kind = 'login_help' AND rr.created_date > $2::timestamptz - interval '24 hours'
             AND (rr.tour_site_id = $1 OR (rr.tour_site_id IS NULL AND EXISTS (
               SELECT 1 FROM app.tour_site_guard_tb sg WHERE sg.tour_site_id = $1 AND sg.guard_user_id = rr.user_id)))) AS login_help,
+         (SELECT count(*)::int FROM app.tour_round_dispute_tb d WHERE d.tour_site_id = $1 AND d.status = 'open') AS disputes,
          (SELECT array_agg(DISTINCT u.display_name) FROM app.tour_scan_log_tb l JOIN app.user_tb u ON u.user_id = l.user_id
           WHERE l.tour_site_id = $1 AND l.created_date > $2::timestamptz - interval '24 hours') AS guards`,
+      [siteId, now],
+    );
+    // ค่าเฉลี่ยของ 7 วันก่อนหน้า (เทียบกับผลเมื่อคืน) — เฉลี่ยรายวัน เฉพาะวันที่มีรอบ
+    const { rows: avgRows } = await this.pool.query<{ avg_7d: number | null }>(
+      `SELECT round(avg(pct))::int AS avg_7d
+       FROM (
+         SELECT sum(r.done)::numeric * 100 / nullif(sum(r.total), 0) AS pct
+         FROM app.tour_round_tb r
+         WHERE r.tour_site_id = $1
+           AND (r.round_end_date AT TIME ZONE 'Asia/Bangkok')::date
+               BETWEEN (($2::timestamptz AT TIME ZONE 'Asia/Bangkok')::date - 7)
+                   AND (($2::timestamptz AT TIME ZONE 'Asia/Bangkok')::date - 1)
+         GROUP BY (r.round_end_date AT TIME ZONE 'Asia/Bangkok')::date
+       ) days
+       WHERE pct IS NOT NULL`,
       [siteId, now],
     );
     const total = Number(r?.total ?? 0);
@@ -224,14 +252,16 @@ export class TourDigestService {
       issues_open: Number(extra[0]?.issues ?? 0),
       anomalies: Number(extra[0]?.anomalies ?? 0),
       login_help: Number(extra[0]?.login_help ?? 0),
+      disputes_open: Number(extra[0]?.disputes ?? 0),
       guards: (extra[0]?.guards ?? []).filter(Boolean).sort(),
       percent: total ? Math.round((done / total) * 100) : 0,
+      avg_7d: avgRows[0]?.avg_7d ?? null,
     };
   }
 }
 
 function attentionOf(s: DigestSite): number {
-  return s.rounds_zero_scan + s.issues_open + s.anomalies + s.login_help + s.rounds - s.rounds_complete;
+  return s.rounds_zero_scan + s.issues_open + s.anomalies + s.login_help + s.disputes_open + s.rounds - s.rounds_complete;
 }
 
 function digestLine(sites: DigestSite[], attention: number): string {

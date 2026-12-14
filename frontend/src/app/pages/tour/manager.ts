@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n';
 import { fmtTime, fmtWhen } from '../../core/time';
-import { TourApi, type TourSiteDetail } from '../../core/tour-api';
+import { TourApi, type TourDispute, type TourSiteDetail } from '../../core/tour-api';
 import { PageHeader } from '../../shared/page-header';
 import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
 import { TourMap } from '../../shared/tour-map';
@@ -108,7 +108,7 @@ export class ManagerHome implements OnInit {
         <section class="stack">
           <div class="flex flex-wrap gap-1">
             @for (t of tabs; track t.id) {
-              <button type="button" class="chip" [class.on]="tab() === t.id" (click)="switchTab(t.id)">{{ i18n.t(t.label) }}</button>
+              <button type="button" class="chip" [class.on]="tab() === t.id" [class.easy-hide]="t.id === 'scans'" (click)="switchTab(t.id)">{{ i18n.t(t.label) }}</button>
             }
           </div>
           @if (rows().length) {
@@ -118,6 +118,19 @@ export class ManagerHome implements OnInit {
                   <strong>{{ when(r.start_at) }} – {{ time(r.end_at) }}</strong>
                   <p class="small">{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Done' }) }} {{ r.done }}/{{ r.total }}@if (r.missed.length) { · {{ i18n.t({ th: 'พลาด', en: 'Missed' }) }} {{ r.missed.length }} }</p>
                   <p class="muted small">{{ r.guards_on_shift?.length ? i18n.t({ th: 'ยาม', en: 'Guards' }) + ': ' + r.guards_on_shift.join(', ') : i18n.t({ th: 'ไม่มียามเข้าเวร', en: 'No guard was on shift' }) }}</p>
+                  @if (r.missed.length) {
+                    @if (r.disputes?.length) {
+                      @for (d of r.disputes; track d.id) {
+                        <div class="info-box mt-2">
+                          <p class="small m-0!"><strong>{{ disputeStatus(d.status) }}</strong> · {{ d.disputed_by_name }} · {{ when(d.created_at) }}</p>
+                          <p class="muted small m-0!">{{ d.reason }}</p>
+                          @if (d.resolution_note) { <p class="muted small m-0!">{{ i18n.t({ th: 'ผลตัดสิน', en: 'Decision' }) }}: {{ d.resolution_note }}</p> }
+                        </div>
+                      }
+                    } @else {
+                      <button class="btn secondary small mt-2" (click)="dispute(r)">{{ i18n.t({ th: 'โต้แย้งจุดพลาด', en: 'Dispute missed points' }) }}</button>
+                    }
+                  }
                 } @else if (tab() === 'scans') {
                   <strong>{{ r.checkpoint_name ?? '—' }} · {{ r.guard_name ?? '' }}</strong>
                   <p class="small">{{ resultText(r) }} · {{ when(r.at) }} @if (r.anomaly_flag) { <span class="chip danger-text">{{ i18n.t({ th: 'ผิดปกติ', en: 'Unusual' }) }}</span> }</p>
@@ -177,6 +190,25 @@ export class ManagerSite implements OnInit {
   private async loadTab(): Promise<void> {
     const out = await this.api.managedLogs(this.id() ?? '', this.tab());
     this.rows.set(out.data);
+  }
+  /** D-41 — ผู้ดูแลยื่นโต้แย้งได้ (เจ้าของเป็นผู้ตัดสิน) */
+  protected async dispute(r: any): Promise<void> {
+    const reason = prompt(this.i18n.t({ th: 'เหตุผลที่โต้แย้ง (อย่างน้อย 5 ตัวอักษร)', en: 'Reason for the dispute (at least 5 characters)' }));
+    if (!reason || reason.trim().length < 5) return;
+    try {
+      await this.api.disputeRound(String(r.id), reason.trim());
+      await this.loadTab();
+    } catch {
+      // เงียบ — รายการยังแสดงสถานะเดิม
+    }
+  }
+  protected disputeStatus(status: TourDispute['status']): string {
+    const map: Record<TourDispute['status'], { th: string; en: string }> = {
+      open: { th: 'รอตัดสิน', en: 'Waiting' },
+      accepted: { th: 'รับคำโต้แย้ง (ยืนยันว่าเดินจริง)', en: 'Accepted (walked confirmed)' },
+      rejected: { th: 'ปฏิเสธคำโต้แย้ง', en: 'Rejected' },
+    };
+    return this.i18n.t(map[status]);
   }
   protected time(iso: string | null): string {
     return iso ? fmtTime(iso) : '—';

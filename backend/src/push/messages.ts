@@ -55,6 +55,8 @@ export const NOTIFICATION_TYPES = [
   'tour_owner_result',
   'tour_reset_request',
   'tour_digest',
+  'tour_dispute',
+  'tour_dispute_result',
   'plan_payment_review',
   'plan_change_result',
   'plan_expired',
@@ -307,6 +309,26 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
   tour_digest: {
     th: (d) => ({ title: '☀️ สรุปเมื่อคืน', body: s(d.line) }),
     en: (d) => ({ title: '☀️ Last night', body: s(d.line) }),
+  },
+  tour_dispute: {
+    th: (d) => ({
+      title: '📝 มีคำโต้แย้งจุดพลาด',
+      body: `${s(d.site_name)} · ${s(d.disputed_by)} โต้แย้ง ${s(d.missed_count)} จุด: ${s(d.reason)}`,
+    }),
+    en: (d) => ({
+      title: '📝 Missed-point dispute',
+      body: `${s(d.site_name)} · ${s(d.disputed_by)} disputed ${s(d.missed_count)} points: ${s(d.reason)}`,
+    }),
+  },
+  tour_dispute_result: {
+    th: (d) => ({
+      title: d.status === 'accepted' ? '✅ รับคำโต้แย้งแล้ว' : '❌ ปฏิเสธคำโต้แย้ง',
+      body: `${s(d.site_name)} · รอบ ${hhmm(d.round_at)}${d.note ? ` · ${s(d.note)}` : ''}`,
+    }),
+    en: (d) => ({
+      title: d.status === 'accepted' ? '✅ Dispute accepted' : '❌ Dispute rejected',
+      body: `${s(d.site_name)} · round ${hhmm(d.round_at)}${d.note ? ` · ${s(d.note)}` : ''}`,
+    }),
   },
   tour_issue: {
     th: (d) => ({ title: '⚠️ ยามแจ้งปัญหา', body: `${s(d.site_name)} · ${s(d.checkpoint_name)}: ${s(d.note)}` }),

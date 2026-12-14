@@ -44,7 +44,7 @@ test('เจ้าของเปลี่ยนแพ็กฟรี และ�
   await expect(page.getByText('วิธีชำระเงิน')).toBeVisible();
   await expect(page.getByText('Test Bank')).toBeVisible();
   await page.locator('input[type=file]').setInputFiles({ name: 'slip.jpg', mimeType: 'image/jpeg', buffer: jpeg() });
-  await expect(page.getByText('แนบสลิปแล้ว — รอแอดมินตรวจ')).toBeVisible();
+  await expect(page.getByText('แนบสลิปแล้ว — รอแอดมินตรวจ').first()).toBeVisible();
 
   // แอดมินอนุมัติผ่าน API (หน้าคิวมี e2e แยก) แล้วรีโหลดเห็นแพ็กใหม่
   const queue = (await (await admin.get('/api/v1/admin/plan-requests?status=pending_review')).json()) as { id: string }[];
@@ -64,8 +64,23 @@ test('เจ้าของเปลี่ยนแพ็กฟรี และ�
 
 /** แอดมิน D14: เห็นสลิปรอตรวจ เปิดดู และอนุมัติจากหน้าเว็บ */
 test('แอดมินเห็นสลิปใน D14 และอนุมัติได้', async ({ page }) => {
+  // ใช้เจ้าของใหม่ต่อเทสต์ — ไม่พึ่งสถานะแพ็กของบัญชีเดโม (กัน 409 เมื่อรันซ้ำ/รันทั้งไฟล์)
+  const admin = await adminApi();
+  await admin.patch('/api/v1/admin/plans/plus', {
+    data: { is_self_serve: true, price_amount: 199, billing_period: 'month', features: { history_days: 365, family_members: 5 } },
+  });
+  await admin.put('/api/v1/admin/settings/payment-info', {
+    data: { bank: 'Test Bank', account_no: '123-4-56789-0', account_name: 'SMMB', promptpay: '0812345678' },
+  });
+  await admin.dispose();
+
+  const name = 'เจ้าของ สลิป D14';
   const ownerApi = await request.newContext({ baseURL: API });
-  await ownerApi.post('/api/v1/auth/signin', { data: OWNER });
+  const terms = (await (await ownerApi.get('/api/v1/terms/current')).json()).version as string;
+  const signup = await ownerApi.post('/api/v1/auth/signup/owner', {
+    data: { name, phone: newPhone(), password: 'pass1234', house_no: '6/6', terms_version: terms },
+  });
+  expect(signup.ok()).toBeTruthy();
   const createRes = await ownerApi.post('/api/v1/me/plan-requests', { data: { plan_code: 'plus' } });
   expect(createRes.ok()).toBeTruthy();
   const created = (await createRes.json()) as { request: { id: string } };
@@ -79,16 +94,18 @@ test('แอดมินเห็นสลิปใน D14 และอนุม
   const adminApiCtx = await adminApi();
   const queue = (await (await adminApiCtx.get('/api/v1/admin/plan-requests?status=pending_review')).json()) as { id: string }[];
   expect(queue.length).toBeGreaterThan(0);
+  await adminApiCtx.dispose();
 
   await login(page, '0800000001', 'demo1234');
   await page.goto('/admin/plans');
-  await expect(page.getByText('สมศรี ใจดี')).toBeVisible();
+  const row = page.locator('.row').filter({ hasText: name });
+  await expect(row).toBeVisible();
   await expect(page.getByRole('heading', { name: /สลิปรอตรวจ/ })).toBeVisible();
 
   page.once('dialog', (d) => void d.accept());
-  await page.getByRole('button', { name: 'อนุมัติ' }).first().click();
+  await row.getByRole('button', { name: 'อนุมัติ' }).click();
   await expect(page.getByText('อนุมัติและเปลี่ยนแพ็กแล้ว')).toBeVisible();
-  await expect(page.getByText('ไม่มีสลิปรอตรวจ')).toBeVisible();
+  await expect(row).toHaveCount(0);
 });
 
 /** D14: ปฏิเสธสลิปพร้อมเหตุผล → คิวหายและคำขอเป็น rejected */

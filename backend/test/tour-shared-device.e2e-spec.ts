@@ -250,4 +250,33 @@ describe('Guard tour shared device (e2e)', () => {
     const list = await http().get(`/api/v1/tour/sites/${siteId}/shared-device`).set('Cookie', owner.cookie).expect(200);
     expect(list.body.devices).toEqual([]);
   });
+
+  it('ending a shift revokes only the shared-device session', async () => {
+    pickDevice('d');
+    const owner = await siteOwner();
+    const siteId = await createSite(owner);
+    const g = await inviteGuard(owner, siteId, 'ยาม ง');
+    await assignGuards(owner, siteId, [g.guardId]);
+    await http().put(`/api/v1/tour/sites/${siteId}/shared-device`).set('Cookie', owner.cookie).send({ enabled: true }).expect(200);
+    await http().post(`/api/v1/tour/sites/${siteId}/shared-device/bind`).set('Cookie', owner.cookie).set('X-Device-Id', DEVICE).send({}).expect(201);
+
+    // มือถือส่วนตัวของยาม (คนละ session)
+    const personal = await http().post('/api/v1/auth/signin').send({ phone: (await pool.query<{ phone: string }>(
+      `SELECT phone FROM app.user_tb WHERE user_id = $1`, [g.id],
+    )).rows[0].phone, password: g.password }).expect(200);
+
+    const shared = await http()
+      .post('/api/v1/tour/shared-device/signin')
+      .set('X-Device-Id', DEVICE)
+      .send({ guard_user_id: g.id, password: g.password })
+      .expect(200);
+    const sharedCookie = cookieOf(shared);
+
+    await http().post('/api/v1/tour/my/shift/start').set('Cookie', sharedCookie).send({ site_id: siteId }).expect(201);
+    await http().post('/api/v1/tour/my/shift/end').set('Cookie', sharedCookie).expect(200);
+
+    // session เครื่องกลางถูกตัดทันที · มือถือส่วนตัวยังใช้ได้
+    await http().get('/api/v1/auth/verify').set('Cookie', sharedCookie).expect(401);
+    await http().get('/api/v1/auth/verify').set('Cookie', cookieOf(personal)).expect(200);
+  });
 });

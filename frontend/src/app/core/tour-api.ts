@@ -126,8 +126,60 @@ export interface TourDigestSite {
   issues_open: number;
   anomalies: number;
   login_help: number;
+  disputes_open: number;
   guards: string[];
   percent: number;
+  avg_7d: number | null;
+}
+
+/** คำโต้แย้งจุดพลาด (D-41 · R1-E14a) */
+export interface TourDispute {
+  id: string;
+  round_id: string;
+  site_id: string;
+  disputed_by_name: string;
+  reason: string;
+  status: 'open' | 'accepted' | 'rejected';
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by_name: string | null;
+  resolution_note: string | null;
+  site_name?: string;
+}
+
+/** รายงานนำร่อง 5 ตัวชี้วัด (D-41 · R1-E14b) */
+export interface TourPilotSite {
+  site_id: string;
+  site_name: string;
+  owner_name: string;
+  rounds: number;
+  first_attempts: number;
+  first_passes: number;
+  first_pass_pct: number | null;
+  missed_points: number;
+  confirmed_points: number;
+  confirmed_pct: number | null;
+  digest_days_by_week: number[];
+  digest_ok_weeks: number;
+  digest_ok: boolean;
+}
+export interface TourPilotReport {
+  period: { days: number; from: string; to: string };
+  thresholds: { first_pass_pct: number; confirmed_pct: number; urgent_seconds: number; digest_days_per_week: number; digest_weeks: number };
+  sites: TourPilotSite[];
+  summary: {
+    first_attempts: number;
+    first_passes: number;
+    first_pass_pct: number | null;
+    missed_points: number;
+    confirmed_points: number;
+    confirmed_pct: number | null;
+    urgent: { count: number; median_seconds: number | null; max_seconds: number | null; over_60: number };
+    digest_ok_sites: number;
+    digest_sites: number;
+  };
+  pass: { first_pass: boolean | null; confirmed: boolean | null; urgent: boolean | null; digest: boolean | null };
+  uptime: { source: 'uptime_robot'; value: null };
 }
 
 export interface TourDigest {
@@ -441,6 +493,24 @@ export class TourApi {
   }
   digest(): Promise<TourDigest> {
     return firstValueFrom(this.http.get<TourDigest>('/api/v1/tour/digest'));
+  }
+
+  // ── โต้แย้งจุดพลาด (D-41) ────────────────────────────────────────────────
+  disputeRound(roundId: string, reason: string): Promise<TourDispute> {
+    return firstValueFrom(this.http.post<TourDispute>(`/api/v1/tour/rounds/${roundId}/disputes`, { reason }));
+  }
+  siteDisputes(siteId: string): Promise<{ data: TourDispute[] }> {
+    return firstValueFrom(this.http.get<{ data: TourDispute[] }>(`/api/v1/tour/sites/${siteId}/disputes`));
+  }
+  resolveDispute(id: string, status: 'accepted' | 'rejected', note?: string): Promise<TourDispute> {
+    return firstValueFrom(this.http.post<TourDispute>(`/api/v1/tour/disputes/${id}/resolve`, { status, note }));
+  }
+  adminDisputes(status?: 'open' | 'accepted' | 'rejected'): Promise<{ data: TourDispute[] }> {
+    const q = status ? `?status=${status}` : '';
+    return firstValueFrom(this.http.get<{ data: TourDispute[] }>(`/api/v1/admin/tour/disputes${q}`));
+  }
+  adminPilot(days = 28): Promise<TourPilotReport> {
+    return firstValueFrom(this.http.get<TourPilotReport>(`/api/v1/admin/tour/pilot?days=${days}`));
   }
   /** ช่วงลองใช้ (D-33) — days = 0 เปิดใช้งานจริง */
   setTrial(siteId: string, days: number): Promise<{ trial_until: string | null }> {

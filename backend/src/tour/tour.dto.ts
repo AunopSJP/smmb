@@ -249,6 +249,25 @@ export class LogsQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) per_page: number = 20;
 }
 
+/** โต้แย้งจุดพลาด (D-41 · R1-E14a) */
+export class CreateDisputeDto {
+  @IsString() @Length(5, 1000) reason!: string;
+}
+
+export class ResolveDisputeDto {
+  @IsIn(['accepted', 'rejected']) status!: 'accepted' | 'rejected';
+  @IsOptional() @IsString() @MaxLength(1000) note?: string;
+}
+
+export class AdminDisputeQuery {
+  @IsOptional() @IsIn(['open', 'accepted', 'rejected']) status?: 'open' | 'accepted' | 'rejected';
+}
+
+/** รายงานนำร่อง (D-41 · R1-E14b) */
+export class PilotQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(7) @Max(90) days: number = 28;
+}
+
 export class GuardSiteParam {
   @IsUUID() id!: string;
 }

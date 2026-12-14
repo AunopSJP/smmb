@@ -94,18 +94,19 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 
 ---
 
-## 2. สถานะตั้งต้น (ข้อเท็จจริงที่ตรวจแล้ว 2026-12-11)
+## 2. สถานะตั้งต้น (ตรวจใหม่ 2026-12-14)
 
-- migration ล่าสุด `0058_plan_switch.sql` → ถัดไปคือ `0059`
-- tour มีตารางรอบ **1 ชุดต่อสถานที่** (คอลัมน์ใน `tour_site_tb`) → D-17 ต้องย้ายไปเป็นตารางเส้นทาง
-- session: **server ต่ออายุแล้ว** (`session.service.ts` — `TOUCH_AFTER_MS` 1 ชม. + ต่อ `expire_date`) · ที่ยังขาด = **cookie ไม่ถูกตั้งใหม่** (ตั้งตอนล็อกอินเท่านั้น → ตัดที่ 30 วันจากวันล็อกอิน) และ **ยังไม่มีขั้นยืนยันรหัสซ้ำ** สำหรับงานอ่อนไหว (D-35) · R1-A5 จึงเหลือแค่ 2 อย่างนี้ ไม่ใช่ทำ sliding ใหม่
-- เว็บ **ไม่มีตัวดัก error** (`ErrorHandler` / `unhandledrejection`) และไม่มี Sentry
-- เทสต์ Playwright 21 เคสใน 10 ไฟล์ · `data-testid` ทั้งแอป 5 ตัว
-- `tour_reset_request_tb` (คำขอรีเซ็ตรหัสของยาม) มีอยู่แล้ว → ใช้ต่อใน D-35
+- migration ล่าสุด **`0077_terms_20261214tour.sql`** → เลขถัดไป **`0078`** (0066/0068/0069 ไม่เคยถูกสร้าง · ห้ามใช้ซ้ำ) · ทุกครั้งต้องเปิดโฟลเดอร์ `backend/sql/migrations/` เช็กก่อนออกเลข
+- tour มีเส้นทางตรวจหลายเส้นทางแล้ว (`tour_route_tb` + `tour_round_tb.tour_route_id`) · คอลัมน์ตารางรอบเดิมใน `tour_site_tb` เป็น legacy
+- session: server ต่ออายุ + ตั้ง cookie ใหม่ตอนต่ออายุแล้ว (A5) · แอดมิน 12 ชม. ไม่ sliding + passkey (A6) · เครื่องกลาง 12 ชม. และ **ตัดเมื่อจบกะ** (D-47)
+- `/api/health`: Postgres ล่ม = 503 · Redis/Push ล่ม = 200 `degraded` (D-48)
+- เทสต์: backend unit **200** · backend e2e (Postgres จริง) **~290** · frontend unit **201** · Playwright web **~57** · `data-testid` เพิ่มในหน้าสำคัญของ tour/auth แล้ว
+- `tour_digest_open_tb` + `tour_round_dispute_tb` มีแล้ว (0076 · D-45/D-46) · สรุปเช้ามี `avg_7d` และ `disputes_open`
 - `docs/privacy-policy-draft.md` มีร่างแล้ว ช่องผู้ควบคุมข้อมูลว่าง
-- retention ปัจจุบันใน `scheduler.service.ts`: log/ผลสแกน/tour scan/รอบ/สลิป/แจ้งเตือน/data access = 1 ปี · รูปตู้ 30 วัน · log ตู้ 90 วัน
-- backup = ตัวอย่าง cron ในเอกสารเท่านั้น · ไม่มี off-site · ไม่เคยซ้อม restore (W-05)
-- โดเมนจริงยังไม่ตัดสิน (W-04)
+- retention ใน `scheduler.service.ts`: log/ผลสแกน/tour scan/รอบ/สลิป/แจ้งเตือน/data access = 1 ปี · รูปตู้ 30 วัน · log ตู้ 90 วัน · **พิกัดดิบยาม 90 วัน** (E13) · client error 30 วัน (A4)
+- backup/staging: สคริปต์/ไฟล์พร้อมใน `deploy/` แต่ยังไม่รันบนเครื่องจริง · ต้องใช้วิธี Docker Compose ตาม D-43
+- โดเมนจริงยังไม่ตัดสิน (W-04) · นำร่องใช้ `hub.sjp-dev.net/smmb` (D-42)
+
 
 ---
 
@@ -148,12 +149,15 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 
 | รหัส | งาน | อิง | ไฟล์ที่แตะ/สร้าง | เกณฑ์เสร็จ | ต้องรอ | สถานะ |
 |---|---|---|---|---|---|---|
-| **R1-A1** | สำรองข้อมูล: `pg_dump` 03:10 → เข้ารหัส `age` → `rclone` ขึ้น R2/B2 · เก็บรายวัน 14 / สัปดาห์ 8 / เดือน 6 · สำรอง `.env` + คีย์ลายเซ็นแยก · ล้มแล้วยิง webhook | D-27 · W-05 | สร้าง `deploy/backup/smmb-backup.sh` + `deploy/backup/smmb-backup.cron` + `deploy/backup/README.md` · แก้ `docs/DEPLOY_UBUNTU.md` §11 | ซ้อม `pg_restore` ลงฐานทดสอบสำเร็จ · จดวันที่ + ขนาดไฟล์ + ที่เก็บ off-site ใน W-05 (ไม่ใส่ค่าลับ) | พี่ซีเนียร์โอเคที่เก็บคลาวด์ | ⬜ |
-| **R1-A2** | เฝ้าระบบ: UptimeRobot ยิง `/api/health` ทุก 5 นาที · แจ้งอีเมล + แอป ถึง 2 คน · เตือนแยก `redis=down` · คง `health-monitor.yml` เป็นตัวสำรอง | D-28 · W-06 | `docs/DEPLOY_UBUNTU.md` (หัวข้อใหม่ "เฝ้าระบบ") · ตรวจ `health.controller.ts` ว่าแยกสถานะ redis ได้ | ปิด Redis ใน staging แล้วได้แจ้งเตือนจริง 1 ครั้ง (จดเวลา) | โดเมน (W-04) สำหรับ URL | ⬜ |
-| **R1-A3** | Staging บนเครื่องเดิม: `/smmb-staging/` + `/smmb-staging-api` · ฐาน `smmb_staging` · คีย์แยกทุกชุด · แถบ "ระบบทดสอบ" | D-31 | `deploy/nginx-smmb.conf` (location ใหม่) · `deploy/smmb-backend-staging.service` (ใหม่) · `deploy/env.example` · `scripts/deploy.sh` (`--target staging`) · runtime config เว็บ (`build:hub` → เพิ่ม `environment: "staging"`) · แถบใน `area-shell.ts`/`admin-shell.ts` | deploy staging ได้ · e2e:web ชี้ staging ผ่าน · QR ที่ออกจาก staging ใช้กับ prod ไม่ได้ (เทสต์ลายเซ็น) | พี่ซีเนียร์โอเคเครื่อง | ⬜ |
-| **R1-A4** | ดัก error ฝั่งผู้ใช้: `ErrorHandler` กลาง + `unhandledrejection` → `POST /api/v1/client-errors` · รวมซ้ำ + ตัวนับ · เก็บ 30 วัน · 5xx เข้าที่เดียวกัน · แท็บ "ข้อผิดพลาด" ใน D11 · error ใหม่/ > 20 ครั้งต่อชม. → webhook | D-38 | migration `client_error_tb` · `backend/src/client-error/` (ใหม่) · `scheduler.service.ts` (ลบ 30 วัน) · `frontend/src/app/core/error-reporter.ts` (ใหม่) · `app.config.ts` · `pages/admin/admin-system.ts` (`AdminLogs` = D11) · `docs/api.md` | เทสต์: payload ไม่มีเบอร์/ชื่อ/พิกัด/query string · rate limit ทำงาน · error ซ้ำนับรวม | — | ✅ 2026-12-11 — migration `0074_client_error.sql` (0066 ถูกใช้ไปแล้ว) · `ClientErrorService`/controller (public · 30/นาที/IP · fingerprint รวมซ้ำ · ตัด query/เบอร์/UUID) · exception filter เก็บ 5xx source=server + user · `core/client-errors.ts` + `ErrorHandler` + `unhandledrejection` + 5xx interceptor · D11 แท็บ "ข้อผิดพลาด" · retention 30 วันใน scheduler · unit 183/183 (+4) · e2e 279/279 (+4 · security รู้จัก route public ใหม่) · frontend 201/201 (+2) · webhook รอ A2 (UptimeRobot/D-28 ยังไม่มี URL) |
+| **R1-A1** | สำรองข้อมูล: `pg_dump` 03:10 → เข้ารหัส `age` → `rclone` ขึ้น R2/B2 · เก็บรายวัน 14 / สัปดาห์ 8 / เดือน 6 · สำรอง `.env` + คีย์ลายเซ็นแยก · ล้มแล้วยิง webhook · **Docker (D-43):** `docker exec smmb-postgres-1 pg_dump` | D-27 · W-05 · D-43 | สร้าง `deploy/backup/smmb-backup.sh` + `deploy/backup/smmb-backup.cron` + `deploy/backup/README.md` · แก้ `docs/DEPLOY_UBUNTU.md` §11 | ซ้อม `pg_restore` ลงฐานทดสอบสำเร็จ · จดวันที่ + ขนาดไฟล์ + ที่เก็บ off-site ใน W-05 (ไม่ใส่ค่าลับ) | พี่ซีเนียร์โอเคที่เก็บคลาวด์ | 🟨 2026-12-14 — รันสคริปต์จริงแบบ Docker + stub age/rclone สำเร็จ: dump 1.24 MB · secrets tar มี `.env`/compose/keys · restore ได้ 69 ตาราง · รอคลาวด์ + age/rclone จริงบนเครื่อง |
+| **R1-A2** | เฝ้าระบบ: UptimeRobot ยิง `/api/health` ทุก 5 นาที · แจ้งอีเมล + แอป ถึง 2 คน · เตือนแยก `redis=down` · คง `health-monitor.yml` เป็นตัวสำรอง | D-28 · W-06 | `docs/DEPLOY_UBUNTU.md` (หัวข้อใหม่ "เฝ้าระบบ") · ตรวจ `health.controller.ts` ว่าแยกสถานะ redis ได้ | ปิด Redis ใน staging แล้วได้แจ้งเตือนจริง 1 ครั้ง (จดเวลา) | โดเมน (W-04) สำหรับ URL | 🟨 2026-12-14 — เขียนขั้นตอน UptimeRobot/keyword/ทดสอบ Redis แล้ว · health แยกสถานะได้จริง · รอสร้าง account + ตั้ง URL |
+| **R1-A3** | Staging บนเครื่องเดิม: `/smmb-staging/` + `/smmb-staging-api` · ฐาน `smmb_staging` · คีย์แยกทุกชุด · แถบ "ระบบทดสอบ" · **Docker (D-43):** ใช้ compose project/path แยกตามเครื่องจริง | D-31 · D-43 | `deploy/nginx-smmb.conf` (location ใหม่) · `deploy/smmb-backend-staging.service` (ใหม่) · `deploy/docker-compose.staging.yml` + `env.staging.example` + `backend.env.staging.example` · `scripts/deploy.sh` (`--target staging`) · runtime config เว็บ (`build:hub:staging` → `environment: "staging"`) · แถบใน `area-shell.ts` | deploy staging ได้ · e2e:web ชี้ staging ผ่าน · QR ที่ออกจาก staging ใช้กับ prod ไม่ได้ (เทสต์ลายเซ็น) | พี่ซีเนียร์โอเคเครื่อง | 🟨 2026-12-14 — compose staging (55433/6380) + migrate 74 → 69 ตาราง · `build:hub:staging` เขียน `apiBase=/smmb-staging-api` + `environment=staging` · แถบ “ระบบทดสอบ” ใน AreaShell แล้ว · รอ deploy เครื่องจริง |
+| **R1-A4** | ดัก error ฝั่งผู้ใช้: `ErrorHandler` กลาง + `unhandledrejection` → `POST /api/v1/client-errors` · รวมซ้ำ + ตัวนับ · เก็บ 30 วัน · 5xx เข้าที่เดียวกัน · แท็บ "ข้อผิดพลาด" ใน D11 · error ใหม่/ > 20 ครั้งต่อชม. → webhook | D-38 | migration `client_error_tb` · `backend/src/client-error/` (ใหม่) · `scheduler.service.ts` (ลบ 30 วัน) · `frontend/src/app/core/error-reporter.ts` (ใหม่) · `app.config.ts` · `pages/admin/admin-system.ts` (`AdminLogs` = D11) · `docs/api.md` | เทสต์: payload ไม่มีเบอร์/ชื่อ/พิกัด/query string · rate limit ทำงาน · error ซ้ำนับรวม | — | ✅ 2026-12-11 — migration `0074_client_error.sql` · `ClientErrorService`/controller (public · 30/นาที/IP · fingerprint รวมซ้ำ · ตัด query/เบอร์/UUID) · exception filter เก็บ 5xx source=server + user · `core/client-errors.ts` + `ErrorHandler` + `unhandledrejection` + 5xx interceptor · D11 แท็บ "ข้อผิดพลาด" · retention 30 วันใน scheduler · unit 183/183 (+4) · e2e 279/279 (+4 · security รู้จัก route public ใหม่) · frontend 201/201 (+2) · webhook รอ A2 (UptimeRobot/D-28 ยังไม่มี URL) |
 | **R1-A5** | session ต่ออายุเองเมื่อใช้งาน (sliding 30 วัน) ทุกบทบาท · งานสำคัญยังขอรหัสซ้ำ | D-35 | `backend/src/auth/session.service.ts` (เลื่อน `expire_date` เมื่อ `last_seen` เก่ากว่า 1 วัน) · เทสต์ใน `backend/test/auth.e2e-spec.ts` | ใช้งานต่อเนื่องไม่หลุด · ทิ้งไว้ > 30 วันหลุด | ✅ 2026-12-11 — server เลื่อน `expire_date` อยู่แล้ว · เพิ่มตั้ง **cookie ใหม่** ตอนต่ออายุ (เดิม cookie ตัดที่ 30 วันจากวันล็อกอิน) · e2e auth 24/24 (เทสต์ใหม่ 1) · งานอ่อนไหว "ขอรหัสซ้ำตามเดิม" ยังไม่มีกลไกเดิมในโค้ด → รวมกับ A6 (passkey แอดมิน) |
 | **R1-A6** | ป้องกันแอดมิน: passkey บังคับ ≥ 1 เครื่อง · ล็อกอิน = รหัสผ่าน + passkey · รหัสกู้คืนพิมพ์ 1 ชุด · session แอดมิน 12 ชม. ไม่ sliding · ยืนยันซ้ำ 5 นาทีก่อน: เปิดดูเบอร์ / รหัสลับตู้ / อนุมัติสลิป / รีเซ็ตรหัส · เข้าจากเครื่องใหม่แจ้งแอดมินคนอื่น | D-36 | migration `admin_passkey_tb` + `admin_recovery_code_tb` · `backend/src/auth/passkey.*` (ใหม่ · ใช้ไลบรารี WebAuthn มาตรฐาน) · `backend/src/db/create-admin-cli.ts` (`npm run admin:create`) · guard ยืนยันซ้ำบน route อ่อนไหวใน `backend/src/admin/` · หน้า A04 ขั้นที่ 2 สำหรับแอดมิน | เทสต์: แอดมินไม่มี passkey เข้า `/admin/*` ไม่ได้ · route อ่อนไหวเกิน 5 นาทีต้องยืนยันใหม่ · บทบาทอื่นไม่เปลี่ยน | — (ตัดสินหลัง D-32 → จัดไว้ระลอก 1 เพราะข้อมูลจริงของ CEO/ยามเข้าระบบรอบนี้ · ย้ายได้ถ้าผู้ใช้สั่ง) | ✅ 2026-12-11 — migration `0067_admin_passkey.sql` (passkey + recovery/setup codes + session admin 12 ชม. + revoke session แอดมินเดิม) · `@simplewebauthn/server` 13 · `PasskeyService`/controller (signin 2 ขั้น · setup/กู้คืนรหัสใช้ครั้งเดียว · reauth 5 นาที · แจ้งแอดมินคนอื่นเมื่อเครื่องใหม่) · `AdminReauthGuard` บน route อ่อนไหว · `admin:create` พิมพ์รหัสตั้งต้น 24 ชม. + รหัสกู้คืน · หน้า A04 ตั้ง/ยืนยัน passkey · interceptor ยืนยันซ้ำแล้วยิงซ้ำ · e2e 6 + unit 4 |
+| **R1-A7** | `health`: Postgres ล่ม 503 · Redis/Push ล่ม 200 `degraded` + monitor แยก redis | D-48 | `health.controller.ts` · `health.spec.ts` · api.md/DEPLOY | unit 4/4 · monitor อ่าน `"redis":"down"` ได้ | — | ✅ 2026-12-14 — unit 4/4 · รันจริง: Redis down → `200 degraded` · Postgres down → `503` |
+| **R1-A8** | ออกเวร (manual/auto) ตัด session เครื่องกลางเท่านั้น | D-47 | `tour-shift.service.ts` · `tour-shared-device.e2e-spec.ts` | e2e 4/4 | — | ✅ 2026-12-14 |
+| **R1-A9** | ข้อตกลง tour ฉบับ `2026-12-14-tour` + บังคับทุกบทบาท tour | D-49 | migration `0077` · `docs/terms-...` · `gen-terms.mjs` · guard/me/session | ผู้ใช้ tour เก่าเจอ TERMS_UPDATE_REQUIRED · e2e | — | ✅ 2026-12-14 |
 
 ### กลุ่ม B — ฐาน UI ใหม่ (ทำก่อนกลุ่ม D)
 
@@ -205,7 +209,8 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 | **R1-E11** | **เข้าระบบไม่ได้ตอนกลางคืน**: ปุ่ม "แจ้งว่าเข้าระบบไม่ได้" ที่หน้าล็อกอิน (ไม่ต้องล็อกอิน · rate limit) → คิวแอดมิน + แจ้งผู้ดูแลสถานที่ · รอบพลาดช่วงนั้นติดหมายเหตุ · ช่องทางแอดมิน 08:00–20:00 แสดงที่หน้าล็อกอิน/error | D-35 | ต่อยอด `tour_reset_request_tb` (เพิ่ม `reason`, `site`, เวลาที่แจ้ง) · route สาธารณะ `@Public()` · A04 (`pages/auth/auth-start.ts`) · D10 (เวลารับเรื่อง) | เทสต์ rate limit · หมายเหตุขึ้นในสรุปเช้า | ✅ 2026-12-11 — migration `0065` (`kind/reason/tour_site_id`) · `POST /tour/login-help` (public · 5/10 นาที · ไม่บอกว่าเบอร์มี) · D18 แสดง kind/reason/site · A04 ปุ่ม + เวลา 08:00–20:00 · แจ้งแอดมิน+ผู้ดูแล · `login_help` ในสรุปเช้า · e2e 3 เคส |
 | **R1-E12** | **ตรวจความพร้อมเครื่อง**: แจ้งเตือน · กล้อง · GPS (ความแม่นยำ) · ติดตั้งเป็นแอปแล้วหรือยัง · คำแนะนำปิดประหยัดแบตตามยี่ห้อ · ใช้ตอนรับคำชวน/ติดตั้ง/อบรม · ต่อยอด `shared/push-status.ts` + `/me/push/status` | D-29 · W-11 | หน้าใหม่ (เช่น `/settings/device-check` ข้าง `pages/notif-settings.ts`) · `core/push-notifications.ts` · `shared/push-status.ts` | ใช้ได้บน iPhone (ติดตั้งแล้ว) + Android Chrome · แสดงผลถูกเมื่อปิดสิทธิ์ | ✅ 2026-12-11 — หน้า `/settings/device-check` (5 ส่วน: แจ้งเตือน/กล้อง/GPS ≤25 ม./ติดตั้งเป็นแอป/คำแนะนำแบตตามยี่ห้อ iPhone-Samsung-Xiaomi-OPPO-vivo-Android) · `core/device-readiness.ts` + unit 4 · Playwright 375px ผ่าน · ลิงก์จากหน้าตั้งค่าการแจ้งเตือน · แก้ seed dev-mock ให้ QR มี `tour_site_id` |
 | **R1-E13** | **พิกัดดิบยาม 90 วัน**: ล้างเฉพาะ lat/lng/accuracy ใน `tour_scan_log_tb` หลัง 90 วัน · ผล/เหตุผล/ระยะ/เวลาเก็บครบ 1 ปี | D-30 | `scheduler.service.ts` (UPDATE ภายใต้ `allow_log_purge`) · migration ถ้าต้องผ่อน trigger append-only เฉพาะคอลัมน์พิกัด | เทสต์ scheduler: แถว > 90 วันพิกัดเป็น null ฟิลด์อื่นครบ | ✅ 2026-12-14 — migration `0075_tour_coord_purge.sql` (trigger ผ่อนเฉพาะ lat/lng/accuracy เมื่อ purge on) · scheduler UPDATE 90 วัน · e2e 14/14 (พิกัดเก่า null · 10 วันคงอยู่ · result/reason/ระยะครบ · UPDATE ปกติยัง 42501) · api.md §12 + PATROL ข้อ 26 |
-| **R1-E14** | **โต้แย้งจุดพลาด + รายงานนำร่อง**: ผู้ดูแลสถานที่กดโต้แย้งพร้อมเหตุผล (ไม่ลบผลเดิม) · หน้ารายงานนำร่องของแอดมิน (5 ตัวชี้วัด D-41) · บันทึก "เปิดสรุปวันนั้นไหม" อย่างเดียว | D-41 | migration `tour_round_dispute_tb` + ตารางบันทึกการเปิดสรุปรายวัน · หน้าแอดมินใหม่ · route | หน้ารายงานแสดง 5 ตัวเลขจากข้อมูลจริง | ⬜ |
+| **R1-E14a** | **โต้แย้งจุดพลาด + เปิดสรุป**: ผู้ดูแล/เจ้าของโต้แย้งภายใน 7 วัน · เจ้าของตัดสิน · ไม่ลบผลเดิม · บันทึก "เปิดสรุปวันนั้นไหม" (D-41) | D-41 · D-45/46 | migration `0076` · `tour-dispute.service.ts` · `tour.controller.ts` · P06/M02/D18 · `tour_digest_open_tb` | e2e: ยื่น/ซ้ำ/นอกเวลา/ตัดสินครั้งเดียว/ขอบเขตสถานที่ · digest open วันละครั้ง · unit+e2e ผ่าน | — | ✅ 2026-12-14 — migration `0076` · e2e 4 เคส · frontend build/unit ผ่าน |
+| **R1-E14b** | **รายงานนำร่อง 5 ตัวชี้วัด**: first-pass · confirmed % · urgent latency · digest 4 สัปดาห์ · uptime | D-41 | `TourPilotService` · `GET /admin/tour/pilot` · D18 แท็บ "รายงานนำร่อง" · `docs/api.md` | ตัวเลขจาก DB 4 ตัว + uptime external · e2e | E14a | ✅ 2026-12-14 — 4 ตัวชี้วัดจาก DB · uptime = external UptimeRobot · e2e 4/4 · build ผ่าน |
 
 ### กลุ่ม F — แพ็กเกจจุดตรวจ
 
@@ -227,8 +232,8 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 
 **ด่านเปิดนำร่อง (ปรับตาม D-32 เมื่อ 2026-12-11):** ยึดขอบเขตรอบ 1 ของ D-32 ไม่ใช่ E1–E14 ครบ
 
-- **ด่านวันติดตั้ง (ต้องครบ):** A1 ซ้อม restore แล้ว · A2 แจ้งเตือนจริงแล้ว · A3 · A5 (cookie ต่ออายุ + re-auth) · B1–B4 · C1–C4 · D1–D5 · **E1, E3, E4, E5, E6, E7, E9, E10, E12** · F1–F3 · G1 · G2 ผ่าน · guardian `--full` ผ่าน · ผ่าน staging + G4
-- **ทำหลังเปิดใช้ (ไม่บล็อกวันติดตั้ง):** E2 (UX ลดความซับซ้อนเส้นทาง — ใช้ทางเดิมก่อน) · E8 (ต้องเสร็จก่อนหมดช่วงลองใช้ 3 วัน) · E14 (ต้องเสร็จก่อนประเมินสัปดาห์ที่ 4) · E13 (ข้อมูลเก่าสุดตอนเปิดใช้ยังไม่ถึง 90 วัน → มีเวลา ~3 เดือน) · A4/A6 (กลางรอบ 1 ก่อนข้อมูลจริงเยอะ)
+- **ด่านวันติดตั้ง (ต้องครบ):** A1 ซ้อม restore แล้ว · A2 แจ้งเตือนจริงแล้ว · A3 · A5 · A6 · **A7–A9** · B1–B4 · C1–C4 · D1–D5 · **E1, E3, E4, E5, E6, E7, E9, E10, E12, E14a** · F1–F3 · G1 · G2 ผ่าน · guardian `--full` ผ่าน · ผ่าน staging + G4
+- **ทำหลังเปิดใช้ (ไม่บล็อกวันติดตั้ง):** E2 (UX ลดความซับซ้อนเส้นทาง — ใช้ทางเดิมก่อน) · E8 (ต้องเสร็จก่อนหมดช่วงลองใช้ 3 วัน) · E13 (ข้อมูลเก่าสุดตอนเปิดใช้ยังไม่ถึง 90 วัน → มีเวลา ~3 เดือน) · A4 (กลางรอบ 1 ก่อนข้อมูลจริงเยอะ)
 
 ---
 
@@ -285,16 +290,22 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 | `0060` | เส้นทางตรวจ (`tour_route_*`) + ย้ายตารางรอบเดิมเป็นเส้นทาง "ทุกจุด" | R1-E1 |
 | `0061` | `tour_checkpoint_tb.is_indoor` + ผลสแกนแบบไม่มีพิกัด + `anomaly_flag` | R1-E3 |
 | `0062` | เครื่องกลาง (`shared_device` + `tour_shared_device_tb` + `session_tb.shared_device`) | R1-E4 |
-| `0070` | `tour_shift_tb` (เข้าเวร/ออกเวร) — เลื่อนจาก 0062 เพราะ E4 ใช้เลขนั้นแล้ว | R1-E5 |
-| `0063` | ผู้ดูแลสถานที่ (`tour_site_manager_tb`, `tour_manager_invite_tb`, `tour_site_notify_tb`) + บทบาท `tour_manager` | R1-E6 |
+| `0063` | ผู้ดูแลสถานที่ + บทบาท `tour_manager` | R1-E6 |
+| `0064` | QR สถานะ `unbound` + `tour_installer_grant_tb` | R1-E10 |
+| `0065` | ขยาย `tour_reset_request_tb` (login help) | R1-E11 |
+| `0067` | `admin_passkey_tb` + `admin_recovery_code_tb` | R1-A6 |
+| `0070` | `tour_shift_tb` (เข้าเวร/ออกเวร) | R1-E5 |
 | `0071` | ระดับแจ้งเตือน (`tour_site_notify_tb` quiet/digest + `tour_round_tb.scan_count`) | R1-E7 · E8 |
 | `0072` | `tour_site_tb.trial_until` (ช่วงลองใช้) | R1-E9 |
-| `0064` | QR สถานะ `unbound` (checkpoint_id nullable) + `tour_installer_grant_tb` | R1-E10 |
-| `0065` | ขยาย `tour_reset_request_tb` + `tour_round_dispute_tb` + บันทึกเปิดสรุป | R1-E11 · E14 |
-| `0066` | `client_error_tb` (ใช้เลข `0074` แทน — 0066 ถูกใช้โดย E10) | R1-A4 |
-| `0067` | `admin_passkey_tb` + `admin_recovery_code_tb` | R1-A6 |
-| `0068` | `DROP COLUMN battery_pct, battery_date` | R2-2 |
-| `0069` | ข้อตกลงฉบับใหม่ (จาก `gen-terms.mjs`) | R2-8 |
+| `0073` | `tour_pro` เปิดให้มอบ | R1-F3 |
+| `0074` | `client_error_tb` | R1-A4 |
+| `0075` | ผ่อน trigger เฉพาะพิกัดเพื่อล้าง 90 วัน | R1-E13 |
+| `0076` | `tour_round_dispute_tb` + `tour_digest_open_tb` | R1-E14a (D-45/D-46) |
+| `0077` | ข้อตกลง tour ฉบับ `2026-12-14-tour` | A-6 (D-49) |
+| `0078` | `DROP COLUMN battery_pct, battery_date` (จอง) | R2-2 |
+| `0079` | ข้อตกลงฉบับรวมหลังรีระบบ (จอง) | R2-8 |
+
+> เลข `0066`, `0068`, `0069` ไม่ถูกสร้าง — ห้ามนำกลับมาใช้ · งานใหม่ต่อท้าย `0078` ขึ้นไปตามลำดับจริงในโฟลเดอร์
 
 ทุก migration: ชื่อตาราง `<เอกพจน์>_tb` · PK `<ตาราง>_id` · `created_date` + `updated_date` (log มีแค่ `created_date`) · schema `app` · ขอบเขตข้อมูลกรองใน SQL · ไม่ส่งแถวดิบออก API (mapper)
 

@@ -7,10 +7,12 @@ import { RateLimit } from '../rate-limit/rate-limit.guard.js';
 import {
   AcceptInviteDto,
   AcceptManagerInviteDto,
+  AdminDisputeQuery,
   AssignGuardsDto,
   BindDeviceDto,
   CreateCheckpointDto,
   CreateBlankQrDto,
+  CreateDisputeDto,
   CreateRouteDto,
   CreateSiteDto,
   DecideOwnerRequestDto,
@@ -25,8 +27,10 @@ import {
   NotifySettingsDto,
   OwnerRequestDto,
   OwnerSignupDto,
+  PilotQuery,
   ReportIssueDto,
   ResetRequestDto,
+  ResolveDisputeDto,
   RoutePreviewDto,
   ScanDto,
   SharedDeviceSigninDto,
@@ -39,9 +43,11 @@ import {
 } from './tour.dto.js';
 import { TourDeviceService } from './tour-device.service.js';
 import { TourDigestService } from './tour-digest.service.js';
+import { TourDisputeService } from './tour-dispute.service.js';
 import { TourGuardService } from './tour-guard.service.js';
 import { TourInstallService } from './tour-install.service.js';
 import { TourManagerService } from './tour-manager.service.js';
+import { TourPilotService } from './tour-pilot.service.js';
 import { TourPlanService } from './tour-plan.service.js';
 import { TourScanService } from './tour-scan.service.js';
 import { TourService } from './tour.service.js';
@@ -65,6 +71,7 @@ export class TourController {
     private readonly install: TourInstallService,
     private readonly plans: TourPlanService,
     private readonly sessions: SessionService,
+    private readonly disputes: TourDisputeService,
   ) {}
 
   // ── public ────────────────────────────────────────────────────────────────
@@ -287,11 +294,36 @@ export class TourController {
     return this.sites.managedLogs(auth.userId, id, q);
   }
 
-  /** สรุปเมื่อคืน (D-39) — เจ้าของ/เจ้าของสถานที่/ผู้ดูแล */
+  /** สรุปเมื่อคืน (D-39) — เจ้าของ/เจ้าของสถานที่/ผู้ดูแล · บันทึกว่าเปิดสรุปวันนี้ (D-41) */
   @RequireRole('owner', 'site_owner', 'tour_manager')
   @Get('digest')
-  digestSummary(@Auth() auth: AuthContext) {
-    return this.digest.summary(auth.userId);
+  async digestSummary(@Auth() auth: AuthContext) {
+    const out = await this.digest.summary(auth.userId);
+    await this.digest.markOpen(auth.userId).catch(() => undefined);
+    return out;
+  }
+
+  // ── โต้แย้งจุดพลาด (D-41 · R1-E14a) ───────────────────────────────────────
+
+  /** เจ้าของหรือผู้ดูแลยื่นโต้แย้งรอบที่พลาดจุด — ภายใน 7 วันหลังรอบจบ */
+  @RequireRole('site_owner', 'tour_manager')
+  @Post('rounds/:id/disputes')
+  createDispute(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: CreateDisputeDto) {
+    return this.disputes.create(auth.userId, id, dto.reason);
+  }
+
+  @RequireRole('site_owner', 'tour_manager')
+  @Get('sites/:id/disputes')
+  listDisputes(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.disputes.listForSite(auth.userId, id);
+  }
+
+  /** เจ้าของสถานที่ตัดสิน (รับ/ปฏิเสธ) — ทำได้ครั้งเดียว */
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Post('disputes/:id/resolve')
+  resolveDispute(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: ResolveDisputeDto) {
+    return this.disputes.resolve(auth.userId, id, dto.status, dto.note);
   }
 
   // ── เจ้าของสถานที่ ───────────────────────────────────────────────────────
@@ -572,11 +604,28 @@ export class TourController {
 @Controller('api/v1/admin/tour')
 @RequireRole('admin')
 export class TourAdminController {
-  constructor(private readonly guards: TourGuardService, private readonly sites: TourService) {}
+  constructor(
+    private readonly guards: TourGuardService,
+    private readonly sites: TourService,
+    private readonly disputes: TourDisputeService,
+    private readonly pilot: TourPilotService,
+  ) {}
 
   @Get('owner-requests')
   ownerRequests(@Query('status') status?: 'pending' | 'approved' | 'rejected' | 'cancelled') {
     return this.guards.adminOwnerRequests(status ?? 'pending');
+  }
+
+  /** รายงานนำร่อง 5 ตัวชี้วัด (D-41 · R1-E14b) */
+  @Get('pilot')
+  pilotReport(@Query() q: PilotQuery) {
+    return this.pilot.report(q.days);
+  }
+
+  /** รายการโต้แย้งจุดพลาดทุกสถานที่ (D-41) — แอดมินดูได้อย่างเดียว */
+  @Get('disputes')
+  disputeList(@Query() q: AdminDisputeQuery) {
+    return this.disputes.adminList(q.status);
   }
 
   @HttpCode(HttpStatus.OK)

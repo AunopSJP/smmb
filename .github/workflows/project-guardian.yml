@@ -33,6 +33,11 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      # UI audit (ui-audit.mjs) ใช้ Chromium — ติดตั้งก่อน guardian เพื่อไม่ให้ CI ล้มด้วย "Executable doesn't exist"
+      - name: ติดตั้ง Chromium สำหรับ UI audit
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
       - name: ตรวจ build / lint / test / static
         run: node scripts/project-guardian.mjs --full --ci
 

@@ -271,7 +271,7 @@ export function requireRole(role: DemoRole): CanActivateFn {
     if (!me) return router.createUrlTree([screenUrl('A04')], { queryParams: { next: state.url } });
     if (me.must_change_password) return router.createUrlTree([screenUrl('A14')], { queryParams: { forced: 1 } });
     if (me.terms_update_required) return router.createUrlTree([screenUrl('A13')], { queryParams: { update: 1 } });
-    if ((role === 'site_owner' || role === 'guard') && me.terms_tour_required) {
+    if ((role === 'site_owner' || role === 'guard' || role === 'tour_manager') && me.terms_tour_required) {
       return router.createUrlTree([screenUrl('A13')], { queryParams: { scope: 'tour', update: 1, next: state.url } });
     }
     const ok = me.roles.includes(role) || (role === 'officer' && me.roles.includes('head'));
