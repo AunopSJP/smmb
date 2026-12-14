@@ -1,0 +1,101 @@
+<!--area:site|เจ้าของสถานที่|P* · แพ็กเกจจุดตรวจ · สมัครเองแล้วรอแอดมินอนุมัติ · ปักจุดบนแผนที่ · พิมพ์ QR · เชิญยามด้วยลิงก์ 7 วัน · ไม่เห็นพิกัดดิบของยาม-->
+
+<phone code="P00" name="รออนุมัติ" full>
+  <div class="full plain"><div class="big-ico tone">{i:clock}</div><h2>รอผู้ดูแลระบบอนุมัติ</h2><p class="muted">เราจะโทรยืนยันภายใน 1–2 วันทำการ ระหว่างนี้ยังสร้างสถานที่ไม่ได้</p><div class="group"><div class="row"><span class="grow">ธุรกิจ<span class="sub">บจก. ตัวอย่างโลจิสติกส์</span></span></div><div class="row"><span class="grow">ส่งเมื่อ<span class="sub">11 ธ.ค. 10:20</span></span></div></div><div class="grow"></div><button class="btn btn-ghost big-btn">{i:phone-call}ติดต่อผู้ดูแลระบบ</button></div>
+</phone>
+
+<phone code="P01" name="สถานที่" tabs="site:0">
+  <div class="eyebrow">บจก. ตัวอย่างโลจิสติกส์</div>
+  <h2 class="large-title">สถานที่</h2>
+  <div class="card hero-m"><div class="top"><span class="chip now">{i:clock}รอบ 20:00–21:00</span></div><h2>ตรวจแล้ว <span class="num">23</span> จาก <span class="num">30</span> จุด</h2><div class="bar acc"><i style="width:77%"></i></div><div class="meta"><span>2 สถานที่ · ยาม 7 คน</span><span>พลาดวันนี้ 1</span></div></div>
+  <div class="m-section">สถานที่ของฉัน</div>
+  <div class="group">
+    <div class="row"><span class="ico">{i:flag}</span><span class="grow">สนามกอล์ฟตัวอย่าง<span class="sub">18 จุด · รอบนี้ 14/18</span></span>{chev}</div>
+    <div class="row"><span class="ico">{i:building}</span><span class="grow">โกดังบางนา<span class="sub">12 จุด · รอบนี้ 9/12 · <span style="color:var(--bad)">พลาด 1</span></span></span>{chev}</div>
+  </div>
+  <button class="btn btn-ghost" style="margin-top:12px;width:100%;height:44px">{i:plus}เพิ่มสถานที่</button>
+  <overlay><button class="icon-btn" style="position:absolute;top:58px;right:16px;z-index:6;width:40px;height:40px">{i:bell}<span class="badge">3</span></button></overlay>
+</phone>
+
+<phone code="P02" name="เพิ่มสถานที่" nav="สถานที่|เพิ่มสถานที่">
+  <div class="form">
+    <div class="fld"><span class="fl">ชื่อสถานที่</span><div class="inp focus">โกดังบางนา</div></div>
+    <div class="fld"><span class="fl">ขอบเขตบนแผนที่</span><div class="mapbox"><svg class="fakemap" data-h="200" data-zone></svg></div><span class="fh">แตะมุมรอบพื้นที่ · ยามสแกนนอกขอบเขตจะไม่นับ</span></div>
+    <div class="fld"><span class="fl">รอบตรวจ</span><div class="inp">ทุกวัน · ทุก 60 นาที · 20:00–06:00</div></div>
+  </div>
+  <bottom><button class="btn btn-primary big-btn">สร้างสถานที่</button></bottom>
+</phone>
+
+<phone code="P03" name="ภาพรวมสถานที่" nav="สถานที่|โกดังบางนา">
+  <div class="card hero-m"><div class="top"><span class="chip now">{i:clock}รอบ 20:00–21:00</span><span class="chip">เหลือ 22 นาที</span></div><h2>ตรวจแล้ว <span class="num">9</span> จาก <span class="num">12</span> จุด</h2><div class="bar acc"><i style="width:75%"></i></div><div class="meta"><span>ยามเวรนี้ 2 คน</span><span>ล่าสุด 20:36</span></div></div>
+  <div class="mapbox" style="margin-top:12px"><svg class="fakemap" data-h="200" data-zone data-num data-pins="ok ok ok bad ok todo ok ok todo ok ok todo"></svg></div>
+  <div class="legend" style="margin:8px 4px 0"><span><i style="background:var(--ok)"></i>ตรวจแล้ว</span><span><i style="background:var(--placeholder)"></i>ยังไม่ตรวจ</span><span><i style="background:var(--bad)"></i>มีปัญหา</span></div>
+  <div class="m-section">ต้องดู</div>
+  <div class="group"><div class="row">{miss}<span class="grow">จุด 4 · ประตูหลัง<span class="sub">ยามสมพงษ์แจ้ง: กุญแจประตูชำรุด · 20:31</span></span>{chev}</div></div>
+  <div class="m-section">จัดการ</div>
+  <div class="group"><div class="row"><span class="ico">{i:edit}</span><span class="grow">แก้สถานที่และจุดตรวจ</span>{chev}</div><div class="row"><span class="ico">{i:printer}</span><span class="grow">พิมพ์ QR</span>{chev}</div><div class="row"><span class="ico">{i:list}</span><span class="grow">บันทึกการสแกน</span>{chev}</div></div>
+</phone>
+
+<phone code="P04" name="แก้ไขสถานที่" nav="ภาพรวม|แก้ไข|บันทึก">
+  <div class="mapbox"><svg class="fakemap" data-h="220" data-zone data-num data-pins="ink ink ink ink ink ink ink ink ink ink ink ink"></svg></div>
+  <p class="m-foot" style="margin:8px 4px 0">แตะแผนที่เพื่อเพิ่มจุด · ลากหมุดเพื่อย้าย · สูงสุด 200 จุด</p>
+  <div class="m-section">จุดตรวจ 12 จุด</div>
+  <div class="group"><div class="row"><span class="house-badge">1</span><span class="grow">ประตูหน้า<span class="sub">รัศมี 25 ม.</span></span>{chev}</div><div class="row"><span class="house-badge">2</span><span class="grow">ลานจอดรถ<span class="sub">รัศมี 40 ม.</span></span>{chev}</div><div class="row"><span class="house-badge">3</span><span class="grow">ห้องไฟฟ้า<span class="sub">รัศมี 25 ม.</span></span>{chev}</div></div>
+  <div class="m-section">รอบตรวจ</div>
+  <div class="group"><div class="row"><span class="grow">วัน</span><span class="val">ทุกวัน</span>{chev}</div><div class="row"><span class="grow">ทุก</span><span class="val">60 นาที</span>{chev}</div><div class="row"><span class="grow">ช่วงเวลา</span><span class="val num">20:00–06:00</span>{chev}</div></div>
+</phone>
+
+<phone code="P05" name="พิมพ์ QR" nav="ภาพรวม|พิมพ์ QR|พิมพ์">
+  <div class="segfull"><button class="on">A4 · 6 ใบ</button><button>สติกเกอร์</button></div>
+  <div class="print-sheet" style="margin-top:12px">
+    <div class="pq"><svg class="fakeqr" data-seed="41"></svg><b>1 · ประตูหน้า</b><span class="mono">TR-4K7M</span></div>
+    <div class="pq"><svg class="fakeqr" data-seed="43"></svg><b>2 · ลานจอดรถ</b><span class="mono">TR-9QX2</span></div>
+    <div class="pq"><svg class="fakeqr" data-seed="47"></svg><b>3 · ห้องไฟฟ้า</b><span class="mono">TR-3HRN</span></div>
+    <div class="pq"><svg class="fakeqr" data-seed="53"></svg><b>4 · ประตูหลัง</b><span class="mono">TR-7WCE</span></div>
+  </div>
+  <p class="m-foot">ติดแต่ละใบให้ตรงหมุดบนแผนที่ · ใต้ QR มีรหัสให้ยามพิมพ์แทนได้</p>
+</phone>
+
+<phone code="P06" name="บันทึก" nav="ภาพรวม|บันทึกการสแกน">
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip now">วันนี้</span><span class="chip">ยามทุกคน</span><span class="chip">มีปัญหาเท่านั้น</span></div>
+  <div class="m-section">รอบ 20:00–21:00</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow">จุด 9 · สมพงษ์<span class="sub">ผ่าน · ห่าง 6 ม.</span></span><span class="val num">20:36</span></div>
+    <div class="row">{miss}<span class="grow">จุด 4 · สมพงษ์<span class="sub">ผ่าน · แจ้งปัญหา: กุญแจชำรุด</span></span><span class="val num">20:31</span></div>
+    <div class="row"><span class="status-ico" style="background:var(--warn);color:#fff">{i:alert}</span><span class="grow">จุด 7 · ประยุทธ<span class="sub">อยู่ไกลจากจุดตรวจ 140 ม. · ไม่นับ</span></span><span class="val num">20:22</span></div>
+  </div>
+  <p class="m-foot">เห็นผล เหตุผล และระยะ · ไม่แสดงพิกัดของยาม</p>
+</phone>
+
+<phone code="P07" name="ยาม" tabs="site:1">
+  <h2 class="large-title" style="margin-top:8px">ยาม</h2>
+  <button class="btn btn-primary big-btn">{i:link}สร้างลิงก์ชวนยาม</button>
+  <p class="m-foot" style="text-align:center">ลิงก์ใช้ได้ครั้งเดียว อายุ 7 วัน · คุณไม่เห็นรหัสผ่านของยาม</p>
+  <div class="m-section">ยามที่ใช้งาน 3 คน</div>
+  <div class="group">
+    <div class="row"><span class="avatar" style="width:36px;height:36px">สพ</span><span class="grow">สมพงษ์ ดีงาม<span class="sub mono">086-xxx-2231 · โกดังบางนา</span></span>{chev}</div>
+    <div class="row"><span class="avatar" style="width:36px;height:36px">ปย</span><span class="grow">ประยุทธ มั่นคง<span class="sub mono">089-xxx-7720 · โกดังบางนา</span></span>{chev}</div>
+    <div class="row"><span class="avatar" style="width:36px;height:36px">วร</span><span class="grow">วรวุฒิ<span class="sub mono">081-xxx-1450 · สนามกอล์ฟ</span></span>{chev}</div>
+  </div>
+  <div class="m-section">ลิงก์ที่ยังไม่ถูกใช้</div>
+  <div class="group"><div class="row"><span class="ico">{i:link}</span><span class="grow">โกดังบางนา<span class="sub">หมดอายุ 16 ธ.ค.</span></span><span style="color:var(--bad);font-size:15px">ยกเลิก</span></div></div>
+</phone>
+
+<phone code="P08" name="ตั้งค่า" tabs="site:2">
+  <h2 class="large-title" style="margin-top:8px">ตั้งค่า</h2>
+  <div class="group"><div class="row"><span class="avatar" style="width:44px;height:44px;font-size:15px">วช</span><span class="grow">วรเชษฐ์<span class="sub">บจก. ตัวอย่างโลจิสติกส์</span></span>{chev}</div></div>
+  <div class="m-section">การแจ้งเตือน</div>
+  <div class="group"><div class="row"><span class="grow">จุดพลาดทั้งรอบ<span class="sub">ด่วน · ดังแม้ช่วงเงียบ</span></span><button class="toggle" aria-checked="true"></button></div><div class="row"><span class="grow">ยามแจ้งปัญหา</span><button class="toggle" aria-checked="true"></button></div><div class="row"><span class="grow">สรุปเช้า 07:00</span><button class="toggle" aria-checked="true"></button></div><div class="row"><span class="grow">ช่วงเงียบ</span><span class="val num">22:00–06:00</span>{chev}</div></div>
+  <p class="m-foot">ระดับแจ้งเตือน 3 ขั้น = D-21 · ตอนนี้แอปมีแค่เปิด/ปิดรายการ</p>
+  <div class="m-section">บัญชี</div>
+  <div class="group"><div class="row"><span class="ico">{i:card}</span><span class="grow">แพ็กเกจ</span><span class="val">Pro</span>{chev}</div><div class="row"><span class="ico">{i:monitor}</span><span class="grow">การแสดงผล</span>{chev}</div><div class="row"><span class="ico">{i:key}</span><span class="grow">เปลี่ยนรหัสผ่าน</span>{chev}</div></div>
+  <div class="group" style="margin-top:24px"><div class="row danger">ออกจากระบบ</div></div>
+</phone>
+
+<phone code="P09" name="แจ้งเตือน" nav="สถานที่|แจ้งเตือน">
+  <div class="group" style="margin-top:4px">
+    <div class="row"><span class="ico" style="color:var(--bad)">{i:alert}</span><span class="grow"><b style="font-weight:600">พลาด 1 จุด · โกดังบางนา</b><span class="sub">รอบ 19:00–20:00 · จุด 11 ลานหลัง</span></span></div>
+    <div class="row"><span class="ico" style="color:var(--warn)">{i:flag}</span><span class="grow"><b style="font-weight:600">สมพงษ์แจ้งปัญหาที่จุด 4</b><span class="sub">กุญแจประตูชำรุด · 20:31</span></span>{chev}</div>
+    <div class="row"><span class="ico">{i:users}</span><span class="grow">วรวุฒิรับคำชวนแล้ว<span class="sub">สนามกอล์ฟตัวอย่าง · เมื่อวาน</span></span></div>
+  </div>
+</phone>

@@ -61,6 +61,12 @@ const SUBJECT: Record<string, Tr> = {
   agency: tr('ข้อมูลหน่วยงาน', 'agency data'),
 };
 
+const CLIENT_KIND: Record<string, Tr> = {
+  error: tr('แอปผิดพลาด', 'app error'),
+  rejection: tr('งานเบื้องหลังล้มเหลว', 'background task failed'),
+  server: tr('เซิร์ฟเวอร์ผิดพลาด', 'server error'),
+};
+
 const FIELD: Record<string, Tr> = {
   name: tr('ชื่อ', 'name'),
   phone: tr('เบอร์โทร', 'phone'),
@@ -125,6 +131,9 @@ export function logDetail(log: AdminLog, lang: 'th' | 'en'): string {
     if (log.details) parts.push(parsePgArray(log.details).map((f) => field(f, lang)).join(', '));
   } else if (log.type === 'terms') {
     if (log.result) parts.push(`${lang === 'th' ? 'ฉบับ ' : 'version '}${log.result}`);
+  } else if (log.type === 'client_error') {
+    if (log.result) parts.push(pick(CLIENT_KIND, log.result, lang));
+    if (log.details) parts.push(log.details);
   } else {
     if (log.qr_slot) parts.push(`QR ${log.qr_slot}`);
     if (log.method) parts.push(pick(METHOD, log.method, lang));

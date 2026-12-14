@@ -7,12 +7,18 @@ import type { RequiredRole } from './auth.decorators.js';
 import { AccessService } from './access.service.js';
 import { TermsService } from './terms.service.js';
 
-/** api.md §4.5 `PlanInfo` — แพ็กเกจปัจจุบันของบัญชีเจ้าของบ้าน */
+/** api.md §4.5 `PlanInfo` — แพ็กเกจปัจจุบันของบัญชีเจ้าของบ้าน/เจ้าของสถานที่ */
+export type PlanProduct = 'box' | 'tour';
 export interface PlanInfo {
   code: string;
+  /** ผลิตภัณฑ์ที่แพ็กนี้สังกัด (D-05: 1 บัญชีถือได้ผลิตภัณฑ์ละ 1 แพ็ก) */
+  product: PlanProduct;
   /** แปลตามภาษาที่เลือกไว้กับบัญชี */
   name: string;
   price_note: string | null;
+  /** ราคา (บาท · 0 = ฟรี) และรอบบิลของแพ็กที่ใช้อยู่ (ใช้แสดง/ต่ออายุ) */
+  price_amount: number;
+  billing_period: 'month' | 'year' | null;
   status: 'active' | 'expiring' | 'expired' | 'none';
   starts_at: string | null;
   ends_at: string | null;
@@ -57,7 +63,7 @@ export const DEFAULT_PREFS: Prefs = {
 export interface Me {
   id: string;
   roles: RequiredRole[];
-  levels: Partial<Record<'owner' | 'officer' | 'admin' | 'technician', number>>;
+  levels: Partial<Record<'owner' | 'officer' | 'admin' | 'technician' | 'site_owner' | 'guard' | 'tour_manager', number>>;
   status: 'active' | 'disabled';
   agency_status: 'pending' | 'active' | 'rejected' | 'disabled' | 'suspended' | null;
   name: string;
@@ -70,12 +76,18 @@ export interface Me {
   must_change_password: boolean;
   /** ข้อตกลงเปลี่ยนแล้วยังไม่กดยอมรับ → client ไปหน้า A13 (route อื่นตอบ 403 TERMS_UPDATE_REQUIRED) */
   terms_update_required: boolean;
+  /** ข้อตกลงของแพ็กเกจจุดตรวจ (scope tour) ที่ยังไม่ยอมรับ — บล็อกเฉพาะพื้นที่ /site /guard */
+  terms_tour_required: boolean;
+  /** สถานะคำขอเปิดใช้แพ็กเกจจุดตรวจล่าสุด (P00) — null = ไม่เคยขอ */
+  tour_request_status: 'pending' | 'approved' | 'rejected' | 'cancelled' | null;
   perm_version: number;
+  /** true = session นี้ล็อกอินจากเครื่องกลางของจุดตรวจ (12 ชม. · D-19) */
+  shared_device: boolean;
   /** รายละเอียดเพิ่มที่ผู้ใช้กรอกเอง (✅ 2026-11-06) — ของตัวเองเท่านั้น */
   profile: Record<string, unknown>;
 }
 
-const ROLE_ORDER: RequiredRole[] = ['owner', 'officer', 'head', 'admin', 'technician'];
+const ROLE_ORDER: RequiredRole[] = ['owner', 'officer', 'head', 'admin', 'technician', 'site_owner', 'guard', 'tour_manager'];
 
 @Injectable()
 export class MeService {
@@ -89,36 +101,44 @@ export class MeService {
    * แพ็กเกจปัจจุบัน = แถวที่คลุมเวลาตอนนี้ · ไม่มี → ใช้แถวล่าสุดที่หมดอายุแล้ว (`expired`) · ไม่เคยมีเลย → `none`
    * SOS และการตรวจตู้ไม่ขึ้นกับแพ็กเกจ (design §0 ข้อ 9)
    */
-  async plan(userId: string): Promise<PlanInfo> {
+  async plan(userId: string, product: PlanProduct = 'box'): Promise<PlanInfo> {
     const { rows } = await this.pool.query<{
       plan_code: string;
+      product: PlanProduct;
       name_th: string;
       name_en: string;
       price_note: string | null;
       features: Record<string, number | boolean>;
+      price_amount: number;
+      billing_period: 'month' | 'year' | null;
       start_date: Date;
       end_date: Date | null;
       lang: string | null;
       current: boolean;
     }>(
-      `SELECT p.plan_code, p.name_th, p.name_en, p.price_note, p.features, up.start_date, up.end_date, u.prefs->>'lang' AS lang,
+      `SELECT p.plan_code, p.product, p.name_th, p.name_en, p.price_note, p.features, p.price_amount, p.billing_period, up.start_date, up.end_date, u.prefs->>'lang' AS lang,
               (up.start_date <= now() AND (up.end_date IS NULL OR up.end_date > now())) AS current
        FROM app.user_plan_tb up
        JOIN app.plan_tb p ON p.plan_code = up.plan_code
        JOIN app.user_tb u ON u.user_id = up.user_id
-       WHERE up.user_id = $1 AND up.start_date <= now()
+       WHERE up.user_id = $1 AND up.product = $2 AND up.start_date <= now()
        ORDER BY (up.end_date IS NULL OR up.end_date > now()) DESC, up.start_date DESC
        LIMIT 1`,
-      [userId],
+      [userId, product],
     );
     const r = rows[0];
-    if (!r) return { code: '', name: '', price_note: null, status: 'none', starts_at: null, ends_at: null, features: {} };
+    if (!r) {
+      return { code: '', product, name: '', price_note: null, price_amount: 0, billing_period: null, status: 'none', starts_at: null, ends_at: null, features: {} };
+    }
     const left = r.end_date ? r.end_date.getTime() - Date.now() : null;
     const status: PlanInfo['status'] = !r.current ? 'expired' : left !== null && left <= PLAN_EXPIRING_DAYS * 86_400_000 ? 'expiring' : 'active';
     return {
       code: r.plan_code,
+      product: r.product,
       name: r.lang === 'en' ? r.name_en : r.name_th,
       price_note: r.price_note,
+      price_amount: r.price_amount,
+      billing_period: r.billing_period,
       status,
       starts_at: r.start_date.toISOString(),
       ends_at: r.end_date?.toISOString() ?? null,
@@ -178,10 +198,21 @@ export class MeService {
     if (!u) throw new Error(`user ${userId} not found`);
     const access = await this.access.load(userId, db);
     const termsUpdateRequired = await this.terms.needsAcceptance(db, userId);
+    const hasTourRole = access.roles.has('site_owner') || access.roles.has('guard');
+    const termsTourRequired = hasTourRole ? await this.terms.needsAcceptance(db, userId, 'tour') : false;
+    const { rows: tourReq } = await db.query<{ status: Me['tour_request_status'] }>(
+      `SELECT status FROM app.tour_owner_request_tb WHERE user_id = $1 ORDER BY created_date DESC LIMIT 1`,
+      [userId],
+    );
     const subscribed = sessionId
       ? (
           await db.query(`SELECT 1 FROM app.push_subscription_tb WHERE session_id = $1 LIMIT 1`, [sessionId])
         ).rows.length > 0
+      : false;
+    const sharedDevice = sessionId
+      ? (
+          await db.query<{ shared_device: boolean }>(`SELECT shared_device FROM app.session_tb WHERE session_id = $1`, [sessionId])
+        ).rows[0]?.shared_device ?? false
       : false;
 
     // เจ้าหน้าที่ที่หน่วยงานยังไม่อนุมัติ/ถูกปฏิเสธ → แสดงตามสถานะหน่วยงาน (L02 / L02-b)
@@ -208,8 +239,11 @@ export class MeService {
       push: { subscribed },
       must_change_password: u.must_change_password,
       terms_update_required: termsUpdateRequired,
+      terms_tour_required: termsTourRequired,
+      tour_request_status: tourReq[0]?.status ?? null,
       perm_version: u.perm_version,
       profile: u.profile ?? {},
+      shared_device: sharedDevice,
     };
   }
 }

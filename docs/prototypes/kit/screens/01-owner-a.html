@@ -1,0 +1,198 @@
+<!--area:owner|เจ้าของบ้าน|H* · หน้าหลักทุกสถานะ · SOS ทั้งเส้นทาง · ประวัติ · ตั้งค่า · แจ้งเตือน · ปุ่ม SOS ลอยในระยะนิ้วโป้ง กดค้าง 3 วินาที (D-25) · ไม่มีแบตเตอรี่ (D-12)-->
+
+<phone code="H03" name="หน้าหลัก" st="ปกติ" t="110/55" tabs="owner:0" sos>
+  <div class="eyebrow">บ้านเลขที่ 110/55 · หมู่บ้านลำลูกกาวิลล์</div>
+  <h2 class="large-title">ตู้หน้าบ้าน</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip ok"><span class="dot"></span>ตู้ออนไลน์</span><span class="chip">ดูแลโดย 2 หน่วยงาน</span></div>
+    <h2>วันนี้ตรวจแล้ว <span class="num">2</span>/<span class="num">3</span> ช่วง</h2>
+    <div class="segbar"><i class="done"></i><i class="done"></i><i class="now"></i></div>
+    <div class="meta"><span>ล่าสุด 21:14 · สภ.ลำลูกกา</span><span>ช่วงถัดไป 23:00</span></div>
+  </div>
+  <div class="tiles2" style="margin-top:12px"><div><span>ติดต่อล่าสุด</span><b>เมื่อสักครู่</b></div><div><span>ผู้ดูแล</span><b>2 หน่วยงาน</b></div></div>
+  <div class="m-section">วันนี้</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow">เจ้าหน้าที่มาตรวจ<span class="sub">ส.ต.ต. ธนา · สภ.ลำลูกกา · 21:14</span></span>{chev}</div>
+    <div class="row"><span class="ico">{i:truck}</span><span class="grow">ไรเดอร์แจ้งส่งของ<span class="sub">16:02</span></span>{chev}</div>
+    <div class="row">{done}<span class="grow">เจ้าหน้าที่มาตรวจ<span class="sub">รปภ.หมู่บ้าน · 13:05</span></span>{chev}</div>
+    <div class="row"><span class="grow" style="color:var(--muted);font-size:15px">ดูประวัติทั้งหมด</span>{chev}</div>
+  </div>
+</phone>
+
+<phone code="H03-b" name="หน้าหลัก" st="ผู้ใช้ใหม่" t="110/55" tabs="owner:0" sos>
+  <div class="eyebrow">บ้านเลขที่ 110/55</div>
+  <h2 class="large-title">ยินดีต้อนรับ</h2>
+  <div class="notice warn">{i:bell}<span><b>ยังไม่ได้เปิดแจ้งเตือน</b><br>เปิดไว้เพื่อรู้ทันทีเมื่อมีคนมาตรวจหรือมีของมาส่ง<br><button class="btn btn-primary" style="margin-top:8px">เปิดแจ้งเตือน</button></span></div>
+  <div class="card hero-m" style="margin-top:12px">
+    <div class="top"><span class="chip ok"><span class="dot"></span>ตู้ออนไลน์</span><span class="chip warn">ยังไม่มีหน่วยงานดูแล</span></div>
+    <h2>ยังไม่มีเจ้าหน้าที่ดูแลบ้านนี้</h2>
+    <p style="font-size:14px;color:var(--muted);line-height:1.6">เลือกหน่วยงานใกล้บ้านเพื่อให้มาตรวจตามเวลา และรับเรื่องเมื่อกด SOS</p>
+    <button class="btn btn-ghost" style="height:40px">{i:map}ดูหน่วยงานใกล้บ้าน</button>
+  </div>
+  <div class="m-section">วันนี้</div>
+  <div class="group"><div class="empty"><div class="ill">{i:clock}</div><b>ยังไม่มีเหตุการณ์</b><p>เมื่อมีคนมาตรวจหรือมีของมาส่ง จะขึ้นที่นี่</p></div></div>
+</phone>
+
+<phone code="H03-c" name="หน้าหลัก" st="ตู้ออฟไลน์" t="110/55" tabs="owner:0" sos>
+  <div class="eyebrow">บ้านเลขที่ 110/55 · หมู่บ้านลำลูกกาวิลล์</div>
+  <h2 class="large-title">ตู้หน้าบ้าน</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip bad"><span class="dot"></span>ตู้ไม่ออนไลน์</span></div>
+    <h2>ตู้ขาดการติดต่อ 3 ชม.</h2>
+    <p style="font-size:14px;color:var(--muted);line-height:1.6">ช่วงนี้เจ้าหน้าที่ตรวจตู้ไม่ได้ ลองดูว่าไฟบ้านหรือ Wi-Fi ปกติไหม</p>
+    <div style="display:flex;gap:8px"><button class="btn btn-ghost" style="height:40px;flex:1">{i:wifi}เปลี่ยน Wi-Fi</button><button class="btn btn-ghost" style="height:40px;flex:1">{i:wrench}แจ้งช่าง</button></div>
+  </div>
+  <div class="tiles2" style="margin-top:12px"><div><span>ติดต่อล่าสุด</span><b>18:02</b></div><div><span>ผู้ดูแล</span><b>2 หน่วยงาน</b></div></div>
+  <p class="m-foot">SOS ยังใช้ได้ตามปกติ เพราะส่งจากโทรศัพท์ ไม่ผ่านตู้</p>
+</phone>
+
+<phone code="H03-d" name="หน้าหลัก" st="มีงานต้องทำ" t="110/55" tabs="owner:0" sos>
+  <div class="eyebrow">บ้านเลขที่ 110/55 · หมู่บ้านลำลูกกาวิลล์</div>
+  <h2 class="large-title">ตู้หน้าบ้าน</h2>
+  <div class="card" style="padding:16px;display:grid;gap:10px;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--warn) 45%,transparent)">
+    <span class="chip warn" style="justify-self:start">ต้องทำ 1 อย่าง</span>
+    <b style="font-size:18px;font-weight:600">QR หน้าตู้เสีย · สลับเป็นใบสำรอง</b>
+    <span style="font-size:14px;color:var(--muted);line-height:1.6">นำ QR สำรองที่เก็บด้านในมาติดหน้าตู้ แล้วกดยืนยัน ระบบจะปิดใบเก่าและออกใบสำรองใหม่ให้</span>
+    <button class="btn btn-primary" style="height:44px">ติด QR สำรองแล้ว</button>
+  </div>
+  <div class="card hero-m" style="margin-top:12px">
+    <div class="top"><span class="chip ok"><span class="dot"></span>ตู้ออนไลน์</span></div>
+    <h2>วันนี้ตรวจแล้ว <span class="num">1</span>/<span class="num">3</span> ช่วง</h2>
+    <div class="segbar"><i class="done"></i><i class="now"></i><i></i></div>
+  </div>
+</phone>
+
+<phone code="H03-L" name="หน้าหลัก" st="โหมดใช้งานง่าย" t="110/55" tabs="owner:0" sos>
+  <h2 class="large-title" style="font-size:36px;margin-top:8px">บ้าน 110/55</h2>
+  <div class="card" style="padding:24px;display:grid;gap:14px;justify-items:center;text-align:center">
+    <span class="status-ico done" style="width:64px;height:64px"><svg class="i" style="width:34px;height:34px"><use href="#check"/></svg></span>
+    <b style="font-size:28px;font-weight:600;line-height:1.3">ปลอดภัย<br>วันนี้ตรวจแล้ว 2 ครั้ง</b>
+    <span style="font-size:18px;color:var(--muted)">ล่าสุด 21:14</span>
+  </div>
+  <div class="group" style="margin-top:16px">
+    <div class="row" style="min-height:68px;font-size:20px"><span class="ico">{i:list}</span><span class="grow">ดูประวัติ</span>{chev}</div>
+    <div class="row" style="min-height:68px;font-size:20px"><span class="ico">{i:bell}</span><span class="grow">แจ้งเตือน</span>{chev}</div>
+  </div>
+</phone>
+
+<phone code="H03-D" name="หน้าหลัก" st="ธีมมืด · ตามปุ่มธีมมุมขวาบน" t="110/55" tabs="owner:0" sos>
+  <div class="eyebrow">บ้านเลขที่ 110/55 · หมู่บ้านลำลูกกาวิลล์</div>
+  <h2 class="large-title">ตู้หน้าบ้าน</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip ok"><span class="dot"></span>ตู้ออนไลน์</span><span class="chip">ดูแลโดย 2 หน่วยงาน</span></div>
+    <h2>วันนี้ตรวจแล้ว <span class="num">2</span>/<span class="num">3</span> ช่วง</h2>
+    <div class="segbar"><i class="done"></i><i class="done"></i><i class="now"></i></div>
+    <div class="meta"><span>ล่าสุด 21:14</span><span>ช่วงถัดไป 23:00</span></div>
+  </div>
+  <div class="m-section">วันนี้</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow">เจ้าหน้าที่มาตรวจ<span class="sub">สภ.ลำลูกกา · 21:14</span></span>{chev}</div>
+    <div class="row"><span class="ico">{i:truck}</span><span class="grow">ไรเดอร์แจ้งส่งของ<span class="sub">16:02</span></span>{chev}</div>
+  </div>
+</phone>
+
+<phone code="H03-EN" name="หน้าหลัก" st="English" t="110/55" tabs="owner:0">
+  <div class="eyebrow">House 110/55 · Lam Luk Ka Ville</div>
+  <h2 class="large-title">Your mailbox</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip ok"><span class="dot"></span>Online</span><span class="chip">2 agencies</span></div>
+    <h2>Checked <span class="num">2</span> of <span class="num">3</span> windows today</h2>
+    <div class="segbar"><i class="done"></i><i class="done"></i><i class="now"></i></div>
+    <div class="meta"><span>Last 21:14</span><span>Next 23:00</span></div>
+  </div>
+  <div class="m-section">Today</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow">Officer checked in<span class="sub">Lam Luk Ka Police · 21:14</span></span>{chev}</div>
+    <div class="row"><span class="ico">{i:truck}</span><span class="grow">Delivery notice<span class="sub">16:02</span></span>{chev}</div>
+  </div>
+  <overlay><div class="sos-dock"><button class="sos-hold"><span class="fill"></span><span class="lbl">{i:siren}<span class="txt">Hold 3 seconds for SOS</span></span></button></div></overlay>
+</phone>
+
+<phone code="H03-e" name="SOS" st="กำลังกดค้าง" t="110/55" tabs="owner:0">
+  <div class="eyebrow">บ้านเลขที่ 110/55</div>
+  <h2 class="large-title">ตู้หน้าบ้าน</h2>
+  <div class="card hero-m" style="opacity:.5">
+    <div class="top"><span class="chip ok"><span class="dot"></span>ตู้ออนไลน์</span></div>
+    <h2>วันนี้ตรวจแล้ว 2/3 ช่วง</h2>
+  </div>
+  <overlay><div class="dim" style="background:rgb(0 0 0/.25)"></div><div class="sos-dock" style="z-index:30"><p style="justify-self:center;width:max-content;margin:0 auto 10px;padding:6px 14px;border-radius:999px;background:rgb(0 0 0/.72);color:#fff;font-size:15px;font-weight:500">ปล่อยนิ้วเพื่อยกเลิก</p><button class="sos-hold" style="height:72px"><span class="fill" style="width:62%"></span><span class="lbl">{i:siren}<span class="txt">กดค้างต่ออีก 1 วินาที…</span></span></button></div></overlay>
+</phone>
+
+<phone code="H08" name="บ้านยังไม่มีเจ้าหน้าที่" full>
+  <div class="full plain">
+    <div class="big-ico tone-warn">{i:alert}</div>
+    <h2>บ้านนี้ยังไม่มีหน่วยงานดูแล</h2>
+    <p class="muted">SOS จะยังไม่ถึงใคร ตอนนี้ให้โทรขอความช่วยเหลือโดยตรง</p>
+    <div class="group"><div class="row"><span class="ico">{i:phone-call}</span><span class="grow">แจ้งเหตุด่วน<span class="sub">ตำรวจ</span></span><b class="mono">191</b></div><div class="row"><span class="ico">{i:phone-call}</span><span class="grow">เจ็บป่วยฉุกเฉิน</span><b class="mono">1669</b></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-primary big-btn">{i:map}เลือกหน่วยงานใกล้บ้าน</button>
+    <button class="link-btn">กลับหน้าหลัก</button>
+  </div>
+</phone>
+
+<phone code="H09" name="SOS · กำลังส่ง" st="0–30 วิ" full>
+  <div class="full sos">
+    <div class="meta-w">บ้านเลขที่ 110/55</div>
+    <h2>กำลังแจ้งเจ้าหน้าที่</h2>
+    <div class="rings"><div class="core">SOS</div></div>
+    <div class="w-group"><div class="row"><span class="grow">สภ.ลำลูกกา<span class="sub">แจ้ง 4 คนในโซน</span></span>{i:check}</div><div class="row"><span class="grow">รปภ.หมู่บ้าน<span class="sub">แจ้ง 2 คน</span></span>{i:check}</div></div>
+    <div class="grow"></div>
+    <p class="meta-w" style="text-align:center">ส่งซ้ำทุก 1 นาที จนกว่าจะมีคนรับ · 0:12</p>
+    <button class="btn btn-line-white big-btn">ยกเลิก SOS</button>
+  </div>
+</phone>
+
+<phone code="H09-b" name="SOS · กำลังส่ง" st="30–60 วิ" full>
+  <div class="full sos">
+    <div class="meta-w">บ้านเลขที่ 110/55 · 0:42</div>
+    <h2>ยังไม่มีคนรับ<br>กำลังแจ้งหัวหน้าเพิ่ม</h2>
+    <div class="rings"><div class="core">SOS</div></div>
+    <div class="w-group"><div class="row"><span class="grow">แจ้งแล้ว 6 คน · 2 หน่วยงาน<span class="sub">ขยายถึงหัวหน้าทั้ง 2 หน่วยงานแล้ว</span></span></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-white big-btn">{i:phone-call}โทร 191</button>
+    <button class="btn btn-line-white big-btn">ยกเลิก SOS</button>
+  </div>
+</phone>
+
+<phone code="H09-c" name="SOS · กำลังส่ง" st="เกิน 60 วิ" full>
+  <div class="full sos center">
+    <div class="meta-w">บ้านเลขที่ 110/55 · 1:35</div>
+    <h2>ยังไม่มีคนรับเรื่อง</h2>
+    <p>ระบบยังส่งซ้ำทุก 1 นาทีถึงนาทีที่ 10 ถ้าเร่งด่วน โทรเบอร์ฉุกเฉินเลย</p>
+    <div class="w-group"><div class="row">{i:phone-call}<span class="grow">แจ้งเหตุด่วน</span><b class="mono">191</b></div><div class="row">{i:phone-call}<span class="grow">เจ็บป่วยฉุกเฉิน</span><b class="mono">1669</b></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-white big-btn">{i:phone-call}โทร 191</button>
+    <button class="btn btn-line-white big-btn">ยกเลิก SOS</button>
+  </div>
+</phone>
+
+<phone code="H10" name="ยืนยันยกเลิก SOS" full>
+  <div class="full sos" style="filter:saturate(.7)">
+    <div class="meta-w">บ้านเลขที่ 110/55</div>
+    <h2>กำลังแจ้งเจ้าหน้าที่</h2>
+    <div class="rings"><div class="core">SOS</div></div>
+  </div>
+  <div class="dim"><div class="alert"><div class="a-body"><b>ยกเลิก SOS?</b><p>เจ้าหน้าที่ทุกคนที่ได้รับแจ้งจะเห็นว่ายกเลิกแล้ว</p></div><div class="a-btns"><button>กลับ</button><button class="bad">ยกเลิก SOS</button></div></div></div>
+</phone>
+
+<phone code="H11" name="มีเจ้าหน้าที่รับเรื่องแล้ว" full>
+  <div class="full ok">
+    <div class="meta-w">บ้านเลขที่ 110/55 · รับเรื่อง 0:38</div>
+    <div class="big-ico">{i:shield}</div>
+    <h2>เจ้าหน้าที่กำลังมา</h2>
+    <div class="w-group"><div class="row"><span class="avatar" style="width:40px;height:40px;font-size:14px">ธน</span><span class="grow">ส.ต.ต. ธนา ใจดี<span class="sub">สภ.ลำลูกกา · รับเรื่องเมื่อ 21:40</span></span></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-white big-btn">{i:phone-call}โทรหาเจ้าหน้าที่</button>
+    <button class="btn btn-line-white big-btn">ยกเลิก SOS</button>
+  </div>
+</phone>
+
+<phone code="H11-b" name="ปิดเรื่อง SOS แล้ว" full>
+  <div class="full plain">
+    <div class="big-ico tone-ok">{i:check}</div>
+    <h2>ปิดเรื่อง SOS แล้ว</h2>
+    <div class="group"><div class="row"><span class="grow">ผู้ดูแล<span class="sub">ส.ต.ต. ธนา · สภ.ลำลูกกา</span></span></div><div class="row"><span class="grow">หมายเหตุจากเจ้าหน้าที่<span class="sub">ตรวจรอบบ้านแล้ว ไม่พบสิ่งผิดปกติ</span></span></div><div class="row"><span class="grow">เวลา<span class="sub">21:40 – 22:05 · 25 นาที</span></span></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-primary big-btn">กลับหน้าหลัก</button>
+  </div>
+</phone>

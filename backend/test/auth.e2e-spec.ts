@@ -163,6 +163,32 @@ describe('Auth (e2e)', () => {
       expect(after.body.code).toBe('SESSION_REVOKED');
     });
 
+    it('sliding session: an active session renews the cookie and expiry (D-35)', async () => {
+      const { phone: p, password } = await signupOwner();
+      const login = await http().post('/api/v1/auth/signin').send({ phone: p, password }).expect(200);
+      const cookie = sid(login)!.split(';')[0];
+      // จำลองว่าผ่านไป 2 วัน (session ยังไม่หมด) → คำขอถัดไปต้องเลื่อนทั้ง session และ cookie
+      await pool.query(
+        `UPDATE app.session_tb s
+         SET last_seen_date = now() - interval '2 days', expire_date = now() + interval '5 days'
+         FROM app.user_tb u
+         WHERE u.user_id = s.user_id AND u.phone = $1 AND s.revoked_date IS NULL`,
+        [p],
+      );
+      const res = await http().get('/api/v1/auth/verify').set('Cookie', cookie).expect(200);
+      const refreshed = sid(res);
+      expect(refreshed).toBeTruthy();
+      expect(refreshed).toContain('Max-Age=');
+      const row = await pool.query<{ days: string }>(
+        `SELECT extract(epoch FROM (s.expire_date - now())) / 86400 AS days
+         FROM app.session_tb s JOIN app.user_tb u ON u.user_id = s.user_id
+         WHERE u.phone = $1 AND s.revoked_date IS NULL
+         ORDER BY s.created_date DESC LIMIT 1`,
+        [p],
+      );
+      expect(Number(row.rows[0].days)).toBeGreaterThan(29);
+    });
+
     it('5 wrong passwords lock the account — even the right password is refused', async () => {
       const { phone: p, password } = await signupOwner();
       for (let i = 0; i < 5; i++) {

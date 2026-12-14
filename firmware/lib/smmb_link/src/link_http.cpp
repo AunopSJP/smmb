@@ -101,6 +101,8 @@ LinkResponse linkRequest(const char *method, const String &suffix, const String 
     clockSetFrom(r.serverTime);
     r = requestOnce(method, suffix, body, timeoutMs); // เซ็นใหม่ด้วยเวลาใหม่ + nonce ใหม่
   }
+  if (r.status == 200 || r.status == 204)
+    linkOtaGuardConfirm(); // เซิร์ฟเวอร์รับลายเซ็นของรุ่นนี้ = ใช้ได้
   return r;
 }
 

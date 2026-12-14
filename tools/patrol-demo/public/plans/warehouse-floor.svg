@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" font-family="'Noto Sans Thai', sans-serif">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#E4E1DC" stroke-width="1"/>
+    </pattern>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#C9C4BC" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="1000" fill="#F4F2EE"/>
+  <rect width="1600" height="1000" fill="url(#grid)"/>
+
+  <!-- รั้วรอบพื้นที่ -->
+  <rect x="30" y="40" width="1540" height="920" fill="none" stroke="#8A847B" stroke-width="4" stroke-dasharray="14 8"/>
+
+  <!-- อาคารคลังสินค้า -->
+  <rect x="380" y="150" width="1100" height="600" fill="#FFFFFF" stroke="#3B3A38" stroke-width="10"/>
+  <!-- ลานขึ้นสินค้า -->
+  <g fill="#EDEAE4" stroke="#3B3A38" stroke-width="3">
+    <rect x="460" y="70" width="110" height="80"/>
+    <rect x="640" y="70" width="110" height="80"/>
+    <rect x="900" y="70" width="110" height="80"/>
+    <rect x="1080" y="70" width="110" height="80"/>
+  </g>
+  <g font-size="22" fill="#5E5A54" text-anchor="middle">
+    <text x="515" y="118">ดอก 1</text><text x="695" y="118">ดอก 2</text>
+    <text x="955" y="118">ดอก 3</text><text x="1135" y="118">ดอก 4</text>
+  </g>
+
+  <!-- ชั้นวางสินค้า -->
+  <g fill="url(#hatch)" stroke="#6E6962" stroke-width="2">
+    <rect x="450" y="260" width="60" height="380"/>
+    <rect x="560" y="260" width="60" height="380"/>
+    <rect x="670" y="260" width="60" height="380"/>
+    <rect x="780" y="260" width="60" height="380"/>
+    <rect x="890" y="260" width="60" height="380"/>
+    <rect x="1000" y="260" width="60" height="380"/>
+  </g>
+  <g font-size="26" font-weight="600" fill="#3B3A38" text-anchor="middle">
+    <text x="535" y="240">A</text><text x="755" y="240">B</text><text x="975" y="240">C</text>
+  </g>
+
+  <!-- ห้องเย็น -->
+  <rect x="1180" y="250" width="250" height="230" fill="#E6EEF5" stroke="#3B3A38" stroke-width="6"/>
+  <text x="1305" y="375" font-size="28" fill="#2F5D8A" text-anchor="middle">ห้องเย็น</text>
+  <!-- ห้องไฟฟ้า -->
+  <rect x="1250" y="600" width="180" height="130" fill="#F5EEE2" stroke="#3B3A38" stroke-width="6"/>
+  <text x="1340" y="675" font-size="24" fill="#7A5B1E" text-anchor="middle">ห้องไฟฟ้า</text>
+
+  <text x="760" y="710" font-size="30" fill="#9C968D" text-anchor="middle" letter-spacing="2">อาคารคลังสินค้า</text>
+
+  <!-- สำนักงาน -->
+  <rect x="120" y="500" width="220" height="200" fill="#FFFFFF" stroke="#3B3A38" stroke-width="8"/>
+  <line x1="120" y1="600" x2="230" y2="600" stroke="#3B3A38" stroke-width="4"/>
+  <text x="230" y="660" font-size="28" fill="#3B3A38" text-anchor="middle">สำนักงาน</text>
+
+  <!-- ลานจอดรถ -->
+  <g stroke="#B5AFA6" stroke-width="3">
+    <line x1="400" y1="800" x2="400" y2="920"/><line x1="470" y1="800" x2="470" y2="920"/>
+    <line x1="540" y1="800" x2="540" y2="920"/><line x1="610" y1="800" x2="610" y2="920"/>
+    <line x1="680" y1="800" x2="680" y2="920"/><line x1="750" y1="800" x2="750" y2="920"/>
+  </g>
+  <text x="575" y="950" font-size="24" fill="#7C766D" text-anchor="middle">ลานจอดรถ</text>
+
+  <!-- ป้อมยาม + ประตูหน้า -->
+  <rect x="70" y="820" width="90" height="70" fill="#FFFFFF" stroke="#3B3A38" stroke-width="5"/>
+  <text x="115" y="864" font-size="20" fill="#3B3A38" text-anchor="middle">ป้อม</text>
+  <line x1="30" y1="930" x2="200" y2="930" stroke="#F4F2EE" stroke-width="10"/>
+  <text x="115" y="985" font-size="22" fill="#9A2F36" text-anchor="middle">ประตูหน้า</text>
+
+  <!-- ประตูหลัง -->
+  <line x1="1430" y1="40" x2="1560" y2="40" stroke="#F4F2EE" stroke-width="10"/>
+  <text x="1495" y="30" font-size="22" fill="#9A2F36" text-anchor="middle">ประตูหลัง</text>
+
+  <!-- ทิศเหนือ -->
+  <g transform="translate(1500 880)">
+    <circle r="34" fill="#FFFFFF" stroke="#8A847B" stroke-width="2"/>
+    <path d="M0 -26 L10 8 L0 2 L-10 8 Z" fill="#3B3A38"/>
+    <text y="26" font-size="16" text-anchor="middle" fill="#3B3A38">N</text>
+  </g>
+</svg>

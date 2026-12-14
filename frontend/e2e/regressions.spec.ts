@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { newPhone } from './helpers/stack';
+import { DEMO, newPhone, signIn } from './helpers/stack';
 
 /** กันบั๊กที่เคยแก้ใน FLOW_AND_GAPS 3.2-c — ทุกข้อทดสอบที่ 375x812 แบบผู้ใช้จริง */
 
 test('เปิดลิงก์ตรงตอนยังไม่ล็อกอินต้องไม่เสีย ?next=', async ({ page }) => {
   // หน้าสมัครต้องเปิดได้ ไม่ถูกเด้งไป signin
   await page.goto('/auth/choose');
-  await expect(page.getByRole('heading', { name: 'สมัครเป็นใคร' })).toBeVisible();
+  await expect(page.getByText('เลือกอย่างเดียวที่ตรงกับคุณ')).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/auth/choose');
 
   // หน้าที่ต้องล็อกอิน → signin พร้อม next ชี้หน้าเดิม (ไม่ใช่ "/")
@@ -54,4 +54,27 @@ test('ปุ่มหลักของฟอร์มกดครั้งเ�
   const b = (await btn.boundingBox())!;
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); // คลิกจริงที่พิกัดเดิมครั้งเดียว ไม่ retry
   await expect(page.getByText('ขั้น 2 จาก 4')).toBeVisible({ timeout: 3_000 });
+});
+
+// B2: แท็บล่างลอยหดเหลือไอคอนเมื่อเลื่อนหน้า แล้วกลับมาเต็มเมื่อเลื่อนขึ้น
+test('แท็บล่างหดเมื่อเลื่อน และกลับมาเต็มเมื่อเลื่อนขึ้น', async ({ page }) => {
+  await signIn(page, DEMO.owner, DEMO.password, /\/home$/);
+  const bar = page.locator('app-tab-bar .tabbar');
+  const head = page.locator('app-page-header .page-head');
+  await expect(bar).toBeVisible();
+  await expect(bar).not.toHaveClass(/min/);
+  // B2: หัวเรื่องใหญ่บนหน้าหลัก
+  expect(await page.locator('app-page-header .page-title').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(26);
+  // หน้าเดโมสั้นเท่าจอ — ต่อความสูง body ให้เลื่อนได้ เพื่อทดสอบพฤติกรรม scroll โดยไม่ผูกกับข้อมูลจริง
+  await page.evaluate(() => {
+    document.body.style.minBlockSize = '1600px';
+  });
+
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect(bar).toHaveClass(/min/);
+  await expect(head).toHaveClass(/scrolled/);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(bar).not.toHaveClass(/min/);
+  await expect(head).not.toHaveClass(/scrolled/);
 });

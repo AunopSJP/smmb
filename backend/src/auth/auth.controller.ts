@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Inject, Param, Patch, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Inject, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import pg from 'pg';
 import { PG_POOL } from '../db/db.module.js';
+import { AppError } from '../common/http-exception.filter.js';
 import { RateLimit } from '../rate-limit/rate-limit.guard.js';
 import { Auth, Public, RequireRole } from './auth.decorators.js';
 import { AllowDuringSetup } from './account-setup.guard.js';
@@ -74,9 +75,11 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('signin')
   async signin(@Body() dto: SigninDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const { token, me } = await this.auth.signin(dto, meta(req));
-    this.sessions.setCookie(res, token);
-    return { ok: true, data: me };
+    const result = await this.auth.signin(dto, meta(req));
+    // แอดมิน: ยังไม่ได้ session — ต้องยืนยัน passkey ก่อน (D-36)
+    if ('passkey' in result) return { ok: true, passkey: result.passkey };
+    this.sessions.setCookie(res, result.token, result.ttlMs);
+    return { ok: true, data: result.me };
   }
 
   @AllowDuringSetup()
@@ -187,11 +190,12 @@ export class MeController {
     return out;
   }
 
-  /** แพ็กเกจปัจจุบันของบัญชีเจ้าของบ้าน (หน้าตั้งค่าตู้ H13) */
-  @RequireRole('owner')
+  /** แพ็กเกจปัจจุบันของผลิตภัณฑ์ (ค่าเริ่มต้น box) — หน้าตั้งค่าตู้ H13 / หน้าสถานที่ tour */
+  @RequireRole('owner', 'site_owner')
   @Get('plan')
-  plan(@Auth() auth: AuthContext): Promise<PlanInfo> {
-    return this.me.plan(auth.userId);
+  plan(@Auth() auth: AuthContext, @Query('product') product?: string): Promise<PlanInfo> {
+    const p = product === 'tour' ? 'tour' : 'box';
+    return this.me.plan(auth.userId, p);
   }
 
   /** แก้ชื่อที่แสดง / ภาษา-ธีม-ขนาดตัวอักษร (api.md §3) — `prefs.lang` ใช้แปลข้อความแจ้งเตือน */
@@ -206,7 +210,14 @@ export class MeController {
   @HttpCode(HttpStatus.OK)
   @Post('terms')
   async acceptTerms(@Auth() auth: AuthContext, @Body() dto: AcceptTermsDto, @Req() req: Request): Promise<Me> {
-    await this.terms.assertCurrent(this.pool, dto.terms_version);
+    // รองรับทั้งฉบับกลาง (global) และฉบับของแพ็กเกจจุดตรวจ (tour) — ต้องเป็นฉบับปัจจุบันของ scope ใด scope หนึ่ง
+    const [isGlobal, isTour] = await Promise.all([
+      this.terms.isCurrent(this.pool, dto.terms_version, 'global'),
+      this.terms.isCurrent(this.pool, dto.terms_version, 'tour'),
+    ]);
+    if (!isGlobal && !isTour) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'TERMS_NOT_ACCEPTED', 'accept the current terms to continue');
+    }
     await this.terms.accept(this.pool, auth.userId, dto.terms_version, meta(req));
     return this.me.build(auth.userId, undefined, auth.sessionId);
   }
@@ -230,7 +241,7 @@ export class TermsController {
 
   @Public()
   @Get('current')
-  current(): Promise<CurrentTerms> {
-    return this.terms.current();
+  current(@Query('scope') scope?: string): Promise<CurrentTerms> {
+    return this.terms.current(undefined, scope === 'tour' ? 'tour' : 'global');
   }
 }

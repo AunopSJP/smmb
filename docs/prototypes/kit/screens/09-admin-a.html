@@ -1,0 +1,120 @@
+<!--area:admin|แอดมิน|D* · จอคอม · โครง Marlow ตาม docs/UI-ADMIN-MARLOW.md (แถบไอคอน 56 + เมนู 248 + แถบบน 56 · ปุ่มหลักสีแบรนด์ · มุม 8/12 · ไม่มีเงา) · ไม่มีแบตเตอรี่-->
+
+<desk code="D01" name="ภาพรวม">
+  <div class="mw-ph"><div><h1>ภาพรวม</h1><p>11 ธ.ค. 2569 · อัปเดต 21:45</p></div></div>
+  <div class="mw-kpis">
+    <div class="mw-kpi"><span>ตู้ทั้งหมด</span><b>128</b><small>ติดตั้งแล้ว 112</small></div>
+    <div class="mw-kpi alert"><span>ตู้ไม่ออนไลน์</span><b>6</b><small>ในช่วงตรวจ 3</small></div>
+    <div class="mw-kpi"><span>ตรวจวันนี้</span><b>341</b><small>ไม่ผ่าน 4</small></div>
+    <div class="mw-kpi"><span>SOS เปิดอยู่</span><b>0</b><small>7 วัน: 3 ครั้ง</small></div>
+    <div class="mw-kpi"><span>เคส QR</span><b>3</b><small>รอเจ้าของ 1</small></div>
+    <div class="mw-kpi"><span>คำขอรอ</span><b>4</b><small>หน่วยงาน 2 · ช่าง 1 · จุดตรวจ 1</small></div>
+    <div class="mw-kpi"><span>สลิปรอตรวจ</span><b>2</b><small>เก่าสุด 5 ชม.</small></div>
+  </div>
+  <div class="mw-2">
+    <div class="mw-card"><div class="ch"><b>ตู้ที่ต้องดู</b><span>เรียงตามความเร่งด่วน</span></div>
+      <table class="tbl"><thead><tr><th>ตู้</th><th>บ้าน</th><th>ปัญหา</th><th class="r">ตั้งแต่</th></tr></thead><tbody>
+        <tr><td class="mono">BX-00061</td><td>110/61</td><td><span class="chip bad">ไม่ออนไลน์ในช่วงตรวจ</span></td><td class="r">20:51</td></tr>
+        <tr><td class="mono">BX-00018</td><td>23/4</td><td><span class="chip warn">อ่าน QR ไม่ผ่าน 3 ครั้ง</span></td><td class="r">19:10</td></tr>
+        <tr><td class="mono">BX-00007</td><td>8/1</td><td><span class="chip warn">เงียบ 26 ชม.</span></td><td class="r">เมื่อวาน</td></tr>
+      </tbody></table></div>
+    <div class="mw-card"><div class="ch"><b>รอดำเนินการ</b></div>
+      <div class="mw-li">{i:building}<span class="grow">สภ.คลองหลวง<small>คำขอหน่วยงาน · 2 ชม.</small></span><button class="mw-btn sm">ตรวจ</button></div>
+      <div class="mw-li">{i:card}<span class="grow">สลิป Pro · สมชาย<small>99 บาท · 5 ชม.</small></span><button class="mw-btn sm">ตรวจ</button></div>
+      <div class="mw-li">{i:wrench}<span class="grow">คำขอช่าง 110/61<small>ตู้ไม่ออนไลน์</small></span><button class="mw-btn sm">โทรนัด</button></div>
+      <div class="mw-li">{i:flag}<span class="grow">จุดตรวจ · บจก. ตัวอย่างโลจิสติกส์<small>รออนุมัติ</small></span><button class="mw-btn sm">ตรวจ</button></div>
+    </div>
+  </div>
+</desk>
+
+<desk code="D02" name="คำขอหน่วยงาน" on="D13" crumb="หน่วยงาน / คำขอ">
+  <div class="mw-ph"><div><h1>คำขอหน่วยงาน</h1><p>2 รายการรออนุมัติ · โทรยืนยันกับผู้สมัครก่อนอนุมัติ</p></div></div>
+  <div class="mw-2">
+    <div class="mw-card"><div class="ch"><b>สภ.คลองหลวง</b><span class="chip warn">รออนุมัติ</span></div><div class="cb">
+      <dl class="mw-dl"><dt>ประเภท</dt><dd>ตำรวจ</dd><dt>หัวหน้า</dt><dd>พ.ต.ท. ประเสริฐ · 089-xxx-2211</dd><dt>ตำแหน่ง</dt><dd>สารวัตรป้องกันปราบปราม</dd><dt>ที่อยู่</dt><dd>ถ.พหลโยธิน ต.คลองหนึ่ง อ.คลองหลวง ปทุมธานี</dd><dt>เลขทะเบียน</dt><dd class="mono">—</dd><dt>ช่องทางติดต่อ</dt><dd>02-xxx-4400</dd></dl>
+      <div style="display:flex;gap:8px"><button class="mw-btn primary">อนุมัติ</button><button class="mw-btn danger">ไม่อนุมัติ…</button></div></div></div>
+    <div class="mw-card"><div class="ch"><b>รายการ</b></div><div class="mw-li" style="background:var(--m300)"><span class="grow">สภ.คลองหลวง<small>2 ชม.</small></span></div><div class="mw-li"><span class="grow">รปภ. หมู่บ้านพฤกษา<small>1 วัน</small></span></div></div>
+  </div>
+</desk>
+
+<desk code="D03" name="ตู้">
+  <div class="mw-ph"><div><h1>ตู้</h1><p>128 ตู้</p></div><div class="act"><button class="mw-btn">{i:printer}พิมพ์ QR</button><button class="mw-btn primary">{i:plus}ลงทะเบียนตู้</button></div></div>
+  <div class="mw-card">
+    <div class="mw-filter"><div class="s">{i:search}รหัสตู้ / บ้านเลขที่</div><div class="mw-seg"><button class="on">ทั้งหมด 128</button><button>ออนไลน์ 106</button><button>ไม่ออนไลน์ 6</button><button>พัก 0</button><button>ยังไม่ติดตั้ง 16</button></div></div>
+    <table class="tbl"><thead><tr><th>รหัสตู้</th><th>บ้าน</th><th>เจ้าของ</th><th>สถานะ</th><th>หน่วยงาน</th><th>เฟิร์มแวร์</th><th class="r">ติดต่อล่าสุด</th></tr></thead><tbody>
+      <tr><td class="mono">BX-00041</td><td>110/55</td><td>สมชาย</td><td><span class="chip ok">ออนไลน์</span></td><td>2</td><td class="mono">0.2.49</td><td class="r">เมื่อสักครู่</td></tr>
+      <tr><td class="mono">BX-00061</td><td>110/61</td><td>ปราณี</td><td><span class="chip bad">ไม่ออนไลน์</span></td><td>1</td><td class="mono">0.2.47</td><td class="r">20:51</td></tr>
+      <tr><td class="mono">BX-00088</td><td>—</td><td>—</td><td><span class="chip">ยังไม่ติดตั้ง</span></td><td>0</td><td class="mono">—</td><td class="r">—</td></tr>
+      <tr><td class="mono">BX-00042</td><td>110/58</td><td>วีระ</td><td><span class="chip">พัก</span></td><td>1</td><td class="mono">0.2.49</td><td class="r">21:26</td></tr>
+    </tbody></table>
+    <div class="mw-more"><button class="mw-btn">โหลดเพิ่ม</button></div>
+  </div>
+</desk>
+
+<desk code="D04" name="รายละเอียดตู้" on="D03" crumb="ตู้ / BX-00041">
+  <div class="mw-ph"><div><h1 class="mono">BX-00041</h1><p>110/55 · หมู่บ้านลำลูกกาวิลล์ · สมชาย ใจงาม</p></div><div class="act"><button class="mw-btn">{i:key}ดูรหัสลับ</button><button class="mw-btn">{i:wrench}เช็กลิสต์ติดตั้ง</button><button class="mw-btn primary">{i:camera}ทดสอบปลุกตู้</button></div></div>
+  <div class="mw-2">
+    <div style="display:grid;gap:16px">
+      <div class="mw-card"><div class="ch"><b>สถานะ</b><span class="chip ok">ออนไลน์</span></div><div class="cb"><dl class="mw-dl"><dt>ติดต่อล่าสุด</dt><dd>21:44 (long-poll)</dd><dt>เฟิร์มแวร์</dt><dd class="mono">0.2.49</dd><dt>หลับนอกเวลาตรวจ</dt><dd>เปิด (ค่ากลาง)</dd><dt>config_ver</dt><dd class="mono">9f2c41ab</dd></dl></div></div>
+      <div class="mw-card"><div class="ch"><b>งานล่าสุด</b></div><table class="tbl"><thead><tr><th>เวลา</th><th>ประเภท</th><th>ผล</th><th>โดย</th></tr></thead><tbody><tr><td>21:14</td><td>ตรวจ</td><td><span class="chip ok">ผ่าน</span></td><td>ธนา · สภ.ลำลูกกา</td></tr><tr><td>13:05</td><td>ตรวจ</td><td><span class="chip ok">ผ่าน</span></td><td>รปภ.หมู่บ้าน</td></tr><tr><td>เมื่อวาน</td><td>ทดสอบ</td><td><span class="chip ok">ผ่าน</span></td><td>แอดมิน</td></tr></tbody></table></div>
+    </div>
+    <div style="display:grid;gap:16px">
+      <div class="mw-card"><div class="ch"><b>QR</b></div><div class="cb"><div class="mw-li" style="padding:0;border:0"><svg class="fakeqr" data-seed="3"></svg><span class="grow">QR หน้าตู้ (slot 1)<small>ใช้งาน</small></span></div><div class="mw-li" style="padding:0;border:0"><svg class="fakeqr" data-seed="5"></svg><span class="grow">QR สำรอง (slot 2)<small>เก็บในตู้</small></span></div></div></div>
+      <div class="mw-card"><div class="ch"><b>หน่วยงานที่ดูแล</b></div><div class="mw-li"><span class="grow">สภ.ลำลูกกา<small>โซน A</small></span></div><div class="mw-li"><span class="grow">รปภ.หมู่บ้าน<small>โซนหลัก</small></span></div></div>
+    </div>
+  </div>
+</desk>
+
+<desk code="D05" name="สุขภาพ QR">
+  <div class="mw-ph"><div><h1>สุขภาพ QR</h1><p>สรุปรายวัน 23:00 · 3 เคสเปิดอยู่</p></div></div>
+  <div class="mw-card">
+    <div class="mw-filter"><div class="mw-seg"><button class="on">เปิดอยู่ 3</button><button>ปิดแล้ว 41</button></div></div>
+    <table class="tbl"><thead><tr><th>ตู้</th><th>บ้าน</th><th>เคส</th><th>ขั้น</th><th class="r">เปิดเมื่อ</th></tr></thead><tbody>
+      <tr><td class="mono">BX-00033</td><td>45/2</td><td><span class="chip bad">QR ปลอม</span></td><td>รอตรวจสอบ</td><td class="r">วันนี้ 19:40</td></tr>
+      <tr><td class="mono">BX-00041</td><td>110/55</td><td><span class="chip warn">QR เสีย</span></td><td>รอเจ้าของสลับใบสำรอง · วันที่ 2</td><td class="r">10 ธ.ค.</td></tr>
+      <tr><td class="mono">BX-00019</td><td>12/9</td><td><span class="chip warn">QR เสีย</span></td><td>ยังไม่เลือกวิธีแก้</td><td class="r">9 ธ.ค.</td></tr>
+    </tbody></table>
+  </div>
+</desk>
+
+<desk code="D06" name="QR ปลอม" on="D05" crumb="สุขภาพ QR / QR ปลอม">
+  <div class="mw-ph"><div><h1>QR ปลอม · BX-00033</h1><p>เจ้าหน้าที่สแกนเจอ QR ที่ไม่ใช่ของระบบ</p></div></div>
+  <div class="mw-2"><div class="mw-card"><div class="ch"><b>หลักฐาน</b></div><div class="cb"><dl class="mw-dl"><dt>ผู้พบ</dt><dd>ส.ต.ต. ธนา · สภ.ลำลูกกา</dd><dt>เวลา</dt><dd>11 ธ.ค. 19:40</dd><dt>ข้อความใน QR</dt><dd class="mono">https://bit.ly/xxxx</dd></dl><div class="mw-note warn">อย่าเปิดลิงก์ใน QR ปลอม</div></div></div>
+  <div class="mw-card"><div class="ch"><b>ทำต่อ</b></div><div class="cb"><button class="mw-btn">{i:phone-call}โทรแจ้งเจ้าของบ้าน</button><button class="mw-btn primary">ส่งช่างไปลอกออก · ติด QR ใหม่</button><button class="mw-btn">ปิดเคส (แก้แล้ว)</button></div></div></div>
+</desk>
+
+<desk code="D06-b" name="QR เสีย · เลือกวิธีแก้" on="D05" crumb="สุขภาพ QR / QR เสีย">
+  <div class="mw-ph"><div><h1>QR เสีย · BX-00019</h1><p>12/9 · เจ้าหน้าที่พิมพ์รหัสแทนเพราะ QR เลือน</p></div></div>
+  <div class="mw-3">
+    <div class="mw-tile"><span class="ti">{i:refresh}</span><div><b>ให้เจ้าของสลับใบสำรอง</b><span>เจ้าของนำ QR สำรองในตู้มาติด แล้วกดยืนยันในแอป</span></div></div>
+    <div class="mw-tile"><span class="ti">{i:wrench}</span><div><b>ส่งช่างติดใบใหม่</b><span>เมื่อเจ้าของทำเองไม่ได้</span></div></div>
+    <div class="mw-tile"><span class="ti">{i:x}</span><div><b>ไม่ต้องแก้</b><span>QR ยังอ่านได้ · ปิดเคส</span></div></div>
+  </div>
+</desk>
+
+<desk code="D07" name="รอเจ้าของบ้าน" on="D05" crumb="สุขภาพ QR / รอเจ้าของ">
+  <div class="mw-ph"><div><h1>รอเจ้าของสลับใบสำรอง · BX-00041</h1><p>เตือนเจ้าของทุก 3 วัน · ครบ 7 วันแจ้งแอดมิน</p></div></div>
+  <div class="mw-card"><div class="cb"><div class="mw-steps"><b>แจ้งเจ้าของ 10 ธ.ค.</b><i></i><span>เตือนครั้งที่ 2 · 13 ธ.ค.</span><i></i><span>ครบ 7 วัน · 17 ธ.ค.</span></div><div class="mw-note">ถ้าเจ้าหน้าที่ตรวจผ่านด้วยใบสำรองก่อน ระบบนับว่าสลับแล้วเอง</div><div style="display:flex;gap:8px"><button class="mw-btn">{i:phone-call}โทรหาเจ้าของ</button><button class="mw-btn">เปลี่ยนเป็นส่งช่าง</button></div></div></div>
+</desk>
+
+<desk code="D07-b" name="ใช้ใบสำรองแล้ว · ออกใหม่ 2 ใบ" on="D05" crumb="สุขภาพ QR / ออกใหม่">
+  <div class="mw-ph"><div><h1>ออก QR ใหม่ · BX-00041</h1><p>ใบเก่าปิดแล้ว · ใบสำรองกลายเป็นใบหน้าตู้ · ต้องส่งใบสำรองใหม่ให้เจ้าของ</p></div><div class="act"><button class="mw-btn primary">{i:printer}พิมพ์ใบสำรองใหม่</button></div></div>
+  <div class="mw-3"><div class="mw-tile"><svg class="fakeqr" data-seed="9" style="width:72px;height:72px"></svg><div><b>QR หน้าตู้</b><span>slot 1 · ใช้งาน</span></div></div><div class="mw-tile"><svg class="fakeqr" data-seed="13" style="width:72px;height:72px"></svg><div><b>QR สำรองใหม่</b><span>slot 2 · รอส่ง</span></div></div><div class="mw-tile"><span class="ti">{i:x}</span><div><b>QR เดิม</b><span>ปิดแล้ว · สแกนได้ "ไม่ใช้งานแล้ว"</span></div></div></div>
+</desk>
+
+<desk code="D08" name="แก้แล้ว" on="D05" crumb="สุขภาพ QR / ปิดเคส">
+  <div class="mw-card" style="max-width:520px"><div class="cb" style="justify-items:start"><span class="chip ok">ปิดเคสแล้ว</span><b style="font-size:15px">BX-00041 · QR เสีย</b><dl class="mw-dl"><dt>วิธีแก้</dt><dd>เจ้าของสลับใบสำรอง</dd><dt>ใช้เวลา</dt><dd>2 วัน 4 ชม.</dd><dt>ปิดโดย</dt><dd>ระบบ (ตรวจผ่านด้วยใบสำรอง)</dd></dl><button class="mw-btn">กลับไปสุขภาพ QR</button></div></div>
+</desk>
+
+<desk code="D09" name="ผู้ใช้">
+  <div class="mw-ph"><div><h1>ผู้ใช้</h1><p>412 บัญชี · การเปิดดูข้อมูลส่วนบุคคลถูกบันทึก</p></div></div>
+  <div class="mw-card">
+    <div class="mw-filter"><div class="s">{i:search}ชื่อ / เบอร์</div><div class="mw-seg"><button class="on">ทั้งหมด</button><button>เจ้าของบ้าน</button><button>เจ้าหน้าที่</button><button>เจ้าของสถานที่</button><button>ยาม</button><button>ปิดบัญชี</button></div></div>
+    <table class="tbl"><thead><tr><th>ชื่อ</th><th>เบอร์</th><th>บทบาท</th><th>สถานะ</th><th class="r">เข้าล่าสุด</th><th></th></tr></thead><tbody>
+      <tr><td>สมชาย ใจงาม</td><td class="mono">081-xxx-4521</td><td>เจ้าของบ้าน</td><td><span class="chip ok">ใช้งาน</span></td><td class="r">วันนี้</td><td><button class="mw-btn sm">{i:more}</button></td></tr>
+      <tr><td>ส.ต.ต. ธนา ใจดี</td><td class="mono">086-xxx-1180</td><td>เจ้าหน้าที่ · เจ้าของบ้าน</td><td><span class="chip ok">ใช้งาน</span></td><td class="r">วันนี้</td><td><button class="mw-btn sm">{i:more}</button></td></tr>
+      <tr><td>พ.ต.ท. สมศักดิ์</td><td class="mono">089-xxx-7712</td><td>หัวหน้า</td><td><span class="chip warn">ต้องเปลี่ยนรหัส</span></td><td class="r">เมื่อวาน</td><td><button class="mw-btn sm">{i:more}</button></td></tr>
+    </tbody></table>
+    <div class="mw-more"><button class="mw-btn">โหลดเพิ่ม</button></div>
+  </div>
+</desk>

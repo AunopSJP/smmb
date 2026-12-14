@@ -1,0 +1,243 @@
+#!/usr/bin/env node
+// ตรวจภาพ UI จากแอปจริง (B4 · D-37 ข้อ 5)
+// - ความคมชัด: ตัวอักษรเล็กเกิน (<10px) · รูปที่ถูกขยายเกิน natural size
+// - ความล้น: หน้าล้นแนวนอน · องค์ประกอบยื่นออกนอกจอ (ยกเว้นกล่องที่เลื่อนได้/แผนที่)
+// - ความกึ่งกลาง: แท็บลอย · หน้าแจ้งผล · empty state
+// - ตรวจซ้ำในธีมมืดสำหรับหน้าหลักและ /demo/kit
+// ใช้: node frontend/visual/ui-audit.mjs   (ต้อง build frontend ก่อน)
+// ผลลัพธ์: reports/ui-audit-YYYY-MM-DD_HH-mm.md · exit 1 เมื่อพบปัญหา
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = resolve(FRONTEND, '..');
+const DIST = resolve(FRONTEND, 'dist/smmb-web/browser');
+const WEB = 'http://localhost:4212';
+const API = 'http://localhost:3211';
+const PASSWORD = 'demo1234';
+const PAGES = [
+  { path: '/auth/signin', name: 'A04 เข้าสู่ระบบ', auth: null },
+  { path: '/home', name: 'H03 เจ้าของบ้าน', auth: '0812345678' },
+  { path: '/home/history', name: 'H12 ประวัติเจ้าของบ้าน', auth: '0812345678' },
+  { path: '/officer', name: 'O01 เจ้าหน้าที่', auth: '0834567890' },
+  { path: '/agency', name: 'L01 หัวหน้า', auth: '0823456789' },
+  { path: '/admin', name: 'D01 แอดมิน', auth: '0800000001', loose: true },
+  { path: '/demo/kit', name: 'UI kit', auth: null },
+];
+const DARK = new Set(['/home', '/demo/kit']);
+
+if (!existsSync(resolve(DIST, 'index.html'))) {
+  console.error('✗ ยังไม่มี frontend/dist — รัน `npm --prefix frontend run build` ก่อน');
+  process.exit(2);
+}
+
+rmSync(resolve(ROOT, 'backend/.mockdb-ui-audit'), { recursive: true, force: true });
+// เปิด devTools ใน runtime config ชั่วคราว เพื่อให้ตรวจ /demo/kit ได้ (คืนค่าเดิมตอนจบ)
+const configPath = resolve(DIST, 'config.json');
+const originalConfig = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null;
+writeFileSync(configPath, `${JSON.stringify({ apiBase: '', devTools: true }, null, 2)}\n`);
+const backend = spawn(process.execPath, ['scripts/dev-mock.mjs'], {
+  cwd: resolve(ROOT, 'backend'),
+  stdio: ['ignore', 'pipe', 'pipe'],
+  env: {
+    ...process.env,
+    PORT: '3211',
+    MOCK_DB_PORT: process.env.UI_AUDIT_DB_PORT ?? '54340',
+    SMMB_MOCK_DATA_DIR: '.mockdb-ui-audit',
+    SMMB_DEMO_HOST: 'localhost',
+    PUBLIC_BASE_URL: WEB,
+    QR_ALLOWED_HOSTS: 'localhost',
+    SCHEDULER: 'off',
+    SKIP_PUSH_REQUIRED: '1',
+    SKIP_RATE_LIMIT: '1',
+    PASSKEY_ENFORCE: '0',
+  },
+});
+const web = spawn(process.execPath, ['visual/serve.mjs', 'dist/smmb-web/browser', '4212'], {
+  cwd: FRONTEND,
+  stdio: 'ignore',
+});
+let backendLog = '';
+backend.stderr.on('data', (b) => (backendLog += String(b).slice(-2000)));
+
+const cleanup = () => {
+  for (const child of [backend, web]) {
+    try {
+      child.kill();
+    } catch {
+      // already stopped
+    }
+  }
+  try {
+    if (originalConfig === null) rmSync(configPath, { force: true });
+    else writeFileSync(configPath, originalConfig);
+  } catch {
+    // best effort
+  }
+};
+process.on('exit', cleanup);
+process.on('SIGINT', () => process.exit(130));
+
+async function waitFor(url, ms = 120_000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+      if (res.ok) return;
+    } catch {
+      // still starting
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`รอ ${url} ไม่ทัน — ${backendLog.slice(-500)}`);
+}
+
+async function sidFor(phone) {
+  const res = await fetch(`${API}/api/v1/auth/signin`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ phone, password: PASSWORD }),
+  });
+  if (!res.ok) throw new Error(`signin ${phone} → ${res.status} ${await res.text()}`);
+  const raw = res.headers.getSetCookie?.()[0] ?? res.headers.get('set-cookie') ?? '';
+  const value = raw.match(/sid=([^;]+)/)?.[1];
+  if (!value) throw new Error(`signin ${phone} ไม่ได้ cookie`);
+  return value;
+}
+
+/** ตรวจในหน้าเว็บ (รันใน browser) */
+function auditInPage(loose) {
+  const vw = document.documentElement.clientWidth;
+  const issues = { horizontal: [], tiny: [], clipped: [], blurry: [], offCenter: [] };
+  const label = (el) => {
+    const cls = typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
+    const text = (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    return `${el.tagName.toLowerCase()}${cls}${text ? ` “${text}”` : ''}`;
+  };
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0;
+  };
+  const inScroller = (el) => {
+    for (let a = el.parentElement; a; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (/(auto|scroll)/.test(s.overflowX)) return true;
+    }
+    return false;
+  };
+  const skip = '.leaflet-container, .tbl-wrap, [data-allow-overflow], .sr-only';
+  const docOver = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  if (docOver > 1) issues.horizontal.push(`ทั้งหน้า ล้น ${docOver}px`);
+
+  const nodes = document.querySelectorAll('main *, app-tab-bar *, app-page-header *, .admin-shell *, app-confirm-dialog *');
+  for (const el of nodes) {
+    if (!visible(el) || el.closest(skip)) continue;
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    if (!loose && (r.right > vw + 1 || r.left < -1) && !inScroller(el) && s.position !== 'fixed') {
+      issues.horizontal.push(`${label(el)} (${Math.round(r.left)}→${Math.round(r.right)}px)`);
+    }
+    const text = (el.textContent ?? '').trim();
+    if (text && el.children.length === 0 && Number.parseFloat(s.fontSize) < 10) {
+      issues.tiny.push(`${label(el)} (${s.fontSize})`);
+    }
+    if (el.matches('h1, h2, h3, button, a, strong, .tt') && s.overflow === 'hidden' && el.scrollWidth > el.clientWidth + 1) {
+      issues.clipped.push(label(el));
+    }
+    if (el.tagName === 'IMG' && el.naturalWidth > 0 && r.width > el.naturalWidth * 1.25) {
+      issues.blurry.push(`${label(el)} (${el.naturalWidth}px → ${Math.round(r.width)}px)`);
+    }
+  }
+
+  for (const el of document.querySelectorAll('app-tab-bar .tabbar, app-result-view section, app-empty-state > div, .empty')) {
+    if (!visible(el)) continue;
+    const r = el.getBoundingClientRect();
+    const parent = el.parentElement.getBoundingClientRect();
+    const expected = el.closest('app-tab-bar') ? vw / 2 : parent.left + parent.width / 2;
+    const actual = r.left + r.width / 2;
+    if (Math.abs(actual - expected) > 2) issues.offCenter.push(`${label(el)} เยื้อง ${(actual - expected).toFixed(1)}px`);
+  }
+
+  for (const key of Object.keys(issues)) issues[key] = [...new Set(issues[key])].slice(0, 6);
+  return issues;
+}
+
+const results = [];
+let failed = 0;
+try {
+  await waitFor(`${API}/api/health/live`);
+  await waitFor(`${WEB}/`);
+  const browser = await chromium.launch();
+  const cookieCache = new Map();
+  const cookie = async (phone) => {
+    if (!cookieCache.has(phone)) cookieCache.set(phone, await sidFor(phone));
+    return cookieCache.get(phone);
+  };
+
+  for (const page of PAGES) {
+    for (const mode of ['light', ...(DARK.has(page.path) ? ['dark'] : [])]) {
+      const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'th-TH', colorScheme: 'light' });
+      if (page.auth) {
+        const value = await cookie(page.auth);
+        await ctx.addCookies([{ name: 'sid', value, domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
+      }
+      const tab = await ctx.newPage();
+      try {
+        await tab.goto(`${WEB}${page.path}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
+        const landed = new URL(tab.url()).pathname;
+        if (landed !== page.path) throw new Error(`ถูกพาไป ${landed} (คาด ${page.path})`);
+        if (mode === 'dark') {
+          await tab.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+        }
+        await tab.waitForTimeout(page.path === '/admin' ? 1800 : 900);
+        const issues = await tab.evaluate(auditInPage, page.loose === true);
+        const count = Object.values(issues).reduce((n, list) => n + list.length, 0);
+        if (count) failed += 1;
+        results.push({ ...page, mode, count, issues });
+      } catch (err) {
+        failed += 1;
+        results.push({ ...page, mode, count: 1, issues: { error: [String(err).slice(0, 300)] } });
+      } finally {
+        await ctx.close();
+      }
+    }
+  }
+  await browser.close();
+} finally {
+  cleanup();
+}
+
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 16);
+const reportDir = resolve(ROOT, 'reports');
+mkdirSync(reportDir, { recursive: true });
+const report = resolve(reportDir, `ui-audit-${stamp}.md`);
+const lines = [
+  `# UI audit — ${new Date().toISOString()}`,
+  '',
+  'ตรวจจากแอปจริง 375×812 · ความคมชัด (ตัวอักษร/รูป), ความล้นแนวนอน, ความกึ่งกลาง',
+  '',
+  '| หน้า | ธีม | ผล | รายละเอียด |',
+  '|---|---|---|---|',
+  ...results.map((r) => {
+    const detail = Object.entries(r.issues)
+      .filter(([, v]) => v.length)
+      .map(([k, v]) => `${k}: ${v.join(' · ')}`)
+      .join('<br>');
+    return `| ${r.name} (\`${r.path}\`) | ${r.mode} | ${r.count ? '❌' : '✅'} | ${detail || '—'} |`;
+  }),
+  '',
+  failed ? `**พบปัญหา ${failed} หน้า/ธีม**` : '**ผ่านทุกหน้า/ธีม**',
+];
+writeFileSync(report, `${lines.join('\n')}\n`);
+
+for (const r of results) {
+  const mark = r.count ? '❌' : '✅';
+  console.log(`${mark} ${r.name} [${r.mode}]${r.count ? ` — ${r.count} จุด` : ''}`);
+  for (const [k, v] of Object.entries(r.issues)) if (v.length) console.log(`   ${k}: ${v.join(' · ')}`);
+}
+console.log(`\n📄 Report: ${report}`);
+process.exit(failed ? 1 : 0);

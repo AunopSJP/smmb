@@ -28,6 +28,8 @@ export interface AdminUserDetail extends AdminUserRow {
   house_no: string | null;
   must_change_password: boolean;
   plan: { code: string; name_th: string; name_en: string; start_at: string; end_at: string | null } | null;
+  /** แพ็กจุดตรวจ (product = tour) — D09 ใช้แสดง/ตั้ง Pro (R1-F3) */
+  tour_plan: { code: string; name_th: string; name_en: string; start_at: string; end_at: string | null } | null;
   active_sessions: number;
 }
 
@@ -102,6 +104,7 @@ export class AdminUsersService {
         must_change_password: boolean;
         active_sessions: number;
         plan: AdminUserDetail['plan'];
+        tour_plan: AdminUserDetail['tour_plan'];
       }
     >(
       `SELECT ${USER_SELECT}, u.house_no, u.must_change_password,
@@ -111,7 +114,11 @@ export class AdminUsersService {
               (SELECT json_build_object('code', p.plan_code, 'name_th', p.name_th, 'name_en', p.name_en,
                                         'start_at', up.start_date, 'end_at', up.end_date)
                FROM app.user_plan_tb up JOIN app.plan_tb p ON p.plan_code = up.plan_code
-               WHERE up.user_id = u.user_id AND tstzrange(up.start_date, up.end_date) @> now()) AS plan
+               WHERE up.user_id = u.user_id AND p.product = 'box' AND tstzrange(up.start_date, up.end_date) @> now()) AS plan,
+              (SELECT json_build_object('code', p.plan_code, 'name_th', p.name_th, 'name_en', p.name_en,
+                                        'start_at', up.start_date, 'end_at', up.end_date)
+               FROM app.user_plan_tb up JOIN app.plan_tb p ON p.plan_code = up.plan_code
+               WHERE up.user_id = u.user_id AND p.product = 'tour' AND tstzrange(up.start_date, up.end_date) @> now()) AS tour_plan
        FROM app.user_tb u WHERE u.user_id = $1 AND u.deleted_date IS NULL`,
       [userId],
     );
@@ -127,6 +134,7 @@ export class AdminUsersService {
       house_no: r.house_no,
       must_change_password: r.must_change_password,
       plan: r.plan,
+      tour_plan: r.tour_plan,
       active_sessions: r.active_sessions,
     };
   }
@@ -165,6 +173,19 @@ export class AdminUsersService {
    * บัญชีแอดมิน → 403 ADMIN_ROLE_EXCLUSIVE
    */
   async createTechnician(adminId: string, dto: { name: string; phone: string }): Promise<{ id: string; existing_account: boolean; temp_password: string | null }> {
+    return this.createStaffAccount(adminId, dto, 'technician');
+  }
+
+  /** แอดมินสร้างเจ้าของสถานที่ตรง ๆ (ทางสำรอง — ปกติลูกค้าสมัครเองแล้วอนุมัติที่ D18) */
+  async createSiteOwner(adminId: string, dto: { name: string; phone: string }): Promise<{ id: string; existing_account: boolean; temp_password: string | null }> {
+    return this.createStaffAccount(adminId, dto, 'site_owner');
+  }
+
+  private async createStaffAccount(
+    adminId: string,
+    dto: { name: string; phone: string },
+    role: 'technician' | 'site_owner',
+  ): Promise<{ id: string; existing_account: boolean; temp_password: string | null }> {
     const out = await withTx(this.pool, async (db) => {
       const existing = await db.query<{ user_id: string }>(`SELECT user_id FROM app.user_tb WHERE phone = $1 AND deleted_date IS NULL FOR UPDATE`, [dto.phone]);
       let id = existing.rows[0]?.user_id;
@@ -180,10 +201,10 @@ export class AdminUsersService {
         );
         id = u.rows[0].user_id;
       }
-      await this.account.grantRole(db, id, 'technician', { grantedBy: adminId, status: 'active' });
+      await this.account.grantRole(db, id, role, { grantedBy: adminId, status: 'active' });
       return { id, existing_account: temp === null, temp_password: temp };
     });
-    await this.audit.log(adminId, 'user.role.grant', 'user', out.id, { role: 'technician' });
+    await this.audit.log(adminId, 'user.role.grant', 'user', out.id, { role });
     return out;
   }
 
@@ -203,6 +224,43 @@ export class AdminUsersService {
           [userId],
         );
         await db.query(`DELETE FROM app.zone_officer_tb WHERE user_id = $1`, [userId]);
+      }
+      if (role === 'site_owner') {
+        // เก็บ log ไว้ แต่ปิดสถานที่/คำชวน/การมอบหมายทั้งหมด
+        await db.query(
+          `UPDATE app.tour_qr_code_tb q SET status = 'revoked', revoked_date = now()
+           FROM app.tour_checkpoint_tb c, app.tour_site_tb s
+           WHERE q.tour_checkpoint_id = c.tour_checkpoint_id AND c.tour_site_id = s.tour_site_id
+             AND s.owner_user_id = $1 AND s.deleted_date IS NULL`,
+          [userId],
+        );
+        await db.query(`DELETE FROM app.tour_site_guard_tb sg USING app.tour_site_tb s WHERE sg.tour_site_id = s.tour_site_id AND s.owner_user_id = $1`, [userId]);
+        await db.query(`UPDATE app.tour_site_tb SET deleted_date = now() WHERE owner_user_id = $1 AND deleted_date IS NULL`, [userId]);
+        await db.query(
+          `UPDATE app.tour_guard_tb SET status = CASE WHEN status = 'pending' THEN 'cancelled' ELSE 'ended' END,
+                  ended_by = $2, decided_date = COALESCE(decided_date, now())
+           WHERE owner_user_id = $1 AND status IN ('pending','active')`,
+          [userId, adminId],
+        );
+        await db.query(
+          `UPDATE app.tour_guard_invite_tb SET status = 'cancelled' WHERE owner_user_id = $1 AND status = 'pending'`,
+          [userId],
+        );
+        await db.query(
+          `UPDATE app.tour_owner_request_tb SET status = 'cancelled', decided_by = $2, decided_date = now()
+           WHERE user_id = $1 AND status = 'pending'`,
+          [userId, adminId],
+        );
+      }
+      if (role === 'guard') {
+        await db.query(
+          `UPDATE app.tour_guard_tb SET status = CASE WHEN status = 'pending' THEN 'cancelled' ELSE 'ended' END,
+                  ended_by = $2, decided_date = COALESCE(decided_date, now())
+           WHERE guard_user_id = $1 AND status IN ('pending','active')`,
+          [userId, adminId],
+        );
+        await db.query(`DELETE FROM app.tour_site_guard_tb WHERE guard_user_id = $1`, [userId]);
+        await db.query(`DELETE FROM app.tour_reset_request_tb WHERE user_id = $1 AND status = 'pending'`, [userId]);
       }
       await this.account.bumpPerm(db, userId);
     });

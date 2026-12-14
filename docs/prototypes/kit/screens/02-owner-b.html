@@ -1,0 +1,181 @@
+<!--area:owner|เจ้าของบ้าน|-->
+
+<phone code="H12" name="ประวัติ" tabs="owner:1">
+  <h2 class="large-title" style="margin-top:8px">ประวัติ</h2>
+  <div class="segfull"><button class="on">ทั้งหมด</button><button>การตรวจ</button><button>ส่งของ</button><button>ตู้</button></div>
+  <button class="btn btn-ghost" style="margin-top:12px;height:36px">{i:calendar}7 วันล่าสุด</button>
+  <div class="m-section">วันนี้ · 11 ธ.ค.</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow">เจ้าหน้าที่มาตรวจ<span class="sub">ส.ต.ต. ธนา · สภ.ลำลูกกา</span></span><span class="val num">21:14</span></div>
+    <div class="row"><span class="ico">{i:truck}</span><span class="grow">ไรเดอร์แจ้งส่งของ</span><span class="val num">16:02</span></div>
+    <div class="row">{done}<span class="grow">เจ้าหน้าที่มาตรวจ<span class="sub">รปภ.หมู่บ้าน</span></span><span class="val num">13:05</span></div>
+  </div>
+  <div class="m-section">เมื่อวาน · 10 ธ.ค.</div>
+  <div class="group">
+    <div class="row"><span class="ico" style="color:var(--bad)">{i:wifi-off}</span><span class="grow">ตู้ไม่ออนไลน์ 42 นาที<span class="sub">ช่วงตรวจ 21:00 ตรวจไม่ได้</span></span><span class="val num">20:51</span></div>
+    <div class="row">{done}<span class="grow">เจ้าหน้าที่มาตรวจ<span class="sub">สภ.ลำลูกกา</span></span><span class="val num">13:22</span></div>
+  </div>
+  <p class="m-foot">แพ็กฟรีเก็บประวัติ 30 วัน</p>
+</phone>
+
+<phone code="H12-b" name="รายละเอียดการตรวจ" nav="ประวัติ|การตรวจ">
+  <h2 class="push-title">เจ้าหน้าที่มาตรวจ</h2>
+  <p class="push-desc">11 ธ.ค. · 21:14 · ช่วงตรวจ 21:00–21:30</p>
+  <div class="group"><div class="row"><span class="avatar" style="width:36px;height:36px">ธน</span><span class="grow">ส.ต.ต. ธนา ใจดี<span class="sub">สภ.ลำลูกกา · โซน A</span></span><span class="chip ok"><span class="dot"></span>ผ่าน</span></div></div>
+  <div class="m-section">ขั้นตอน</div>
+  <div class="card" style="padding:16px"><div class="timeline">
+    <div class="tl"><span class="dot ok">{i:check}</span><div><div class="tt">สแกน QR หน้าตู้</div><div class="ts">21:13:48</div></div></div>
+    <div class="tl"><span class="dot ok">{i:check}</span><div><div class="tt">ตู้ตื่นและพร้อม</div><div class="ts">21:13:52</div></div></div>
+    <div class="tl"><span class="dot ok">{i:check}</span><div><div class="tt">ตู้อ่าน QR ประจำตัวผ่าน</div><div class="ts">21:14:05 · ครั้งที่ 1</div></div></div>
+  </div></div>
+  <div class="m-section">ภาพจากกล้องตู้</div>
+  <div class="photo">{i:image}ภาพหน้าตู้หลังตรวจ</div>
+  <p class="m-foot">เห็นเฉพาะเจ้าของบ้านและผู้ดูแลระบบ เก็บ 30 วัน</p>
+</phone>
+
+<phone code="H12-c" name="รายละเอียดการส่งของ" nav="ประวัติ|ส่งของ">
+  <h2 class="push-title">ไรเดอร์แจ้งส่งของ</h2>
+  <p class="push-desc">11 ธ.ค. · 16:02</p>
+  <div class="group"><div class="row"><span class="ico">{i:truck}</span><span class="grow">แจ้งผ่าน QR หน้าตู้<span class="sub">ไม่เก็บข้อมูลตัวตนไรเดอร์</span></span></div><div class="row"><span class="grow">ข้อความ<span class="sub">วางไว้ในตู้แล้วครับ</span></span></div></div>
+  <p class="m-foot">ระบบแค่แจ้งว่ามีคนบอกว่าส่งของ ไม่ได้ยืนยันว่าของอยู่ในตู้</p>
+</phone>
+
+<phone code="H12-d" name="ตู้ไม่ออนไลน์" nav="ประวัติ|ตู้">
+  <h2 class="push-title">ตู้ไม่ออนไลน์ 42 นาที</h2>
+  <p class="push-desc">10 ธ.ค. · 20:51 – 21:33</p>
+  <div class="notice warn">{i:alert}<span>ช่วงตรวจ 21:00–21:30 เจ้าหน้าที่ตรวจตู้ไม่ได้</span></div>
+  <div class="m-section">สาเหตุที่พบบ่อย</div>
+  <div class="group"><div class="row"><span class="ico">{i:wifi}</span><span class="grow">Wi-Fi บ้านดับหรือเปลี่ยนรหัส</span>{chev}</div><div class="row"><span class="ico">{i:wrench}</span><span class="grow">ไฟเข้าตู้ไม่พอ · แจ้งช่าง</span>{chev}</div></div>
+</phone>
+
+<phone code="H12-e" name="เลือกช่วงวันที่" full>
+  <div class="full plain" style="padding-top:56px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><button class="link-btn" style="width:auto;padding:0">ยกเลิก</button><b>เลือกช่วงวันที่</b><button class="link-btn" style="width:auto;padding:0;font-weight:600">ตกลง</button></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">วันนี้</span><span class="chip">7 วัน</span><span class="chip now">30 วัน</span></div>
+    <b style="font-size:17px">ธันวาคม 2569</b>
+    <div class="cal"><span class="h">จ</span><span class="h">อ</span><span class="h">พ</span><span class="h">พฤ</span><span class="h">ศ</span><span class="h">ส</span><span class="h">อา</span>
+      <span class="mute">30</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span class="edge">10</span><span class="in">11</span><span class="in">12</span><span class="in">13</span><span class="in">14</span><span class="in">15</span><span class="edge">16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span>25</span><span>26</span><span>27</span></div>
+    <p class="m-foot" style="margin:0">ย้อนได้ไม่เกิน 30 วันตามแพ็กฟรี</p>
+  </div>
+</phone>
+
+<phone code="H13" name="ตั้งค่า" tabs="owner:2">
+  <h2 class="large-title" style="margin-top:8px">ตั้งค่า</h2>
+  <div class="group"><div class="row"><span class="avatar" style="width:44px;height:44px;font-size:15px">สม</span><span class="grow">สมชาย ใจงาม<span class="sub">081-xxx-4521</span></span>{chev}</div></div>
+  <div class="m-section">ตู้ 110/55</div>
+  <div class="group">
+    <div class="row"><span class="ico">{i:home}</span><span class="grow">ข้อมูลบ้านและหมุด</span>{chev}</div>
+    <div class="row"><span class="ico">{i:wifi}</span><span class="grow">เปลี่ยน Wi-Fi</span>{chev}</div>
+    <div class="row"><span class="ico">{i:wrench}</span><span class="grow">แจ้งช่าง</span>{chev}</div>
+    <div class="row"><span class="ico">{i:building}</span><span class="grow">หน่วยงานที่ดูแล</span><span class="val">2</span>{chev}</div>
+  </div>
+  <div class="m-section">บัญชี</div>
+  <div class="group">
+    <div class="row"><span class="ico">{i:card}</span><span class="grow">แพ็กเกจ</span><span class="val">ฟรี</span>{chev}</div>
+    <div class="row"><span class="ico">{i:bell}</span><span class="grow">การแจ้งเตือน</span>{chev}</div>
+    <div class="row"><span class="ico">{i:monitor}</span><span class="grow">การแสดงผล</span>{chev}</div>
+    <div class="row"><span class="ico">{i:key}</span><span class="grow">เปลี่ยนรหัสผ่าน</span>{chev}</div>
+    <div class="row"><span class="ico">{i:file}</span><span class="grow">ข้อมูลของฉัน</span>{chev}</div>
+  </div>
+  <div class="group" style="margin-top:24px"><div class="row danger">ออกจากระบบ</div></div>
+</phone>
+
+<phone code="H13-b" name="เปลี่ยน Wi-Fi" nav="ตั้งค่า|เปลี่ยน Wi-Fi">
+  <h2 class="push-title">เปลี่ยน Wi-Fi ของตู้</h2>
+  <p class="push-desc">ระบบส่งคำสั่งให้ตู้เข้าโหมดตั้ง Wi-Fi · ต้องทำภายใน 10 นาที ไม่ทันตู้จะกลับไปใช้ Wi-Fi เดิม</p>
+  <div class="card" style="padding:16px"><div class="timeline">
+    <div class="tl"><span class="dot ok">{i:check}</span><div><div class="tt">ตู้รับคำสั่งแล้ว</div><div class="ts">จะได้ยินเสียงติ๊ด 3 ครั้ง</div></div></div>
+    <div class="tl"><span class="dot">2</span><div><div class="tt">ต่อมือถือกับ Wi-Fi MAILBOX-A1B2C3</div><div class="ts">จากหน้าตั้งค่า Wi-Fi ของโทรศัพท์</div></div></div>
+    <div class="tl"><span class="dot">3</span><div><div class="tt">เลือก Wi-Fi บ้านและใส่รหัส</div><div class="ts">หน้าตั้งค่าของตู้จะเปิดขึ้นเอง</div></div></div>
+  </div></div>
+  <div class="count" style="margin-top:14px;color:var(--muted)">{i:clock}เหลือเวลา <b class="num" style="color:var(--ink)">8:42</b></div>
+  <button class="link-btn">ยกเลิกคำสั่ง</button>
+  <button class="link-btn" style="color:var(--muted);padding-top:0">ทำไม่ได้ · ขอให้ช่างมาดู</button>
+</phone>
+
+<phone code="H13-c" name="แจ้งช่าง" nav="ตั้งค่า|แจ้งช่าง">
+  <h2 class="push-title">แจ้งช่าง</h2>
+  <div class="form">
+    <div class="fld"><span class="fl">ปัญหาที่พบ</span><div class="group"><div class="row">ตู้ไม่ออนไลน์<span class="grow"></span>{i:check}</div><div class="row">QR หน้าตู้เสีย</div><div class="row">ตู้เสียหาย</div><div class="row">อื่น ๆ</div></div></div>
+    <div class="fld"><span class="fl">รายละเอียด <small>(ไม่บังคับ)</small></span><div class="inp area ph">เล่าเพิ่มให้ช่าง…</div></div>
+    <div class="fld"><span class="fl">สะดวกให้ติดต่อ</span><div class="inp">เย็นวันธรรมดา</div></div>
+  </div>
+  <bottom><button class="btn btn-primary big-btn">ส่งคำขอ</button></bottom>
+</phone>
+
+<phone code="H13-c" name="แจ้งช่าง" st="ส่งแล้ว · ติดตาม" nav="ตั้งค่า|แจ้งช่าง">
+  <h2 class="push-title">คำขอช่าง</h2>
+  <div class="card" style="padding:16px;display:grid;gap:10px"><span class="chip warn" style="justify-self:start">รอผู้ดูแลระบบติดต่อกลับ</span><b style="font-size:17px;font-weight:600">ตู้ไม่ออนไลน์</b><span style="font-size:14px;color:var(--muted)">ส่งเมื่อ 11 ธ.ค. 09:12</span></div>
+  <div class="card" style="padding:16px;margin-top:12px"><div class="timeline">
+    <div class="tl"><span class="dot ok">{i:check}</span><div><div class="tt">ส่งคำขอแล้ว</div><div class="ts">11 ธ.ค. 09:12</div></div></div>
+    <div class="tl"><span class="dot"></span><div><div class="tt">ผู้ดูแลระบบโทรนัด</div><div class="ts">ภายใน 1 วันทำการ</div></div></div>
+    <div class="tl"><span class="dot"></span><div><div class="tt">ช่างเข้าแก้ไข</div></div></div>
+  </div></div>
+  <button class="link-btn" style="color:var(--bad)">ยกเลิกคำขอ</button>
+</phone>
+
+<phone code="H13-d" name="การแสดงผล" nav="ตั้งค่า|การแสดงผล">
+  <div class="m-section" style="margin-top:8px">แบบการใช้งาน</div>
+  <div class="segfull"><button>ใช้งานง่าย</button><button class="on">ปกติ</button></div>
+  <p class="m-foot">ใช้งานง่าย = ตัวใหญ่ ปุ่มใหญ่ ซ่อนรายละเอียดรอง</p>
+  <div class="m-section">ธีม</div>
+  <div class="segfull"><button>สว่าง</button><button>มืด</button><button class="on">ตามเครื่อง</button></div>
+  <div class="m-section">ขนาดตัวอักษร</div>
+  <div class="segfull"><button>ปกติ</button><button class="on">ใหญ่</button><button>ใหญ่มาก</button></div>
+  <div class="m-section">ภาษา</div>
+  <div class="group"><div class="row">ไทย<span class="grow"></span>{i:check}</div><div class="row">English</div></div>
+  <div class="group" style="margin-top:16px"><div class="row"><span class="grow">หน้าหลักแบบเรียบง่าย</span><button class="toggle" aria-checked="false"></button></div></div>
+</phone>
+
+<phone code="H13-e" name="แพ็กเกจ" nav="ตั้งค่า|แพ็กเกจ">
+  <h2 class="push-title">แพ็กเกจ</h2>
+  <div class="card" style="padding:16px;display:grid;gap:6px;box-shadow:0 0 0 1.5px var(--ink)"><div style="display:flex;justify-content:space-between"><b style="font-size:17px">ฟรี</b><span class="chip ok">ใช้อยู่</span></div><span style="font-size:14px;color:var(--muted)">ประวัติย้อนหลัง 30 วัน</span></div>
+  <div class="card" style="padding:16px;display:grid;gap:8px;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px">Pro</b><span><b class="num" style="font-size:20px">99</b> <span style="color:var(--muted);font-size:13px">บาท/เดือน</span></span></div><span style="font-size:14px;color:var(--muted);line-height:1.6">ประวัติ 1 ปี · สรุปรายเดือน PDF · ผู้ช่วยดูผล</span><button class="btn btn-primary" style="height:40px">เปลี่ยนเป็น Pro</button></div>
+  <div class="m-section">ชำระโดยโอนเงิน</div>
+  <div class="group"><div class="row"><span class="grow">ธนาคารตัวอย่าง<span class="sub mono">123-4-56789-0 · บจก. ตัวอย่าง</span></span>{i:copy}</div><div class="row"><span class="ico">{i:image}</span><span class="grow">แนบสลิป</span>{chev}</div></div>
+  <p class="m-foot">ผู้ดูแลระบบตรวจสลิปแล้วเปิดใช้ให้ ระหว่างรอยังใช้แพ็กเดิม</p>
+</phone>
+
+<phone code="H14" name="แจ้งเตือน" nav="หน้าหลัก|แจ้งเตือน|อ่านทั้งหมด">
+  <div class="m-section" style="margin-top:4px">ใหม่</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow"><b style="font-weight:600">เจ้าหน้าที่มาตรวจแล้ว</b><span class="sub">สภ.ลำลูกกา · 21:14</span></span><i style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></i></div>
+    <div class="row"><span class="ico">{i:truck}</span><span class="grow"><b style="font-weight:600">มีของมาส่ง</b><span class="sub">16:02</span></span><i style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></i></div>
+  </div>
+  <div class="m-section">ก่อนหน้า</div>
+  <div class="group">
+    <div class="row"><span class="ico" style="color:var(--bad)">{i:wifi-off}</span><span class="grow">ตู้ไม่ออนไลน์ในช่วงตรวจ<span class="sub">เมื่อวาน 21:03</span></span></div>
+    <div class="row"><span class="ico">{i:building}</span><span class="grow">รปภ.หมู่บ้าน ขอดูแลบ้านนี้<span class="sub">2 วันก่อน · กดเพื่อยืนยัน</span></span>{chev}</div>
+  </div>
+</phone>
+
+<phone code="H16" name="หน่วยงานใกล้บ้าน" nav="ตั้งค่า|หน่วยงานใกล้บ้าน">
+  <div class="mapbox"><svg class="fakemap" data-h="220" data-home data-pins="acc acc ink"></svg></div>
+  <div class="m-section">ใกล้บ้าน 3 หน่วยงาน</div>
+  <div class="group">
+    <div class="row"><span class="ico">{i:shield}</span><span class="grow">สภ.ลำลูกกา<span class="sub">ตำรวจ · 1.2 กม. · ดูแลบ้านนี้อยู่</span></span><span class="chip ok">ดูแลอยู่</span></div>
+    <div class="row"><span class="ico">{i:shield}</span><span class="grow">รปภ.หมู่บ้านลำลูกกาวิลล์<span class="sub">รปภ. · 0.3 กม.</span></span><span class="chip ok">ดูแลอยู่</span></div>
+    <div class="row"><span class="ico">{i:building}</span><span class="grow">นิติบุคคลหมู่บ้าน<span class="sub">นิติบุคคล · 0.5 กม.</span></span><button class="btn btn-ghost">ขอให้ดูแล</button></div>
+  </div>
+  <p class="m-foot">ปุ่ม "ขอให้ดูแล" = ข้อตกลง D-09 (หัวหน้าหน่วยงานกดรับ) · ยังไม่มีในแอป</p>
+</phone>
+
+<phone code="H15" name="สมาชิกในบ้าน" st="ข้อเสนอ" tag="ข้อเสนอ" nav="ตั้งค่า|สมาชิกในบ้าน">
+  <div class="notice info">{i:info}<span>หน้าข้อเสนอ ยังห้ามทำ (CLAUDE.md) · D-14 เสนอเป็น "ผู้ช่วยดูผล" ในแพ็ก Pro</span></div>
+  <div class="m-section">สมาชิก 2 คน</div>
+  <div class="group"><div class="row"><span class="avatar" style="width:36px;height:36px">สม</span><span class="grow">สมชาย (คุณ)<span class="sub">เจ้าของ</span></span></div><div class="row"><span class="avatar" style="width:36px;height:36px">สร</span><span class="grow">สมใจ<span class="sub">ดูผลได้ · กด SOS ได้</span></span>{chev}</div></div>
+  <button class="btn btn-ghost" style="margin-top:12px;height:44px;width:100%">{i:plus}เชิญสมาชิก</button>
+</phone>
+
+<phone code="H15-b" name="เชิญสมาชิก" st="ข้อเสนอ" tag="ข้อเสนอ" nav="สมาชิก|เชิญ">
+  <h2 class="push-title">เชิญสมาชิก</h2>
+  <div class="card" style="padding:20px;display:grid;justify-items:center;gap:12px"><svg class="fakeqr" data-seed="31" style="width:180px;height:180px"></svg><span style="font-size:14px;color:var(--muted)">ให้สมาชิกสแกน · หมดอายุใน 7 วัน</span></div>
+  <button class="btn btn-primary big-btn" style="margin-top:16px">{i:share}แชร์ลิงก์เชิญ</button>
+</phone>
+
+<phone code="H15-c" name="หน้าหลักของสมาชิก" st="ข้อเสนอ" tag="ข้อเสนอ" t="110/55" tabs="owner:0" sos>
+  <div class="eyebrow">บ้านของสมชาย · 110/55</div>
+  <h2 class="large-title">ตู้หน้าบ้าน</h2>
+  <div class="card hero-m"><div class="top"><span class="chip ok"><span class="dot"></span>ตู้ออนไลน์</span></div><h2>วันนี้ตรวจแล้ว 2/3 ช่วง</h2><div class="segbar"><i class="done"></i><i class="done"></i><i class="now"></i></div></div>
+  <p class="m-foot">สมาชิกดูผลและกด SOS ได้ แก้ตั้งค่าตู้ไม่ได้</p>
+</phone>

@@ -4,35 +4,73 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "start"
+      ],
       "port": 4200
     },
     {
       "name": "backend-mock",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "backend", "run", "dev:mock"],
+      "runtimeArgs": [
+        "--prefix",
+        "backend",
+        "run",
+        "dev:mock"
+      ],
       "port": 3000
     },
     {
       "name": "backend-mock-ux",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "backend", "run", "dev:mock"],
+      "runtimeArgs": [
+        "--prefix",
+        "backend",
+        "run",
+        "dev:mock"
+      ],
       "port": 3000,
-      "env": { "SMMB_MOCK_DATA_DIR": ".mockdb-ux" }
+      "env": {
+        "SMMB_MOCK_DATA_DIR": ".mockdb-ux"
+      }
     },
     {
       "name": "e2e-backend",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["frontend/e2e/scripts/start-backend.mjs"],
+      "runtimeArgs": [
+        "frontend/e2e/scripts/start-backend.mjs"
+      ],
       "port": 3211,
       "autoPort": false,
-      "env": { "E2E_DB_PORT": "61339" }
+      "env": {
+        "E2E_DB_PORT": "61339"
+      }
     },
     {
       "name": "e2e-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "start", "--", "--port", "4211", "--proxy-config", "e2e/proxy.e2e.json"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "start",
+        "--",
+        "--port",
+        "4211",
+        "--proxy-config",
+        "e2e/proxy.e2e.json"
+      ],
       "port": 4211,
+      "autoPort": false
+    },
+    {
+      "name": "patrol-demo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "tools/patrol-demo/server.mjs"
+      ],
+      "port": 4310,
       "autoPort": false
     }
   ]

@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import pg from 'pg';
 import { AppError } from '../common/http-exception.filter.js';
+import type { Env } from '../config/env.js';
 import { PG_POOL } from '../db/db.module.js';
 import { isPgError, PG_CHECK_VIOLATION, PG_UNIQUE_VIOLATION, withTx, type Db } from '../db/tx.js';
 import { PlaceService } from '../place/place.service.js';
@@ -17,7 +19,9 @@ import type {
   SignupOwnerDto,
 } from './auth.dto.js';
 import { AccountService, adminExclusive } from './account.service.js';
+import { deviceLabel } from './device-label.js';
 import { MeService, type Me } from './me.service.js';
+import { PasskeyService, type PasskeyStart } from './passkey.service.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 import { TermsService } from './terms.service.js';
@@ -36,15 +40,17 @@ export interface ClientMeta {
 export interface SessionResult {
   token: string;
   me: Me;
+  /** อายุ session ที่ควรตั้งใน cookie — แอดมิน/เครื่องกลาง 12 ชม. · ปกติ 30 วัน */
+  ttlMs?: number;
 }
 
-/** ชื่อเครื่องแบบคร่าว ๆ จาก User-Agent (ไว้แสดงในแจ้งเตือน) */
-export function deviceLabel(ua: string | null): string {
-  if (!ua) return 'unknown device';
-  const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : 'other';
-  const br = /EdgA?\//.test(ua) ? 'Edge' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'browser';
-  return `${os} · ${br}`;
+/** แอดมินกรอกรหัสผ่านถูกแล้ว — ยังไม่ได้ session จนกว่าจะยืนยัน passkey (D-36) */
+export interface PasskeyLogin {
+  passkey: PasskeyStart;
 }
+
+/** ชื่อเครื่องแบบคร่าว ๆ จาก User-Agent (ไว้แสดงในแจ้งเตือน) — ย้ายไป device-label.ts แต่คง export ไว้ให้โค้ดเดิม */
+export { deviceLabel } from './device-label.js';
 
 /** ข้อมูลบ้านที่ละเอียดขึ้นจาก DTO (api.md §2.1) */
 export interface HouseProfile {
@@ -84,6 +90,8 @@ export class AuthService {
     private readonly account: AccountService,
     private readonly notifications: NotificationService,
     private readonly place: PlaceService,
+    private readonly passkeys: PasskeyService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   /**
@@ -245,7 +253,7 @@ export class AuthService {
 
   // ── ล็อกอิน / เปลี่ยนรหัส ──────────────────────────────────────────────
 
-  async signin(dto: SigninDto, meta: ClientMeta): Promise<SessionResult> {
+  async signin(dto: SigninDto, meta: ClientMeta): Promise<SessionResult | PasskeyLogin> {
     // รวมบัญชีที่ผู้ใช้ขอลบ (พัก 7 วัน) ด้วย — เพื่อบอกเหตุเฉพาะคนที่รู้รหัสถูก · หลัง anonymize เบอร์ถูกแทนที่แล้วจึงหาไม่เจอ
     const { rows } = await this.pool.query<{ user_id: string; password_hash: string; token_version: number; status: string; deleted_date: Date | null }>(
       `SELECT user_id, password_hash, token_version, status, deleted_date FROM app.user_tb WHERE phone = $1`,
@@ -270,6 +278,19 @@ export class AuthService {
     if (user.status === 'disabled') {
       throw new AppError(HttpStatus.UNAUTHORIZED, 'ACCOUNT_DISABLED', 'account disabled');
     }
+    // แอดมิน: รหัสผ่านอย่างเดียวไม่พอ — ต้องยืนยัน passkey (D-36) · ยังไม่มี passkey = ไปตั้งก่อน
+    const { rows: adminRole } = await this.pool.query(
+      `SELECT 1 FROM app.user_role_tb WHERE user_id = $1 AND role = 'admin' AND status = 'active'`,
+      [user.user_id],
+    );
+    if (adminRole.length && this.config.get('PASSKEY_ENFORCE', { infer: true })) {
+      const start = await this.passkeys.startSignin(user.user_id, meta);
+      if (!start) {
+        throw new AppError(HttpStatus.FORBIDDEN, 'PASSKEY_SETUP_REQUIRED', 'set up a passkey before signing in');
+      }
+      await this.resetFails(user.user_id);
+      return { passkey: start };
+    }
     const result = await withTx(this.pool, async (db) => {
       // Keep the verified credential version stable until the session is written.
       const current = await db.query(
@@ -280,6 +301,48 @@ export class AuthService {
       );
       if (!current.rowCount) throw invalidCredentials();
       return this.startSession(db, user.user_id, meta);
+    });
+    await this.resetFails(user.user_id);
+    await this.checkDevice(user.user_id, meta).catch(() => undefined);
+    return result;
+  }
+
+  /**
+   * ล็อกอินด้วย user_id บนเครื่องกลางของจุดตรวจ (D-19) — endpoint ตรวจชื่อยาม+สถานที่มาก่อนแล้ว
+   * กติกานับผิด/ล็อกบัญชีเหมือน signin ปกติ · session 12 ชม. (ไม่ต่ออายุแบบ 30 วัน)
+   */
+  async signinSharedGuard(userId: string, password: string, meta: ClientMeta): Promise<SessionResult> {
+    const { rows } = await this.pool.query<{
+      user_id: string;
+      password_hash: string;
+      token_version: number;
+      status: string;
+      deleted_date: Date | null;
+    }>(`SELECT user_id, password_hash, token_version, status, deleted_date FROM app.user_tb WHERE user_id = $1`, [userId]);
+    const user = rows[0];
+    if (user && (await this.failCount(user.user_id)) >= LOCK_MAX_FAILS) {
+      throw new AppError(HttpStatus.UNAUTHORIZED, 'ACCOUNT_LOCKED', 'too many failed attempts, try again later');
+    }
+    const ok = await this.passwords.verify(user?.password_hash ?? null, password);
+    if (!user || !ok) {
+      if (user) await this.recordFail(user.user_id);
+      throw invalidCredentials();
+    }
+    if (user.deleted_date) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'ACCOUNT_PENDING_DELETION', 'account is scheduled for deletion — contact an admin to restore it');
+    }
+    if (user.status === 'disabled') {
+      throw new AppError(HttpStatus.UNAUTHORIZED, 'ACCOUNT_DISABLED', 'account disabled');
+    }
+    const result = await withTx(this.pool, async (db) => {
+      const current = await db.query(
+        `SELECT 1 FROM app.user_tb
+         WHERE user_id = $1 AND token_version = $2 AND status <> 'disabled' AND deleted_date IS NULL
+         FOR UPDATE`,
+        [user.user_id, user.token_version],
+      );
+      if (!current.rowCount) throw invalidCredentials();
+      return this.startSession(db, user.user_id, meta, { sharedDevice: true });
     });
     await this.resetFails(user.user_id);
     await this.checkDevice(user.user_id, meta).catch(() => undefined);
@@ -399,9 +462,9 @@ export class AuthService {
     await db.query(`SELECT 1 FROM app.user_tb WHERE user_id = $1 FOR UPDATE`, [userId]);
   }
 
-  private async startSession(db: Db, userId: string, meta: ClientMeta): Promise<SessionResult> {
-    const { token, sessionId } = await this.sessions.create(db, userId, meta);
-    return { token, me: await this.me.build(userId, db, sessionId) };
+  private async startSession(db: Db, userId: string, meta: ClientMeta, opts: { sharedDevice?: boolean; adminSession?: boolean } = {}): Promise<SessionResult> {
+    const { token, sessionId, ttlMs } = await this.sessions.create(db, userId, meta, opts);
+    return { token, ttlMs, me: await this.me.build(userId, db, sessionId) };
   }
 
   private failKey = (userId: string) => `authfail:${userId}`;

@@ -18,6 +18,9 @@ import { MapModule } from './map/map.module.js';
 import { PlaceModule } from './place/place.module.js';
 import { PushModule } from './push/push.module.js';
 import { SupportModule } from './support/support.module.js';
+import { TourModule } from './tour/tour.module.js';
+import { PlanModule } from './plan/plan.module.js';
+import { ClientErrorModule } from './client-error/client-error.module.js';
 
 // path ของ route: เว็บแอป `/api/v1/*` · health `/api/health*` · ตู้ `/v1/box/*` (docs/api.md)
 // จึงไม่ตั้ง global prefix — แต่ละ controller เขียน path เต็มเอง
@@ -38,6 +41,9 @@ import { SupportModule } from './support/support.module.js';
     SosModule,
     MapModule,
     PlaceModule,
+    TourModule,
+    PlanModule,
+    ClientErrorModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],

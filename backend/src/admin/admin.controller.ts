@@ -18,6 +18,7 @@ import {
 } from 'class-validator';
 import type { Role } from '../auth/account.service.js';
 import { Auth, RequireRole } from '../auth/auth.decorators.js';
+import { RequireAdminReauth } from '../auth/admin-reauth.guard.js';
 import { normalizePhone } from '../auth/phone.js';
 import type { AuthContext } from '../auth/session.service.js';
 import { RateLimit } from '../rate-limit/rate-limit.guard.js';
@@ -38,7 +39,7 @@ class UserIdParam {
   @Matches(/^U-\d{1,12}$/) id!: string;
 }
 class UserRoleParam extends UserIdParam {
-  @IsIn(['admin', 'owner', 'officer', 'technician']) role!: Role;
+  @IsIn(['admin', 'owner', 'officer', 'technician', 'site_owner', 'guard']) role!: Role;
 }
 
 class ListAgenciesQuery {
@@ -76,7 +77,7 @@ class SupportContactDto {
 }
 
 class ListUsersQuery {
-  @IsOptional() @IsIn(['admin', 'owner', 'officer', 'head', 'technician']) role?: Role | 'head';
+  @IsOptional() @IsIn(['admin', 'owner', 'officer', 'head', 'technician', 'site_owner', 'guard']) role?: Role | 'head';
   @IsOptional() @IsIn(['active', 'disabled']) status?: 'active' | 'disabled';
   @IsOptional() @IsString() @MaxLength(100) q?: string;
   /** `pending` = บัญชีที่ผู้ใช้ขอลบและยังอยู่ในช่วงพัก 7 วัน (กู้ได้) */
@@ -140,6 +141,7 @@ export class AdminController {
     return this.agencies.list(q);
   }
 
+  @RequireAdminReauth()
   @Get('agencies/:id')
   getAgency(@Auth() auth: AuthContext, @Param() p: AgencyIdParam) {
     return this.agencies.get(auth.userId, p.id);
@@ -207,11 +209,19 @@ export class AdminController {
     return this.users.createTechnician(auth.userId, dto);
   }
 
+  /** ทางสำรอง: แอดมินสร้างเจ้าของสถานที่ตรง ๆ (ปกติลูกค้าสมัครเองแล้วอนุมัติที่ D18) */
+  @Post('site-owners')
+  createSiteOwner(@Auth() auth: AuthContext, @Body() dto: CreateTechnicianDto) {
+    return this.users.createSiteOwner(auth.userId, dto);
+  }
+
+  @RequireAdminReauth()
   @Get('users')
   listUsers(@Query() q: ListUsersQuery) {
     return this.users.list({ role: q.role, status: q.status, q: q.q, deleted: q.deleted, page: q.page, perPage: q.per_page });
   }
 
+  @RequireAdminReauth()
   @Get('users/:id')
   getUser(@Auth() auth: AuthContext, @Param() p: UserIdParam) {
     return this.users.get(auth.userId, p.id);
@@ -236,6 +246,7 @@ export class AdminController {
   }
 
   /** รหัสชั่วคราวแสดงครั้งเดียว — ไม่เก็บ ไม่ log */
+  @RequireAdminReauth()
   @RateLimit({ limit: 10, windowSec: 60 })
   @HttpCode(HttpStatus.OK)
   @Post('users/:id/reset-password')

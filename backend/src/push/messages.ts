@@ -46,6 +46,18 @@ export const NOTIFICATION_TYPES = [
   'zone_join_rejected',
   'zone_left',
   'officer_new_device',
+  'admin_new_device',
+  'tour_missed',
+  'tour_issue',
+  'tour_guard_invite',
+  'tour_invite_answered',
+  'tour_owner_request',
+  'tour_owner_result',
+  'tour_reset_request',
+  'tour_digest',
+  'plan_payment_review',
+  'plan_change_result',
+  'plan_expired',
   'test',
 ] as const;
 
@@ -66,6 +78,8 @@ export const MUTABLE_NOTIFICATION_TYPES = [
   'plan_expiring',
   'box_service_opened',
   'box_service_closed',
+  'tour_missed',
+  'tour_issue',
 ] as const satisfies readonly NotificationType[];
 
 type Data = Record<string, unknown>;
@@ -240,8 +254,11 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
     th: (d) => ({ title: '📱 เจ้าหน้าที่เข้าสู่ระบบจากเครื่องใหม่', body: `${s(d.officer_name)} · ${s(d.device)}` }),
     en: (d) => ({ title: '📱 Officer signed in on a new device', body: `${s(d.officer_name)} · ${s(d.device)}` }),
   },
-  technician_request: {
-    th: (d) => ({ title: 'มีคนขอช่าง', body: `ตู้ ${s(d.box_id)} · ${s(d.reason)}` }),
+  admin_new_device: {
+    th: (d) => ({ title: '🔐 แอดมินเข้าสู่ระบบจากเครื่องใหม่', body: `${s(d.name)} · ${s(d.device)}` }),
+    en: (d) => ({ title: '🔐 Admin signed in on a new device', body: `${s(d.name)} · ${s(d.device)}` }),
+  },
+  technician_request: {    th: (d) => ({ title: 'มีคนขอช่าง', body: `ตู้ ${s(d.box_id)} · ${s(d.reason)}` }),
     en: (d) => ({ title: 'Technician requested', body: `Mailbox ${s(d.box_id)} · ${s(d.reason)}` }),
   },
   technician_scheduled: {
@@ -276,6 +293,80 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
   plan_expiring: {
     th: (d) => ({ title: 'แพ็กเกจใกล้หมดอายุ', body: `แพ็กเกจจะหมดอายุใน ${s(d.days)} วัน` }),
     en: (d) => ({ title: 'Plan expiring', body: `Your plan expires in ${s(d.days)} days` }),
+  },
+  tour_missed: {
+    th: (d) =>
+      d.zero_scan
+        ? { title: '🔴 รอบตรวจไม่มีการสแกนเลย', body: `${s(d.site_name)} · รอบ ${hhmm(d.round_end)} ไม่มีการสแกนเลย` }
+        : { title: '⚠️ รอบตรวจมีจุดพลาด', body: `${s(d.site_name)} · รอบ ${hhmm(d.round_end)} พลาด ${s(d.missed_count)} จุด` },
+    en: (d) =>
+      d.zero_scan
+        ? { title: '🔴 No scans in this round', body: `${s(d.site_name)} · round ${hhmm(d.round_end)} had no scans at all` }
+        : { title: '⚠️ Missed checkpoints', body: `${s(d.site_name)} · round ${hhmm(d.round_end)} missed ${s(d.missed_count)} checkpoints` },
+  },
+  tour_digest: {
+    th: (d) => ({ title: '☀️ สรุปเมื่อคืน', body: s(d.line) }),
+    en: (d) => ({ title: '☀️ Last night', body: s(d.line) }),
+  },
+  tour_issue: {
+    th: (d) => ({ title: '⚠️ ยามแจ้งปัญหา', body: `${s(d.site_name)} · ${s(d.checkpoint_name)}: ${s(d.note)}` }),
+    en: (d) => ({ title: '⚠️ Guard reported a problem', body: `${s(d.site_name)} · ${s(d.checkpoint_name)}: ${s(d.note)}` }),
+  },
+  tour_guard_invite: {
+    th: (d) => ({ title: '🛡️ คำชวนเป็นยาม', body: `${s(d.owner_name)} เชิญคุณเป็นยาม · เปิดลิงก์เพื่อตอบรับ` }),
+    en: (d) => ({ title: '🛡️ Guard invite', body: `${s(d.owner_name)} invited you to be a guard · open the link to respond` }),
+  },
+  tour_invite_answered: {
+    th: (d) => ({
+      title: d.status === 'accepted' ? 'ยามรับคำชวนแล้ว' : 'ยามปฏิเสธคำชวน',
+      body: `${s(d.guard_name)} ${d.status === 'accepted' ? 'รับ' : 'ปฏิเสธ'}คำชวน`,
+    }),
+    en: (d) => ({
+      title: d.status === 'accepted' ? 'Guard accepted' : 'Guard declined',
+      body: `${s(d.guard_name)} ${d.status === 'accepted' ? 'accepted' : 'declined'} your invite`,
+    }),
+  },
+  tour_owner_request: {
+    th: (d) => ({ title: '📝 คำขอเปิดใช้แพ็กเกจจุดตรวจ', body: `${s(d.name)} (${s(d.phone)}) รออนุมัติ` }),
+    en: (d) => ({ title: '📝 Guard-tour request', body: `${s(d.name)} (${s(d.phone)}) is waiting for approval` }),
+  },
+  tour_owner_result: {
+    th: (d) => ({
+      title: d.approved ? '✅ เปิดใช้แพ็กเกจจุดตรวจแล้ว' : 'คำขอเปิดใช้ไม่ผ่าน',
+      body: d.approved ? 'เริ่มสร้างสถานที่และปักจุดตรวจได้' : s(d.reason, 'ติดต่อผู้ดูแลระบบ'),
+    }),
+    en: (d) => ({
+      title: d.approved ? '✅ Guard tour enabled' : 'Guard-tour request declined',
+      body: d.approved ? 'You can create sites and pin checkpoints now' : s(d.reason, 'Contact the administrator'),
+    }),
+  },
+  tour_reset_request: {
+    th: (d) =>
+      d.kind === 'login_help'
+        ? { title: '🔑 แจ้งว่าเข้าระบบไม่ได้', body: `${s(d.name)} (${s(d.phone)}) แจ้งจากหน้าเข้าสู่ระบบ — ตรวจ/ติดต่อกลับ` }
+        : { title: '🔑 ยามขอลืมรหัส', body: `${s(d.name)} (${s(d.phone)}) · โทรยืนยันแล้วออกtemp password` },
+    en: (d) =>
+      d.kind === 'login_help'
+        ? { title: '🔑 Cannot sign in', body: `${s(d.name)} (${s(d.phone)}) reported from the sign-in page — check and call back` }
+        : { title: '🔑 Guard forgot password', body: `${s(d.name)} (${s(d.phone)}) · verify by phone, then reset` },
+  },
+  plan_payment_review: {
+    th: () => ({ title: '💳 มีสลิปรอตรวจ', body: 'เจ้าของบ้านแนบสลิปเปลี่ยนแพ็กเกจ — ตรวจแล้วอนุมัติที่หน้าแพ็กเกจ' }),
+    en: () => ({ title: '💳 Payment slip to review', body: 'A homeowner attached a slip for a plan change — review it in Plans' }),
+  },
+  plan_change_result: {
+    th: (d) => ({
+      title: d.approved ? '✅ เปลี่ยนแพ็กเกจแล้ว' : 'คำขอเปลี่ยนแพ็กเกจไม่ผ่าน',
+      body: d.approved ? 'แพ็กใหม่มีผลแล้ว' : s(d.reason, 'ติดต่อผู้ดูแลระบบ'),
+    }),
+    en: (d) => ({
+      title: d.approved ? '✅ Plan changed' : 'Plan change declined',
+      body: d.approved ? 'Your new plan is active' : s(d.reason, 'Contact the administrator'),
+    }),
+  },
+  plan_expired: {
+    th: () => ({ title: 'แพ็กเกจหมดอายุ', body: 'กลับเป็นแพ็กเกจฟรีแล้ว — ต่ออายุได้ที่หน้าตั้งค่า › แพ็กเกจ' }),
+    en: () => ({ title: 'Plan expired', body: 'You are back on the free plan — renew in Settings › Plan' }),
   },
   test: {
     th: () => ({ title: 'Smart Mailbox', body: 'เปิดแจ้งเตือนสำเร็จ ✅' }),

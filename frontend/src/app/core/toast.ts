@@ -1,10 +1,16 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, inject, Injectable, signal } from '@angular/core';
 import { I18n, type Tr } from './i18n';
 import { Icon } from '../shared/icon';
 
-/** ข้อความยืนยันสั้น ๆ ด้านล่างจอ (เช่น "อนุมัติแล้ว") — หายเองใน 4 วิ (error 8 วิ) */
+/**
+ * ข้อความยืนยันสั้น ๆ — DaisyUI `toast` + `alert` (Tech-Stack) และประกาศผ่าน CDK `LiveAnnouncer`
+ * สำเร็จหายเองใน 4 วิ · error ค้างจนผู้ใช้กดปิด (ตาม Tech-Stack)
+ */
 @Injectable({ providedIn: 'root' })
 export class Toast {
+  private readonly i18n = inject(I18n);
+  private readonly live = inject(LiveAnnouncer);
   readonly message = signal<Tr | null>(null);
   readonly kind = signal<'ok' | 'error'>('ok');
   /** มีค่า = toast นี้มีปุ่ม "เลิกทำ" (การกระทำที่ย้อนกลับได้จริงเท่านั้น) */
@@ -20,7 +26,13 @@ export class Toast {
     this.kind.set(isError ? 'error' : 'ok');
     this.undoAction.set(null);
     this.message.set(message);
-    this.arm(isError ? 8000 : 4000);
+    void this.live.announce(this.i18n.t(message), isError ? 'assertive' : 'polite').catch(() => undefined);
+    if (isError) {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+    } else {
+      this.arm(4000);
+    }
   }
 
   /**
@@ -31,6 +43,7 @@ export class Toast {
     this.kind.set('ok');
     this.undoAction.set(undo);
     this.message.set(message);
+    void this.live.announce(this.i18n.t(message), 'polite').catch(() => undefined);
     this.arm(ms);
   }
 
@@ -42,17 +55,18 @@ export class Toast {
 
   dismiss(): void {
     if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
     this.undoAction.set(null);
     this.message.set(null);
+  }
+
+  error(message: Tr): void {
+    this.show(message, 'error');
   }
 
   private arm(ms: number): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => this.dismiss(), ms);
-  }
-
-  error(message: Tr): void {
-    this.show(message, 'error');
   }
 }
 
@@ -61,17 +75,28 @@ export class Toast {
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- ลอยเหนือแถบเมนูล่าง · สลับสีตามธีม (พื้นตัวอักษรสวนกับพื้นหน้า) ให้เห็นชัดทั้งโหมดสว่างและมืด · กรอบโฟกัสใช้สีตัวอักษรของ toast (ตัดกัน ≥14:1) -->
     @if (toast.message(); as m) {
-      <div class="fixed left-4 right-4 bottom-[calc(176px+env(safe-area-inset-bottom,0px))] z-50 flex justify-center pointer-events-none" [attr.role]="toast.kind() === 'error' ? 'alert' : 'status'" [attr.aria-live]="toast.kind() === 'error' ? 'assertive' : 'polite'">
-        <div class="pointer-events-auto flex items-center gap-3 w-fit max-w-[min(100%,520px)] px-4 py-3 border-0 rounded-control [font:inherit] text-base! font-semibold! leading-[1.45]! text-left shadow-[0_8px_24px_rgb(0_0_0/35%)] cursor-pointer {{ toast.kind() === 'error' ? 'bg-sos-bg text-sos-fg' : 'bg-text text-surface' }} focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!">
-          <button type="button" class="flex-1 min-w-0 flex items-start gap-3 p-0 border-0 bg-transparent text-inherit [font:inherit] text-left cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.dismiss()" [attr.aria-label]="i18n.t({ th: 'ปิดข้อความ', en: 'Dismiss' })">
-            <span class="flex-none grid place-items-center size-6 mt-px rounded-full {{ toast.kind() === 'error' ? 'bg-sos-fg text-sos-bg' : 'bg-success-bg text-success-fg' }}"><app-icon [name]="toast.kind() === 'error' ? 'alert' : 'check'" [size]="16" /></span>
-            <span class="flex-1 min-w-0 wrap-break-word">{{ i18n.t(m) }}</span>
-          </button>
+      <div class="d-toast d-toast-top d-toast-end z-50">
+        <div
+          class="d-alert {{ toast.kind() === 'error' ? 'd-alert-error' : 'd-alert-success' }} pointer-events-auto w-fit max-w-[min(100%,520px)] items-start gap-3 rounded-box border-0 px-4 py-3 text-body shadow-none ring-1 ring-edge"
+        >
+          <span class="grid size-6 flex-none place-items-center rounded-full {{ toast.kind() === 'error' ? 'bg-error-soft text-error' : 'bg-success-soft text-success' }}">
+            <app-icon [name]="toast.kind() === 'error' ? 'alert' : 'check'" [size]="16" />
+          </span>
+          <span class="min-w-0 flex-1 wrap-break-word">{{ i18n.t(m) }}</span>
           @if (toast.undoAction()) {
-            <button type="button" class="flex-none min-h-11 px-3 border border-current rounded-control bg-transparent text-inherit [font:inherit] font-strong! cursor-pointer focus-visible:outline-3! focus-visible:outline-solid! focus-visible:outline-surface! focus-visible:outline-offset-2!" (click)="toast.runUndo()">{{ i18n.t({ th: 'เลิกทำ', en: 'Undo' }) }}</button>
+            <button type="button" class="d-btn d-btn-sm d-btn-ghost" (click)="toast.runUndo()">
+              {{ i18n.t({ th: 'เลิกทำ', en: 'Undo' }) }}
+            </button>
           }
+          <button
+            type="button"
+            class="d-btn d-btn-sm d-btn-ghost d-btn-square"
+            (click)="toast.dismiss()"
+            [attr.aria-label]="i18n.t({ th: 'ปิดข้อความ', en: 'Dismiss' })"
+          >
+            <app-icon name="close" [size]="16" />
+          </button>
         </div>
       </div>
     }

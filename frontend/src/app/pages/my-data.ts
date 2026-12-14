@@ -1,4 +1,3 @@
-import { settingsContext } from '../core/settings-context';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18n, type Tr } from '../core/i18n';
@@ -32,7 +31,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
   selector: 'app-my-data',
   imports: [RouterLink, PageHeader, Icon, EmptyState, LoadingRows, ConfirmDialog, ToastHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
+  host: { class: 'settings-page block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' })" [back]="back()" />
 
@@ -181,11 +180,6 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
 })
 export class MyData {
   protected readonly i18n = inject(I18n);
-  /** บทบาท · บรรทัดบน · ปุ่มย้อนกลับ (ร่วมกับหน้า /settings/* อื่น) */
-  private readonly ctx = settingsContext();
-  protected readonly role = this.ctx.role;
-  protected readonly caption = this.ctx.caption;
-  protected readonly back = this.ctx.back;
   protected readonly api = inject(MyDataApi);
   private readonly session = inject(Session);
   private readonly router = inject(Router);
@@ -216,6 +210,36 @@ export class MyData {
     canSubmitDelete({ typed: this.typed(), password: this.password(), lang: this.i18n.lang(), blockers: this.preview()?.blockers ?? [], busy: this.busy() }),
   );
 
+  protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin' | 'site_owner' | 'guard'>(() => {
+    const roles = this.session.me()?.roles ?? [];
+    if (roles.includes('admin')) return 'admin';
+    if (roles.includes('head')) return 'head';
+    if (roles.includes('officer')) return 'officer';
+    if (roles.includes('owner')) return 'owner';
+    if (roles.includes('site_owner')) return 'site_owner';
+    return 'guard';
+  });
+  protected readonly roleLabel = computed<Tr>(() => {
+    switch (this.role()) {
+      case 'admin':
+        return { th: 'ผู้ดูแลระบบ', en: 'Administrator' };
+      case 'head':
+        return { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' };
+      case 'officer':
+        return { th: 'เจ้าหน้าที่', en: 'Officer' };
+      case 'site_owner':
+        return { th: 'เจ้าของสถานที่', en: 'Site owner' };
+      case 'guard':
+        return { th: 'ยาม', en: 'Guard' };
+      default:
+        return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
+    }
+  });
+  /** เจ้าหน้าที่/หัวหน้า: บรรทัดบนเป็นชื่อหน่วยงานเหมือนหน้าตั้งค่า */
+  protected readonly caption = computed(() => (this.role() === 'officer' || this.role() === 'head' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
+  protected readonly back = computed(() =>
+    screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : this.role() === 'site_owner' ? 'P08' : this.role() === 'guard' ? 'G07' : 'H13'),
+  );
 
   constructor() {
     void this.check();

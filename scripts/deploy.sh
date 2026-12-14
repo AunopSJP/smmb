@@ -18,14 +18,35 @@ HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-45}"
 BACKUP="${BACKUP:-$APP_DIR/dist.prev}"
 PULL=0
 MIGRATE=0
+TARGET=prod
 
-for arg in "$@"; do
-  case "$arg" in
-    --pull) PULL=1 ;;
-    --migrate) MIGRATE=1 ;;
-    *) echo "unknown option: $arg" >&2; exit 2 ;;
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --pull) PULL=1; shift ;;
+    --migrate) MIGRATE=1; shift ;;
+    --target) [ "$#" -ge 2 ] || { echo "missing target" >&2; exit 2; }; TARGET="$2"; shift 2 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
+
+if [ "$TARGET" = staging ]; then
+  # ห้ามรับ override ที่อาจชี้ไป production
+  APP_DIR=/smmb-staging
+  SERVICE=smmb-backend-staging
+  HEALTH_URL=http://127.0.0.1:3101/api/health
+  [ -r "$APP_DIR/.env" ] || { echo "staging env missing" >&2; exit 1; }
+  set -a
+  # ไฟล์นี้ต้องเป็น shell syntax ที่ดูแลโดยผู้เชื่อถือได้เท่านั้น
+  . "$APP_DIR/.env"
+  set +a
+  # ตรวจชื่อฐานจริงใน URL ไม่ใช่เพียง substring ในรหัสผ่านหรือ host
+  node -e 'try { const u = new URL(process.env.DATABASE_URL); if (!["postgres:", "postgresql:"].includes(u.protocol) || decodeURIComponent(u.pathname) !== "/smmb_staging") process.exit(1); } catch { process.exit(1); }' || { echo "unsafe staging DATABASE_URL" >&2; exit 1; }
+  [ "${PORT:-}" = 3101 ] && [ "${API_PATH_PREFIX:-}" = /smmb-staging-api ] || { echo "unsafe staging port or prefix" >&2; exit 1; }
+  # ป้องกันตัวแปร libpq ภายนอกเปลี่ยนปลายทางโดยไม่ตั้งใจ
+  unset PGHOST PGHOSTADDR PGPORT PGDATABASE PGUSER PGOPTIONS PGSERVICE PGSERVICEFILE
+elif [ "$TARGET" != prod ]; then
+  echo "unknown target" >&2; exit 2
+fi
 
 cd "$APP_DIR"
 log() { printf '\n==> %s\n' "$*"; }
@@ -37,7 +58,12 @@ fi
 
 log "install + build frontend"
 npm --prefix frontend ci
-npm --prefix frontend run build:hub
+if [ "$TARGET" = staging ]; then
+  npm --prefix frontend run build -- --configuration production --base-href /smmb-staging/
+  printf '%s\n' '{"apiBase":"/smmb-staging-api","devTools":false}' > frontend/dist/smmb-web/browser/config.json
+else
+  npm --prefix frontend run build:hub
+fi
 
 log "install + build backend"
 npm --prefix backend ci
@@ -54,6 +80,20 @@ if [ -z "$DIST_MAIN" ]; then
   exit 1
 fi
 log "built asset: $DIST_MAIN"
+
+if [ "$TARGET" = staging ]; then
+  # nginx เสิร์ฟจาก dist โดยตรง จึงไม่ rsync ทับตัวเองหรือ web root ของ prod
+  systemctl restart "$SERVICE"
+  for i in $(seq 1 "$HEALTH_TIMEOUT"); do
+    if curl -fsS --max-time 3 "$HEALTH_URL" | grep -q '"status":"ok"'; then
+      log "staging health OK"
+      exit 0
+    fi
+    sleep 1
+  done
+  echo "staging health check failed" >&2
+  exit 1
+fi
 
 rollback() {
   if [ -d "$BACKUP" ]; then

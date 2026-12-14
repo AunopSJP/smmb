@@ -111,7 +111,8 @@ import { fmtDate } from '../../core/time';
                 <dd class="easy-hide">
                   @if (plan(); as p) {
                     {{ p.name || '—' }}
-                    <span class="muted small block" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
+                    <span class="muted small block [display:block]" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
+                    <a class="btn secondary small mt-1" routerLink="/home/settings/plan">{{ i18n.t({ th: 'เปลี่ยนแพ็กเกจ', en: 'Change plan' }) }}</a>
                   } @else {
                     —
                   }

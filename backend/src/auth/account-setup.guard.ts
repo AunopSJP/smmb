@@ -31,7 +31,7 @@ export class AccountSetupGuard implements CanActivate {
 
     const { rows } = await this.pool.query<{ must_change_password: boolean; terms_needed: boolean }>(
       `WITH cur AS (
-         SELECT terms_version FROM app.terms_tb WHERE published_date <= now()
+         SELECT terms_version FROM app.terms_tb WHERE published_date <= now() AND scope = 'global'
          ORDER BY published_date DESC LIMIT 1
        )
        SELECT u.must_change_password,

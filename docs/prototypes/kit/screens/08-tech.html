@@ -1,0 +1,60 @@
+<!--area:tech|ช่าง|T01–T02-c (แอดมินทำหน้างาน) · T03–T04 (ช่างติดตั้งที่ได้รับมอบหมาย หมดสิทธิ์ใน 7 วัน) · ตู้ใช้เสียงปี๊บ ไม่ใช้ไฟ LED-->
+
+<phone code="T01" name="เช็กลิสต์ติดตั้ง" nav="ตู้|BX-00041">
+  <h2 class="push-title">ติดตั้งตู้ BX-00041</h2>
+  <p class="push-desc">เช็กลิสต์เดินเองจากสถานะตู้จริง</p>
+  <div class="group">
+    <div class="row">{done}<span class="grow">ลงทะเบียนตู้<span class="sub">10 ธ.ค.</span></span></div>
+    <div class="row">{done}<span class="grow">เขียนรหัสลับลงบอร์ด</span></div>
+    <div class="row">{done}<span class="grow">ตู้ต่อ Wi-Fi ได้<span class="sub">ติดต่อล่าสุด เมื่อสักครู่</span></span></div>
+    <div class="row">{todo}<span class="grow">ทดสอบปลุกตู้ + กล้อง</span><button class="btn btn-primary">ทดสอบ</button></div>
+    <div class="row">{todo}<span class="grow">ติด QR หน้าตู้ + เก็บ QR สำรองไว้ในตู้</span></div>
+    <div class="row">{todo}<span class="grow">เจ้าของบ้านผูกตู้</span></div>
+  </div>
+  <div style="display:grid;gap:8px;margin-top:16px"><button class="btn btn-ghost big-btn">{i:wifi}ตั้ง Wi-Fi ของตู้</button><button class="btn btn-ghost big-btn">{i:volume}ฟังเสียงปี๊บที่ตู้</button></div>
+</phone>
+
+<phone code="T02" name="หน้าตั้ง Wi-Fi ของตู้" nav="เช็กลิสต์|ตั้ง Wi-Fi">
+  <div class="notice">{i:info}<span>ต่อมือถือกับ <b class="mono">MAILBOX-A1B2C3</b> ก่อน หน้านี้คือหน้าที่ตู้เปิดให้</span></div>
+  <div class="m-section">เลือก Wi-Fi</div>
+  <div class="group">
+    <div class="row wifi-row"><span class="grow">Home_5G</span>{i:lock}<span class="bars"><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i></span></div>
+    <div class="row wifi-row"><span class="grow">Home_2.4G<span class="sub">แนะนำ · ตู้ใช้ได้เฉพาะ 2.4 GHz</span></span>{i:check}<span class="bars"><i style="height:5px"></i><i style="height:9px"></i><i class="off" style="height:14px"></i></span></div>
+  </div>
+  <div class="form" style="margin-top:16px"><div class="fld"><span class="fl">รหัส Wi-Fi</span><div class="inp focus">••••••••<span class="sfx">{i:eye}</span></div></div></div>
+  <bottom><button class="btn btn-primary big-btn">เชื่อมต่อ</button></bottom>
+</phone>
+
+<phone code="T02-b" name="ดูไฟที่ตู้" st="→ ฟังเสียงปี๊บ" nav="เช็กลิสต์|เสียงจากตู้">
+  <div class="notice warn">{i:info}<span>registry ยังชื่อ "ดูไฟที่ตู้" แต่ตู้เปลี่ยนเป็น Buzzer แล้ว · ควรเปลี่ยนชื่อหน้า</span></div>
+  <div class="m-section">ฟังเสียงจากตู้</div>
+  <div class="group">
+    <div class="row"><span class="ico">{i:volume}</span><span class="grow">ติ๊ด 1<span class="sub">ได้งาน กล้องพร้อม</span></span></div>
+    <div class="row"><span class="ico">{i:volume}</span><span class="grow">ติ๊ด 2<span class="sub">ผ่าน (หลังปิดกล้อง)</span></span>{i:check}</div>
+    <div class="row"><span class="ico">{i:volume}</span><span class="grow">ติ๊ด 3<span class="sub">เข้าโหมดตั้ง Wi-Fi</span></span></div>
+    <div class="row"><span class="ico">{i:volume}</span><span class="grow">ติ๊ด 4<span class="sub">สแกนไม่ผ่าน / หมดเวลา</span></span></div>
+    <div class="row"><span class="ico">{i:volume}</span><span class="grow">ติ๊ด 1 · เว้น · ติ๊ด 2<span class="sub">ต่อเซิร์ฟเวอร์ไม่ได้</span></span></div>
+  </div>
+  <p class="m-foot">รูปแบบเสียงตามโปรโตคอล §2.5 (ข้อเสนอ)</p>
+</phone>
+
+<phone code="T02-c" name="ต่อ Wi-Fi ไม่ได้" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:wifi-off}</div><h2>ตู้ต่อ Wi-Fi ไม่ได้</h2><div class="group"><div class="row"><span class="grow">รหัส Wi-Fi ถูกไหม</span></div><div class="row"><span class="grow">ใช้คลื่น 2.4 GHz หรือเปล่า</span></div><div class="row"><span class="grow">ตู้อยู่ไกลเราเตอร์เกินไปไหม</span></div></div><div class="grow"></div><button class="btn btn-primary big-btn">ลองใหม่</button></div>
+</phone>
+
+<phone code="T03" name="ตู้ที่ได้รับมอบหมาย" tabs="tech:0">
+  <h2 class="large-title" style="margin-top:8px">ตู้ของฉัน</h2>
+  <div class="notice">{i:clock}<span>สิทธิ์ช่างหมดอายุใน 5 วัน</span></div>
+  <div class="group" style="margin-top:12px">
+    <div class="row"><span class="house-badge mono" style="font-size:13px">BX-00041</span><span class="grow">110/55<span class="sub">รอติดตั้ง</span></span>{chev}</div>
+    <div class="row"><span class="house-badge mono" style="font-size:13px">BX-00042</span><span class="grow">110/58<span class="sub">ติดตั้งแล้ว · ออนไลน์</span></span><span class="chip ok">เสร็จ</span></div>
+  </div>
+  <p class="m-foot">เห็นแค่รหัสตู้และบ้านเลขที่</p>
+</phone>
+
+<phone code="T04" name="ตั้งค่าตู้หน้างาน" nav="ตู้ของฉัน|BX-00041">
+  <h2 class="push-title">BX-00041 · 110/55</h2>
+  <div class="group"><div class="row"><span class="grow">สถานะ</span><span class="chip ok"><span class="dot"></span>ออนไลน์</span></div><div class="row"><span class="grow">ติดต่อล่าสุด</span><span class="val">เมื่อสักครู่</span></div><div class="row"><span class="grow">เฟิร์มแวร์</span><span class="val mono">0.2.49</span></div></div>
+  <div style="display:grid;gap:8px;margin-top:16px"><button class="btn btn-ghost big-btn">{i:wifi}ตั้ง Wi-Fi</button><button class="btn btn-primary big-btn">{i:camera}ทดสอบปลุกตู้ + กล้อง</button></div>
+  <button class="link-btn">ยืนยันติดตั้งเสร็จ</button>
+</phone>

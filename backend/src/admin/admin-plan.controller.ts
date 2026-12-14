@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsObject, IsOptional, IsString, Length, Matches, Max, MaxLength, Min } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
 import { Auth, RequireRole } from '../auth/auth.decorators.js';
 import type { AuthContext } from '../auth/session.service.js';
 import { AdminPlanService } from './admin-plan.service.js';
@@ -16,16 +16,22 @@ class CreatePlanDto {
   @Transform(trim) @IsString() @Length(1, 80) name_th!: string;
   @Transform(trim) @IsString() @Length(1, 80) name_en!: string;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(200) price_note?: string;
+  /** ผลิตภัณฑ์ของแพ็ก (D-05) — ไม่ส่ง = `box` */
+  @IsOptional() @IsIn(['box', 'tour']) product?: 'box' | 'tour';
 }
 
 class UpdatePlanDto {
   @IsOptional() @IsBoolean() is_default?: boolean;
   @IsOptional() @IsBoolean() is_active?: boolean;
+  @IsOptional() @IsBoolean() is_self_serve?: boolean;
   /** แก้รายละเอียดแพ็กที่มีอยู่ (`code` แก้ไม่ได้) */
   @IsOptional() @Transform(trim) @IsString() @Length(1, 80) name_th?: string;
   @IsOptional() @Transform(trim) @IsString() @Length(1, 80) name_en?: string;
   /** ข้อความราคา/หมายเหตุ — ส่ง `null` หรือ `""` เพื่อล้าง */
   @IsOptional() @Transform(trim) @IsString() @MaxLength(200) price_note?: string | null;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(1_000_000) price_amount?: number;
+  @IsOptional() @IsIn(['month', 'year']) billing_period?: 'month' | 'year' | null;
+  @IsOptional() @IsObject() features?: Record<string, number | boolean>;
 }
 
 @RequireRole('admin')

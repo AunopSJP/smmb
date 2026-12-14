@@ -8,6 +8,10 @@ import { PLAN_EXPIRING_DAYS } from '../auth/me.service.js';
 import { DELETE_RECOVERY_DAYS } from '../auth/my-data.service.js';
 import { withTx } from '../db/tx.js';
 import { NotificationService } from '../push/notification.service.js';
+import { TourRoundService } from '../tour/tour-round.service.js';
+import { TourDigestService } from '../tour/tour-digest.service.js';
+import { TourShiftService } from '../tour/tour-shift.service.js';
+import { PlanService } from '../plan/plan.service.js';
 
 const TICK_MS = 60_000;
 /** ไม่มี long-poll เกินนี้ระหว่างเวลาตรวจ = ตู้หลุด (design §8) */
@@ -29,6 +33,10 @@ const SECURITY_LOG_KEEP = '90 days';
 const REPORT_KEEP = '90 days';
 const NOTIFICATION_KEEP = '365 days';
 const DEVICE_KEEP = '365 days';
+/** error ฝั่งผู้ใช้/5xx เก็บ 30 วันนับจากครั้งล่าสุด (D-30 · R1-A4) */
+const CLIENT_ERROR_KEEP = '30 days';
+/** พิกัดดิบของยาม (lat/lng/accuracy) เก็บ 90 วัน — ผล/เหตุผล/ระยะ/เวลาเก็บ 1 ปี (D-30 · R1-E13) */
+const TOUR_COORD_KEEP_DAYS = 90;
 
 const bangkokDay = (d: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(d);
 const bangkokHour = (d: Date): number => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', hour12: false }).format(d));
@@ -50,6 +58,10 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     @Inject(PG_POOL) private readonly pool: pg.Pool,
     private readonly configs: BoxConfigService,
     private readonly notifications: NotificationService,
+    private readonly tourRounds: TourRoundService,
+    private readonly shifts: TourShiftService,
+    private readonly digest: TourDigestService,
+    private readonly plans: PlanService,
   ) {}
 
   onModuleInit(): void {
@@ -68,12 +80,16 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     this.running = true;
     try {
       await this.safely('offline', () => this.watchOffline(now));
+      await this.safely('tour-rounds', () => this.tourRounds.closeRounds(now));
+      await this.safely('shift-close', () => this.shifts.autoClose(now));
+      await this.safely('tour-digest', () => this.digest.run(now));
       if (now.getTime() - this.lastHourly >= 3600_000) {
         this.lastHourly = now.getTime();
         await this.safely('silent', () => this.watchSilent(now));
         await this.safely('cleanup', () => this.cleanup());
         await this.safely('anonymize', () => this.anonymizeDeleted());
         await this.safely('plans', () => this.watchPlans());
+      await this.safely('plan-expiry', () => this.plans.revertExpired(now));
         await this.safely('addresses', () => this.watchAddresses());
         await this.safely('qr-swap', () => this.watchBackupSwaps(now));
       }
@@ -287,11 +303,30 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       // รูปยืนยันตัวเจ้าหน้าที่เก็บ 30 วัน
       total += await run(`DELETE FROM app.inspection_photo_tb WHERE created_date < now() - make_interval(days => $1)`, [PHOTO_KEEP_DAYS]);
       total += await run(`DELETE FROM app.scan_log_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
+      // E13: พิกัดดิบยามเก็บ 90 วัน — ล้างเฉพาะ lat/lng/accuracy (trigger ยอมเฉพาะสามคอลัมน์นี้)
+      await run(
+        `UPDATE app.tour_scan_log_tb SET lat = NULL, lng = NULL, accuracy_m = NULL
+         WHERE created_date < now() - make_interval(days => $1)
+           AND (lat IS NOT NULL OR lng IS NOT NULL OR accuracy_m IS NOT NULL)`,
+        [TOUR_COORD_KEEP_DAYS],
+      );
+      // แพ็กเกจจุดตรวจ — ลบ issue ก่อนเพราะ FK ไปที่ scan log
+      total += await run(
+        `DELETE FROM app.tour_issue_tb WHERE tour_scan_log_id IN (
+           SELECT tour_scan_log_id FROM app.tour_scan_log_tb WHERE created_date < now() - $1::interval)`,
+        [LOG_KEEP],
+      );
+      total += await run(`DELETE FROM app.tour_scan_log_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
+      total += await run(`DELETE FROM app.tour_round_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
+      await run(`DELETE FROM app.plan_payment_slip_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
+      await run(`UPDATE app.tour_guard_invite_tb SET status = 'expired', decided_date = now()
+                 WHERE status = 'pending' AND expires_date < now()`);
       total += await run(`DELETE FROM app.data_access_log_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
       total += await run(`DELETE FROM app.notification_tb WHERE created_date < now() - $1::interval`, [NOTIFICATION_KEEP]);
       total += await run(`DELETE FROM app.box_auth_log_tb WHERE created_date < now() - $1::interval`, [SECURITY_LOG_KEEP]);
       total += await run(`DELETE FROM app.box_report_tb WHERE created_date < now() - $1::interval`, [REPORT_KEEP]);
       total += await run(`DELETE FROM app.user_device_tb WHERE last_seen_date < now() - $1::interval`, [DEVICE_KEEP]);
+      total += await run(`DELETE FROM app.client_error_tb WHERE last_date < now() - $1::interval`, [CLIENT_ERROR_KEEP]);
       await client.query('COMMIT');
       return total;
     } catch (err) {

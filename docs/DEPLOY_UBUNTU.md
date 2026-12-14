@@ -6,6 +6,8 @@
 > **หมายเหตุสภาพจริง (10 พ.ย. 2026):** host `hub.sjp-dev.net` **ไม่มี user `smmb`** — deploy ทำผ่าน **Docker Compose** ไม่ใช่ `sudo -u smmb`/`scripts/deploy.sh`
 > คำสั่ง `sudo -u smmb` ในเอกสารนี้ใช้กับเครื่องที่ติดตั้งแบบ systemd ตามหัวข้อ 5–7 เท่านั้น · การตรวจหลัง deploy (hash/config/health/migration) ใช้ได้ทั้งสองแบบ — ดู `docs/FLOW_AND_GAPS.md` S-02
 
+> **14 ธ.ค. 2026:** hub ไม่มี container `smmb-postgres-1` (ยังรันโหมด mock) — เปลี่ยนเป็น PostgreSQL จริงตาม `deploy/hub/README.md` ซึ่งใช้ชื่อ `smmb-postgres`
+
 ## ภาพรวม
 
 ```
@@ -199,18 +201,15 @@ production 10 พ.ย. 2026 เปิด CSP บังคับใช้ + HSTS 
 
 ## 11. สำรองข้อมูล (ต้องทำก่อนมีข้อมูลจริง)
 
-```bash
-# /etc/cron.d/smmb-backup  — สำรองทุกวัน 03:10 เก็บ 14 วัน
-10 3 * * * root docker exec smmb-postgres-1 pg_dump -U smmb -Fc smmb > /var/backups/smmb/smmb-$(date +\%F).dump && find /var/backups/smmb -name 'smmb-*.dump' -mtime +14 -delete
-```
+**🟨 รอลงมือจริง — D-27 / W-05:** ดู `deploy/backup/README.md` สำหรับ age, rclone, cron, retention รายวัน 14 / สัปดาห์ 8 / เดือน 6 และซ้อม restore ทุกเดือน สำรอง `.env` และคีย์แยก เก็บ private identity นอกเครื่อง ต้องสำรองทันทีก่อน migration ที่ลบข้อมูล (D-31) ยังไม่ถือว่าผ่านจนทดสอบ backup และ restore จริง
 
-```bash
-sudo mkdir -p /var/backups/smmb && sudo chmod 700 /var/backups/smmb
-```
+### เฝ้าระบบ (UptimeRobot)
 
-- **ต้องคัดลอกไฟล์สำรองออกนอกเครื่อง** (เครื่อง server พังแล้วสำรองในเครื่องเดียวกันก็หาย)
-- ทดสอบกู้คืนอย่างน้อย 1 ครั้ง: `docker exec -i smmb-postgres-1 pg_restore -U smmb -d smmb_test < ไฟล์.dump` (ในฐานข้อมูลทดสอบ ไม่ใช่ของจริง)
-- สำรอง `/opt/smmb/backend/.env` ไว้ด้วย (ความลับข้อ 3)
+**🟨 รอลงมือจริง — D-28 / W-06 และ W-04:** หลังเลือกโดเมน ตั้ง UptimeRobot ยิง `https://<โดเมน>/smmb-api/api/health` ทุก 5 นาที แจ้งอีเมลและแอป UptimeRobot ถึง 2 คน เป้ารู้ภายใน 10 นาที ยังไม่มีเวร on-call เก็บ `.github/workflows/health-monitor.yml` เป็นตัวสำรอง ต้องตั้งและทดสอบการเตือนแยกเมื่อ `redis=down` โดยตรวจเนื้อหา health หรือช่องทางแยกที่รองรับ ไม่ใช่สมมติว่า HTTP monitor แยกสาเหตุได้ ซ้อมตัด Redis ก่อนถือว่าผ่าน
+
+### Staging บนเครื่องเดิม
+
+**🟨 รอลงมือจริง — D-31 / W-04:** รอพี่ซีเนียร์อนุมัติเครื่องและโดเมน ใช้ `/smmb-staging/` กับ `/smmb-staging-api` ฐาน `smmb_staging` และคีย์ QR, master key, VAPID แยกทุกชุด ห้ามชี้ฐาน prod ใช้ unit `deploy/smmb-backend-staging.service` และ `bash scripts/deploy.sh --target staging --migrate` หลังเตรียมเครื่อง แถบ “ระบบทดสอบ” **ยังไม่ได้ทำโค้ดในรอบนี้** ก่อนเปิดใช้ต้องทำและตรวจจริง ลำดับคือ staging → e2e + เดินมือถือจริง → prod และให้ CEO ลอง staging 1–2 วันก่อนนำร่องจริง
 
 ## 12. อัปเดตเวอร์ชันถัดไป
 

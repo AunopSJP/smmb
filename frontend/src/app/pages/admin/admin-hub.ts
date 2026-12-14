@@ -25,6 +25,7 @@ const WATCH: HubItem[] = [
   { code: 'D05', icon: 'scan', title: { th: 'สุขภาพ QR', en: 'QR health' }, hint: { th: 'เคสที่ต้องจัดการ', en: 'Cases to handle' }, count: (o) => o.qr_issues.total },
   { code: 'D15', icon: 'wrench', title: { th: 'คำขอช่าง', en: 'Technician requests' }, hint: { th: 'รอรับ / รอนัด', en: 'Open requests' }, count: (o) => o.technician_requests_open },
   { code: 'D13', icon: 'layers', title: { th: 'หน่วยงาน', en: 'Agencies' }, hint: { th: 'อนุมัติและสร้างหน่วยงาน', en: 'Approve and create agencies' }, count: (o) => o.agencies_pending },
+  { code: 'D18', icon: 'pin', title: { th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' }, hint: { th: 'สมัครเจ้าของสถานที่ · คำขอลืมรหัสของยาม', en: 'Site owner sign-ups · guard password resets' } },
 ];
 /* A4: ไอคอน 1 ตัว = 1 ความหมาย — เฟิร์มแวร์=กล่อง · ตั้งค่าตู้=สไลเดอร์ · ช่าง=ประแจ */
 const SETTINGS: HubItem[] = [

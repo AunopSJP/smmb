@@ -1,0 +1,164 @@
+<!--area:officer|เจ้าหน้าที่|O* · หน้าหลักทุกสถานะ · ตรวจตู้ตั้งแต่สแกนจนผ่าน · SOS · ประวัติ · ตั้งค่า · ไม่บอกเจ้าหน้าที่เรื่องรูปจากกล้องตู้-->
+
+<phone code="O01" name="หน้าหลัก" st="ปกติ" t="หน้าหลัก" tabs="officer:0">
+  <div class="eyebrow">สภ.ลำลูกกา · โซน A หมู่บ้านลำลูกกาวิลล์</div>
+  <h2 class="large-title">สวัสดี ส.ต.ต. ธนา</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip now">{i:clock}ช่วงตรวจ 21:00–21:30</span></div>
+    <h2>ตรวจแล้ว <span class="num">6</span> จาก <span class="num">10</span> หลัง</h2>
+    <div class="bar acc"><i style="width:60%"></i></div>
+    <div class="meta"><span>เหลือเวลา 18 นาที</span><span>ตู้ไม่ออนไลน์ 1</span></div>
+  </div>
+  <div style="display:grid;gap:4px;margin-top:16px"><button class="btn btn-primary big-btn">{i:scan}สแกน QR หน้าตู้</button><button class="link-btn"><span style="display:inline-flex;gap:8px;align-items:center">{i:keyboard}พิมพ์รหัสใต้ QR</span></button></div>
+  <div class="m-section">หลังถัดไป</div>
+  <div class="group"><div class="row"><span class="house-badge">110/57</span><span class="grow">ยังไม่ตรวจ<span class="sub">ซอย 3</span></span><button class="btn btn-ghost" style="height:36px">{i:nav}นำทาง</button></div></div>
+  <div class="m-section">บ้านในโซน</div>
+  <div class="group">
+    <div class="row"><span class="house-badge">110/55</span><span class="grow">ตรวจแล้ว<span class="sub">21:14</span></span><span class="chip ok"><span class="dot"></span>ผ่าน</span></div>
+    <div class="row"><span class="house-badge">110/58</span><span class="grow">ยังไม่ตรวจ<span class="sub">ซอย 3</span></span>{chev}</div>
+    <div class="row"><span class="house-badge">110/61</span><span class="grow">ตู้ไม่ออนไลน์<span class="sub">ตรวจไม่ได้ช่วงนี้</span></span><span class="chip bad">ออฟไลน์</span></div>
+  </div>
+</phone>
+
+<phone code="O01-b" name="หน้าหลัก" st="SOS เข้า" t="หน้าหลัก" tabs="officer:0:2">
+  <div class="card" style="margin-top:56px;padding:16px;display:grid;gap:10px;background:#9e2227;color:#fff;box-shadow:none">
+    <div style="display:flex;gap:8px;align-items:center">{i:siren}<b style="font-size:17px">SOS · บ้านเลขที่ 110/55</b></div>
+    <span style="font-size:14px;opacity:.85">หมู่บ้านลำลูกกาวิลล์ · 0:24 ที่แล้ว · ยังไม่มีคนรับ</span>
+    <button class="btn btn-white" style="height:44px">ดูและรับเรื่อง</button>
+  </div>
+  <div class="card hero-m" style="margin-top:12px;opacity:.55">
+    <div class="top"><span class="chip now">ช่วงตรวจ 21:00–21:30</span></div>
+    <h2>ตรวจแล้ว 6 จาก 10 หลัง</h2>
+  </div>
+  <button class="btn btn-primary big-btn" style="margin-top:16px;opacity:.4" disabled>{i:scan}สแกน QR หน้าตู้</button>
+  <p class="m-foot" style="text-align:center">ระหว่างมี SOS ที่ยังไม่มีคนรับ ปุ่มสแกนปิดไว้ก่อน</p>
+  <overlay><div style="position:absolute;top:56px;left:16px;right:16px;z-index:12;display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:999px;background:var(--b100);box-shadow:var(--float);font-size:13px">{i:volume}แตะเพื่อเปิดเสียงเตือน</div></overlay>
+</phone>
+
+<phone code="O01-c" name="หน้าหลัก" st="กำลังดูแล SOS" t="หน้าหลัก" tabs="officer:0">
+  <div class="card" style="margin-top:8px;padding:16px;display:grid;gap:10px;box-shadow:0 0 0 1.5px var(--sos)">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="chip bad">{i:siren}คุณกำลังดูแล SOS</span><span class="num" style="font-size:13px;color:var(--muted)">12:40</span></div>
+    <b style="font-size:18px;font-weight:600">บ้านเลขที่ 110/55</b>
+    <div style="display:flex;gap:8px"><button class="btn btn-ghost" style="height:40px;flex:1">{i:nav}นำทาง</button><button class="btn btn-primary" style="height:40px;flex:1">เปิดเรื่อง</button></div>
+  </div>
+  <div class="card hero-m" style="margin-top:12px"><div class="top"><span class="chip now">ช่วงตรวจ 21:00–21:30</span></div><h2>ตรวจแล้ว 6 จาก 10 หลัง</h2><div class="bar acc"><i style="width:60%"></i></div></div>
+</phone>
+
+<phone code="O01-d" name="หน้าหลัก" st="นอกเวลาตรวจ" t="หน้าหลัก" tabs="officer:0">
+  <div class="eyebrow">สภ.ลำลูกกา · โซน A</div>
+  <h2 class="large-title">สวัสดี ส.ต.ต. ธนา</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip">{i:clock}นอกเวลาตรวจ</span></div>
+    <h2>ช่วงถัดไป 23:00–23:30</h2>
+    <div class="meta"><span>อีก 1 ชม. 32 นาที</span><span>วันนี้ 3 ช่วง</span></div>
+  </div>
+  <button class="btn btn-primary big-btn" style="margin-top:16px;opacity:.4" disabled>{i:scan}สแกน QR หน้าตู้</button>
+  <p class="m-foot" style="text-align:center">ตรวจได้เฉพาะในเวลาตรวจของโซน</p>
+  <div class="m-section">ช่วงตรวจวันนี้</div>
+  <div class="group"><div class="row">{done}<span class="grow num">13:00–13:30</span><span class="val">10/10</span></div><div class="row">{done}<span class="grow num">21:00–21:30</span><span class="val">8/10</span></div><div class="row">{todo}<span class="grow num">23:00–23:30</span></div></div>
+</phone>
+
+<phone code="O01-e" name="หน้าหลัก" st="ตรวจครบแล้ว" t="หน้าหลัก" tabs="officer:0">
+  <div class="eyebrow">สภ.ลำลูกกา · โซน A</div>
+  <h2 class="large-title">สวัสดี ส.ต.ต. ธนา</h2>
+  <div class="card hero-m">
+    <div class="top"><span class="chip ok">{i:check}ตรวจครบแล้ว</span><span class="chip now">21:00–21:30</span></div>
+    <h2>ครบ <span class="num">10</span> หลังในช่วงนี้</h2>
+    <div class="bar"><i style="width:100%;background:var(--ok)"></i></div>
+    <div class="meta"><span>เสร็จ 21:26</span><span>ตู้เข้าพักแล้ว</span></div>
+  </div>
+  <div class="m-section">บ้านในโซน</div>
+  <div class="group"><div class="row"><span class="house-badge">110/55</span><span class="grow">ตรวจแล้ว<span class="sub">21:14</span></span><span class="chip ok">ผ่าน</span></div><div class="row"><span class="house-badge">110/57</span><span class="grow">ตรวจแล้ว<span class="sub">21:19</span></span><span class="chip ok">ผ่าน</span></div></div>
+</phone>
+
+<phone code="O01-N" name="หน้าหลัก" st="ธีมกลางคืน · ตามปุ่มธีมมุมขวาบน" t="หน้าหลัก" tabs="officer:0">
+  <div class="eyebrow">สภ.ลำลูกกา · โซน A</div>
+  <h2 class="large-title">สวัสดี ส.ต.ต. ธนา</h2>
+  <div class="card hero-m"><div class="top"><span class="chip now">{i:clock}ช่วงตรวจ 23:00–23:30</span></div><h2>ตรวจแล้ว <span class="num">2</span> จาก <span class="num">10</span> หลัง</h2><div class="bar acc"><i style="width:20%"></i></div><div class="meta"><span>เหลือเวลา 22 นาที</span></div></div>
+  <div style="display:grid;gap:4px;margin-top:16px"><button class="btn btn-primary big-btn">{i:scan}สแกน QR หน้าตู้</button></div>
+  <div class="m-section">หลังถัดไป</div>
+  <div class="group"><div class="row"><span class="house-badge">110/57</span><span class="grow">ยังไม่ตรวจ</span><button class="btn btn-ghost" style="height:36px">{i:nav}นำทาง</button></div></div>
+</phone>
+
+<phone code="O02" name="สแกน QR หน้าตู้" full>
+  <div class="full cam">
+    <div style="display:flex;justify-content:space-between;align-items:center"><button>{i:x}</button><b>สแกน QR หน้าตู้</b><span style="width:16px"></span></div>
+    <div class="cam-view"><div class="cam-frame"><i></i></div><div class="cam-hint">เล็ง QR หน้าตู้ให้อยู่ในกรอบ</div></div>
+    <button class="btn btn-line-white big-btn">{i:keyboard}พิมพ์รหัสใต้ QR</button>
+  </div>
+</phone>
+
+<phone code="O02-b" name="พิมพ์รหัสใต้ QR" full>
+  <div class="full plain">
+    <div style="display:flex;justify-content:space-between"><button>{i:back}</button><b>พิมพ์รหัสใต้ QR</b><span style="width:16px"></span></div>
+    <div class="code-display"><span>K</span><span>7</span><span>M</span><i>–</i><span>4</span><span>Q</span><span class="cur"></span></div>
+    <div class="keypad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>{i:scan}</button><button>0</button><button>{i:back}</button></div>
+    <div class="grow"></div>
+    <button class="btn btn-primary big-btn">ถัดไป</button>
+  </div>
+</phone>
+
+<phone code="O02-c" name="ขอสิทธิ์กล้อง" full>
+  <div class="full plain"><div class="big-ico tone">{i:camera}</div><h2>ขออนุญาตใช้กล้อง</h2><p class="muted">ใช้สแกน QR หน้าตู้เท่านั้น ไม่บันทึกภาพ</p><div class="notice">{i:info}<span>ถ้าเคยกดไม่อนุญาต: เปิดการตั้งค่าเบราว์เซอร์ › สิทธิ์ของเว็บไซต์ › กล้อง</span></div><div class="grow"></div><button class="btn btn-primary big-btn">อนุญาตกล้อง</button><button class="link-btn">พิมพ์รหัสแทน</button></div>
+</phone>
+
+<phone code="O03" name="QR หน้าตู้เสียไหม" full>
+  <div class="full plain"><div class="big-ico tone-warn">{i:qr}</div><h2>QR หน้าตู้เสียหรือเปล่า</h2><p class="muted">คุณพิมพ์รหัสแทนการสแกน บอกเราหน่อยว่าทำไม จะได้แจ้งเจ้าของบ้านให้</p><div class="group"><div class="row"><span class="grow">QR ขาด / ลอก / เลือน</span>{chev}</div><div class="row"><span class="grow">QR ปกติ แต่กล้องอ่านไม่ได้</span>{chev}</div><div class="row"><span class="grow">ไม่มี QR ติดอยู่</span>{chev}</div></div></div>
+</phone>
+
+<phone code="O04" name="QR ไม่ใช่ของระบบ" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:alert}</div><h2>QR นี้ไม่ใช่ของระบบ</h2><p class="muted">อาจมีคนติด QR ปลอมทับ อย่ากดลิงก์อื่นจาก QR นี้</p><div class="notice bad">{i:flag}<span>บันทึกแล้ว และแจ้งผู้ดูแลระบบให้ตรวจสอบ</span></div><div class="grow"></div><button class="btn btn-primary big-btn">{i:keyboard}พิมพ์รหัสใต้ QR แทน</button><button class="link-btn">กลับหน้าหลัก</button></div>
+</phone>
+
+<phone code="O04-b" name="ตรวจไม่ได้" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:x}</div><h2>ตรวจตู้นี้ไม่ได้</h2><div class="group"><div class="row">{miss}<span class="grow">ตู้นี้ไม่อยู่ในโซนของคุณ<span class="sub">110/72 · โซน B</span></span></div></div><p class="muted" style="font-size:15px">สาเหตุอื่นที่เป็นไปได้: นอกเวลาตรวจ · ตู้ปิดบริการ · ตู้ไม่ออนไลน์ · ตู้ของคุณเอง</p><div class="grow"></div><button class="btn btn-primary big-btn">กลับหน้าหลัก</button></div>
+</phone>
+
+<phone code="O05" name="กำลังปลุกตู้" full>
+  <div class="full plain" style="align-items:center;text-align:center"><div class="grow"></div><div class="spinner"></div><h2>กำลังปลุกตู้</h2><p class="muted">บ้านเลขที่ 110/57 · ยืนหน้าตู้ไว้</p><div class="grow"></div><p class="muted" style="font-size:14px">ตู้จะส่งเสียงปี๊บเมื่อพร้อม</p></div>
+</phone>
+
+<phone code="O05-b" name="กำลังปลุกตู้" st="ตู้ไม่ตอบ" full>
+  <div class="full plain"><div class="big-ico tone-warn">{i:wifi-off}</div><h2>ตู้ไม่ตอบ</h2><p class="muted">รอ 60 วินาทีแล้ว ตู้อาจไม่มีเน็ตหรือไฟไม่พอ</p><div class="notice">{i:info}<span>บันทึกการมาของคุณแล้ว และแจ้งเจ้าของบ้านกับผู้ดูแลระบบว่าตู้มีปัญหา</span></div><div class="grow"></div><button class="btn btn-primary big-btn">{i:refresh}ลองอีกครั้ง</button><button class="link-btn">ไปหลังถัดไป</button></div>
+</phone>
+
+<phone code="O06" name="QR ประจำตัว" st="ครั้งที่ 1" full>
+  <div class="full qr">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:#5c5c5c">บ้านเลขที่ 110/57</span><span class="chip" style="background:#ededed;color:#1f1f1f">ครั้งที่ 1 จาก 3</span></div>
+    <h2 style="text-align:center">ยื่น QR ให้กล้องตู้</h2>
+    <div class="qr-wrap"><svg class="fakeqr" data-seed="7" style="width:248px;height:248px"></svg></div>
+    <div class="count"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#e5e5e5" stroke-width="3"/><circle cx="18" cy="18" r="15" fill="none" stroke="#1f1f1f" stroke-width="3" stroke-dasharray="94" stroke-dashoffset="30"/></svg>QR ใหม่ใน <b class="num" style="color:#1f1f1f">17</b> วินาที</div>
+    <div class="grow"></div>
+    <p style="text-align:center;font-size:15px;color:#5c5c5c">ห่างจากตู้ประมาณ 1 คืบ · ตู้อ่านผ่านจะส่งเสียงปี๊บ</p>
+  </div>
+</phone>
+
+<phone code="O06-b" name="QR ประจำตัว" st="ครั้งที่ 2" full>
+  <div class="full qr">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;color:#5c5c5c">บ้านเลขที่ 110/57</span><span class="chip warn">ครั้งที่ 2 จาก 3</span></div>
+    <div class="notice warn" style="background:#fff4e5;color:#1f1f1f">{i:alert}<span>ตู้ยังอ่านไม่ได้ ลองขยับให้ตรงกล้องและไม่สะท้อนแสง</span></div>
+    <div class="qr-wrap"><svg class="fakeqr" data-seed="19" style="width:232px;height:232px"></svg></div>
+    <div class="count"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="#e5e5e5" stroke-width="3"/><circle cx="18" cy="18" r="15" fill="none" stroke="#1f1f1f" stroke-width="3" stroke-dasharray="94" stroke-dashoffset="10"/></svg>QR ใหม่ใน <b class="num" style="color:#1f1f1f">27</b> วินาที</div>
+  </div>
+</phone>
+
+<phone code="O06-c" name="ตรวจไม่สำเร็จ" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:x}</div><h2>ตรวจไม่สำเร็จ</h2><p class="muted">ตู้อ่าน QR ประจำตัวไม่ผ่านครบ 3 ครั้ง</p><div class="notice">{i:info}<span>บันทึกการมาของคุณแล้ว ระบบแจ้งเจ้าของบ้านและผู้ดูแลระบบให้ตรวจกล้องตู้</span></div><div class="grow"></div><button class="btn btn-primary big-btn">ไปหลังถัดไป</button><button class="link-btn">กลับหน้าหลัก</button></div>
+</phone>
+
+<phone code="O06" name="QR ประจำตัว" st="ตู้อ่านผ่าน (1.2 วิ)" full>
+  <div class="full ok" style="align-items:center;text-align:center"><div class="grow"></div><div class="big-ico">{i:check}</div><h2>ตู้อ่าน QR ได้แล้ว</h2><div class="grow"></div></div>
+</phone>
+
+<phone code="O08" name="ตรวจแล้ว" full>
+  <div class="full ok">
+    <div class="meta-w">บ้านเลขที่ 110/57 · 21:19</div>
+    <div class="grow"></div>
+    <div class="big-ico">{i:check}</div>
+    <h2>กำลังบันทึกผลการตรวจ…</h2>
+    <p>ยืนหน้าตู้ไว้สักครู่</p>
+    <div class="bar" style="background:rgb(255 255 255/.2)"><i style="width:55%;background:#fff"></i></div>
+    <div class="grow"></div>
+    <button class="btn btn-white big-btn" style="opacity:.5">ไปหลังถัดไป</button>
+  </div>
+</phone>
