@@ -85,6 +85,20 @@ export class UpdateRouteDto {
   @IsOptional() @IsArray() @ArrayMaxSize(200) @IsUUID('4', { each: true }) checkpoint_ids?: string[];
 }
 
+/**
+ * พรีวิวจำนวนสแกนของวันนี้ก่อนบันทึก (D-17a · R1-E2)
+ * `exclude_route_id` = เส้นทางที่กำลังแก้ (ไม่นับซ้ำตอนพรีวิว)
+ */
+export class RoutePreviewDto {
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(7) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) days?: number[];
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0.5) @Max(12) every_h?: number;
+  @IsOptional() @Matches(TIME) from?: string;
+  @IsOptional() @Matches(TIME_OR_24) to?: string;
+  /** ไม่ส่ง = ทุกจุดที่ยังใช้งาน */
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @IsUUID('4', { each: true }) checkpoint_ids?: string[];
+  @IsOptional() @IsUUID('4') exclude_route_id?: string;
+}
+
 /** ล็อกอินบนเครื่องกลาง (D-19) — แตะชื่อยาม + รหัส ไม่ใช้เบอร์ */
 export class SharedDeviceSigninDto {
   /** user_id ของยาม (รูปแบบ U-xxxx ของระบบ) */

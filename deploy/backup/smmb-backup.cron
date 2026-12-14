@@ -1,0 +1,3 @@
+MAILTO=""
+# /etc/cron.d/smmb-backup — env ต้องเป็นรูปแบบ shell ที่เชื่อถือได้
+10 3 * * * root set -a; . /etc/smmb/backup.env; set +a; /bin/bash /opt/smmb/deploy/backup/smmb-backup.sh >> /var/log/smmb-backup.log 2>&1

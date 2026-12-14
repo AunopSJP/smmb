@@ -4,10 +4,11 @@ import { AppError } from '../common/http-exception.filter.js';
 import { PG_POOL } from '../db/db.module.js';
 import { NotificationService } from '../push/notification.service.js';
 import { CodeAttempts } from '../rate-limit/code-attempts.js';
-import { currentRound, currentRoundsForCheckpoint, nextRound, type RoundSchedule, type RouteScheduleEntry } from './rounds.js';
+import { currentRoundsForCheckpoint, type RoundSchedule, type RouteScheduleEntry } from './rounds.js';
 import { judgeScan, isAnomalousTravel, distanceM, type ScanReason } from './judge.js';
 import { GUARD_SITES_SQL, isAssigned } from './tour-scope.js';
 import { roundJson, scheduleOf, type CheckpointRow, type QrRow, type SiteRow } from './tour.types.js';
+import { activePassedSet, activeProgress, routesState, siteRoutes } from './tour-route-state.js';
 import { ScanDto } from './tour.dto.js';
 import { managerUserIds } from './tour-manager.service.js';
 import { TourShiftService } from './tour-shift.service.js';
@@ -240,13 +241,16 @@ export class TourScanService {
     const now = new Date();
     return Promise.all(
       rows.map(async (s) => {
-        const round = currentRound(scheduleOf(s), now);
+        // D-17 · E2-b: รอบและความคืบหน้าคิดรวมทุกเส้นทางที่กำลังอยู่ในรอบ
+        const state = routesState(await siteRoutes(this.pool, s), now);
         return {
           id: s.tour_site_id,
           name: s.name,
-          progress: round ? await this.progress(s.tour_site_id, round.start, round.end) : { done: 0, total: await this.total(s.tour_site_id) },
-          current_round: roundJson(round),
-          next_round: roundJson(nextRound(scheduleOf(s), now)),
+          progress: state.current
+            ? await activeProgress(this.pool, s.tour_site_id, state.active)
+            : { done: 0, total: await this.total(s.tour_site_id) },
+          current_round: roundJson(state.current),
+          next_round: roundJson(state.next),
         };
       }),
     );
@@ -261,24 +265,25 @@ export class TourScanService {
     const s = rows[0];
     if (!s) throw new NotFoundException();
     const now = new Date();
-    const round = currentRound(scheduleOf(s), now);
-    const { rows: points } = await this.pool.query<CheckpointRow & { done: boolean; has_issue: boolean }>(
+    const state = routesState(await siteRoutes(this.pool, s), now);
+    const passed = await activePassedSet(this.pool, siteId, state.active);
+    const { rows: points } = await this.pool.query<CheckpointRow & { has_issue: boolean }>(
       `SELECT c.*,
-         EXISTS (SELECT 1 FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id
-                 AND l.result IN ('pass', 'pass_no_gps') AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
          EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue
        FROM app.tour_checkpoint_tb c
        WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL ORDER BY c.name`,
-      [siteId, round?.start ?? null, round?.end ?? null],
+      [siteId],
     );
     return {
       id: s.tour_site_id,
       name: s.name,
       center: { lat: s.center_lat, lng: s.center_lng },
       radius_m: s.radius_m,
-      progress: round ? await this.progress(siteId, round.start, round.end) : { done: 0, total: points.length },
-      current_round: roundJson(round),
-      next_round: roundJson(nextRound(scheduleOf(s), now)),
+      progress: state.current
+        ? await activeProgress(this.pool, siteId, state.active)
+        : { done: 0, total: points.length },
+      current_round: roundJson(state.current),
+      next_round: roundJson(state.next),
       checkpoints: points.map((p) => ({
         id: p.tour_checkpoint_id,
         name: p.name,
@@ -287,7 +292,7 @@ export class TourScanService {
         lng: p.lng,
         radius_m: p.radius_m,
         is_indoor: p.is_indoor,
-        status: p.done ? 'done' : p.has_issue ? 'issue' : 'todo',
+        status: passed.has(p.tour_checkpoint_id) ? 'done' : p.has_issue ? 'issue' : 'todo',
       })),
     };
   }

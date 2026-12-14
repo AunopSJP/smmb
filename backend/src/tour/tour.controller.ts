@@ -27,6 +27,7 @@ import {
   OwnerSignupDto,
   ReportIssueDto,
   ResetRequestDto,
+  RoutePreviewDto,
   ScanDto,
   SharedDeviceSigninDto,
   SharedDeviceToggleDto,
@@ -355,6 +356,13 @@ export class TourController {
   @Post('sites/:id/routes')
   createRoute(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: CreateRouteDto) {
     return this.sites.createRoute(auth.userId, id, dto);
+  }
+
+  /** พรีวิว "วันนี้ต้องสแกนรวมกี่ครั้ง" ก่อนบันทึก (D-17a · R1-E2) */
+  @RequireRole('site_owner')
+  @Post('sites/:id/rounds-preview')
+  previewRoute(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: RoutePreviewDto) {
+    return this.sites.previewRoute(auth.userId, id, dto);
   }
 
   @RequireRole('site_owner')

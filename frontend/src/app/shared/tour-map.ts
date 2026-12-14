@@ -13,10 +13,18 @@ export interface TourMapPoint {
   status: 'todo' | 'done' | 'issue';
 }
 
+/** วงพื้นที่ที่กำลังเลือก (เข้าหลายเส้นทาง) — D-17a */
+export interface TourMapArea {
+  lat: number;
+  lng: number;
+  radius_m: number;
+}
+
 /**
  * แผนที่จริงของแพ็กเกจจุดตรวจ (Leaflet + tile proxy เดิม)
  * - วงขอบเขตสถานที่ + หมุดจุดตรวจสีตามสถานะ
  * - `editable` = แตะแผนที่เพื่อส่งพิกัดออกไป (P04 ใช้ปักจุด)
+ * - `selectMode` = โหมดเลือกจุดเข้าหลายเส้นทาง: แตะแผนที่ = วางวง, แตะหมุด = เลือก/ไม่เลือก
  * - ไม่ใช้ภาพดาวเทียม/ผังภาพ ตามข้อตกลง 2026-12-11
  */
 @Component({
@@ -32,6 +40,9 @@ export interface TourMapPoint {
     ></div>
     @if (editable()) {
       <p class="muted small">{{ i18n.t({ th: 'แตะบนแผนที่เพื่อใช้ตำแหน่งนั้น', en: 'Tap the map to use that location' }) }}</p>
+    }
+    @if (selectMode()) {
+      <p class="muted small">{{ i18n.t({ th: 'แตะแผนที่เพื่อวางวงเลือกจุด · แตะหมุดเพื่อเลือก/ไม่เลือกทีละจุด', en: 'Tap the map to place a selection circle · tap a pin to toggle it' }) }}</p>
     }
   `,
   styles: `
@@ -68,6 +79,15 @@ export interface TourMapPoint {
       border: 2px dashed var(--brand, #9a2f36);
       background: color-mix(in srgb, var(--brand, #9a2f36) 8%, transparent);
     }
+    :host ::ng-deep .tour-pin.sel {
+      box-shadow: 0 0 0 4px var(--brand, #9a2f36), 0 2px 6px rgb(0 0 0 / 35%);
+      inline-size: 26px;
+      block-size: 26px;
+    }
+    :host ::ng-deep .tour-area {
+      border: 2px solid var(--brand, #9a2f36);
+      background: color-mix(in srgb, var(--brand, #9a2f36) 14%, transparent);
+    }
   `,
 })
 export class TourMap {
@@ -80,13 +100,24 @@ export class TourMap {
   readonly checkpoints = input<TourMapPoint[]>([]);
   readonly editable = input(false);
   readonly height = input(300);
+  /** โหมดเลือกจุดเข้าหลายเส้นทาง (D-17a) — แตะแผนที่ = วางวง */
+  readonly selectMode = input(false);
+  /** หมุดที่เลือกอยู่ — แสดงวงแหวนรอบหมุด */
+  readonly selectedIds = input<string[]>([]);
+  /** วงพื้นที่ที่กำลังเลือก (วาดทับบนแผนที่) */
+  readonly area = input<TourMapArea | null>(null);
 
   /** แตะแผนที่ (เฉพาะ editable) — พิกัดถูกปัด 6 ตำแหน่ง */
   readonly pointPicked = output<LatLng>();
+  /** แตะแผนที่ในโหมดเลือกจุด — จุดศูนย์กลางของวง */
+  readonly areaPicked = output<LatLng>();
+  /** แตะหมุดในโหมดเลือกจุด */
+  readonly pointClicked = output<string>();
 
   private L: typeof Leaflet | null = null;
   private map: Leaflet.Map | null = null;
   private circle: Leaflet.Circle | null = null;
+  private areaCircle: Leaflet.Circle | null = null;
   private layer: Leaflet.LayerGroup | null = null;
   private resize: ResizeObserver | null = null;
   private destroyed = false;
@@ -98,7 +129,9 @@ export class TourMap {
       const center = this.center();
       const radius = this.radius();
       const points = this.checkpoints();
-      this.sync(center, radius, points);
+      const selected = this.selectedIds();
+      const area = this.area();
+      this.sync(center, radius, points, selected, area);
     });
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
@@ -107,6 +140,7 @@ export class TourMap {
       this.map?.remove();
       this.map = null;
       this.circle = null;
+      this.areaCircle = null;
       this.layer = null;
     });
   }
@@ -125,9 +159,13 @@ export class TourMap {
       map.on('click', (e: Leaflet.LeafletMouseEvent) => {
         this.pointPicked.emit({ lat: Math.round(e.latlng.lat * 1e6) / 1e6, lng: Math.round(e.latlng.lng * 1e6) / 1e6 });
       });
+    } else if (this.selectMode()) {
+      map.on('click', (e: Leaflet.LeafletMouseEvent) => {
+        this.areaPicked.emit({ lat: Math.round(e.latlng.lat * 1e6) / 1e6, lng: Math.round(e.latlng.lng * 1e6) / 1e6 });
+      });
     }
     this.map = map;
-    this.sync(this.center(), this.radius(), this.checkpoints());
+    this.sync(this.center(), this.radius(), this.checkpoints(), this.selectedIds(), this.area());
     this.resize = new ResizeObserver(() => {
       if (this.host().nativeElement.clientWidth > 0) this.map?.invalidateSize();
     });
@@ -137,7 +175,13 @@ export class TourMap {
     }, 200);
   }
 
-  private sync(center: LatLng, radius: number, points: TourMapPoint[]): void {
+  private sync(
+    center: LatLng,
+    radius: number,
+    points: TourMapPoint[],
+    selected: string[],
+    area: TourMapArea | null,
+  ): void {
     const L = this.L;
     const map = this.map;
     if (!L || !map) return;
@@ -153,18 +197,31 @@ export class TourMap {
       this.circle.setRadius(radius);
     }
 
+    if (area) {
+      if (!this.areaCircle) {
+        this.areaCircle = L.circle([area.lat, area.lng], { radius: area.radius_m, className: 'tour-area', interactive: false }).addTo(map);
+      } else {
+        this.areaCircle.setLatLng([area.lat, area.lng]);
+        this.areaCircle.setRadius(area.radius_m);
+      }
+    } else if (this.areaCircle) {
+      this.areaCircle.remove();
+      this.areaCircle = null;
+    }
+
     this.layer?.remove();
     this.layer = L.layerGroup().addTo(map);
     for (const p of points) {
       const icon = L.divIcon({
         className: '',
-        html: `<div class="tour-pin ${p.status}"></div>`,
+        html: `<div class="tour-pin ${p.status}${selected.includes(p.id) ? ' sel' : ''}"></div>`,
         iconSize: [22, 22],
         iconAnchor: [11, 11],
       });
-      L.marker([p.lat, p.lng], { icon, keyboard: false, title: p.name })
+      const marker = L.marker([p.lat, p.lng], { icon, keyboard: false, title: p.name })
         .bindTooltip(p.name, { direction: 'top', offset: [0, -8] })
         .addTo(this.layer);
+      marker.on('click', () => this.pointClicked.emit(p.id));
     }
 
     const bounds = L.latLng(center.lat, center.lng).toBounds(radius * 2);

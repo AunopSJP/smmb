@@ -1,0 +1,21 @@
+# /etc/systemd/system/smmb-backend-staging.service — PORT ห้ามซ้ำ prod เช่น 3101
+[Unit]
+Description=SMMB backend staging (NestJS)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+User=smmb
+WorkingDirectory=/smmb-staging/backend
+EnvironmentFile=/smmb-staging/.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

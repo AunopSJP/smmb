@@ -15,7 +15,7 @@ async function signInOwner(page: Page): Promise<void> {
 }
 
 /** สมัครเจ้าของสถานที่ผ่าน API (pending) แล้วอนุมัติผ่านแอดมินถ้าขอ */
-async function newSiteOwner(page: Page, approve: boolean): Promise<{ phone: string; password: string }> {
+async function newSiteOwner(page: Page, approve: boolean): Promise<{ id: string; phone: string; password: string }> {
   const phone = newPhone();
   const terms = (await (await page.request.get('/api/v1/terms/current?scope=tour')).json()).version as string;
   const signup = await page.request.post('/api/v1/tour/owner-signup', {
@@ -32,13 +32,21 @@ async function newSiteOwner(page: Page, approve: boolean): Promise<{ phone: stri
   }
   const login = await page.request.post('/api/v1/auth/signin', { data: { phone, password: PASSWORD } });
   expect(login.ok()).toBeTruthy();
-  const body = (await login.json()) as { data?: { terms_update_required?: boolean } };
+  const body = (await login.json()) as { data?: { id?: string; terms_update_required?: boolean } };
   if (body.data?.terms_update_required) {
     const global = (await (await page.request.get('/api/v1/terms/current')).json()).version as string;
     const accepted = await page.request.post('/api/v1/me/terms', { data: { terms_version: global } });
     expect(accepted.ok()).toBeTruthy();
   }
-  return { phone, password: PASSWORD };
+  return { id: body.data?.id ?? '', phone, password: PASSWORD };
+}
+
+/** มอบแพ็กจุดตรวจ Pro ผ่านแอดมิน (D-20 · R1-F3) */
+async function makePro(userId: string): Promise<void> {
+  const admin = await adminApi();
+  const res = await admin.put(`/api/v1/admin/users/${userId}/plan`, { data: { plan_code: 'tour_pro' } });
+  expect(res.ok(), `set plan ${res.status()} ${await res.text()}`).toBeTruthy();
+  await admin.dispose();
 }
 
 test('P00 รออนุมัติ: บอกสถานะและไม่ให้เข้าใช้งานก่อนอนุมัติ', async ({ page }) => {
@@ -116,4 +124,81 @@ test('สถานที่เดโม: แผนที่ จุดตรว�
   await expect(page.getByText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/).first()).toBeVisible();
   await page.goto('/site/guards');
   await expect(page.getByText('0856789012')).toBeVisible();
+});
+
+test('P04 รอบตรวจ: แพ็กฟรีล็อกที่ 1 เส้นทาง (R1-E2)', async ({ page }) => {
+  await newSiteOwner(page, true);
+  await page.goto('/site');
+  await page.getByRole('link', { name: 'เพิ่มสถานที่' }).click();
+  await page.getByLabel('ชื่อสถานที่').fill('คลังฟรี E2');
+  await page.getByLabel('ละติจูด').fill('13.7563');
+  await page.getByLabel('ลองจิจูด').fill('100.5018');
+  await page.getByLabel('รัศมีขอบเขต (เมตร)').fill('300');
+  await page.getByRole('button', { name: 'บันทึก' }).click();
+  await expect(page).toHaveURL(/\/site\/s\/[0-9a-f-]+/);
+  await page.getByRole('link', { name: 'แก้ไข' }).click();
+  await page.getByRole('tab', { name: 'รอบตรวจ' }).click();
+  await expect(page.getByTestId('route-editor')).toBeVisible();
+  await expect(page.getByTestId('route-save-single')).toBeVisible();
+  await expect(page.getByTestId('route-locked')).toBeVisible();
+  await expect(page.getByTestId('route-split')).toHaveCount(0);
+});
+
+test('P04 รอบตรวจ: แยกหลายเส้นทาง + เทมเพลต + เลือกจุด + พรีวิว + เตือนจุดตกหล่น (R1-E2)', async ({ page }) => {
+  const owner = await newSiteOwner(page, true);
+  await makePro(owner.id);
+
+  await page.goto('/site');
+  await page.getByRole('link', { name: 'เพิ่มสถานที่' }).click();
+  await page.getByLabel('ชื่อสถานที่').fill('คลังหลายเส้นทาง E2');
+  await page.getByLabel('ละติจูด').fill('13.7563');
+  await page.getByLabel('ลองจิจูด').fill('100.5018');
+  await page.getByLabel('รัศมีขอบเขต (เมตร)').fill('300');
+  await page.getByRole('button', { name: 'บันทึก' }).click();
+  await expect(page).toHaveURL(/\/site\/s\/[0-9a-f-]+/);
+  const siteId = page.url().match(/\/site\/s\/([0-9a-f-]+)/)![1]!;
+
+  for (const [name, lat] of [
+    ['ประตูหน้า E2', 13.7565],
+    ['ประตูหลัง E2', 13.7567],
+  ] as const) {
+    const cp = await page.request.post(`/api/v1/tour/sites/${siteId}/checkpoints`, { data: { name, lat, lng: 100.5018 } });
+    expect(cp.ok(), `checkpoint ${cp.status()}`).toBeTruthy();
+  }
+
+  await page.getByRole('link', { name: 'แก้ไข' }).click();
+  await page.getByRole('tab', { name: 'รอบตรวจ' }).click();
+
+  // เส้นทางเดียว → ปุ่มแยกเส้นทาง
+  await expect(page.getByTestId('route-split')).toBeVisible();
+  await page.getByTestId('route-split').click();
+  await expect(page.getByTestId('route-list')).toBeVisible();
+  await expect(page.getByTestId('route-card')).toHaveCount(1);
+
+  // เพิ่มเส้นทาง + ใช้เทมเพลตกลางคืน + เลือกจุดแค่จุดเดียว
+  await page.getByTestId('route-add').click();
+  await expect(page.getByTestId('route-new')).toBeVisible();
+  await page.getByTestId('route-name').fill('กลางคืน');
+  await page.getByTestId('route-template-night').click();
+  const points = page.getByTestId('route-points');
+  await points.getByRole('checkbox').nth(1).uncheck();
+
+  // พรีวิวจำนวนสแกนของวันนี้ต้องขึ้น
+  await expect(page.getByTestId('route-preview')).toBeVisible();
+  await expect(page.getByTestId('route-preview')).toContainText('วันนี้ต้องสแกนรวม');
+
+  await page.getByTestId('route-save').click();
+  await expect(page.getByTestId('route-card')).toHaveCount(2);
+  await expect(page.getByText('กลางคืน')).toBeVisible();
+
+  // แก้เส้นทางหลักให้ไม่มีจุด → จุดที่เหลือตกหล่นและต้องมีคำเตือน
+  await page.getByTestId('route-card').first().getByRole('button', { name: 'แก้ไข' }).click();
+  await page.getByTestId('route-edit').getByRole('button', { name: 'ไม่เลือกเลย' }).click();
+  await page.getByTestId('route-save').click();
+  await expect(page.getByTestId('route-orphans')).toBeVisible();
+  await expect(page.getByTestId('route-orphans')).toContainText('จุดที่ยังไม่อยู่ในเส้นทางไหน');
+
+  // เพิ่มจุดกลับเข้าเส้นทางหลัก → คำเตือนหาย
+  await page.getByRole('button', { name: 'เพิ่มเข้าเส้นทางหลัก' }).click();
+  await expect(page.getByTestId('route-orphans')).toHaveCount(0);
 });
