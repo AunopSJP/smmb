@@ -11,6 +11,7 @@ import { PageHeader } from '../../shared/page-header';
   selector: 'app-invite-landing',
   imports: [PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'คำชวนเป็นยาม', en: 'Guard invite' })" />
     <div class="stack">
@@ -109,7 +110,10 @@ export class InviteLanding implements OnInit {
       });
       const me = await this.session.signin(out.phone, this.password()).catch(() => null);
       if (!me) await this.router.navigate(['/auth/signin'], { queryParams: { next: '/guard' } });
-      else await this.router.navigate(['/guard']);
+      else if (me.ok && 'me' in me && me.me.terms_update_required) {
+        // บัญชีใหม่ยังไม่เคยยอมรับข้อตกลงกลาง → อ่าน/ยอมรับก่อน แล้วกลับมาหน้ายาม
+        await this.router.navigate(['/auth/terms'], { queryParams: { update: 1, returnTo: '/guard' } });
+      } else await this.router.navigate(['/guard']);
     } catch (err) {
       const e = apiError(err);
       this.error2.set(

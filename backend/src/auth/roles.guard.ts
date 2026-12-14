@@ -56,6 +56,15 @@ export class RolesGuard implements CanActivate {
     if (!req.auth) throw new NotFoundException(); // route public ที่ติด RequireRole = ตั้งค่าผิด → ปิดไว้
     const access = await this.access.load(req.auth.userId);
     checkRoles(required, access);
+    // แอดมินต้องล็อกอินผ่าน passkey (D-36) — session จากรหัสผ่านอย่างเดียวเข้า /admin/* ไม่ได้
+    if (
+      required.includes('admin') &&
+      access.roles.has('admin') &&
+      this.config.get('PASSKEY_ENFORCE', { infer: true }) &&
+      req.auth.adminSession !== true
+    ) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'PASSKEY_REQUIRED', 'sign in with a passkey to use admin features');
+    }
     const skipPush = this.config.get('SKIP_PUSH_REQUIRED', { infer: true });
     if (!skipPush && needsPush(required, access) && !(await this.access.hasActivePush(req.auth.userId))) {
       throw new AppError(HttpStatus.FORBIDDEN, 'PUSH_REQUIRED', 'turn on notifications to use officer features');

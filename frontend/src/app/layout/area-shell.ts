@@ -7,14 +7,14 @@ import { I18n, type Tr } from '../core/i18n';
 import { ToastHost } from '../core/toast';
 import { AREA_LABEL, screen, TABS, type Area } from '../screens/registry';
 import { DisplaySettings, type Theme } from '../core/display-settings';
-import { Icon, type IconName } from '../shared/icon';
 import { TabBar } from '../shared/tab-bar';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { screenUrl } from '../screens/registry';
 import { Session } from '../core/session';
 import { SosBanner } from '../shared/sos-banner';
 import { initialOf } from '../core/admin-log-text';
-import { RouterLinkActive } from '@angular/router';
+import type { IconName } from '../shared/icon';
+import { AdminShell } from './admin-shell';
 
 /** เมนูข้างของแอดมินบนจอคอม — จัดกลุ่มตามงาน · เมนูที่มี `children` กางเป็นเมนูย่อยได้ (ลิงก์ไปหน้าเดียวกันพร้อมตัวกรอง) */
 interface NavItem {
@@ -126,105 +126,11 @@ const MOCK_SCREENS = new Set<string>();
  */
 @Component({
   selector: 'app-area-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TabBar, ToastHost, Icon, ConfirmDialog, SosBanner],
+  imports: [RouterOutlet, RouterLink, TabBar, ToastHost, ConfirmDialog, SosBanner, AdminShell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="frame" [class.admin-layout]="isAdmin" [class.auth-layout]="frameArea() === 'auth'" [class.nav-mini]="mini()" [attr.data-area]="frameArea()">
+    <div class="frame" [class.admin-layout]="isAdmin" [class.auth-layout]="frameArea() === 'auth'" [attr.data-area]="frameArea()">
       <button type="button" class="skip-link" (click)="skipToMain()">{{ i18n.t({ th: 'ข้ามไปเนื้อหา', en: 'Skip to content' }) }}</button>
-      @if (isAdmin) {
-        <aside class="side" [class.mini]="mini()" [attr.aria-label]="i18n.t({ th: 'เมนูแอดมิน', en: 'Admin menu' })">
-          <div class="brand">
-            <img class="logo" src="icons/v2/icon-96x96.png" width="38" height="38" alt="" />
-            <span class="name">Smart Mailbox<small>{{ i18n.t({ th: 'ศูนย์ควบคุมแอดมิน', en: 'Admin console' }) }}</small></span>
-            <button type="button" class="collapse" (click)="toggleMini()" [attr.aria-expanded]="!mini()"
-              [attr.aria-label]="mini() ? i18n.t({ th: 'ขยายเมนู', en: 'Expand menu' }) : i18n.t({ th: 'ย่อเมนู', en: 'Collapse menu' })"
-              [attr.title]="mini() ? i18n.t({ th: 'ขยายเมนู', en: 'Expand menu' }) : i18n.t({ th: 'ย่อเมนู', en: 'Collapse menu' })">
-              <app-icon [name]="mini() ? 'chevronRight' : 'chevronLeft'" [size]="18" />
-            </button>
-          </div>
-          <div class="theme-switch" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
-            @for (t of adminThemes; track t.v) {
-              <button type="button" [attr.aria-pressed]="display.theme() === t.v" [attr.title]="i18n.t(t.label)" (click)="setTheme(t.v)">
-                <app-icon [name]="t.icon" [size]="16" />
-                <span class="sr-only">{{ i18n.t(t.label) }}</span>
-              </button>
-            }
-          </div>
-          <nav class="nav flex flex-col gap-[2px]">
-            @if (!mini()) {
-              <label class="nav-search">
-                <app-icon name="search" [size]="16" />
-                <input
-                  type="search"
-                  [value]="navQuery()"
-                  (input)="navQuery.set($any($event.target).value)"
-                  [placeholder]="i18n.t({ th: 'ค้นหาเมนู…', en: 'Find a menu…' })"
-                  [attr.aria-label]="i18n.t({ th: 'ค้นหาเมนูแอดมิน', en: 'Search admin menu' })"
-                />
-                @if (navQuery()) {
-                  <button type="button" class="clear" (click)="navQuery.set('')" [attr.aria-label]="i18n.t({ th: 'ล้างคำค้น', en: 'Clear search' })">×</button>
-                }
-              </label>
-            }
-            @for (g of adminGroups(); track g.id) {
-              @if (mini()) {
-                <hr class="sep m-[10px_8px]" />
-              } @else {
-                <button type="button" class="group" (click)="toggleGroup(g.id)" [attr.aria-expanded]="!groupClosed(g.id)">
-                  <span>{{ i18n.t(g.title) }}</span>
-                  <app-icon class="caret" [class.down]="!groupClosed(g.id)" name="chevronRight" [size]="14" />
-                </button>
-              }
-              @if (mini() || navQuery() || !groupClosed(g.id)) {
-                @for (it of g.items; track it.code + it.label.en) {
-                  <div class="item" [class.within]="within(it)" [class.easy-hide]="g.id === 'system' && it.code !== 'display'">
-                    <a [routerLink]="it.path ?? url(it.code)" routerLinkActive="active"
-                      [routerLinkActiveOptions]="{ paths: it.code === 'D01' ? 'exact' : 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
-                      [attr.title]="i18n.t(it.label)" (click)="it.children && openItem(it)">
-                      <app-icon [name]="it.icon" [size]="18" />
-                      <span class="lbl" [attr.title]="i18n.t(it.label)">{{ i18n.t(it.label) }}</span>
-                      @if (badges()[it.code]; as n) {
-                        <b class="count" [class.hot]="it.code === 'D03'" [attr.aria-label]="n + ' ' + i18n.t({ th: 'รายการรอจัดการ', en: 'items waiting' })">{{ n > 99 ? '99+' : n }}</b>
-                      }
-                    </a>
-                    @if (it.children && !mini()) {
-                      <button type="button" class="twisty" (click)="toggleItem(it)" [attr.aria-expanded]="expanded(it)"
-                        [attr.aria-label]="(expanded(it) ? i18n.t({ th: 'ซ่อนเมนูย่อย ', en: 'Hide submenu ' }) : i18n.t({ th: 'แสดงเมนูย่อย ', en: 'Show submenu ' })) + i18n.t(it.label)">
-                        <app-icon class="caret" [class.down]="expanded(it)" name="chevronRight" [size]="14" />
-                      </button>
-                    }
-                  </div>
-                  @if (it.children && !mini() && (expanded(it) || navQuery())) {
-                    <div class="sub">
-                      @for (c of it.children; track c.label.en) {
-                        <a [routerLink]="url(c.code)" [queryParams]="c.query ?? null" [class.active]="childActive(c)" [attr.aria-current]="childActive(c) ? 'page' : null">
-                          <span class="lbl" [attr.title]="i18n.t(c.label)">{{ i18n.t(c.label) }}</span>
-                          @if (!c.query && c.code !== it.code && badges()[c.code]; as n) {
-                            <b class="count">{{ n > 99 ? '99+' : n }}</b>
-                          }
-                        </a>
-                      }
-                    </div>
-                  }
-                }
-              }
-            }
-          </nav>
-          @if (!mini() && !adminGroups().length) {
-            <p class="nav-empty">{{ i18n.t({ th: 'ไม่พบเมนูที่ค้นหา', en: 'No menus match' }) }}</p>
-          }
-          <div class="me">
-            <span class="avatar [display:grid] [place-items:center] flex-none [inline-size:36px] [block-size:36px] rounded-[50%] bg-brand-light text-brand-dark" aria-hidden="true" [attr.title]="mini() ? (session.me()?.display_name ?? '') : null">{{ initial() }}</span>
-            <span class="who">
-              <strong [attr.title]="session.me()?.display_name ?? ''">{{ session.me()?.display_name ?? '' }}</strong>
-              <small>{{ i18n.t({ th: 'แอดมิน', en: 'Admin' }) }}</small>
-            </span>
-            <button type="button" class="out" (click)="signout()" [attr.aria-label]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })" [attr.title]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })">
-              <app-icon name="signout" [size]="18" />
-            </button>
-          </div>
-        </aside>
-      }
       @if (mock()) {
         <a class="demo text-center! [font-size:var(--fs-xs)] p-[4px_16px]" routerLink="/demo">
           {{ i18n.t({ th: 'ต้นแบบ · ข้อมูลจำลอง', en: 'Prototype · sample data' }) }} · {{ i18n.t(areaLabel()) }}
@@ -234,16 +140,20 @@ const MOCK_SCREENS = new Set<string>();
       @if (area === 'officer' || area === 'head') {
         <app-sos-banner [head]="area === 'head'" />
       }
-      <main id="main-content" tabindex="-1" [class.full]="fullscreen()">
-        <router-outlet />
-      </main>
-      <app-toast />
-      <app-confirm-dialog />
-      @if (tabs(); as t) {
-        @if (!hideTabs()) {
-          <app-tab-bar [tabs]="t" [force]="forceTab()" />
+      @if (isAdmin) {
+        <app-admin-shell />
+      } @else {
+        <main id="main-content" tabindex="-1" [class.full]="fullscreen()">
+          <router-outlet />
+        </main>
+        @if (tabs(); as t) {
+          @if (!hideTabs()) {
+            <app-tab-bar [tabs]="t" [force]="forceTab()" />
+          }
         }
       }
+      <app-toast />
+      <app-confirm-dialog />
     </div>
   `,
   styles: `
@@ -282,48 +192,6 @@ const MOCK_SCREENS = new Set<string>();
     }
     .side {
       display: none;
-    }
-    @media (min-width: 1024px) {
-      .admin-layout {
-        display: grid;
-        grid-template-columns: 240px minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-        align-items: start;
-      }
-      .admin-layout {
-        grid-template-columns: 264px minmax(0, 1fr);
-      }
-      .admin-layout.nav-mini {
-        grid-template-columns: 72px minmax(0, 1fr);
-      }
-      .admin-layout.nav-mini main {
-        max-inline-size: 1560px;
-      }
-      .admin-layout .side {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        grid-row: 1 / span 3;
-        position: sticky;
-        inset-block-start: 0;
-        block-size: 100dvh;
-        overflow-y: auto;
-        padding: 20px 14px 14px;
-        background: var(--surface);
-        border-inline-end: 1px solid var(--line-strong, var(--line));
-      }
-      .admin-layout main {
-        max-inline-size: 1360px;
-        margin-inline: 0;
-        padding: 12px clamp(28px, 3.2vw, 56px) 64px;
-        grid-column: 2;
-      }
-      .admin-layout app-tab-bar {
-        display: none;
-      }
-      .admin-layout app-toast {
-        grid-column: 2;
-      }
     }
     /* ต้องอยู่นอก @media — เจ้าหน้าที่ใช้มือถือเป็นหลัก */
     .brand {
@@ -610,13 +478,6 @@ const MOCK_SCREENS = new Set<string>();
     /* หน้าลูกเต็มความสูง: อยู่ใน styles.css (สไตล์ของ component นี้ไปไม่ถึงหน้าลูก) */
     app-tab-bar {
       inline-size: 100%;
-      max-inline-size: var(--content-w, 640px);
-      margin-inline: auto;
-      border-radius: var(--radius) var(--radius) 0 0;
-      overflow: hidden;
-      position: sticky;
-      inset-block-end: 0;
-      z-index: 2;
     }
     @media (max-width: 1023px) {
       main {

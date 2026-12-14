@@ -5,7 +5,7 @@ import { isPgError, PG_CHECK_VIOLATION, type Db } from '../db/tx.js';
 import { PasswordService } from './password.service.js';
 import { SessionService } from './session.service.js';
 
-export type Role = 'admin' | 'owner' | 'officer' | 'technician' | 'site_owner' | 'guard';
+export type Role = 'admin' | 'owner' | 'officer' | 'technician' | 'site_owner' | 'guard' | 'tour_manager';
 
 export const adminExclusive = () =>
   new AppError(HttpStatus.FORBIDDEN, 'ADMIN_ROLE_EXCLUSIVE', 'admin accounts cannot have other roles');
@@ -50,18 +50,26 @@ export class AccountService {
       if (isPgError(err, PG_CHECK_VIOLATION, 'admin_exclusive')) throw adminExclusive();
       throw err;
     }
-    if (role === 'owner') await this.giveDefaultPlan(db, userId);
+    if (role === 'owner' || role === 'site_owner') await this.giveDefaultPlan(db, userId);
     await this.bumpPerm(db, userId);
   }
 
-  /** ให้แพ็กเริ่มต้นถ้ายังไม่มีแพ็กที่ใช้อยู่ */
+  /** ให้แพ็กเริ่มต้นของทุกผลิตภัณฑ์ที่บัญชีมีสิทธิ์ถือ (box→owner · tour→site_owner) ถ้ายังไม่มีแพ็กที่ใช้อยู่ */
   async giveDefaultPlan(db: Db, userId: string): Promise<void> {
     await db.query(
-      `INSERT INTO app.user_plan_tb (user_id, plan_code)
-       SELECT $1, plan_code FROM app.plan_tb WHERE is_default
-       AND NOT EXISTS (
-         SELECT 1 FROM app.user_plan_tb WHERE user_id = $1 AND tstzrange(start_date, end_date) @> now()
-       )`,
+      `INSERT INTO app.user_plan_tb (user_id, plan_code, product)
+       SELECT $1, p.plan_code, p.product
+       FROM app.plan_tb p
+       WHERE p.is_default
+         AND EXISTS (
+           SELECT 1 FROM app.user_role_tb r
+           WHERE r.user_id = $1 AND r.status = 'active'
+             AND r.role = CASE p.product WHEN 'tour' THEN 'site_owner' ELSE 'owner' END
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM app.user_plan_tb up
+           WHERE up.user_id = $1 AND up.product = p.product AND tstzrange(up.start_date, up.end_date) @> now()
+         )`,
       [userId],
     );
   }

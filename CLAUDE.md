@@ -7,6 +7,8 @@
 > **งานค้าง/ช่องโหว่ที่ยืนยันด้วยหลักฐาน + เกณฑ์เสร็จ (W-01…W-18): `docs/FLOW_AND_GAPS.md`** (ตรวจ 2026-11-10 · ก่อนเริ่มงานใหม่ให้ดูว่าตรงกับข้อไหน · แก้เสร็จให้เปลี่ยนสถานะพร้อมหลักฐาน)
 > เฟิร์มแวร์ (✅ 2026-11-04): ส่วนคุยกับเซิร์ฟเวอร์ + OTA = ไลบรารี `firmware/lib/smmb_link/` (ทีม Software ดูแล) · ฮาร์ดแวร์ = `firmware/src/` (ทีม Hardware) ต่อกันผ่าน `LinkHooks` ใน `SmmbLink.h`
 > ผังโค้ดทั้ง repo (graphify): `docs/GRAPH_GUIDE.md` · เปิด `graphify-out/GRAPH_REPORT.md` ก่อนค้นข้ามชั้น
+> **มาตรฐาน UI/สแตก:** `docs/TECH-STACK.md` (เครื่องมือ) + `docs/ui-marlow.md` (หน้าตา) · ใช้กับ **เฉพาะ `/admin/*`** · บันทึกข้อยกเว้น/สถานะ: `docs/UI-ADMIN-MARLOW.md`
+> UI: docs/ui-marlow.md · ใช้กับ: /admin/* · brand: #9a2f36 (มืด #d4787f) · tone: neutral · font: Sarabun (แอดมิน) · primary: brand · DaisyUI prefix `d-`
 > ถ้าไฟล์เหล่านั้นขัดกับไฟล์นี้ ให้ถามผู้ใช้ — อย่าเดา
 
 ## ระบบนี้คืออะไร
@@ -28,7 +30,7 @@
 ## กฎที่ห้ามละเมิด
 
 1. **ไม่มี OTP** · ล็อกอินด้วยเบอร์โทร + รหัสผ่าน · ผู้ใช้รีเซ็ตรหัสเองไม่ได้ (หัวหน้ารีเซ็ตให้ลูกทีม, แอดมินรีเซ็ตให้ทุกคน)
-2. **ไม่มีการชำระเงิน** · แพ็กเกจผูกกับ**บัญชีเจ้าของบ้าน** · สมัครแล้วได้แพ็ก `free` อัตโนมัติ ไม่มีวันหมดอายุ · แอดมินตั้งแพ็ก · **SOS และการตรวจตู้ไม่ขึ้นกับแพ็กเกจ**
+2. **แพ็กเกจผูกกับบัญชีเจ้าของบ้าน** · สมัครแล้วได้แพ็ก `free` อัตโนมัติ · **เจ้าของเลือกเปลี่ยนได้เองเฉพาะแพ็กที่แอดมินเปิด `is_self_serve`** · แพ็กฟรีมีผลทันที · แพ็กเสียเงิน (subscription รายเดือน/ปี) ใช้ **โอนเงิน + แนบสลิป + แอดมินตรวจอนุมัติ** (✅ 2026-12-11 · ยังไม่มี payment gateway/ตัดบัตร) · แอดมินสร้าง/แก้แพ็กและตั้งบัญชีรับโอนที่ D14 · **SOS และการตรวจตู้ไม่ขึ้นกับแพ็กเกจ**
 3. **ไม่ใช้ LINE** (Notify ปิดแล้ว, ไม่ใช้ LIFF) · แจ้งเตือนผ่าน Web Push เท่านั้น · เปิดในเบราว์เซอร์ของ LINE → บอกให้เปิดใน Safari/Chrome
 4. **ตัดสินผลการตรวจที่เซิร์ฟเวอร์เท่านั้น** — ตู้แค่อ่าน QR แล้วส่งต่อ · QR ประจำตัวเจ้าหน้าที่**สร้างที่เซิร์ฟเวอร์** อายุ 30 วิ (เปลี่ยนทุก ~24 วิ · เซิร์ฟเวอร์เผื่อ 4 วิ · ✅ 2026-11-19 เดิม 15 วิ) ผูกกับ job ของตู้นั้น
 5. **ไม่ตรวจนอกเวลาตรวจ** · **ไม่บันทึกออฟไลน์แล้วซิงก์ทีหลัง** · ลองสแกน QR ประจำตัวได้ 3 ครั้ง
@@ -235,3 +237,11 @@ Issues อยู่ที่ GitHub Issues ของ repo นี้ (ใช้ `
 ### Domain docs
 
 single-context (`GLOSSARY.md` + `docs/adr/` ที่ root). See `docs/agents/domain.md`.
+
+## แพ็กเกจเจ้าของบ้าน — เปลี่ยนเอง/สลิป (✅ 2026-12-11)
+
+- migration `0058_plan_switch.sql`: `plan_tb.is_self_serve/price_amount/billing_period` · `plan_change_request_tb` · `plan_payment_slip_tb` · `user_plan_tb.reverted_date` · setting `payment_info`
+- backend `backend/src/plan/`: `GET /me/plan/options`, `PUT /me/plan` (ฟรีทันที), คำขอ+สลิป, แอดมินอนุมัติ/ปฏิเสธ, บัญชีรับโอน, หมดอายุกลับฟรี (scheduler), `history_days` จำกัดประวัติเจ้าของบ้าน
+- frontend: H13-e `/home/settings/plan` (`pages/owner/owner-plan.ts`) · D14 เพิ่มบัญชีรับโอน + คิวสลิป (`pages/admin/admin-plan-payments.ts`) + แก้ราคา/รอบบิล/self-serve/features
+- เทสต์: `backend/test/plan-switch.e2e-spec.ts` (4) · full e2e Postgres 239/239 · `frontend/e2e/plan.spec.ts` (2 browser)
+- ยังไม่มี payment gateway/ใบเสร็จ · สลิปเก็บ 365 วัน · 1 ใบต่อคำขอ · ราคา/รอบบิลเป็น snapshot ตอนขอ

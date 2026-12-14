@@ -4,7 +4,7 @@ import { BoxSim, DEMO, adminApi, boxInfo, signIn } from './helpers/stack';
 test('หัวเมนูแอดมินบนเดสก์ท็อปแสดงรูปโลโก้', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signIn(page, DEMO.admin, DEMO.password, /\/admin/);
-  const logo = page.locator('aside .brand img.logo');
+  const logo = page.locator('aside .logo img');
   await expect(logo).toBeVisible();
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 });
@@ -29,11 +29,13 @@ test('ไอคอนติดตั้งใช้ URL ใหม่และโ
 /** เส้น e: แอดมิน ลงทะเบียนตู้ → เห็น QR 3 ใบ → ทดสอบปลุกตู้ผ่านตู้จำลอง */
 test('แอดมินลงทะเบียนตู้ เห็น QR 3 ใบ และทดสอบปลุกตู้ผ่านตู้จำลอง', async ({ page }) => {
   await signIn(page, DEMO.admin, DEMO.password, /\/admin/);
-  await page.goto('/admin/boxes');
-  await page.getByRole('button', { name: 'สร้าง', exact: true }).click();
+  await page.goto('/admin/boxes?new=1');
+  await expect(page.locator('app-admin-register-dialog')).toBeVisible();
+  await page.locator('.reg-count').fill('1');
+  await page.getByRole('button', { name: 'สร้างตู้', exact: true }).click();
 
   const reg = page.locator('.reg').first();
-  await expect(page.getByText('ลงทะเบียนแล้ว')).toBeVisible();
+  await expect(page.getByText('ลงทะเบียนแล้ว — จดรหัสลับไปเขียนลงบอร์ด')).toBeVisible();
   const boxId = (await reg.locator('strong').first().innerText()).trim();
   expect(boxId).toMatch(/^BX-\d{5,}$/);
   const secret = (await reg.locator('code.secret').innerText()).trim();

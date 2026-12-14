@@ -1,20 +1,32 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked, type OnInit } from '@angular/core';
+import { Dialog } from '@angular/cdk/dialog';
 import { Router, RouterLink } from '@angular/router';
+import { createSortedRowModel, injectTable, rowSortingFeature, sortFns, tableFeatures } from '@tanstack/angular-table';
+import type { ColumnDef } from '@tanstack/angular-table';
 import { AdminApi, type AdminBoxRow, type RegisteredBox } from '../../core/admin-api';
+import { AdminBoxesRefresh } from '../../core/admin-boxes-refresh';
 import { I18n, type Tr } from '../../core/i18n';
 import { type BoxStatus } from '../../core/owner-api';
-import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
 import { QrImage } from '../../shared/qr-image';
 import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
+import { AdminRegisterDialog } from './admin-register-dialog';
 export { boxBadge, LOW_BATTERY_PCT, seenText } from './admin-box-shared';
 
 type BoxFilter = 'all' | 'unbound' | 'offline' | 'low';
-type SortKey = 'id' | 'status' | 'battery' | 'seen';
 /** เรียงสถานะ: ที่ต้องดูแลขึ้นก่อน */
 const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1, unbound: 2, sleeping: 3, online: 4 };
+
+/** TanStack Table (Tech-Stack) — จัดการ state การเรียงของตาราง D03 */
+const BOX_FEATURES = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns });
+const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
+  { id: 'id', accessorFn: (b) => b.id, header: 'id' },
+  { id: 'status', accessorFn: (b) => STATUS_ORDER[b.status], header: 'status' },
+  { id: 'battery', accessorFn: (b) => b.battery?.pct ?? 101, header: 'battery' },
+  { id: 'seen', accessorFn: (b) => (b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0), header: 'seen' },
+];
 
 // ── D03 · ตู้ทั้งหมด ─────────────────────────────────────────
 
@@ -91,9 +103,6 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
           }
         }
       </div>
-      <button type="button" class="btn big easy-only" [disabled]="busy()" (click)="registerOne()">
-        <app-icon name="plus" [size]="20" />{{ i18n.t({ th: 'ลงทะเบียนตู้ใหม่', en: 'Register a new mailbox' }) }}
-      </button>
 
       <div class="toolbar easy-hide">
         <label class="search-box">
@@ -113,21 +122,17 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
             <option value="none">{{ i18n.t({ th: 'ไม่จัดกลุ่ม', en: 'No grouping' }) }}</option>
           </select>
         </label>
-        <form class="add" (submit)="$event.preventDefault(); register()">
-          <label class="count">
-            <span class="muted small">{{ i18n.t({ th: 'ลงทะเบียนตู้ใหม่', en: 'Register boxes' }) }}</span>
-            <input type="number" min="1" max="50" inputmode="numeric" [value]="count()" (input)="count.set(+$any($event.target).value)" [attr.aria-label]="i18n.t({ th: 'จำนวนตู้', en: 'Count' })" />
-          </label>
-          <button type="submit" class="btn" [disabled]="busy() || count() < 1 || count() > 50">
-            <app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้าง', en: 'Create' }) }}
-          </button>
-        </form>
       </div>
       <div class="list easy-hide">
         <div class="list-head cols desktop-only">
-          @for (h of heads; track h.key) {
-            <button type="button" class="th" [attr.aria-sort]="sortKey() === h.key ? (sortDir() === 'asc' ? 'ascending' : 'descending') : 'none'" (click)="sortBy(h.key)">
-              {{ i18n.t(h.label) }}<span class="arrow" aria-hidden="true">{{ sortKey() === h.key ? (sortDir() === 'asc' ? '▲' : '▼') : '' }}</span>
+          @for (h of headers(); track h.id) {
+            <button
+              type="button"
+              class="th"
+              [attr.aria-label]="i18n.t(headLabel(h.column.id)) + (h.column.getIsSorted() ? ' — ' + i18n.t(h.column.getIsSorted() === 'asc' ? { th: 'น้อยไปมาก', en: 'ascending' } : { th: 'มากไปน้อย', en: 'descending' }) : '')"
+              (click)="h.column.getToggleSortingHandler()?.($event)"
+            >
+              {{ i18n.t(headLabel(h.column.id)) }}<span class="arrow" aria-hidden="true">{{ sortMark(h.column.getIsSorted()) }}</span>
             </button>
           }
           <span></span>
@@ -141,7 +146,7 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
           <a class="row cols" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
             <span class="who flex items-center gap-[12px]">
               <span class="grow">
-                <strong>{{ b.id }}</strong>
+                <strong class="mono">{{ b.id }}</strong>
                 <span class="muted small block [display:block]">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
               </span>
             </span>
@@ -447,7 +452,6 @@ export class AdminBoxes implements OnInit {
   protected readonly lowPct = LOW_BATTERY_PCT;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AdminApi);
-  private readonly toast = inject(Toast);
   private readonly router = inject(Router);
   protected readonly url = screenUrl;
   protected readonly boxBadge = boxBadge;
@@ -458,6 +462,8 @@ export class AdminBoxes implements OnInit {
   readonly filterParam = input<string | undefined>(undefined, { alias: 'filter' });
   /** ?q=… — ให้ refresh/back แล้วยังเห็นผลค้นเดิม */
   readonly qParam = input<string | undefined>(undefined, { alias: 'q' });
+  /** ?new=1 — เปิดฟอร์มลงทะเบียนตู้จากปุ่มหลักบนแถบบน */
+  readonly newParam = input<string | undefined>(undefined, { alias: 'new' });
   protected readonly filter = signal<BoxFilter>('all');
   protected readonly filters: { v: BoxFilter; label: Tr }[] = [
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
@@ -471,9 +477,51 @@ export class AdminBoxes implements OnInit {
   /** โหลดรายการตู้ไม่สำเร็จ (ห้ามขึ้น "ตู้ทุกใบปกติดี") */
   protected readonly loadFailed = signal(false);
   protected readonly q = signal('');
-  protected readonly count = signal(1);
-  protected readonly busy = signal(false);
   protected readonly created = signal<RegisteredBox[]>([]);
+  private readonly dialog = inject(Dialog);
+  private readonly refresh = inject(AdminBoxesRefresh);
+  /** ตาราง D03 — TanStack Table v9 (เรียงคอลัมน์ผ่าน state ของตาราง) */
+  protected readonly boxTable = injectTable(() => ({
+    key: 'admin-boxes',
+    features: BOX_FEATURES,
+    columns: BOX_COLUMNS,
+    data: this.boxes(),
+    initialState: { sorting: [{ id: 'status', desc: false }] },
+  }));
+  protected readonly headers = computed(() => this.boxTable.getHeaderGroups()[0]?.headers ?? []);
+  private readonly headLabels: Record<string, Tr> = {
+    id: { th: 'ตู้', en: 'Box' },
+    status: { th: 'สถานะ', en: 'Status' },
+    battery: { th: 'แบตเตอรี่', en: 'Battery' },
+    seen: { th: 'ติดต่อล่าสุด', en: 'Last seen' },
+  };
+
+  protected headLabel(id: string): Tr {
+    return this.headLabels[id] ?? { th: id, en: id };
+  }
+
+  protected sortMark(dir: false | 'asc' | 'desc'): string {
+    return dir === 'asc' ? '▲' : dir === 'desc' ? '▼' : '';
+  }
+
+  constructor() {
+    // กล่องลงทะเบียนตู้ (CDK Dialog) สร้างเสร็จ → โหลดรายการใหม่ + แสดง QR ที่เพิ่งสร้าง
+    effect(() => {
+      if (!this.refresh.version()) return;
+      this.created.set(this.refresh.consume());
+      untracked(() => void this.load());
+    });
+  }
+
+  protected openRegister(): void {
+    this.dialog.open(AdminRegisterDialog, {
+      width: '480px',
+      maxWidth: 'calc(100vw - 32px)',
+      panelClass: 'admin-dialog-pane',
+      backdropClass: 'admin-dialog-backdrop',
+      autoFocus: '.reg-count',
+    });
+  }
 
   private readonly matches = (f: BoxFilter, b: AdminBoxRow): boolean =>
     f === 'unbound' ? b.status === 'unbound' : f === 'offline' ? b.status === 'offline' : f === 'low' ? !!b.battery && b.battery.pct < LOW_BATTERY_PCT : true;
@@ -496,24 +544,6 @@ export class AdminBoxes implements OnInit {
       .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.id.localeCompare(b.id)),
   );
 
-  protected readonly heads: { key: SortKey; label: Tr }[] = [
-    { key: 'id', label: { th: 'ตู้', en: 'Box' } },
-    { key: 'status', label: { th: 'สถานะ', en: 'Status' } },
-    { key: 'battery', label: { th: 'แบตเตอรี่', en: 'Battery' } },
-    { key: 'seen', label: { th: 'ติดต่อล่าสุด', en: 'Last seen' } },
-  ];
-  /** ค่าเริ่มต้น: เรียงตามสถานะ ให้ตู้ที่มีปัญหาขึ้นก่อน */
-  protected readonly sortKey = signal<SortKey>('status');
-  protected readonly sortDir = signal<'asc' | 'desc'>('asc');
-
-  protected sortBy(k: SortKey): void {
-    if (this.sortKey() === k) this.sortDir.update((d) => (d === 'asc' ? 'desc' : 'asc'));
-    else {
-      this.sortKey.set(k);
-      this.sortDir.set('asc');
-    }
-  }
-
   /** D5: จัดกลุ่มรายการตามสถานะ (ค่าเริ่มต้น) — กลุ่มที่ไม่มีรายการจะไม่แสดง */
   protected readonly groupBy = signal<'status' | 'none'>('status');
   protected readonly groups = computed(() => {
@@ -532,25 +562,11 @@ export class AdminBoxes implements OnInit {
   protected readonly rows = computed(() => {
     const f = this.filter();
     const q = this.q().trim().toLowerCase();
-    const list = this.boxes().filter((b) => this.matches(f, b) && (!q || b.id.toLowerCase().includes(q) || (b.house_no ?? '').toLowerCase().includes(q)));
-    const dir = this.sortDir() === 'asc' ? 1 : -1;
-    const value = (b: AdminBoxRow): string | number => {
-      switch (this.sortKey()) {
-        case 'id':
-          return b.id;
-        case 'status':
-          return STATUS_ORDER[b.status];
-        case 'battery':
-          return b.battery?.pct ?? 101; // ไม่มีข้อมูล = ท้ายสุดเมื่อเรียงน้อย→มาก
-        case 'seen':
-          return b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0;
-      }
-    };
-    return [...list].sort((a, b) => {
-      const x = value(a);
-      const y = value(b);
-      return (x < y ? -1 : x > y ? 1 : a.id.localeCompare(b.id)) * dir;
-    });
+    // TanStack Table จัดเรียงให้แล้ว; ตัวกรอง/ค้นหา/จัดกลุ่มยังเป็นของหน้า (server filter)
+    const sorted = this.boxTable.getRowModel().rows.map((r) => r.original);
+    return sorted.filter(
+      (b) => this.matches(f, b) && (!q || b.id.toLowerCase().includes(q) || (b.house_no ?? '').toLowerCase().includes(q)),
+    );
   });
 
   /** ?filter= จากเมนูย่อยข้างซ้าย — เปลี่ยนเมนูย่อยแล้วตัวกรองเปลี่ยนตาม (หน้าเดิมไม่ถูกสร้างใหม่) */
@@ -563,6 +579,10 @@ export class AdminBoxes implements OnInit {
     const q = this.qParam();
     if (q) this.q.set(q);
     void this.load();
+    if (this.newParam() === '1') {
+      this.openRegister();
+      void this.router.navigate([], { queryParams: { new: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
   /** เก็บคำค้นใน URL (?q=) — แชร์ลิงก์/refresh ไม่หาย */
@@ -609,24 +629,6 @@ export class AdminBoxes implements OnInit {
 
   protected printAll(): void {
     window.print();
-  }
-
-  protected async registerOne(): Promise<void> {
-    this.count.set(1);
-    await this.register();
-  }
-
-  /** POST /admin/boxes { count } → รหัสลับ + QR ชุดแรก (พิมพ์ได้จากหน้านี้หรือ D04) */
-  protected async register(): Promise<void> {    this.busy.set(true);
-    try {
-      this.created.set(await this.api.registerBoxes(this.count()));
-      this.toast.show({ th: 'ลงทะเบียนตู้แล้ว', en: 'Boxes registered' });
-      await this.load();
-    } catch {
-      this.toast.show({ th: 'สร้างไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', en: 'Couldn’t create — check your connection and try again' });
-    } finally {
-      this.busy.set(false);
-    }
   }
 }
 

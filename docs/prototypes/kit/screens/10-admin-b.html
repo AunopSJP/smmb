@@ -1,0 +1,98 @@
+<!--area:admin|แอดมิน|-->
+
+<desk code="D10" name="ค่าตั้งค่าตู้">
+  <div class="mw-ph"><div><h1>ค่าตั้งค่าตู้</h1><p>ค่ากลางทุกตู้ · ตั้งต่อตู้ได้ที่หน้ารายละเอียดตู้</p></div><div class="act"><button class="mw-btn primary">บันทึก</button></div></div>
+  <div class="mw-card" style="max-width:640px"><div class="cb mw-form">
+    <div class="mw-f"><label>หลับลึกนอกเวลาตรวจ</label><div class="mw-seg"><button class="on">เปิด</button><button>ปิด</button></div><small>ประหยัดไฟ ตู้ตื่นก่อนต้นช่วง 2 นาที</small></div>
+    <div class="mw-f"><label>ตื่นหลังเปิดเครื่อง (วินาที)</label><div class="mw-in mono">300</div></div>
+    <div class="mw-f"><label>ถือว่าไม่ออนไลน์ในเวลาตรวจหลัง (นาที)</label><div class="mw-in mono">3</div></div>
+    <div class="mw-f"><label>ช่องทางติดต่อผู้ดูแลระบบ</label><div class="mw-in">02-xxx-0000</div><small>แสดงในหน้า error และหน้ารออนุมัติ</small></div>
+  </div></div>
+</desk>
+
+<desk code="D11" name="Log ทั้งหมด">
+  <div class="mw-ph"><div><h1>Log ทั้งหมด</h1><p>เพิ่มอย่างเดียว ลบหรือแก้ไม่ได้</p></div></div>
+  <div class="mw-card">
+    <div class="mw-filter"><div class="mw-seg"><button class="on">การสแกน</button><button>การเข้าถึงข้อมูล</button><button>SOS</button><button>ไรเดอร์</button></div><button class="mw-btn">{i:calendar}วันนี้</button><button class="mw-btn">{i:filter}ไม่ผ่านเท่านั้น</button></div>
+    <table class="tbl"><thead><tr><th>เวลา</th><th>ผู้กระทำ</th><th>ตู้</th><th>เหตุการณ์</th><th>ผล</th></tr></thead><tbody>
+      <tr><td class="mono">21:19:04</td><td>ธนา</td><td class="mono">BX-00044</td><td>อ่าน QR ประจำตัว ครั้งที่ 1</td><td><span class="chip ok">pass</span></td></tr>
+      <tr><td class="mono">21:08:51</td><td>ธนา</td><td class="mono">BX-00072</td><td>สแกน QR หน้าตู้</td><td><span class="chip bad">NOT_IN_ZONE</span></td></tr>
+      <tr><td class="mono">20:40:12</td><td>แอดมิน อนพ</td><td>—</td><td>เปิดดูเบอร์ สมชาย</td><td><span class="chip">data_access</span></td></tr>
+      <tr><td class="mono">19:40:33</td><td>ธนา</td><td class="mono">BX-00033</td><td>สแกน QR หน้าตู้</td><td><span class="chip bad">NOT_SYSTEM_QR</span></td></tr>
+    </tbody></table>
+    <div class="mw-more"><button class="mw-btn">โหลดเพิ่ม</button></div>
+  </div>
+</desk>
+
+<desk code="D12" name="แจ้งเตือน">
+  <div class="mw-ph"><div><h1>แจ้งเตือน</h1></div><button class="mw-btn">อ่านทั้งหมด</button></div>
+  <div class="mw-card" style="max-width:720px">
+    <div class="mw-li">{i:wifi-off}<span class="grow"><b>ตู้ 3 ตู้ไม่ออนไลน์ในช่วงตรวจ</b><small>21:03</small></span></div>
+    <div class="mw-li">{i:qr}<span class="grow"><b>พบ QR ปลอม BX-00033</b><small>19:40</small></span></div>
+    <div class="mw-li">{i:card}<span class="grow">สลิปใหม่ · สมชาย · Pro รายเดือน<small>16:30</small></span></div>
+    <div class="mw-li">{i:clock}<span class="grow">เคส QR รอเจ้าของครบ 7 วัน · BX-00012<small>เมื่อวาน</small></span></div>
+  </div>
+</desk>
+
+<desk code="D13" name="หน่วยงาน">
+  <div class="mw-ph"><div><h1>หน่วยงาน</h1><p>14 หน่วยงาน</p></div><div class="act"><button class="mw-btn">คำขอ <span class="chip" style="height:18px">2</span></button><button class="mw-btn primary">{i:plus}สร้างหน่วยงาน</button></div></div>
+  <div class="mw-card">
+    <div class="mw-filter"><div class="s">{i:search}ชื่อหน่วยงาน</div><div class="mw-seg"><button class="on">ใช้งาน 12</button><button>ระงับ 1</button><button>ปฏิเสธ 1</button></div></div>
+    <table class="tbl"><thead><tr><th>หน่วยงาน</th><th>ประเภท</th><th>หัวหน้า</th><th class="r">สมาชิก</th><th class="r">บ้าน</th><th></th></tr></thead><tbody>
+      <tr><td>สภ.ลำลูกกา</td><td>ตำรวจ</td><td>พ.ต.ท. สมศักดิ์</td><td class="r">8</td><td class="r">40</td><td><button class="mw-btn sm">ระงับ</button></td></tr>
+      <tr><td>รปภ.หมู่บ้านลำลูกกาวิลล์</td><td>รปภ.</td><td>นายวิทยา</td><td class="r">4</td><td class="r">22</td><td><button class="mw-btn sm">ระงับ</button></td></tr>
+      <tr><td>นิติบุคคลหมู่บ้านพฤกษา</td><td>นิติบุคคล</td><td>คุณจันทร์เพ็ญ</td><td class="r">2</td><td class="r">0</td><td><button class="mw-btn sm">ระงับ</button></td></tr>
+    </tbody></table>
+  </div>
+</desk>
+
+<desk code="D14" name="แพ็กเกจ">
+  <div class="mw-ph"><div><h1>แพ็กเกจ</h1><p>เจ้าของเปลี่ยนเองได้เฉพาะแพ็กที่เปิด "เลือกเองได้"</p></div><div class="act"><button class="mw-btn">บัญชีรับโอน</button><button class="mw-btn primary">{i:plus}สร้างแพ็ก</button></div></div>
+  <div class="mw-2">
+    <div class="mw-card"><div class="ch"><b>รายการแพ็ก</b></div><table class="tbl"><thead><tr><th>รหัส</th><th>ชื่อ</th><th class="r">ราคา</th><th>รอบ</th><th>เลือกเองได้</th><th class="r">ผู้ใช้</th></tr></thead><tbody><tr><td class="mono">free</td><td>ฟรี</td><td class="r">0</td><td>—</td><td><span class="chip ok">เปิด</span></td><td class="r">380</td></tr><tr><td class="mono">pro_m</td><td>Pro รายเดือน</td><td class="r">99</td><td>เดือน</td><td><span class="chip ok">เปิด</span></td><td class="r">12</td></tr><tr><td class="mono">pro_y</td><td>Pro รายปี</td><td class="r">990</td><td>ปี</td><td><span class="chip">ปิด</span></td><td class="r">0</td></tr></tbody></table></div>
+    <div class="mw-card"><div class="ch"><b>สลิปรอตรวจ</b><span>2</span></div>
+      <div class="mw-li"><span class="ti" style="width:40px;height:52px;border-radius:6px;background:var(--m300);display:grid;place-items:center">{i:image}</span><span class="grow">สมชาย ใจงาม<small>Pro รายเดือน · 99 บาท · 5 ชม.</small></span><button class="mw-btn sm primary">อนุมัติ</button><button class="mw-btn sm">ปฏิเสธ</button></div>
+      <div class="mw-li"><span class="ti" style="width:40px;height:52px;border-radius:6px;background:var(--m300);display:grid;place-items:center">{i:image}</span><span class="grow">ปราณี ศรีสุข<small>Pro รายเดือน · 99 บาท · 1 วัน</small></span><button class="mw-btn sm primary">อนุมัติ</button><button class="mw-btn sm">ปฏิเสธ</button></div>
+      <div class="cb"><div class="mw-note">สลิปเก็บ 365 วัน · ราคาเป็นค่าตอนขอ</div></div></div>
+  </div>
+</desk>
+
+<desk code="D15" name="คำขอช่าง">
+  <div class="mw-ph"><div><h1>คำขอช่าง</h1><p>โทรนัดเจ้าของบ้านก่อน แล้วมอบหมายช่าง (สิทธิ์หมดเองใน 7 วัน)</p></div></div>
+  <div class="mw-card"><table class="tbl"><thead><tr><th>บ้าน</th><th>ตู้</th><th>ปัญหา</th><th>สะดวก</th><th>สถานะ</th><th></th></tr></thead><tbody>
+    <tr><td>110/61</td><td class="mono">BX-00061</td><td>ตู้ไม่ออนไลน์</td><td>เย็นวันธรรมดา</td><td><span class="chip warn">รอโทรนัด</span></td><td><button class="mw-btn sm primary">มอบหมายช่าง</button></td></tr>
+    <tr><td>45/2</td><td class="mono">BX-00033</td><td>QR ปลอม</td><td>เสาร์-อาทิตย์</td><td><span class="chip">มอบหมายแล้ว · ช่างเอก</span></td><td><button class="mw-btn sm">ดู</button></td></tr>
+    <tr><td>—</td><td>—</td><td>ขอติดตั้งตู้ใหม่ (D-16)</td><td>—</td><td><span class="chip">ข้อเสนอ</span></td><td></td></tr>
+  </tbody></table></div>
+</desk>
+
+<desk code="D16" name="ระบบ">
+  <div class="mw-ph"><div><h1>ระบบ</h1><p>ศูนย์รวมเมนู (บนมือถือเป็นแท็บ "ระบบ")</p></div></div>
+  <div class="mw-3">
+    <div class="mw-tile"><span class="ti">{i:qr}</span><div><b>สุขภาพ QR</b><span>เคส QR เสีย/ปลอม</span></div><span class="n">3</span></div>
+    <div class="mw-tile"><span class="ti">{i:wrench}</span><div><b>คำขอช่าง</b><span>นัดและมอบหมาย</span></div><span class="n">1</span></div>
+    <div class="mw-tile"><span class="ti">{i:building}</span><div><b>หน่วยงาน</b><span>อนุมัติ · ระงับ</span></div><span class="n">2</span></div>
+    <div class="mw-tile"><span class="ti">{i:download}</span><div><b>เฟิร์มแวร์</b><span>OTA</span></div></div>
+    <div class="mw-tile"><span class="ti">{i:cpu}</span><div><b>ค่าตั้งค่าตู้</b><span>ค่ากลางทุกตู้</span></div></div>
+    <div class="mw-tile"><span class="ti">{i:card}</span><div><b>แพ็กเกจ</b><span>แพ็ก · สลิป · บัญชีรับโอน</span></div><span class="n">2</span></div>
+    <div class="mw-tile"><span class="ti">{i:file}</span><div><b>Log ทั้งหมด</b><span>สแกน · การเข้าถึงข้อมูล</span></div></div>
+    <div class="mw-tile"><span class="ti">{i:bell}</span><div><b>แจ้งเตือน</b><span>ของแอดมิน</span></div></div>
+    <div class="mw-tile"><span class="ti">{i:flag}</span><div><b>จุดตรวจ</b><span>คำขอเจ้าของสถานที่</span></div><span class="n">1</span></div>
+  </div>
+</desk>
+
+<desk code="D17" name="เฟิร์มแวร์">
+  <div class="mw-ph"><div><h1>เฟิร์มแวร์</h1><p>ตู้ดึงรุ่นใหม่เองตอนบูต (OTA)</p></div><div class="act"><button class="mw-btn primary">{i:plus}อัปโหลดรุ่นใหม่</button></div></div>
+  <div class="mw-2">
+    <div class="mw-card"><div class="ch"><b>รุ่น</b></div><table class="tbl"><thead><tr><th>รุ่น</th><th>ช่องทาง</th><th>ขนาด</th><th class="r">ตู้ที่ใช้</th><th></th></tr></thead><tbody><tr><td class="mono">0.2.49</td><td><span class="chip ok">ใช้จริง</span></td><td>1.2 MB</td><td class="r">96</td><td></td></tr><tr><td class="mono">0.2.47</td><td><span class="chip">เก่า</span></td><td>1.2 MB</td><td class="r">16</td><td><button class="mw-btn sm">ย้อนกลับไปใช้</button></td></tr></tbody></table></div>
+    <div class="mw-card"><div class="ch"><b>อัปเดตอยู่</b></div><div class="cb"><div class="route"><div class="rt"><b>0.2.47 → 0.2.49</b><span>96/112</span></div><div class="bar"><i style="width:86%"></i></div></div><div class="mw-note">ตู้ที่หลับลึกจะอัปเดตตอนตื่นช่วงตรวจถัดไป</div></div></div>
+  </div>
+</desk>
+
+<desk code="D18" name="คำขอแพ็กเกจจุดตรวจ">
+  <div class="mw-ph"><div><h1>คำขอแพ็กเกจจุดตรวจ</h1><p>เจ้าของสถานที่สมัครเอง · โทรยืนยันก่อนอนุมัติ</p></div></div>
+  <div class="mw-2">
+    <div class="mw-card"><div class="ch"><b>บจก. ตัวอย่างโลจิสติกส์</b><span class="chip warn">รออนุมัติ</span></div><div class="cb"><dl class="mw-dl"><dt>ผู้สมัคร</dt><dd>คุณวรเชษฐ์ · 081-xxx-9090</dd><dt>ประเภท</dt><dd>โกดัง</dd><dt>จุดตรวจโดยประมาณ</dt><dd>12</dd><dt>ข้อตกลง</dt><dd>หมวดจุดตรวจ ฉบับ 2026-12-11</dd></dl><div style="display:flex;gap:8px"><button class="mw-btn primary">อนุมัติ</button><button class="mw-btn danger">ไม่อนุมัติ…</button></div></div></div>
+    <div class="mw-card"><div class="ch"><b>สถานที่ที่ใช้งาน</b></div><div class="mw-li"><span class="grow">สนามกอล์ฟตัวอย่าง<small>18 จุด · ยาม 4 · Pro</small></span></div><div class="mw-li"><span class="grow">โกดังบางนา<small>12 จุด · ยาม 3 · Pro</small></span></div></div>
+  </div>
+</desk>

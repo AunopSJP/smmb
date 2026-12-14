@@ -4,12 +4,13 @@ import { PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT } from 
 import { I18n, type Tr } from '../../core/i18n';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { startAuthentication, startRegistration } from '@simplewebauthn/browser';
 import { bindPhone } from '../../core/phone-input';
 import { normalizePhone, type DemoAccountRole } from '../../core/mock/auth-demo';
-import { ROLE_HOME, Session } from '../../core/session';
+import { ROLE_HOME, Session, type Me, type PasskeyStart } from '../../core/session';
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
-import { TourApi } from '../../core/tour-api';
+import { TourApi, type TourSharedContext } from '../../core/tour-api';
 import { Brand } from '../../shared/brand';
 import { Icon, type IconName } from '../../shared/icon';
 import { PasswordField } from './auth-parts';
@@ -27,18 +28,25 @@ import { PasswordField } from './auth-parts';
     <app-brand />
     <div class="stack flex-1">
       <div class="result">
-        <span class="big-icon warn" aria-hidden="true"><app-icon name="info" [size]="32" /></span>
-        <h1>{{ i18n.t({ th: 'โปรดเปิดในเบราว์เซอร์', en: 'Please open this in your browser' }) }}</h1>
-        <p class="muted small">
+        <span class="auth-mark" aria-hidden="true"><app-icon name="info" [size]="30" /></span>
+        <h1 class="auth-title">{{ i18n.t({ th: 'โปรดเปิดในเบราว์เซอร์', en: 'Please open this in your browser' }) }}</h1>
+        <p class="auth-lead">
           {{ i18n.t({ th: 'ถ้าเปิดใน LINE จะไม่ได้รับแจ้งเตือน', en: 'Inside LINE you will not get notifications' }) }}<br />
           {{ i18n.t({ th: 'กดปุ่มด้านล่างเพื่อเปิดใน Safari / Chrome', en: 'Tap below to open it in Safari / Chrome' }) }}
         </p>
       </div>
-      <p class="info-box easy-hide">
-        <strong>{{ i18n.t({ th: 'ถ้าปุ่มไม่ทำงาน', en: 'If the button does nothing' }) }}</strong><br />
-        <span class="muted small">{{ i18n.t({ th: 'กดเมนู 3 จุดมุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์"', en: 'Tap the three-dot menu at the top right and choose “Open in browser”' }) }}</span>
-      </p>
-      
+      <div class="card auth-steps">
+        <div class="timeline">
+          <div class="tl">
+            <span class="dot" aria-hidden="true">1</span>
+            <div><div class="tt">{{ i18n.t({ th: 'แตะเมนู ⋯ มุมขวาบน', en: 'Tap the ⋯ menu at the top right' }) }}</div><div class="ts">{{ i18n.t({ th: 'iPhone ใช้ Safari · Android ใช้ Chrome', en: 'iPhone uses Safari · Android uses Chrome' }) }}</div></div>
+          </div>
+          <div class="tl">
+            <span class="dot" aria-hidden="true">2</span>
+            <div><div class="tt">{{ i18n.t({ th: 'เลือก “เปิดในเบราว์เซอร์”', en: 'Choose “Open in browser”' }) }}</div><div class="ts">{{ i18n.t({ th: 'ถ้าปุ่มไม่ทำงาน ใช้วิธนี้', en: 'If the button does nothing, use this' }) }}</div></div>
+          </div>
+        </div>
+      </div>
       <div class="stack push-end">
         <!-- LINE เปิดลิงก์ที่มี openExternalBrowser=1 ในเบราว์เซอร์หลักของเครื่อง -->
         <a class="btn" [href]="external">{{ i18n.t({ th: 'เปิดใน Safari / Chrome', en: 'Open in Safari / Chrome' }) }}</a>
@@ -69,8 +77,8 @@ export class AuthLine {
     <app-brand />
     <div class="stack flex-1">
       <div>
-        <h1 class="text-xl!">{{ i18n.t({ th: 'ติดตั้งเป็นแอป', en: 'Install the app' }) }}</h1>
-        <p class="muted small">{{ i18n.t({ th: 'ทำครั้งเดียว จากนั้นเปิดจากไอคอนได้ทันที', en: 'Do this once, then open it from the icon' }) }}</p>
+        <h1 class="auth-title">{{ i18n.t({ th: 'ติดตั้งเป็นแอป', en: 'Install the app' }) }}</h1>
+        <p class="auth-lead">{{ i18n.t({ th: 'ทำครั้งเดียว จากนั้นเปิดจากไอคอนได้ทันที', en: 'Do this once, then open it from the icon' }) }}</p>
       </div>
       <ol class="card how">
         <li><span><strong>{{ i18n.t({ th: 'กดปุ่มแชร์', en: 'Tap Share' }) }}</strong><small>{{ i18n.t({ th: 'อยู่ด้านล่างของ Safari', en: 'At the bottom of Safari' }) }}</small>
@@ -199,17 +207,23 @@ export class AuthInstall {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="stack flex-1">
-      <div class="result pt-12!">
-        <span class="big-icon info"><app-icon name="bell" [size]="32" /></span>
-        <h1>{{ i18n.t({ th: 'เปิดการแจ้งเตือน', en: 'Turn on notifications' }) }}</h1>
-        <p class="muted small">
+      <div class="result pt-8!">
+        <span class="auth-mark" aria-hidden="true"><app-icon name="bell" [size]="30" /></span>
+        <h1 class="auth-title">{{ i18n.t({ th: 'เปิดการแจ้งเตือน', en: 'Turn on notifications' }) }}</h1>
+        <p class="auth-lead">
           {{ i18n.t({ th: 'รู้ทันทีเมื่อเจ้าหน้าที่มาตรวจ', en: 'Know right away when an officer checks your box,' }) }}<br />
           {{ i18n.t({ th: 'มีของมาส่ง หรือมีเหตุ SOS', en: 'a parcel arrives, or there is an SOS' }) }}
         </p>
       </div>
-      <p class="info-box">
-        <span class="muted small easy-hide">{{ i18n.t({ th: 'อนุญาตบนเครื่องนี้ก่อน · ระบบจะผูกกับบัญชีหลังเข้าสู่ระบบ', en: 'Allow on this device · the subscription is linked to your account after sign-in' }) }}</span><br />
-        <strong class="danger-text small">{{ i18n.t({ th: 'เจ้าหน้าที่ต้องเปิดไว้ จึงจะได้รับ SOS', en: 'Officers must turn this on or they will miss SOS alerts' }) }}</strong>
+      <ul class="list auth-benefits">
+        <li class="row"><span class="icon-bubble"><app-icon name="check" [size]="18" /></span><span class="flex-1">{{ i18n.t({ th: 'ไม่ส่งโฆษณา', en: 'No advertising' }) }}</span></li>
+        <li class="row"><span class="icon-bubble"><app-icon name="check" [size]="18" /></span><span class="flex-1">{{ i18n.t({ th: 'ปิดบางเรื่องได้ทีหลัง', en: 'You can turn some alerts off later' }) }}</span></li>
+        <li class="row"><span class="icon-bubble"><app-icon name="check" [size]="18" /></span><span class="flex-1">{{ i18n.t({ th: 'ผูกกับบัญชีหลังเข้าสู่ระบบ', en: 'Linked to your account after sign-in' }) }}</span></li>
+      </ul>
+      <p class="notice warn m-0!">
+        <app-icon name="alert" [size]="20" />
+        <span><strong>{{ i18n.t({ th: 'เจ้าหน้าที่ต้องเปิดไว้ จึงจะได้รับ SOS', en: 'Officers must turn this on or they will miss SOS alerts' }) }}</strong><br />
+          <span class="muted small">{{ i18n.t({ th: 'อนุญาตบนเครื่องนี้ก่อน · ระบบจะผูกกับบัญชีหลังเข้าสู่ระบบ', en: 'Allow on this device first · the subscription is linked to your account after sign-in' }) }}</span></span>
       </p>
       
       <div class="stack push-end">
@@ -266,6 +280,7 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
   technician: { label: { th: 'ช่างติดตั้ง', en: 'Installer' }, icon: 'wifi' },
   site_owner: { label: { th: 'เจ้าของสถานที่', en: 'Site owner' }, icon: 'pin' },
   guard: { label: { th: 'ยาม', en: 'Guard' }, icon: 'shield' },
+  tour_manager: { label: { th: 'ผู้ดูแลสถานที่', en: 'Site manager' }, icon: 'user' },
 };
 
 @Component({
@@ -276,7 +291,7 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
     <app-brand [hero]="true" />
     @if (choose(); as roles) {
       <div class="stack">
-        <h1 class="text-xl! mt-2!">{{ i18n.t({ th: 'เข้าใช้งานเป็น', en: 'Continue as' }) }}</h1>
+        <h1 class="auth-title mt-2!">{{ i18n.t({ th: 'เข้าใช้งานเป็น', en: 'Continue as' }) }}</h1>
         <p class="muted small easy-hide">{{ i18n.t({ th: 'บัญชีนี้มีหลายบทบาท — เลือกที่จะใช้ตอนนี้', en: 'This account has several roles — pick one for now' }) }}</p>
         <nav class="list">
           @for (r of roles; track r) {
@@ -290,9 +305,44 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
       </div>
     } @else {
       <form class="stack flex-1" (submit)="$event.preventDefault(); submit()">
-        <h1 class="text-xl! mt-2!">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</h1>
+        <h1 class="auth-title mt-2!">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</h1>
         @if (asRole(); as r) {
           <p class="-mt-2! mb-0! text-text-muted text-base">{{ i18n.t(r) }}</p>
+        }
+
+        <!-- เครื่องกลางของจุดตรวจ (D-19): แตะชื่อยาม + รหัส · ไม่ใช้เบอร์ -->
+        @if (deviceContext(); as ctx) {
+          @if (sharedOpen()) {
+            <div class="card stack" data-testid="shared-device">
+              <p class="small m-0!">
+                <strong>{{ i18n.t({ th: 'เครื่องกลางของ', en: 'Shared device at' }) }} {{ ctx.site.name }}</strong>
+              </p>
+              @if (!ctx.guards.length) {
+                <p class="muted small m-0!">{{ i18n.t({ th: 'ยังไม่มียามที่ได้รับมอบหมาย', en: 'No guards assigned yet' }) }}</p>
+              } @else {
+                <div class="flex flex-wrap gap-1">
+                  @for (g of ctx.guards; track g.id) {
+                    <button type="button" class="chip" [class.on]="pickedGuard()?.id === g.id" (click)="pickGuard(g)">
+                      {{ g.name }}
+                    </button>
+                  }
+                </div>
+                @if (pickedGuard(); as g) {
+                  <app-password-field [value]="sharedPassword()" (valueChange)="sharedPassword.set($event); sharedMissing.set(false)" [invalid]="sharedMissing()" />
+                  <button type="button" class="btn" [disabled]="busy()" (click)="submitShared()">
+                    {{ i18n.t({ th: 'เข้าสู่ระบบเป็น', en: 'Sign in as' }) }} {{ g.name }}
+                  </button>
+                }
+              }
+              <button type="button" class="self-start text-brand-text underline underline-offset-[3px] bg-transparent border-0 min-h-11! px-0! [font:inherit]! cursor-pointer" (click)="sharedOpen.set(false)">
+                {{ i18n.t({ th: 'ใช้เบอร์และรหัสผ่านแทน', en: 'Use phone and password instead' }) }}
+              </button>
+            </div>
+          } @else {
+            <button type="button" class="self-start text-brand-text underline underline-offset-[3px] bg-transparent border-0 min-h-11! px-0! [font:inherit]! cursor-pointer" (click)="sharedOpen.set(true)">
+              {{ i18n.t({ th: 'ใช้เครื่องกลาง (แตะชื่อยาม)', en: 'Use shared device (tap a guard)' }) }}
+            </button>
+          }
         }
         
         @if (error(); as e) {
@@ -301,12 +351,46 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
             <span class="small">{{ i18n.t(e.sub) }}</span>
           </p>
         }
+
+        <!-- แอดมิน: รหัสผ่านผ่านแล้ว → ยืนยัน passkey (D-36) -->
+        @if (passkey(); as p) {
+          <div class="card stack" data-testid="passkey-step">
+            <strong>{{ i18n.t({ th: 'ยืนยันด้วย passkey', en: 'Confirm with your passkey' }) }}</strong>
+            <p class="muted small m-0!">{{ i18n.t({ th: 'แอดมินต้องยืนยันด้วยเครื่องที่ลงทะเบียนไว้ (Face ID / ลายนิ้วมือ / PIN)', en: 'Admins must confirm with a registered device (Face ID / fingerprint / PIN)' }) }}</p>
+            <button type="button" class="btn" [disabled]="busy()" (click)="verifyPasskey()">{{ i18n.t({ th: 'ยืนยันด้วยเครื่องนี้', en: 'Confirm on this device' }) }}</button>
+            <button type="button" class="btn secondary" [disabled]="busy()" (click)="cancelPasskey()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+          </div>
+        }
+
+        <!-- แอดมินที่ยังไม่มี passkey: ใช้รหัสตั้งต้น/รหัสกู้คืนจาก admin:create -->
+        @if (setupOpen()) {
+          @if (recoveryCode(); as code) {
+            <div class="card stack" data-testid="recovery-code">
+              <strong>{{ i18n.t({ th: 'รหัสกู้คืนใหม่ (แสดงครั้งเดียว)', en: 'New recovery code (shown once)' }) }}</strong>
+              <code class="select-all text-lg" data-testid="recovery-code-value">{{ code }}</code>
+              <p class="muted small m-0!">{{ i18n.t({ th: 'พิมพ์หรือถ่ายเก็บไว้ 1 ชุด · ใช้กู้คืนเมื่อเครื่องหาย', en: 'Write it down or screenshot it once · use it to recover a lost device' }) }}</p>
+              <button type="button" class="btn" (click)="continueAfterSetup()">{{ i18n.t({ th: 'บันทึกแล้ว ไปต่อ', en: 'Saved, continue' }) }}</button>
+            </div>
+          } @else {
+            <div class="card stack" data-testid="passkey-setup">
+              <strong>{{ i18n.t({ th: 'ตั้ง passkey สำหรับแอดมิน', en: 'Set up an admin passkey' }) }}</strong>
+              <p class="muted small m-0!">{{ i18n.t({ th: 'กรอกรหัสตั้งต้นที่ได้จากผู้ติดตั้งระบบ (ใช้ได้ครั้งเดียว)', en: 'Enter the setup code from your system installer (one-time use)' }) }}</p>
+              <label class="field">
+                <span>{{ i18n.t({ th: 'รหัสตั้งต้น / รหัสกู้คืน', en: 'Setup or recovery code' }) }}</span>
+                <input type="text" data-testid="passkey-setup-code" autocomplete="one-time-code" spellcheck="false" [value]="setupCode()" (input)="setupCode.set($any($event.target).value)" />
+              </label>
+              <button type="button" class="btn" [disabled]="busy() || !setupCode().trim()" (click)="setupPasskey()">{{ i18n.t({ th: 'ตั้ง passkey ด้วยเครื่องนี้', en: 'Create a passkey on this device' }) }}</button>
+              <button type="button" class="btn secondary" [disabled]="busy()" (click)="cancelSetup()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+            </div>
+          }
+        }
         @if (session.me(); as me) {
           @if (!me.roles.length) {
             <p class="info-box small">{{ i18n.t({ th: 'เข้าสู่ระบบอยู่แล้วในชื่อ ', en: 'Signed in as ' }) }}{{ me.display_name }} — {{ i18n.t({ th: 'บัญชีนี้ยังไม่มีบทบาทที่ใช้งานได้', en: 'this account has no usable role yet' }) }}</p>
             <button type="button" class="inline-flex! items-center! min-h-11! text-brand-text! font-strong! center" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบเพื่อใช้บัญชีอื่น', en: 'Sign out to use another account' }) }}</button>
           }
         }
+        @if (!passkey() && !setupOpen()) {
         <label class="field" [class.invalid]="phoneMissing()">
           <span>{{ i18n.t({ th: 'เบอร์โทรศัพท์', en: 'Phone number' }) }}</span>
           <input type="tel" data-testid="signin-phone" inputmode="numeric" autocomplete="tel" enterkeyhint="next" placeholder="0__-___-____" [attr.aria-describedby]="error() ? 'signin-error' : null" [value]="phone()" (input)="phone.set(bindPhone($any($event.target))); phoneMissing.set(false)" />
@@ -335,12 +419,17 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
             }
             <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'ยาม', en: 'Guards' }) }}</strong> — {{ i18n.t({ th: 'กรอกเบอร์ด้านบนแล้วส่งคำขอให้แอดมินรีเซ็ต (โทรยืนยันก่อนออก รหัสชั่วคราว)', en: 'Enter your phone above and send a reset request (the admin verifies by phone)' }) }}</p>
             <button type="button" class="btn secondary" [disabled]="!phone() || resetBusy()" (click)="guardReset()">{{ resetSent() ? i18n.t({ th: 'ส่งคำขอแล้ว', en: 'Request sent' }) : i18n.t({ th: 'ส่งคำขอลืมรหัส', en: 'Send reset request' }) }}</button>
+            <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'เข้าระบบไม่ได้ตอนกลางคืน', en: 'Cannot sign in at night' }) }}</strong> — {{ i18n.t({ th: 'แอดมินรับเรื่อง 08:00–20:00 · นอกเวลา กดแจ้งไว้ได้เลย (ไม่ต้องล็อกอิน)', en: 'Admins answer 08:00–20:00 · outside those hours, report here without signing in' }) }}</p>
+            <button type="button" class="btn secondary" [disabled]="!phone() || loginHelpBusy() || loginHelpSent()" (click)="sendLoginHelp()">{{ loginHelpSent() ? i18n.t({ th: 'แจ้งแล้ว — รอแอดมินติดต่อกลับ', en: 'Reported — the admin will call you back' }) : i18n.t({ th: 'แจ้งว่าเข้าระบบไม่ได้', en: 'Report that I cannot sign in' }) }}</button>
             <p class="muted small m-0! leading-[1.5]!">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
           </div>
         }
 
         <div class="stack mt-auto min-[700px]:mt-6">
           <button type="submit" class="btn" data-testid="signin-submit" [disabled]="busy()">{{ errorInfo() ? i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) : i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</button>
+        </div>
+        }
+        <div class="stack">
           <p class="center text-base">
             {{ i18n.t({ th: 'ยังไม่มีบัญชี? ', en: 'No account? ' }) }}<a class="inline-flex! items-center! min-h-11! text-brand-text! font-strong!" [routerLink]="url('A05')">{{ i18n.t({ th: 'สมัครสมาชิก', en: 'Sign up' }) }}</a>
           </p>
@@ -382,11 +471,26 @@ export class AuthSignin implements OnInit {
   protected readonly passwordMissing = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<{ title: Tr; sub: Tr } | null>(null);
+  /** แอดมินกรอกรหัสผ่านถูกแล้ว กำลังรอ passkey (D-36) */
+  protected readonly passkey = signal<PasskeyStart | null>(null);
+  /** ยังไม่มี passkey → ต้องกรอกรหัสตั้งต้น/รหัสกู้คืนจาก admin:create */
+  protected readonly setupOpen = signal(false);
+  protected readonly setupCode = signal('');
+  protected readonly recoveryCode = signal<string | null>(null);
+  private setupDoneMe: Me | null = null;
   /** รหัส/สถานะจริงของ error — แสดงเฉพาะโหมดละเอียด (กฎข้อ 10: ผู้ใช้ทั่วไปเห็นข้อความ ไม่ใช่ code) */
   protected readonly errorInfo = signal<string | null>(null);  protected readonly choose = signal<DemoAccountRole[] | null>(null);
   protected readonly resetBusy = signal(false);
   protected readonly resetSent = signal(false);
+  protected readonly loginHelpBusy = signal(false);
+  protected readonly loginHelpSent = signal(false);
   private readonly tourApi = inject(TourApi);
+  /** เครื่องกลาง (D-19): บริบทที่ผูกกับเครื่องนี้ + ยามของสถานที่ */
+  protected readonly deviceContext = signal<TourSharedContext | null>(null);
+  protected readonly sharedOpen = signal(true);
+  protected readonly pickedGuard = signal<{ id: string; name: string } | null>(null);
+  protected readonly sharedPassword = signal('');
+  protected readonly sharedMissing = signal(false);
 
   protected async guardReset(): Promise<void> {
     if (this.resetBusy() || !this.phone()) return;
@@ -399,6 +503,21 @@ export class AuthSignin implements OnInit {
     }
   }
 
+  /** D-35: แจ้งว่าเข้าระบบไม่ได้ (وسطกลางคืน) — ไม่ต้องล็อกอิน */
+  protected async sendLoginHelp(): Promise<void> {
+    const p = normalizePhone(this.phone());
+    if (this.loginHelpBusy() || !p) return;
+    this.loginHelpBusy.set(true);
+    try {
+      await this.tourApi.loginHelp(p);
+      this.loginHelpSent.set(true);
+    } catch {
+      this.loginHelpSent.set(false);
+    } finally {
+      this.loginHelpBusy.set(false);
+    }
+  }
+
   protected ready(): boolean {
     return !!normalizePhone(this.phone()) && this.password().length > 0;
   }
@@ -406,6 +525,41 @@ export class AuthSignin implements OnInit {
   async ngOnInit(): Promise<void> {
     const r = await firstValueFrom(this.http.get<{ contact: string | null }>('/api/v1/support')).catch(() => null);
     this.support.set(r?.contact ?? null);
+    // เครื่องนี้ถูกผูกเป็นเครื่องกลางหรือไม่ (404 = ไม่ใช่ → ใช้ฟอร์มปกติ)
+    void this.tourApi.sharedDeviceContext().then((ctx) => this.deviceContext.set(ctx));
+  }
+
+  protected pickGuard(g: { id: string; name: string }): void {
+    this.pickedGuard.set(g);
+    this.sharedPassword.set('');
+    this.sharedMissing.set(false);
+    this.error.set(null);
+    this.errorInfo.set(null);
+  }
+
+  /** ล็อกอินเครื่องกลาง: แตะชื่อยาม + รหัส (session 12 ชม.) */
+  protected async submitShared(): Promise<void> {
+    const g = this.pickedGuard();
+    if (this.busy() || !g) return;
+    if (this.sharedPassword().length < 8) {
+      this.sharedMissing.set(true);
+      this.error.set({ title: { th: 'ใส่รหัสผ่านของยามก่อน', en: 'Enter the guard password first' }, sub: { th: 'รหัสผ่านอย่างน้อย 8 ตัวอักษร', en: 'At least 8 characters' } });
+      this.errorInfo.set(null);
+      return;
+    }
+    this.busy.set(true);
+    const r = await this.session.signinSharedGuard(g.id, this.sharedPassword());
+    this.busy.set(false);
+    if (!r.ok) {
+      this.revealError();
+      if (r.code === 'INVALID_CREDENTIALS' || r.code === 'ACCOUNT_LOCKED') this.sharedPassword.set('');
+      this.error.set(this.errorText(r.code, r.status));
+      this.errorInfo.set(r.code ? `${r.code} · HTTP ${r.status}` : `HTTP ${r.status}`);
+      return;
+    }
+    this.error.set(null);
+    this.errorInfo.set(null);
+    await this.afterSignin(r.me);
   }
 
   /** POST /auth/signin → ตัดสินจาก code ของ error เท่านั้น (กฎข้อ 10) */
@@ -425,6 +579,16 @@ export class AuthSignin implements OnInit {
     this.busy.set(false);
     if (!r.ok) {
       this.revealError();
+      // แอดมินที่ยังไม่มี passkey → เปิดช่องกรอกรหัสตั้งต้น (ไม่ใช่รหัสผิด)
+      if (r.code === 'PASSKEY_SETUP_REQUIRED') {
+        this.setupOpen.set(true);
+        this.error.set({
+          title: { th: 'บัญชีแอดมินต้องมี passkey', en: 'Admin accounts need a passkey' },
+          sub: { th: 'กรอกรหัสตั้งต้นจากผู้ติดตั้งระบบด้านล่าง', en: 'Enter the setup code from your system installer below' },
+        });
+        this.errorInfo.set(`${r.code} · HTTP ${r.status}`);
+        return;
+      }
       // ล้างรหัสเฉพาะเมื่อรหัสผิดจริง — ถูกจำกัด/เน็ตหลุด ไม่ต้องให้พิมพ์ใหม่บนมือถือ
       if (r.code === 'INVALID_CREDENTIALS' || r.code === 'ACCOUNT_LOCKED') this.password.set('');
       this.error.set(this.errorText(r.code, r.status));
@@ -433,7 +597,108 @@ export class AuthSignin implements OnInit {
     }
     this.error.set(null);
     this.errorInfo.set(null);
-    const me = r.me;
+    if ('passkey' in r) {
+      this.passkey.set(r.passkey);
+      return;
+    }
+    await this.afterSignin(r.me);
+  }
+
+  /** ขั้นที่ 2 ของแอดมิน — เรียก WebAuthn ของเครื่องนี้ */
+  protected async verifyPasskey(): Promise<void> {
+    const p = this.passkey();
+    if (!p || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const response = await startAuthentication({ optionsJSON: p.options });
+      const r = await this.session.passkeySignin(p.ticket, response);
+      if (!r.ok) {
+        this.error.set(this.errorText(r.code, r.status));
+        this.errorInfo.set(r.code ? `${r.code} · HTTP ${r.status}` : `HTTP ${r.status}`);
+        return;
+      }
+      this.passkey.set(null);
+      await this.afterSignin(r.me);
+    } catch {
+      this.error.set({
+        title: { th: 'ยืนยัน passkey ไม่สำเร็จ', en: 'Passkey confirmation failed' },
+        sub: { th: 'ลองใหม่ หรือใช้เครื่องที่ลงทะเบียนไว้', en: 'Try again or use a registered device' },
+      });
+      this.errorInfo.set(null);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected cancelPasskey(): void {
+    this.passkey.set(null);
+    this.error.set(null);
+    this.errorInfo.set(null);
+    this.password.set('');
+  }
+
+  /** ตั้ง passkey ครั้งแรก / กู้คืนเครื่องใหม่ ด้วยรหัสใช้ครั้งเดียว */
+  protected async setupPasskey(): Promise<void> {
+    if (this.busy() || !this.setupCode().trim()) return;
+    if (!this.ready()) {
+      this.setupOpen.set(false);
+      void this.submit();
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const start = await this.session.passkeySetupOptions(
+        normalizePhone(this.phone()) ?? this.phone(),
+        this.password(),
+        this.setupCode().trim(),
+      );
+      if (!start.ok) {
+        this.error.set(this.errorText(start.code, start.status));
+        this.errorInfo.set(start.code ? `${start.code} · HTTP ${start.status}` : `HTTP ${start.status}`);
+        return;
+      }
+      const response = await startRegistration({ optionsJSON: start.start.options });
+      const done = await this.session.passkeySetup(start.start.ticket, response);
+      if (!done.ok) {
+        this.error.set(this.errorText(done.code, done.status));
+        this.errorInfo.set(done.code ? `${done.code} · HTTP ${done.status}` : `HTTP ${done.status}`);
+        return;
+      }
+      this.setupDoneMe = done.me;
+      this.error.set(null);
+      this.errorInfo.set(null);
+      if (done.recoveryCode) this.recoveryCode.set(done.recoveryCode);
+      else await this.afterSignin(done.me);
+    } catch {
+      this.error.set({
+        title: { th: 'ตั้ง passkey ไม่สำเร็จ', en: 'Could not create a passkey' },
+        sub: { th: 'ตรวจรหัสตั้งต้น แล้วลองใหม่บนเครื่องที่มี Face ID / ลายนิ้วมือ', en: 'Check the setup code and retry on a device with Face ID / fingerprint' },
+      });
+      this.errorInfo.set(null);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async continueAfterSetup(): Promise<void> {
+    const me = this.setupDoneMe;
+    this.recoveryCode.set(null);
+    this.setupOpen.set(false);
+    this.setupDoneMe = null;
+    if (me) await this.afterSignin(me);
+  }
+
+  protected cancelSetup(): void {
+    this.setupOpen.set(false);
+    this.setupCode.set('');
+    this.error.set(null);
+    this.errorInfo.set(null);
+  }
+
+  /** เส้นทางหลังล็อกอินสำเร็จ (ใช้ทั้งฟอร์มปกติและเครื่องกลาง) */
+  private async afterSignin(me: Me): Promise<void> {
     // ถูกรีเซ็ตรหัส → ต้องเปลี่ยนก่อน (403 PASSWORD_CHANGE_REQUIRED ทุก route)
     if (me.must_change_password) {
       void this.router.navigate([screenUrl('A14')], { queryParams: { forced: 1 }, replaceUrl: true });
@@ -480,6 +745,16 @@ export class AuthSignin implements OnInit {
         return { title: { th: 'พยายามบ่อยเกินไป', en: 'Too many attempts' }, sub: { th: 'รอ 1 นาทีแล้วลองอีกครั้ง', en: 'Wait a minute and try again' } };
       case 'INVALID_CREDENTIALS':
         return { title: { th: 'เบอร์โทรศัพท์หรือรหัสผ่านไม่ถูกต้อง', en: 'Wrong phone number or password' }, sub: { th: 'ผิด 5 ครั้งจะถูกพักบัญชี 15 นาที', en: '5 wrong tries locks the account for 15 minutes' } };
+      case 'PASSKEY_SETUP_REQUIRED':
+        return { title: { th: 'บัญชีแอดมินต้องมี passkey', en: 'Admin accounts need a passkey' }, sub: { th: 'กรอกรหัสตั้งต้นจากผู้ติดตั้งระบบ', en: 'Enter the setup code from your system installer' } };
+      case 'RECOVERY_CODE_INVALID':
+        return { title: { th: 'รหัสตั้งต้น/รหัสกู้คืนไม่ถูกต้องหรือถูกใช้แล้ว', en: 'The setup or recovery code is wrong or already used' }, sub: { th: 'ขอดังกล่าวจากผู้ติดตั้งระบบอีกครั้ง', en: 'Ask your system installer for a new code' } };
+      case 'PASSKEY_ALREADY_SET':
+        return { title: { th: 'บัญชีนี้มี passkey แล้ว', en: 'This account already has a passkey' }, sub: { th: 'เข้าสู่ระบบด้วย passkey ที่ลงทะเบียนไว้', en: 'Sign in with the passkey you already registered' } };
+      case 'PASSKEY_TICKET_INVALID':
+        return { title: { th: 'หมดเวลายืนยัน passkey', en: 'The passkey step timed out' }, sub: { th: 'กลับไปกรอกเบอร์และรหัสผ่านใหม่', en: 'Go back and enter your phone and password again' } };
+      case 'PASSKEY_VERIFY_FAILED':
+        return { title: { th: 'ยืนยัน passkey ไม่สำเร็จ', en: 'Passkey could not be verified' }, sub: { th: 'ลองใหม่ หรือใช้เครื่องที่ลงทะเบียนไว้', en: 'Try again or use a registered device' } };
       default:
         return status === 0
           ? { title: { th: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', en: 'Can’t reach the server' }, sub: { th: 'ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง', en: 'Check your connection and retry' } }
@@ -508,11 +783,11 @@ export class AuthSignin implements OnInit {
     <app-brand />
     <div class="stack flex-1">
       <div>
-        <h1 class="text-xl! mt-2!">{{ i18n.t({ th: 'สมัครเป็นใคร', en: 'Who is signing up' }) }}</h1>
-        <p class="muted small">{{ i18n.t({ th: 'เลือกอย่างเดียวที่ตรงกับคุณ', en: 'Pick the one that fits you' }) }}</p>
+        <h1 class="auth-title mt-2!">{{ i18n.t({ th: 'สมัครเป็นใคร', en: 'Who is signing up' }) }}</h1>
+        <p class="auth-lead">{{ i18n.t({ th: 'เลือกอย่างเดียวที่ตรงกับคุณ', en: 'Pick the one that fits you' }) }}</p>
       </div>
       <!-- A3/A5: แถวเมนูธรรมดาในลิสต์เดียว ไม่ใช่การ์ดซ้อนกันต่อรายการ -->
-      <nav class="menu">
+      <nav class="menu auth-choices">
         @for (c of choices; track c.code) {
           <a class="menu-row" [routerLink]="url(c.code)">
             <app-icon class="mi" [name]="c.icon" [size]="20" />

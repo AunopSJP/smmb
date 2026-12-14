@@ -27,7 +27,7 @@ export interface TourMapPoint {
       class="tour-map"
       #host
       [style.block-size.px]="height()"
-      role="img"
+      role="region"
       [attr.aria-label]="i18n.t({ th: 'แผนที่สถานที่และจุดตรวจ', en: 'Map of the site and checkpoints' })"
     ></div>
     @if (editable()) {
@@ -41,9 +41,10 @@ export interface TourMapPoint {
     }
     .tour-map {
       inline-size: 100%;
-      border-radius: var(--radius-sm);
+      border-radius: var(--ui-radius-card, 20px);
       overflow: hidden;
-      background: var(--bg);
+      background: var(--ui-map-bg, var(--bg));
+      box-shadow: var(--ui-ring, 0 0 0 1px var(--line));
       z-index: 0;
     }
     :host ::ng-deep .tour-pin {

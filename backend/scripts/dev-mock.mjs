@@ -57,6 +57,8 @@ const defaults = {
   QR_ALLOWED_HOSTS: `${publicHost},localhost`,
   BOX_MASTER_KEY: 'smmb-mock-master-key-dev-only-0000000000',
   QR_SIGNING_KEY: 'smmb-mock-qr-signing-key-dev-only-000000',
+  // เครื่อง dev ไม่มี passkey จริง — ปิดการบังคับ (ของจริงเปิด; ตั้ง PASSKEY_ENFORCE=1 เพื่อลองเอง)
+  PASSKEY_ENFORCE: '0',
 };
 for (const [k, v] of Object.entries(defaults)) if (!process.env[k]) process.env[k] = v;
 process.env.DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres?sslmode=disable`;
@@ -250,6 +252,13 @@ async function seed(c) {
   try {
     const terms = (await q(`SELECT terms_version FROM app.terms_tb WHERE published_date <= now() AND scope = 'global' ORDER BY published_date DESC LIMIT 1`)).rows[0]
       ?.terms_version;
+    // แพ็กเสียเงินตัวอย่างสำหรับทดสอบการเปลี่ยนแพ็ก (dev เท่านั้น)
+    await q(
+      `INSERT INTO app.plan_tb
+         (plan_code, name_th, name_en, features, price_note, is_default, sort_order, is_self_serve, price_amount, billing_period)
+       VALUES ('plus', 'พลัส (จำลอง)', 'Plus (demo)', '{"history_days":365,"family_members":5}', '199 บาท/เดือน (จำลอง)', false, 1, true, 199, 'month')
+       ON CONFLICT (plan_code) DO NOTHING`,
+    );
     const user = async (phone, name, houseNo, role) => {
       const id = (
         await q(`INSERT INTO app.user_tb (phone, name, display_name, house_no, password_hash) VALUES ($1, $2, $2, $3, $4) RETURNING user_id`, [
@@ -361,8 +370,9 @@ async function seed(c) {
           [site, name, lat, lng],
         )
       ).rows[0].tour_checkpoint_id;
-      await q(`INSERT INTO app.tour_qr_code_tb (tour_checkpoint_id, token, print_code) VALUES ($1,$2,$3)`, [
+      await q(`INSERT INTO app.tour_qr_code_tb (tour_checkpoint_id, tour_site_id, token, print_code) VALUES ($1,$2,$3,$4)`, [
         cp,
+        site,
         randomBytes(8).toString('hex').toUpperCase(),
         newPrintCode().slice(0, 6),
       ]);

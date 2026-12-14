@@ -15,6 +15,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 
 const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
@@ -51,6 +52,8 @@ export class CreateCheckpointDto {
   @Type(() => Number) @IsNumber() @Min(-180) @Max(180) lng!: number;
   /** null = ไม่เช็กรัศมีจุด */
   @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(500) radius_m?: number | null;
+  /** จุดในอาคาร: GPS อ่อน · ไม่มีพิกัด = ผ่านแบบไม่มีพิกัดยืนยัน (D-18) */
+  @IsOptional() @IsBoolean() is_indoor?: boolean;
 }
 
 export class UpdateCheckpointDto {
@@ -59,6 +62,111 @@ export class UpdateCheckpointDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) lat?: number;
   @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180) lng?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(500) radius_m?: number | null;
+  @IsOptional() @IsBoolean() is_indoor?: boolean;
+}
+
+/** เส้นทางตรวจ (D-17) — 1 สถานที่มีหลายเส้นทางได้ · ฟรี 1 / Pro ไม่จำกัด (บังคับที่ R1-F2) */
+export class CreateRouteDto {
+  @IsString() @Length(1, 80) name!: string;
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(7) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) days?: number[];
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0.5) @Max(12) every_h?: number;
+  @IsOptional() @Matches(TIME) from?: string;
+  @IsOptional() @Matches(TIME_OR_24) to?: string;
+  /** ไม่ส่ง = ทุกจุดที่ยังใช้งาน */
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @IsUUID('4', { each: true }) checkpoint_ids?: string[];
+}
+
+export class UpdateRouteDto {
+  @IsOptional() @IsString() @Length(1, 80) name?: string;
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(7) @IsInt({ each: true }) @Min(0, { each: true }) @Max(6, { each: true }) days?: number[];
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0.5) @Max(12) every_h?: number;
+  @IsOptional() @Matches(TIME) from?: string;
+  @IsOptional() @Matches(TIME_OR_24) to?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(200) @IsUUID('4', { each: true }) checkpoint_ids?: string[];
+}
+
+/** ล็อกอินบนเครื่องกลาง (D-19) — แตะชื่อยาม + รหัส ไม่ใช้เบอร์ */
+export class SharedDeviceSigninDto {
+  /** user_id ของยาม (รูปแบบ U-xxxx ของระบบ) */
+  @IsString() @Length(1, 40) guard_user_id!: string;
+  @IsString() @Length(8, 72) password!: string;
+}
+
+/** เข้าเวร (D-40) — ไม่ส่ง site_id ได้เมื่อยามมีสถานที่เดียว */
+export class ShiftStartDto {
+  @IsOptional() @IsString() @Length(1, 40) site_id?: string;
+}
+
+/** ช่วงลองใช้ (D-33) — days = 0 = เปิดใช้งานจริง */
+export class TrialDto {
+  @Type(() => Number) @IsInt() @Min(0) @Max(30) days!: number;
+}
+
+// ── โหมดเดินติดตั้ง (D-22 · R1-E10) ─────────────────────────────────────────
+
+export class CreateBlankQrDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50) count?: number;
+}
+
+export class GrantInstallerDto {
+  @IsString() @Length(9, 20) phone!: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(14) days?: number;
+}
+
+export class InstallSampleDto {
+  @Type(() => Number) @IsNumber() @Min(-90) @Max(90) lat!: number;
+  @Type(() => Number) @IsNumber() @Min(-180) @Max(180) lng!: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100000) accuracy?: number | null;
+}
+
+export class InstallBindDto {
+  @IsOptional() @IsString() @MaxLength(200) qr_text?: string;
+  @IsOptional() @IsString() @MaxLength(20) code?: string;
+  @IsString() @Length(1, 80) name!: string;
+  @IsOptional() @IsString() @MaxLength(200) note?: string;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-90) @Max(90) lat?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(-180) @Max(180) lng?: number;
+  @IsOptional() @Type(() => Number) @IsNumber() @Min(0) @Max(100000) accuracy?: number | null;
+  @IsOptional() @IsBoolean() is_indoor?: boolean;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(5) @Max(500) radius_m?: number | null;
+  /** ตัวอย่างพิกัดช่วงเก็บค่าเฉลี่ย (~10 วิ) — ส่งมาก็ใช้ค่าเฉลี่ยแทน lat/lng */
+  @IsOptional() @IsArray() @ArrayMinSize(1) @ArrayMaxSize(60) @ValidateNested({ each: true }) @Type(() => InstallSampleDto)
+  samples?: InstallSampleDto[];
+}
+
+export class BindDeviceDto {
+  @IsOptional() @IsString() @Length(1, 80) label?: string;
+}
+
+export class SharedDeviceToggleDto {
+  @IsBoolean() enabled!: boolean;
+}
+
+/** ผู้ดูแลสถานที่ (D-34) — เชิญด้วยลิงก์แบบยาม */
+export class InviteManagerDto {
+  @IsString() @Length(1, 80) name!: string;
+  @IsString() @Length(9, 20) phone!: string;
+}
+
+export class ManagerSignupDto {
+  @IsString() @Length(1, 80) name!: string;
+  @IsString() @Length(8, 72) password!: string;
+  @IsString() @Length(1, 40) terms_version!: string;
+}
+
+export class AcceptManagerInviteDto {
+  @IsString() @Length(1, 40) terms_version!: string;
+}
+
+/** ตั้งค่าการแจ้งเตือนต่อสถานที่ (D-21 · D-39) */
+export class NotifySettingsDto {
+  @IsOptional() @IsBoolean() urgent_to_manager?: boolean;
+  @IsOptional() @IsBoolean() owner_daily_digest?: boolean;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(10) owner_urgent_after_consecutive_missed?: number;
+  @IsOptional() @Matches(TIME) quiet_from?: string;
+  @IsOptional() @Matches(TIME) quiet_to?: string;
+  @IsOptional() @Matches(TIME) digest_time?: string;
+  @IsOptional() @IsBoolean() digest_enabled?: boolean;
 }
 
 export class InviteGuardDto {
@@ -108,6 +216,12 @@ export class GuardSignupDto {
 
 export class ResetRequestDto {
   @IsString() @Length(9, 20) phone!: string;
+}
+
+/** แจ้งว่าเข้าระบบไม่ได้ (D-35) — ไม่ต้องล็อกอิน */
+export class LoginHelpDto {
+  @IsString() @Length(9, 20) phone!: string;
+  @IsOptional() @IsString() @Length(1, 40) site_id?: string;
 }
 
 export class DecideOwnerRequestDto {

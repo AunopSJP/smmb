@@ -550,7 +550,7 @@ export class AuthTerms implements OnInit {
         const terms = await firstValueFrom(this.http.get<{ version: string }>(`/api/v1/terms/current${scope}`));
         await firstValueFrom(this.http.post('/api/v1/me/terms', { terms_version: terms.version }));
         await this.session.refresh();
-        void this.router.navigateByUrl(this.isTour() ? (this.returnTo() || '/site') : '/', { replaceUrl: true });
+        void this.router.navigateByUrl(this.isTour() ? (this.returnTo() || '/site') : (this.returnTo() || '/'), { replaceUrl: true });
       } catch {
         this.failed.set(true);
       } finally {

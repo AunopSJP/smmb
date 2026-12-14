@@ -31,7 +31,7 @@ import { EmptyState, LoadingRows } from '../shared/state-view';
   selector: 'app-my-data',
   imports: [RouterLink, PageHeader, Icon, EmptyState, LoadingRows, ConfirmDialog, ToastHost],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
+  host: { class: 'settings-page block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' })" [back]="back()" />
 

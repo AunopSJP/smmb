@@ -356,6 +356,45 @@ describe('Scheduler (e2e)', () => {
       const left = (await pool.query(`SELECT token_hash FROM app.session_tb WHERE token_hash IN ($1, $2)`, [`old-${run}`, `recent-${run}`])).rows.map((r: { token_hash: string }) => r.token_hash);
       expect(left).toEqual([`recent-${run}`]);
     });
+
+    it('clears only raw guard coordinates after 90 days and keeps the result fields', async () => {
+      const mk = (age: string) =>
+        pool.query<{ id: string }>(
+          `INSERT INTO app.tour_scan_log_tb
+             (user_id, method, lat, lng, accuracy_m, result, reason, distance_site_m, distance_point_m, round_start_date, created_date)
+           VALUES ($1, 'code', 13.75, 100.5, 8, 'pass', 'GPS_WEAK', 12, 3, now() - $2::interval, now() - $2::interval)
+           RETURNING tour_scan_log_id AS id`,
+          [admin.id, age],
+        );
+      const old = (await mk('100 days')).rows[0]!;
+      const recent = (await mk('10 days')).rows[0]!;
+
+      await scheduler().cleanup();
+
+      const read = async (id: string) =>
+        (
+          await pool.query<{ lat: number | null; lng: number | null; accuracy_m: number | null; result: string; reason: string | null; distance_site_m: number; distance_point_m: number }>(
+            `SELECT lat, lng, accuracy_m, result, reason, distance_site_m, distance_point_m FROM app.tour_scan_log_tb WHERE tour_scan_log_id = $1`,
+            [id],
+          )
+        ).rows[0]!;
+
+      expect(await read(old.id)).toMatchObject({
+        lat: null,
+        lng: null,
+        accuracy_m: null,
+        result: 'pass',
+        reason: 'GPS_WEAK',
+        distance_site_m: 12,
+        distance_point_m: 3,
+      });
+      expect(await read(recent.id)).toMatchObject({ lat: 13.75, lng: 100.5, accuracy_m: 8 });
+
+      // นอก scheduler ยังแก้ไม่ได้ (append-only)
+      await expect(
+        pool.query(`UPDATE app.tour_scan_log_tb SET lat = 1 WHERE tour_scan_log_id = $1`, [recent.id]),
+      ).rejects.toMatchObject({ code: '42501' });
+    });
   });
 
   it('one tick runs the due jobs and never throws', async () => {

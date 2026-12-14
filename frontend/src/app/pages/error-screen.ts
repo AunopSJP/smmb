@@ -62,7 +62,7 @@ const SERVER_DOWN: Copy = {
   selector: 'app-error-screen',
   imports: [ResultView, CallButtons],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.offline]': "kind() === 'offline'" },
+  host: { '[class.offline]': "kind() === 'offline'", class: 'error-page' },
   template: `
     <main>
     <app-result-view

@@ -20,6 +20,9 @@ const child = spawn(process.execPath, ['scripts/dev-mock.mjs'], {
     PUBLIC_BASE_URL: 'http://localhost:4211',
     QR_ALLOWED_HOSTS: 'localhost',
     SCHEDULER: 'off',
+    PASSKEY_ENFORCE: 'off',
+    // e2e รันหลายสเปกจาก IP เดียวกัน — เพดาน signin 20/นาทีจะชนกันเอง (production ไม่เกี่ยว)
+    SKIP_RATE_LIMIT: '1',
   },
 });
 child.on('exit', (code) => process.exit(code ?? 0));

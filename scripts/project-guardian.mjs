@@ -253,6 +253,8 @@ runCheck('Frontend lint', NPM, ['--prefix', 'frontend', 'run', 'lint'], ROOT, 24
 runCheck('Backend build', NPM, ['--prefix', 'backend', 'run', 'build'], ROOT);
 runCheck('Backend lint', NPM, ['--prefix', 'backend', 'run', 'lint'], ROOT);
 runCheck('Backend unit tests', NPM, ['--prefix', 'backend', 'test'], ROOT, 300_000);
+// B4: ตรวจภาพจากแอปจริง (คมชัด/ล้น/กึ่งกลาง) — ใช้ dist ที่เพิ่ง build + backend mock
+runCheck('UI audit', 'node', ['frontend/visual/ui-audit.mjs'], ROOT, 600_000);
 
 // ── 9. Deploy drift (opt-in) ──────────────────────────────────────────
 if (FULL && process.env.GUARDIAN_DEPLOY_URL) {

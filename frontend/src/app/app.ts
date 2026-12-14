@@ -14,6 +14,7 @@ import { OfflineHold } from './core/offline-hold';
 import { Session } from './core/session';
 import { startFieldA11y } from './core/field-a11y';
 import { installArrowNav } from './core/arrow-nav';
+import { ClientErrors } from './core/client-errors';
 
 @Component({
   imports: [RouterOutlet, SosBanner, ErrorScreen],
@@ -59,6 +60,8 @@ export class App {
     const router = inject(Router);
     const session = inject(Session);
     const offlineHold = inject(OfflineHold);
+    // ดัก error/unhandledrejection ของเบราว์เซอร์ (A4) — ต้องเริ่มก่อนหน้าจอทำงาน
+    inject(ClientErrors).install();
     const onOffline = () => {
       if (!win || win.location.pathname.startsWith('/error/') || offlineHold.active()) return;
       this.showOffline();

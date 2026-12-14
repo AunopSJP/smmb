@@ -75,7 +75,12 @@ export class JoinSite implements OnInit {
         site_name: this.siteName().trim() || undefined,
         terms_version: this.termsVersion(),
       });
-      await this.session.signin(this.phone().trim(), this.password());
+      const login = await this.session.signin(this.phone().trim(), this.password());
+      // บัญชีใหม่ยังไม่เคยยอมรับข้อตกลงกลาง → พาไปอ่าน/ยอมรับก่อน แล้วกลับมาหน้ารออนุมัติ
+      if (login.ok && 'me' in login && login.me.terms_update_required) {
+        await this.router.navigate(['/auth/terms'], { queryParams: { update: 1, returnTo: '/site/pending' } });
+        return;
+      }
       await this.router.navigate(['/site/pending']);
     } catch (err) {
       const e = apiError(err);

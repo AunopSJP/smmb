@@ -4,7 +4,7 @@ import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { Session } from '../../core/session';
 import { fmtTime, fmtWhen } from '../../core/time';
-import { TourApi, type TourGuardList, type TourQrSheet, type TourSiteDetail as TourSiteDetailData } from '../../core/tour-api';
+import { TourApi, type InstallGrant, type TourGuardList, type TourManagerList, type TourNotifySettings, type TourQrSheet, type TourSharedDevices, type TourSiteDetail as TourSiteDetailData } from '../../core/tour-api';
 import { PageHeader } from '../../shared/page-header';
 import { screenUrl } from '../../screens/registry';
 import { LoadingRows, LoadError } from '../../shared/state-view';
@@ -27,6 +27,7 @@ const DAYS = [
   selector: 'app-tour-site-edit',
   imports: [PageHeader, RouterLink, LoadingRows, LoadError, TourMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'แก้ไขสถานที่', en: 'Edit site' })" [back]="'/site/s/' + (id() ?? '')" />
     @if (loading()) { <app-loading-rows /> }
@@ -45,6 +46,36 @@ const DAYS = [
             <label class="field"><span>{{ i18n.t({ th: 'รัศมีขอบเขต (เมตร)', en: 'Boundary radius (m)' }) }}</span><input type="number" min="20" max="5000" [value]="radius()" (input)="radius.set(+$any($event.target).value)" /></label>
             <button class="btn" (click)="saveSite()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
             <button class="btn secondary danger-text" (click)="removeSite()">{{ i18n.t({ th: 'ลบสถานที่', en: 'Delete site' }) }}</button>
+            <div class="card stack">
+              <strong>{{ i18n.t({ th: 'ช่วงลองใช้', en: 'Trial period' }) }}</strong>
+              @if (detail()?.site?.trial_active) {
+                <p class="small m-0!">{{ i18n.t({ th: 'ช่วงลองใช้ถึง', en: 'Trial until' }) }} {{ when(detail()!.site.trial_until!) }}</p>
+                <p class="muted small m-0!">{{ i18n.t({ th: 'ระหว่างนี้เจ้าของยังไม่รับเรื่องด่วน/สรุปเช้า — ทีมแอดมินดูผลแทน', en: 'During the trial the owner receives no urgent alerts or morning summary — the team watches instead' }) }}</p>
+                <button class="btn secondary" (click)="setTrial(0)">{{ i18n.t({ th: 'เปิดใช้งานจริง', en: 'Go live' }) }}</button>
+              } @else {
+                <p class="muted small m-0!">{{ i18n.t({ th: 'เริ่มช่วงลองใช้ 3 วันเพื่อให้ยามคล่องก่อนเปิดใช้งานจริง', en: 'Start a 3-day trial so guards can get comfortable before going live' }) }}</p>
+                <button class="btn secondary" (click)="setTrial(3)">{{ i18n.t({ th: 'เริ่มช่วงลองใช้ 3 วัน', en: 'Start 3-day trial' }) }}</button>
+              }
+            </div>
+            <div class="card stack">
+              <strong>{{ i18n.t({ th: 'โหมดเดินติดตั้ง', en: 'Install mode' }) }}</strong>
+              <p class="muted small m-0!">{{ i18n.t({ th: 'พิมพ์ QR เปล่าไปติดที่จุดจริง แล้วใช้โหมดเดินติดตั้งเก็บพิกัดและผูกจุด', en: 'Print blank QR codes, stick them at the real spots, then use install mode to capture coordinates and bind them' }) }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button class="btn secondary" (click)="createBlanks()">{{ i18n.t({ th: 'สร้าง QR เปล่า 10 ใบ', en: 'Create 10 blank QR' }) }}</button>
+                <a class="btn secondary" [routerLink]="['/install']" [queryParams]="{ site: id() }">{{ i18n.t({ th: 'เปิดโหมดเดินติดตั้ง', en: 'Open install mode' }) }}</a>
+              </div>
+              <label class="field"><span>{{ i18n.t({ th: 'มอบสิทธิ์ผู้ติดตั้ง (เบอร์)', en: 'Grant installer (phone)' }) }}</span><input type="tel" [value]="installPhone()" (input)="installPhone.set($any($event.target).value)" /></label>
+              <div class="flex items-end gap-2">
+                <label class="field flex-1"><span>{{ i18n.t({ th: 'จำนวนวัน', en: 'Days' }) }}</span><input type="number" min="1" max="14" [value]="installDays()" (input)="installDays.set(+$any($event.target).value)" /></label>
+                <button class="btn secondary" [disabled]="!installPhone().trim()" (click)="grantInstaller()">{{ i18n.t({ th: 'มอบสิทธิ์', en: 'Grant' }) }}</button>
+              </div>
+              @for (g of installers(); track g.id) {
+                <div class="row">
+                  <span class="flex-1 min-w-0">{{ g.name }} · {{ g.phone }} · {{ when(g.expires_at!) }}</span>
+                  <button class="btn secondary small danger-text" (click)="revokeInstaller(g.id)">{{ i18n.t({ th: 'ยกเลิก', en: 'Revoke' }) }}</button>
+                </div>
+              }
+            </div>
           </section>
         }
 
@@ -63,7 +94,7 @@ const DAYS = [
             @for (c of d.checkpoints; track c.id) {
               <div class="card">
                 <div class="flex items-start justify-between gap-2">
-                  <div><strong>{{ c.name }}</strong><p class="muted small">{{ c.lat.toFixed(5) }}, {{ c.lng.toFixed(5) }} · {{ c.radius_m === null ? i18n.t({ th: 'ไม่เช็กรัศมี', en: 'No radius check' }) : c.radius_m + ' m' }}</p></div>
+                  <div><strong>{{ c.name }}</strong>@if (c.is_indoor) { <span class="chip">{{ i18n.t({ th: 'ในอาคาร', en: 'Indoor' }) }}</span> }<p class="muted small">{{ c.lat.toFixed(5) }}, {{ c.lng.toFixed(5) }} · {{ c.radius_m === null ? i18n.t({ th: 'ไม่เช็กรัศมี', en: 'No radius check' }) : c.radius_m + ' m' }}</p></div>
                   <div class="flex gap-1">
                     <button class="btn secondary small" (click)="reissue(c.id)">{{ i18n.t({ th: 'ออก QR ใหม่', en: 'Reissue QR' }) }}</button>
                     <button class="btn secondary small danger-text" (click)="removePoint(c.id)">{{ i18n.t({ th: 'ลบ', en: 'Delete' }) }}</button>
@@ -82,6 +113,10 @@ const DAYS = [
                 </div>
                 <button type="button" class="btn secondary" (click)="locate()">{{ i18n.t({ th: 'ใช้ตำแหน่งปัจจุบัน', en: 'Use my location' }) }}</button>
                 <label class="field"><span>{{ i18n.t({ th: 'รัศมีจุด (เมตร · 0 = ไม่เช็ค)', en: 'Checkpoint radius (m · 0 = off)' }) }}</span><input type="number" min="0" max="500" [value]="cpRadius()" (input)="cpRadius.set(+$any($event.target).value)" /></label>
+                <label class="row items-center gap-2 small">
+                  <input type="checkbox" [checked]="cpIndoor()" (change)="cpIndoor.set($any($event.target).checked)" />
+                  <span>{{ i18n.t({ th: 'จุดในอาคาร (GPS ข้างในไม่แม่น · ยามสแกนได้โดยไม่ต้องมีพิกัด)', en: 'Indoor point (GPS is weak inside; guards can scan without a location)' }) }}</span>
+                </label>
                 <button class="btn" [disabled]="!cpName().trim()" (click)="addPoint()">{{ i18n.t({ th: 'เพิ่มจุด', en: 'Add checkpoint' }) }}</button>
               </div>
             </details>
@@ -121,6 +156,58 @@ const DAYS = [
               <button class="btn" (click)="saveGuards()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
             }
           </section>
+          <section class="card stack">
+            <strong>{{ i18n.t({ th: 'ผู้ดูแลสถานที่', en: 'Site manager' }) }}</strong>
+            <p class="muted small m-0!">{{ i18n.t({ th: '1 คน/สถานที่ · ดูได้อย่างเดียว · ลิงก์ 7 วันใช้ครั้งเดียว', en: 'One per site · view only · a 7-day single-use link' }) }}</p>
+            @for (m of managerList()?.managers ?? []; track m.id) {
+              <div class="row">
+                <span class="flex-1 min-w-0">{{ m.name }} · {{ m.phone }}</span>
+                <button class="btn secondary small danger-text" (click)="removeManager(m.id)">{{ i18n.t({ th: 'ยกเลิก', en: 'Remove' }) }}</button>
+              </div>
+            }
+            @for (i of managerList()?.invites ?? []; track i.id) {
+              <div class="row">
+                <span class="flex-1 min-w-0">{{ i18n.t({ th: 'รอตอบรับ', en: 'Pending' }) }}: {{ i.name }} · {{ i.phone_masked }}</span>
+                <button class="btn secondary small danger-text" (click)="revokeManagerInvite(i.id)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+              </div>
+            }
+            @if (!managerList()?.managers?.length && !managerList()?.invites?.length) {
+              <label class="field"><span>{{ i18n.t({ th: 'ชื่อผู้ดูแล', en: 'Manager name' }) }}</span><input maxlength="80" [value]="managerName()" (input)="managerName.set($any($event.target).value)" /></label>
+              <label class="field"><span>{{ i18n.t({ th: 'เบอร์โทร', en: 'Phone' }) }}</span><input type="tel" inputmode="numeric" [value]="managerPhone()" (input)="managerPhone.set($any($event.target).value)" /></label>
+              <button class="btn secondary" [disabled]="!managerName().trim() || !managerPhone().trim()" (click)="inviteManager()">{{ i18n.t({ th: 'สร้างลิงก์คำชวน', en: 'Create invite link' }) }}</button>
+            }
+            @if (managerLink(); as link) {
+              <p class="small mono break-all m-0!">{{ link }}</p>
+              <button class="btn secondary small self-start" (click)="copyManagerLink()">{{ i18n.t({ th: 'คัดลอกลิงก์', en: 'Copy link' }) }}</button>
+            }
+          </section>
+          <section class="card stack">
+            <strong>{{ i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' }) }}</strong>
+            @if (notify(); as n) {
+              <label class="row items-center gap-2">
+                <input type="checkbox" [checked]="n.urgent_to_manager" (change)="setNotify('urgent_to_manager', $any($event.target).checked)" />
+                <span>{{ i18n.t({ th: 'ส่งเรื่องด่วนถึงผู้ดูแลสถานที่', en: 'Send urgent alerts to the site manager' }) }}</span>
+              </label>
+              <label class="row items-center gap-2">
+                <input type="checkbox" [checked]="n.owner_daily_digest" (change)="setNotify('owner_daily_digest', $any($event.target).checked)" />
+                <span>{{ i18n.t({ th: 'ส่งสรุปเช้าถึงเจ้าของ', en: 'Send the morning summary to the owner' }) }}</span>
+              </label>
+              <label class="row items-center gap-2">
+                <input type="checkbox" [checked]="n.digest_enabled" (change)="setNotify('digest_enabled', $any($event.target).checked)" />
+                <span>{{ i18n.t({ th: 'เปิดสรุปเช้า', en: 'Enable the morning summary' }) }}</span>
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="field"><span>{{ i18n.t({ th: 'สรุปเวลา', en: 'Summary time' }) }}</span><input type="time" [value]="n.digest_time" (input)="setNotify('digest_time', $any($event.target).value)" /></label>
+                <label class="field"><span>{{ i18n.t({ th: 'แจ้งเจ้าของเมื่อพลาดติดกัน (รอบ)', en: 'Owner urgent after N missed rounds' }) }}</span><input type="number" min="1" max="10" [value]="n.owner_urgent_after_consecutive_missed" (input)="setNotify('owner_urgent_after_consecutive_missed', +$any($event.target).value)" /></label>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="field"><span>{{ i18n.t({ th: 'ช่วงเงียบ เริ่ม', en: 'Quiet from' }) }}</span><input type="time" [value]="n.quiet_from" (input)="setNotify('quiet_from', $any($event.target).value)" /></label>
+                <label class="field"><span>{{ i18n.t({ th: 'ถึง', en: 'to' }) }}</span><input type="time" [value]="n.quiet_to" (input)="setNotify('quiet_to', $any($event.target).value)" /></label>
+              </div>
+              <p class="muted small m-0!">{{ i18n.t({ th: 'เรื่องด่วน (ทั้งรอบไม่มีการสแกน) ข้ามช่วงเงียบเสมอ', en: 'Urgent alerts (no scans in a whole round) always bypass quiet hours' }) }}</p>
+              <button class="btn" (click)="saveNotify()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+            }
+          </section>
         }
         @if (msg(); as m) { <p class="ok-text small" role="status">{{ i18n.t(m) }}</p> }
       </div>
@@ -153,10 +240,21 @@ export class TourSiteEdit implements OnInit {
   protected readonly from = signal('00:00');
   protected readonly to = signal('24:00');
   protected readonly assigned = signal<string[]>([]);
+  protected readonly sharedDevices = signal<TourSharedDevices | null>(null);
+  protected readonly managerList = signal<TourManagerList | null>(null);
+  protected readonly managerName = signal('');
+  protected readonly managerPhone = signal('');
+  protected readonly managerLink = signal<string | null>(null);
+  protected readonly notify = signal<TourNotifySettings | null>(null);
+  protected readonly installers = signal<InstallGrant[]>([]);
+  protected readonly installPhone = signal('');
+  protected readonly installDays = signal(3);
   protected readonly cpName = signal('');
   protected readonly cpLat = signal(13.7563);
   protected readonly cpLng = signal(100.5018);
   protected readonly cpRadius = signal(30);
+  /** จุดในอาคาร: GPS อ่อน — ไม่บังคับพิกัดแม่น (D-18) */
+  protected readonly cpIndoor = signal(false);
   protected readonly mapPoints = computed<TourMapPoint[]>(() =>
     (this.detail()?.checkpoints ?? []).map((c) => ({ id: c.id, name: c.name, lat: c.lat, lng: c.lng, status: c.status })),
   );
@@ -182,6 +280,10 @@ export class TourSiteEdit implements OnInit {
       const g = await this.api.guards();
       this.guards.set(g);
       this.assigned.set(g.guards.filter((x) => x.sites.some((s) => s.id === d.site.id)).map((x) => x.id));
+      this.sharedDevices.set(await this.api.sharedDevices(this.id() ?? '').catch(() => null));
+      this.managerList.set(await this.api.siteManagers(this.id() ?? '').catch(() => null));
+      this.notify.set(await this.api.notifySettings(this.id() ?? '').catch(() => null));
+      this.installers.set((await this.api.installers(this.id() ?? '').catch(() => ({ data: [] }))).data);
     } catch {
       this.error.set(true);
     } finally {
@@ -209,6 +311,10 @@ export class TourSiteEdit implements OnInit {
     }
   }
 
+  protected when(iso: string): string {
+    return fmtWhen(iso, this.i18n.lang());
+  }
+
   protected async saveSchedule(): Promise<void> {
     try {
       await this.api.updateSite(this.id() ?? '', {
@@ -227,6 +333,129 @@ export class TourSiteEdit implements OnInit {
   protected async saveGuards(): Promise<void> {
     await this.api.assignGuards(this.id() ?? '', this.assigned());
     this.msg.set({ th: 'มอบหมายยามแล้ว', en: 'Guards assigned' });
+  }
+
+  protected async toggleShared(enabled: boolean): Promise<void> {
+    try {
+      await this.api.setSharedDevice(this.id() ?? '', enabled);
+      this.msg.set(enabled ? { th: 'เปิดเครื่องกลางแล้ว', en: 'Shared device enabled' } : { th: 'ปิดเครื่องกลางแล้ว', en: 'Shared device disabled' });
+      await this.load();
+    } catch {
+      this.msg.set({ th: 'บันทึกไม่สำเร็จ', en: 'Could not save' });
+    }
+  }
+
+  protected async bindThisDevice(): Promise<void> {
+    try {
+      await this.api.bindSharedDevice(this.id() ?? '');
+      this.msg.set({ th: 'ตั้งเครื่องนี้เป็นเครื่องกลางแล้ว', en: 'This device is now the shared device' });
+      await this.load();
+    } catch (err) {
+      const e = apiError(err);
+      this.msg.set(
+        e.code === 'SHARED_DEVICE_DISABLED'
+          ? { th: 'เปิด “ใช้เครื่องกลาง” ก่อน', en: 'Enable “shared device” first' }
+          : { th: 'ผูกเครื่องไม่สำเร็จ', en: 'Could not bind this device' },
+      );
+    }
+  }
+
+  protected async unbindDevice(id: string): Promise<void> {
+    if (!confirm(this.i18n.t({ th: 'ยกเลิกเครื่องกลางนี้?', en: 'Remove this shared device?' }))) return;
+    await this.api.unbindSharedDeviceById(this.id() ?? '', id);
+    await this.load();
+  }
+
+  protected async inviteManager(): Promise<void> {
+    try {
+      const out = await this.api.inviteManager(this.id() ?? '', { name: this.managerName().trim(), phone: this.managerPhone().trim() });
+      this.managerLink.set(out.url);
+      this.managerName.set('');
+      this.managerPhone.set('');
+      await this.load();
+    } catch (err) {
+      const e = apiError(err);
+      this.msg.set(
+        e.code === 'MANAGER_LIMIT'
+          ? { th: 'สถานที่นี้มีผู้ดูแลแล้ว', en: 'This site already has a manager' }
+          : e.code === 'INVALID_PHONE'
+            ? { th: 'เบอร์โทรไม่ถูกต้อง', en: 'Phone number is invalid' }
+            : { th: 'สร้างลิงก์ไม่สำเร็จ', en: 'Could not create the invite link' },
+      );
+    }
+  }
+
+  protected async copyManagerLink(): Promise<void> {
+    const link = this.managerLink();
+    if (link) await navigator.clipboard?.writeText(link).catch(() => undefined);
+    this.msg.set({ th: 'คัดลอกลิงก์แล้ว', en: 'Link copied' });
+  }
+
+  protected async revokeManagerInvite(id: string): Promise<void> {
+    await this.api.revokeManagerInvite(this.id() ?? '', id);
+    this.managerLink.set(null);
+    await this.load();
+  }
+
+  protected async removeManager(id: string): Promise<void> {
+    if (!confirm(this.i18n.t({ th: 'ยกเลิกผู้ดูแลสถานที่คนนี้?', en: 'Remove this site manager?' }))) return;
+    await this.api.removeManager(this.id() ?? '', id);
+    await this.load();
+  }
+
+  protected setNotify<K extends keyof TourNotifySettings>(key: K, value: TourNotifySettings[K]): void {
+    this.notify.update((n) => (n ? { ...n, [key]: value } : n));
+  }
+
+  protected async saveNotify(): Promise<void> {
+    const n = this.notify();
+    if (!n) return;
+    this.notify.set(await this.api.setNotifySettings(this.id() ?? '', n));
+    this.msg.set({ th: 'บันทึกการแจ้งเตือนแล้ว', en: 'Notification settings saved' });
+  }
+
+  protected async setTrial(days: number): Promise<void> {
+    try {
+      await this.api.setTrial(this.id() ?? '', days);
+      this.msg.set(days === 0 ? { th: 'เปิดใช้งานจริงแล้ว', en: 'Site is live' } : { th: 'เริ่มช่วงลองใช้แล้ว', en: 'Trial started' });
+      await this.load();
+    } catch {
+      this.msg.set({ th: 'เปลี่ยนช่วงลองใช้ไม่สำเร็จ', en: 'Could not change the trial' });
+    }
+  }
+
+  protected async createBlanks(): Promise<void> {
+    try {
+      await this.api.createBlankQrs(this.id() ?? '', 10);
+      this.msg.set({ th: 'สร้าง QR เปล่าแล้ว — เปิดโหมดเดินติดตั้งเพื่อพิมพ์', en: 'Blank QR created — open install mode to print' });
+      await this.load();
+    } catch (err) {
+      const e = apiError(err);
+      this.msg.set(e.code === 'BLANK_QR_LIMIT' ? { th: 'QR เปล่าเต็ม 100 ใบแล้ว', en: 'Already 100 blank QR codes' } : { th: 'สร้าง QR ไม่สำเร็จ', en: 'Could not create QR codes' });
+    }
+  }
+
+  protected async grantInstaller(): Promise<void> {
+    try {
+      const g = await this.api.grantInstaller(this.id() ?? '', this.installPhone().trim(), this.installDays());
+      this.installPhone.set('');
+      this.msg.set({ th: `มอบสิทธิ์ถึง ${g.name} แล้ว`, en: `Installer access granted to ${g.name}` });
+      await this.load();
+    } catch (err) {
+      const e = apiError(err);
+      this.msg.set(
+        e.code === 'USER_NOT_FOUND'
+          ? { th: 'ไม่พบบัญชีที่ใช้เบอร์นี้', en: 'No account with this phone' }
+          : e.code === 'ADMIN_CANNOT_INSTALL'
+            ? { th: 'บัญชีแอดมินเป็นผู้ติดตั้งไม่ได้', en: 'Admin accounts cannot be installers' }
+            : { th: 'มอบสิทธิ์ไม่สำเร็จ', en: 'Could not grant access' },
+      );
+    }
+  }
+
+  protected async revokeInstaller(id: string): Promise<void> {
+    await this.api.revokeInstaller(this.id() ?? '', id);
+    await this.load();
   }
 
   protected locate(): void {
@@ -248,8 +477,10 @@ export class TourSiteEdit implements OnInit {
         lat: this.cpLat(),
         lng: this.cpLng(),
         radius_m: this.cpRadius() > 0 ? this.cpRadius() : null,
+        is_indoor: this.cpIndoor(),
       });
       this.cpName.set('');
+      this.cpIndoor.set(false);
       await this.load();
     } catch (err) {
       const e = apiError(err);
@@ -285,6 +516,7 @@ export class TourSiteEdit implements OnInit {
 @Component({
   selector: 'app-tour-site-qr',
   imports: [PageHeader, LoadingRows],  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'พิมพ์ QR', en: 'Print QR' })" [back]="'/site/s/' + (id() ?? '')" />
     @if (loading()) { <app-loading-rows /> }
@@ -335,6 +567,7 @@ export class TourSiteQr implements OnInit {
   selector: 'app-tour-site-log',
   imports: [PageHeader, LoadingRows],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'บันทึก', en: 'Logs' })" [back]="'/site/s/' + (id() ?? '')" />
     <div class="stack">
@@ -358,9 +591,10 @@ export class TourSiteQr implements OnInit {
               <strong>{{ when(r.start_at) }} – {{ time(r.end_at) }}</strong>
               <p class="small">{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Done' }) }} {{ r.done }}/{{ r.total }}@if (r.missed.length) { · {{ i18n.t({ th: 'พลาด', en: 'Missed' }) }} {{ r.missed.length }} }</p>
               @if (r.missed.length) { <p class="muted small">{{ r.missed[0].name }}@if (r.missed.length > 1) { +{{ r.missed.length - 1 }} }</p> }
+              <p class="muted small">{{ r.guards_on_shift.length ? i18n.t({ th: 'ยาม', en: 'Guards' }) + ': ' + r.guards_on_shift.join(', ') : i18n.t({ th: 'ไม่มียามเข้าเวร', en: 'No guard was on shift' }) }}</p>
             } @else {
               <strong>{{ r.checkpoint_name ?? '—' }} · {{ r.guard_name ?? '' }}</strong>
-              <p class="small">{{ resultText(r) }} · {{ when(r.at) }}</p>
+              <p class="small">{{ resultText(r) }} · {{ when(r.at) }} @if (r.anomaly_flag) { <span class="chip danger-text">{{ i18n.t({ th: 'ผิดปกติ', en: 'Unusual' }) }}</span> }</p>
             }
           </div>
         }
@@ -434,7 +668,9 @@ export class TourSiteLog implements OnInit {
       NOT_YOUR_SITE: { th: 'ไม่ใช่สถานที่ของคุณ', en: 'Not your site' },
     };
     if (r.reason && map[r.reason]) return this.i18n.t(map[r.reason]);
-    return r.result === 'pass' ? this.i18n.t(map['pass']) : (r.result as string);
+    if (r.result === 'pass') return this.i18n.t(map['pass']);
+    if (r.result === 'pass_no_gps') return this.i18n.t({ th: 'ผ่าน (ไม่มีพิกัดยืนยัน)', en: 'Passed (no location confirmed)' });
+    return r.result as string;
   }
 }
 
@@ -443,6 +679,7 @@ export class TourSiteLog implements OnInit {
   selector: 'app-tour-site-guards',
   imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'ยาม', en: 'Guards' })" [bell]="'/site/notifications'" />
     <div class="stack">
@@ -534,6 +771,7 @@ export class TourSiteGuards implements OnInit {
   selector: 'app-tour-site-settings',
   imports: [PageHeader, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" />
     <div class="stack">
@@ -560,6 +798,7 @@ export class TourSiteSettings {
   selector: 'app-tour-site-notifications',
   imports: [PageHeader, NotificationList],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' })" back="/site" />
     <app-notification-list />

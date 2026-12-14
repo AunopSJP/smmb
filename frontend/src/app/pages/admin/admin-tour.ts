@@ -5,38 +5,61 @@ import { I18n, type Tr } from '../../core/i18n';
 import { fmtWhen } from '../../core/time';
 import { TourApi, type TourOwnerRequest, type TourResetRequest } from '../../core/tour-api';
 import { PageHeader } from '../../shared/page-header';
+import { EmptyState } from '../../shared/state-view';
+import { Icon } from '../../shared/icon';
 
 /** D18 · คำขอแพ็กเกจจุดตรวจ (สมัคร/เพิ่มบทบาท + ขอลืมรหัส) */
 @Component({
   selector: 'app-admin-tour',
-  imports: [PageHeader, RouterLink],
+  imports: [PageHeader, RouterLink, EmptyState, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' })" back="/admin/system" />
-    <div class="stack">
+    <div class="stack admin-tour">
+      <div class="tour-stats">
+        <div class="card"><span>{{ i18n.t({ th: 'คำขอเปิดใช้', en: 'Package requests' }) }}</span><strong>{{ owners().length }}</strong></div>
+        <div class="card"><span>{{ i18n.t({ th: 'ขอลืมรหัส', en: 'Password resets' }) }}</span><strong>{{ resets().length }}</strong></div>
+      </div>
       <div class="segmented" role="tablist">
         <button type="button" role="tab" [attr.aria-selected]="tab() === 'owners'" [class.on]="tab() === 'owners'" (click)="setTab('owners')">{{ i18n.t({ th: 'คำขอเปิดใช้', en: 'Package requests' }) }} {{ owners().length }}</button>
         <button type="button" role="tab" [attr.aria-selected]="tab() === 'reset'" [class.on]="tab() === 'reset'" (click)="setTab('reset')">{{ i18n.t({ th: 'ขอลืมรหัส', en: 'Password resets' }) }} {{ resets().length }}</button>
       </div>
       @if (tab() === 'owners') {
-        @if (!owners().length) { <p class="muted small">{{ i18n.t({ th: 'ไม่มีคำขอค้าง', en: 'No pending requests' }) }}</p> }
-        @for (r of owners(); track r.id) {
+        @if (!owners().length) {
           <div class="card">
-            <strong>{{ r.name }}</strong>
-            <p class="muted small">{{ r.phone }}@if (r.site_name) { · {{ r.site_name }} } · {{ when(r.created_at) }}</p>
-            <div class="flex gap-2 mt-2">
-              <button class="btn small" (click)="decide(r, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
-              <button class="btn secondary small danger-text" (click)="decide(r, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+            <app-empty-state icon="pin" [title]="i18n.t({ th: 'ไม่มีคำขอเปิดใช้ค้างอยู่', en: 'No package requests waiting' })" [hint]="i18n.t({ th: 'เมื่อเจ้าของสถานที่สมัครแพ็กเกจจุดตรวจ คำขอจะขึ้นที่นี่', en: 'When a site owner applies for the guard-tour package, the request appears here.' })" />
+          </div>
+        }
+        @for (r of owners(); track r.id) {
+          <div class="card request-card">
+            <span class="icon-bubble" aria-hidden="true"><app-icon name="pin" [size]="20" /></span>
+            <div class="min-w-0 flex-1">
+              <strong>{{ r.name }}</strong>
+              <p class="muted small">{{ r.phone }}@if (r.site_name) { · {{ r.site_name }} } · {{ when(r.created_at) }}</p>
+              <div class="flex gap-2 mt-2">
+                <button class="btn small" (click)="decide(r, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+                <button class="btn secondary small danger-text" (click)="decide(r, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+              </div>
             </div>
           </div>
         }
       } @else {
-        @if (!resets().length) { <p class="muted small">{{ i18n.t({ th: 'ไม่มีคำขอค้าง', en: 'No pending requests' }) }}</p> }
-        @for (r of resets(); track r.id) {
+        @if (!resets().length) {
           <div class="card">
-            <strong>{{ r.name }}</strong>
-            <p class="muted small">{{ r.phone }} · {{ r.owners.join(', ') || i18n.t({ th: 'ไม่พบเจ้าของ', en: 'no active owner' }) }}</p>
-            <button class="btn small mt-2" (click)="reset(r)">{{ i18n.t({ th: 'รีเซ็ตรหัส', en: 'Reset password' }) }}</button>
+            <app-empty-state icon="key" [title]="i18n.t({ th: 'ไม่มีคำขอลืมรหัส', en: 'No password reset requests' })" [hint]="i18n.t({ th: 'ยามที่ลืมรหัสจะส่งคำขอมาที่นี่ — โทรยืนยันก่อนออก รหัสชั่วคราว', en: 'Guards who forget their password send a request here — verify by phone before issuing a temporary password.' })" />
+          </div>
+        }
+        @for (r of resets(); track r.id) {
+          <div class="card request-card">
+            <span class="icon-bubble" aria-hidden="true"><app-icon name="key" [size]="20" /></span>
+            <div class="min-w-0 flex-1">
+              <strong>{{ r.kind === 'login_help' ? i18n.t({ th: 'แจ้งว่าเข้าระบบไม่ได้', en: 'Cannot sign in' }) : i18n.t({ th: 'ขอลืมรหัส', en: 'Forgot password' }) }} · {{ r.name }}</strong>
+              <p class="muted small">{{ r.phone }}@if (r.site) { · {{ r.site.name }} } · {{ r.owners.join(', ') || i18n.t({ th: 'ไม่พบเจ้าของ', en: 'no active owner' }) }}</p>
+              <p class="muted small">{{ when(r.created_at) }}</p>
+              @if (r.kind === 'reset') {
+                <button class="btn small mt-2" (click)="reset(r)">{{ i18n.t({ th: 'รีเซ็ตรหัส', en: 'Reset password' }) }}</button>
+              }
+            </div>
           </div>
         }
         @if (temp(); as t) {

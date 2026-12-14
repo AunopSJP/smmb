@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiConfig } from '../core/api';
 import { DisplaySettings, type TextSize, type Theme } from '../core/display-settings';
 import { I18n, type Lang } from '../core/i18n';
@@ -12,7 +12,7 @@ import { Icon, type IconName } from '../shared/icon';
 /** หน้าเริ่มเดโม — ล็อกอินด้วยบัญชี seed ของ backend และเลือก flow ที่นำเสนอ */
 @Component({
   selector: 'app-demo-start',
-  imports: [Icon],
+  imports: [Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="max-w-[480px] mx-auto p-[calc(24px_+_env(safe-area-inset-top))_calc(16px_+_env(safe-area-inset-right))_calc(40px_+_env(safe-area-inset-bottom))_calc(16px_+_env(safe-area-inset-left))] flex flex-col gap-3">
@@ -40,6 +40,12 @@ import { Icon, type IconName } from '../shared/icon';
       @if (error()) {
         <p class="error text-sos" role="alert">{{ i18n.t(error()!) }}</p>
       }
+
+      <a class="row easy-hide" routerLink="/demo/kit">
+        <span class="icon-bubble"><app-icon name="layers" [size]="22" /></span>
+        <span class="flex-1"><strong>{{ i18n.t({ th: 'ตัวอย่างชิ้นส่วน UI', en: 'UI kit' }) }}</strong><span class="muted small block">{{ i18n.t({ th: 'การ์ด · รายการ · ปุ่ม · ฟอร์ม · สถานะ', en: 'Cards · lists · buttons · forms · states' }) }}</span></span>
+        <app-icon name="chevronRight" [size]="18" />
+      </a>
 
       <h2 class="section-title easy-hide">{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</h2>
       <section class="card stack easy-hide">

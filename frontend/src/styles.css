@@ -76,7 +76,9 @@
   /* รางของ segmented control — ต้องเข้มกว่าพื้นการ์ด เพื่อให้ปุ่มที่เลือกดูลอยขึ้น ไม่จม */
   --track: #ececec;
 
-  --font: 'Noto Sans Thai', 'Leelawadee UI', 'IBM Plex Sans Thai Looped', system-ui, sans-serif;
+  --font: 'Geist', 'Noto Sans Thai', 'Leelawadee UI', 'IBM Plex Sans Thai Looped', system-ui, sans-serif;
+  /* ตัวอักษรตัวเลข/รหัส — ใช้ token นี้ ไม่ฮาร์ดโค้ดในคอมโพเนนต์ */
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
   /* ── สเกลตัวอักษรกลาง 8 ขั้น (2026-11-16) ─────────────────────────────
      ห้ามพิมพ์ font-size เป็นตัวเลขในคอมโพเนนต์ — ใช้ var(--fs-*) เท่านั้น
      xs 12 · sm 14 · base 16 · md 18 · lg 22 · xl 28 · 2xl 36 · 3xl 48 (ที่สเกล 1) */
@@ -175,11 +177,11 @@
 /* ลิงก์ข้อความในโหมดมืดใช้แดงอ่อนเพื่อ contrast (ปุ่ม/แถว/แท็บมีสีของตัวเอง) */
 @media (prefers-color-scheme: dark) {
   /* เมนูข้างแอดมิน (.side) มีสีของตัวเอง (ปกติ = ตัวอักษรหลัก · ที่เลือก = แดง) — ไม่ให้กฎลิงก์ทั่วไปทับ ไม่งั้นเมนูทุกตัวกลายเป็นแดง */
-  :root:not([data-theme='light']) a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.call):not(.side a) {
+  :root:not([data-theme='light']) a:not(.btn):not(.d-btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.call):not(.side a):not(.admin-drawer a) {
     color: var(--brand-text);
   }
 }
-:root[data-theme='dark'] a:not(.btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.call):not(.side a) {
+:root[data-theme='dark'] a:not(.btn):not(.d-btn):not(.row):not(.menu-row):not(.tab):not(.tile):not(.big):not(.card):not(.call):not(.side a):not(.admin-drawer a) {
   color: var(--brand-text);
 }
 
@@ -302,7 +304,7 @@
   font-variant-numeric: tabular-nums;
 }
 .mono {
-  font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  font-family: var(--font-mono);
   /* ขนาดอิงพ่อแม่ (0.92em) โดยตั้งใจ — รหัสตู้/เวอร์ชันต้องไม่ใหญ่กว่าข้อความข้างเคียง
      จึงไม่ใช้ --fs-* ตรง ๆ (จะทำให้รหัสในหัวข้อใหญ่เท่าหัวข้อ) */
   font-size: 0.92em;
@@ -567,17 +569,17 @@ button {
 
 .card {
   background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 16px;
+  border-radius: var(--ui-radius-card, var(--radius));
+  box-shadow: var(--ui-ring, var(--shadow));
+  padding: 20px;
 }
 
 /* รายการในการ์ด — แถวคั่นเส้นบาง */
 /* ใช้กับ <ul> ได้ — ไม่ให้มีเว้นซ้ายและจุดนำหน้าของเบราว์เซอร์ */
 .list {
   background: var(--surface);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border-radius: var(--ui-radius-group, var(--radius));
+  box-shadow: var(--ui-ring, var(--shadow));
   overflow: hidden;
   margin: 0;
   padding: 0;
@@ -623,7 +625,7 @@ button.row:active {
   min-block-size: 52px;
   padding: 12px 16px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--ui-radius-chip, var(--radius));
   font: inherit;
   font-weight: var(--fw-strong);
   font-size: var(--fs-base);
@@ -648,7 +650,7 @@ button.row:active {
   &.big {
     min-block-size: 68px;
     font-size: var(--fs-lg);
-    border-radius: var(--radius);
+    border-radius: var(--ui-radius-chip, var(--radius));
   }
 }
 
@@ -657,7 +659,7 @@ button.row:active {
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--ui-radius-chip, 999px);
   font-size: var(--fs-xs);
   font-weight: var(--fw-strong);
   white-space: nowrap;
@@ -867,7 +869,7 @@ app-area-shell main > :not(router-outlet) {
   display: flex;
   gap: 3px;
   padding: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--ui-radius-chip, 999px);
   background: var(--track);
 
   button {
@@ -875,7 +877,7 @@ app-area-shell main > :not(router-outlet) {
     flex: 1 1 auto;
     min-block-size: 38px;
     padding: 6px 10px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--ui-radius-chip, 999px);
     border: 0;
     background: transparent;
     color: var(--text-muted);
@@ -1667,9 +1669,9 @@ details.opt {
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--ui-ink, var(--brand));
     outline-offset: 1px;
-    border-color: var(--brand);
+    border-color: var(--ui-ink, var(--brand));
   }
   small {
     color: var(--text-muted);
@@ -2780,7 +2782,7 @@ app-step-progress + form > .card.err:first-child {
   }
 
   /* ── ลิงก์ในตาราง ── */
-  a:not(.btn):not(.row):not(.tile) {
+  a:not(.btn):not(.d-btn):not(.row):not(.tile) {
     text-underline-offset: 3px;
   }
 
@@ -2926,4 +2928,1503 @@ app-step-progress + form > .card.err:first-child {
 }
 .admin-layout app-admin-box .override > summary {
   margin-block-end: 8px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Marlow — ชั้นหน้าตาแอดมิน (2026-12-12 · docs/ui-marlow.md)
+   ค่าโทเคน/ระยะ/ตัวอักษรตามไฟล์มาตรฐาน · ครอบเฉพาะ .admin-layout
+   DaisyUI ใช้ prefix d- (ดู docs/UI-ADMIN-MARLOW.md)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* โทเคนเสริมของ Marlow — ประกาศที่ :root เพื่อให้ Tailwind สร้าง utility
+   (ring-edge, text-ink-muted, bg-page …) แล้วสลับค่าตามธีมด้านล่าง */
+:root {
+  --page: #ffffff;
+  --popover: #ffffff;
+  --edge: rgb(0 0 0 / 9%);
+  --control-edge: rgb(0 0 0 / 14%);
+  --field-edge: rgb(0 0 0 / 16%);
+  --ink-muted: #525252;
+  --ink-subtle: #404040;
+  --placeholder: #8a8a8a;
+  --info-soft: #e8f1ff;
+  --success-soft: #e4f9e8;
+  --warning-soft: #fff0d8;
+  --error-soft: #ffebea;
+  --warning-fill: #f5a91f;
+  --shadow-overlay: 0 2px 6px rgb(0 0 0 / 8%), 0 24px 64px rgb(0 0 0 / 18%);
+  /* สเกลตัวอักษร Marlow (rem → ขยายตาม --text-scale ของผู้ใช้อัตโนมัติ) */
+  --fs-title: 0.9375rem;
+  --fs-body: 0.8125rem;
+  --fs-meta: 0.75rem;
+  --fs-micro: 0.6875rem;
+  --fs-figure: 1.5rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --page: #0f0f0f;
+    --popover: #1a1a1a;
+    --edge: rgb(255 255 255 / 13%);
+    --control-edge: rgb(255 255 255 / 20%);
+    --field-edge: rgb(255 255 255 / 20%);
+    --ink-muted: #b3b3b3;
+    --ink-subtle: #d0d0d0;
+    --placeholder: #7d7d7d;
+    --info-soft: #222a35;
+    --success-soft: #202b24;
+    --warning-soft: #30281e;
+    --error-soft: #342120;
+  }
+}
+:root[data-theme='dark'] {
+  --page: #0f0f0f;
+  --popover: #1a1a1a;
+  --edge: rgb(255 255 255 / 13%);
+  --control-edge: rgb(255 255 255 / 20%);
+  --field-edge: rgb(255 255 255 / 20%);
+  --ink-muted: #b3b3b3;
+  --ink-subtle: #d0d0d0;
+  --placeholder: #7d7d7d;
+  --info-soft: #222a35;
+  --success-soft: #202b24;
+  --warning-soft: #30281e;
+  --error-soft: #342120;
+}
+
+/* ── โทเคนแอดมิน: สว่าง (ทับค่าที่ประกาศไว้ด้านบน) ── */
+.admin-layout {
+  --bg: #f6f6f5;
+  --surface: #ffffff;
+  --text: #0a0a0a;
+  --text-muted: #525252;
+  --line: rgb(0 0 0 / 9%);
+  --line-strong: rgb(0 0 0 / 14%);
+  --icon-bg: #f3f3f2;
+  --brand: #9a2f36;
+  --brand-dark: #7f262c;
+  --brand-light: #f3f3f2;
+  --brand-lighter: #f6f6f5;
+  --brand-text: #9a2f36;
+  --action-bg: #9a2f36;
+  --action-fg: #ffffff;
+  --ok: #137738;
+  --ok-bg: #e4f9e8;
+  --warn: #a84f00;
+  --warn-bg: #fff0d8;
+  --sos: #cc2631;
+  --danger-bg: #ffebea;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --shadow: none;
+  --focus: 0 0 0 1px #9a2f36;
+  /* สเกลตัวอักษรฝั่งแอดมิน = ค่าของ Marlow (13px body) */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-base: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  font-family: 'Sarabun', 'Noto Sans Thai', 'Leelawadee UI', system-ui, sans-serif;
+  font-size: var(--fs-base);
+  letter-spacing: 0;
+}
+/* ── โทเคนแอดมิน: มืด ── */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .admin-layout {
+    --bg: #090909;
+    --surface: #151515;
+    --text: #f5f5f5;
+    --text-muted: #b3b3b3;
+    --line: rgb(255 255 255 / 13%);
+    --line-strong: rgb(255 255 255 / 20%);
+    --icon-bg: #202020;
+    --brand: #d4787f;
+    --brand-dark: #e8a0a5;
+    --brand-light: #202020;
+    --brand-lighter: #1a1a1a;
+    --brand-text: #d4787f;
+    --action-bg: #d4787f;
+    --action-fg: #0a0a0a;
+    --ok: #59d38c;
+    --ok-bg: #202b24;
+    --warn: #fcb442;
+    --warn-bg: #30281e;
+    --sos: #f4595b;
+    --danger-bg: #342120;
+    --focus: 0 0 0 1px #d4787f;
+  }
+}
+:root[data-theme='dark'] .admin-layout {
+  --bg: #090909;
+  --surface: #151515;
+  --text: #f5f5f5;
+  --text-muted: #b3b3b3;
+  --line: rgb(255 255 255 / 13%);
+  --line-strong: rgb(255 255 255 / 20%);
+  --icon-bg: #202020;
+  --brand: #d4787f;
+  --brand-dark: #e8a0a5;
+  --brand-light: #202020;
+  --brand-lighter: #1a1a1a;
+  --brand-text: #d4787f;
+  --action-bg: #d4787f;
+  --action-fg: #0a0a0a;
+  --ok: #59d38c;
+  --ok-bg: #202b24;
+  --warn: #fcb442;
+  --warn-bg: #30281e;
+  --sos: #f4595b;
+  --danger-bg: #342120;
+  --focus: 0 0 0 1px #d4787f;
+}
+
+/* ── ตัวควบคุม: สูง 32px · มุม 8px · ไม่มีเงา (Marlow §6) ── */
+.admin-layout .btn {
+  min-block-size: 2rem;
+  padding: 0 0.625rem;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.admin-layout .btn.secondary {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+@media (hover: hover) {
+  .admin-layout .btn.secondary:hover:not([disabled]) {
+    background: var(--icon-bg);
+  }
+}
+.admin-layout .btn.big {
+  min-block-size: 2.5rem;
+  font-size: var(--fs-base);
+}
+.admin-layout .btn:focus-visible,
+.admin-layout a:focus-visible,
+.admin-layout button:focus-visible,
+.admin-layout input:focus-visible,
+.admin-layout select:focus-visible,
+.admin-layout textarea:focus-visible,
+.admin-layout [tabindex]:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.admin-layout input[type='text'],
+.admin-layout input[type='search'],
+.admin-layout input[type='number'],
+.admin-layout input[type='time'],
+.admin-layout input[type='date'],
+.admin-layout input[type='datetime-local'],
+.admin-layout select,
+.admin-layout textarea,
+.admin-layout .field input,
+.admin-layout .field select {
+  min-block-size: 2rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-base);
+}
+.admin-layout textarea {
+  padding-block: 0.375rem;
+  min-block-size: 4.5rem;
+}
+.admin-layout .field > span {
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.admin-layout .field small {
+  font-size: var(--fs-meta);
+}
+.admin-layout .toolbar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 8px;
+}
+.admin-layout .toolbar .search-box {
+  min-block-size: 2rem;
+  padding-inline: 0.625rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  background: var(--surface);
+}
+.admin-layout .toolbar .search-box:focus-within {
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.admin-layout .groupby select {
+  min-block-size: 2rem;
+  font-size: var(--fs-base);
+}
+
+/* ── การ์ด/รายการ/ตาราง: ring 1px · ไม่มีเงา · มุม 12px ── */
+.admin-layout .card,
+.admin-layout .panel,
+.admin-layout .list,
+.admin-layout .menu,
+.admin-layout .toolbar {
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.admin-layout .card,
+.admin-layout .panel {
+  border: 1px solid var(--line);
+}
+.admin-layout .menu {
+  border: 1px solid var(--line);
+}
+.admin-layout .menu-row {
+  min-block-size: 2.75rem;
+  padding: 0.625rem 1rem;
+}
+.admin-layout .menu-row strong {
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.admin-layout .menu-row .sub {
+  font-size: var(--fs-meta);
+}
+.admin-layout .list {
+  border: 1px solid var(--line);
+}
+.admin-layout .list-head {
+  background: var(--surface);
+  border-block-end: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+}
+.admin-layout .row {
+  min-block-size: 2.5625rem;
+  padding: 0.625rem 0.75rem;
+}
+.admin-layout .row strong {
+  font-weight: 500;
+}
+.admin-layout .section-head h2,
+.admin-layout .section-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+/* ── ป้ายสถานะ: สูง 18px · มุม 6px · จุด 6px ── */
+.admin-layout .chip {
+  min-block-size: 1.125rem;
+  height: 1.125rem;
+  padding: 0 0.375rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  gap: 0.375rem;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+}
+.admin-layout .segmented {
+  border-radius: var(--radius-sm);
+  background: var(--icon-bg);
+  padding: 2px;
+}
+.admin-layout .segmented button {
+  min-block-size: 1.5rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+}
+.admin-layout .segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.admin-layout .segmented button[aria-selected='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+  font-weight: 500;
+}
+.admin-layout .segmented.chips button {
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--surface);
+}
+.admin-layout .segmented.chips button[aria-pressed='true'] {
+  background: var(--icon-bg);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--text);
+}
+
+/* ── แถบเครื่องมือ/ตัวกรองของหน้าหลัก: ระยะห่าง 24px ระหว่างส่วน ── */
+.admin-layout .page,
+.admin-layout .stack {
+  gap: 24px;
+}
+.admin-layout .easy-only {
+  display: none !important;
+}
+.admin-layout app-tab-bar {
+  display: none !important;
+}
+.admin-layout main {
+  max-inline-size: none;
+  inline-size: 100%;
+}
+
+/* ── shell แอดมิน (AdminShell) ── */
+.admin-layout {
+  --rail-w: 56px;
+  --side-w: 248px;
+  --top-h: 56px;
+}
+.admin-shell {
+  display: grid;
+  grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr);
+  min-block-size: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+.admin-shell.no-side {
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+.admin-shell.no-rail {
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+}
+.admin-shell.no-rail.no-side {
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-rail {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 0;
+  border-inline-end: 1px solid var(--line);
+  background: var(--bg);
+}
+.admin-rail .logo {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 8px;
+  margin-block-end: 12px;
+}
+.admin-rail .rail-btn {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.admin-rail .rail-btn[aria-current='page'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+@media (hover: hover) {
+  .admin-rail .rail-btn:hover {
+    background: var(--icon-bg);
+    color: var(--text);
+  }
+}
+.admin-rail .rail-end {
+  margin-block-start: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.admin-side {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px 12px;
+  border-inline-end: 1px solid var(--line);
+  background: var(--bg);
+}
+:is(.admin-side, .admin-drawer) .side-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 4px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+:is(.admin-side, .admin-drawer) .side-head small {
+  margin-inline-start: auto;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+:is(.admin-side, .admin-drawer) .side-create {
+  margin-block: 12px 4px;
+  justify-content: flex-start;
+  inline-size: 100%;
+}
+:is(.admin-side, .admin-drawer) .nav-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 0 10px;
+  min-block-size: 32px;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+:is(.admin-side, .admin-drawer) .nav-search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+:is(.admin-side, .admin-drawer) .nav-group {
+  padding: 14px 10px 6px;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+:is(.admin-side, .admin-drawer) .side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow-y: auto;
+  flex: 1;
+}
+:is(.admin-side, .admin-drawer) .side-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 2rem;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  color: var(--ink-subtle);
+  text-decoration: none;
+  font-size: var(--fs-body);
+}
+:is(.admin-side, .admin-drawer) .side-nav a .lbl {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.admin-side, .admin-drawer) .side-nav a .count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+}
+:is(.admin-side, .admin-drawer) .side-nav a[aria-current='page'] {
+  background: var(--icon-bg);
+  color: var(--text);
+  font-weight: 500;
+}
+@media (hover: hover) {
+  :is(.admin-side, .admin-drawer) .side-nav a:hover {
+    background: var(--icon-bg);
+    color: var(--text);
+  }
+}
+:is(.admin-side, .admin-drawer) .side-nav .sub a {
+  margin-inline-start: 16px;
+  min-block-size: 1.75rem;
+  padding-inline: 8px;
+  font-size: var(--fs-body);
+}
+:is(.admin-side, .admin-drawer) .side-nav .twisty {
+  margin-inline-start: auto;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 6px;
+}
+:is(.admin-side, .admin-drawer) .me {
+  margin-block-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 4px;
+  border-block-start: 1px solid var(--line);
+}
+:is(.admin-side, .admin-drawer) .me .who {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+:is(.admin-side, .admin-drawer) .me .who strong,
+:is(.admin-side, .admin-drawer) .me .who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.admin-side, .admin-drawer) .me .who small {
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+}
+.admin-content {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+}
+.admin-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: var(--top-h);
+  padding: 0 16px;
+  border-block-end: 1px solid var(--line);
+  background: var(--page);
+}
+@media (min-width: 768px) {
+  .admin-top {
+    padding-inline: 24px;
+  }
+}
+@media (max-width: 767px) {
+  .admin-top {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .admin-top .top-actions {
+    gap: 8px;
+  }
+}
+.admin-top .crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  font-size: var(--fs-body);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.admin-top .crumb strong {
+  color: var(--text);
+  font-weight: 500;
+}
+.admin-top .top-search {
+  margin-inline: auto;
+  inline-size: 100%;
+  max-inline-size: 460px;
+}
+.admin-top .top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.admin-top .icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-subtle);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .admin-top .icon-btn:hover {
+    background: var(--icon-bg);
+    color: var(--text);
+  }
+}
+.admin-top .bell-count {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -4px;
+  min-inline-size: 16px;
+  block-size: 16px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--brand);
+  color: var(--action-fg);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.admin-top .avatar-btn {
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: 50%;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--icon-bg);
+  color: var(--brand-dark);
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-main {
+  min-inline-size: 0;
+  flex: 1;
+  padding: 16px;
+}
+@media (min-width: 768px) {
+  .admin-main {
+    padding: 24px;
+  }
+}
+.admin-shell .admin-main > * + * {
+  margin-block-start: 24px;
+}
+/* ลิ้นชัก/ชีต (มือถือ) */
+.admin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+}
+.admin-overlay .scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 40%);
+  cursor: pointer;
+}
+.admin-drawer {
+  position: relative;
+  z-index: 1;
+  inline-size: min(280px, calc(100vw - 48px));
+  block-size: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  border-inline-end: 1px solid var(--line);
+  background: var(--page);
+  overflow-y: auto;
+}
+.admin-sheet {
+  position: relative;
+  z-index: 1;
+  margin-inline-start: auto;
+  inline-size: min(420px, calc(100vw - 16px));
+  block-size: calc(100% - 16px);
+  margin-block: 8px 8px;
+  margin-inline-end: 8px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-overlay);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.admin-sheet .sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 20px 12px;
+}
+.admin-sheet .sheet-head h2 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.admin-sheet .sheet-head p {
+  margin: 2px 0 0;
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+}
+.admin-sheet .sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 20px 20px;
+}
+.admin-sheet .sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--fs-body);
+}
+@media (hover: hover) {
+  .admin-sheet .sheet-row:hover {
+    background: var(--icon-bg);
+  }
+}
+.admin-sheet .sheet-row app-icon {
+  color: var(--text-muted);
+}
+.admin-sheet .theme-pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.admin-sheet .theme-pick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 8px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  cursor: pointer;
+}
+.admin-sheet .theme-pick button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--brand);
+  color: var(--text);
+}
+
+/* มือถือ: ไม่มี rail/side ในกริด — ใช้ลิ้นชัก */
+@media (max-width: 767px) {
+  .admin-shell,
+  .admin-shell.no-side,
+  .admin-shell.no-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-rail,
+  .admin-side {
+    display: none;
+  }
+  .admin-top .crumb {
+    display: none;
+  }
+}
+/* 768–1023: มีเฉพาะ rail */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-shell {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  }
+  .admin-side {
+    display: none;
+  }
+  .admin-shell .menu-toggle {
+    display: grid;
+  }
+}
+/* ≥1024: ครบทั้ง rail + side */
+@media (min-width: 1024px) {
+  .admin-shell .menu-toggle {
+    display: none;
+  }
+}
+
+/* ── กล่องโต้ตอบกลางจอ (CDK Dialog) — pane/backdrop อยู่นอก .admin-layout จึงใช้โทเคนธีมกลาง ── */
+.admin-dialog-pane {
+  max-inline-size: calc(100vw - 32px);
+}
+.admin-dialog-backdrop {
+  background: rgb(0 0 0 / 40%);
+  backdrop-filter: blur(2px);
+}
+/* กล่องโต้ตอบอยู่บอก .admin-layout — ใช้โทเคนธีมกลางและวงโฟกัส 1px */
+.admin-dialog .d-input:focus-visible,
+.admin-dialog .d-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.admin-layout .d-btn {
+  font-size: var(--fs-body);
+  font-weight: 500;
+}
+.admin-layout .d-btn-primary {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+.admin-layout .d-btn-outline {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.admin-layout a.d-btn:hover {
+  text-decoration: none;
+}
+
+.admin-rail .rail-btn[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* ปุ่มปิดลิ้นชัก (แสดงเฉพาะลิ้นชัก) */
+.admin-side .drawer-close {
+  display: none;
+}
+.admin-drawer .drawer-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-inline-start: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .admin-drawer .drawer-close:hover {
+    background: var(--icon-bg);
+    color: var(--text);
+  }
+}
+
+/* ── ช่องค้นหาเมนูบนแถบบน + ผลลัพธ์ ── */
+.admin-top .top-search {
+  position: relative;
+  margin-inline: auto;
+  inline-size: auto;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: 460px;
+}
+.admin-top .nav-search,
+:is(.admin-side, .admin-drawer) .nav-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.admin-top .nav-search input,
+:is(.admin-side, .admin-drawer) .nav-search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+.admin-top .nav-search kbd {
+  flex: none;
+  border-radius: 4px;
+  padding: 0 6px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--fs-micro);
+  line-height: 18px;
+}
+.search-pop {
+  margin: 0;
+  list-style: none;
+  inline-size: 100%;
+  max-block-size: 420px;
+  overflow-y: auto;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--popover);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px rgb(0 0 0 / 10%);
+}
+.search-pop li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  text-align: start;
+  cursor: pointer;
+}
+.search-pop li small {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-micro);
+}
+.search-pop li[aria-selected='true'],
+.search-pop li:hover {
+  background: var(--icon-bg);
+}
+.search-pop .empty {
+  margin: 0;
+  padding: 10px;
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+}
+.admin-top .top-primary {
+  inline-size: auto;
+  white-space: nowrap;
+}
+.admin-top .hide-sm {
+  display: none;
+}
+@media (min-width: 900px) {
+  .admin-top .hide-sm {
+    display: inline;
+  }
+}
+@media (max-width: 639px) {
+  .admin-top .top-primary {
+    display: none;
+  }
+}
+.admin-layout .mono,
+.admin-layout .secret,
+.admin-layout .temp {
+  font-family: var(--font-mono, 'JetBrains Mono', ui-monospace, monospace);
+}
+.admin-layout .kpi-value,
+.admin-layout .count,
+.admin-layout .bell-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ปรับขนาดชิ้นส่วนในแถบเครื่องมือให้ตรง Marlow (32/28/24) — ต้อง specificity เท่ากับกฎเดิม */
+.admin-layout .toolbar .search-box {
+  height: 2rem;
+  min-block-size: 2rem;
+  padding-block: 0;
+}
+.admin-layout .toolbar .search-box input {
+  height: 100%;
+  min-block-size: 0;
+  padding: 0;
+}
+.admin-layout .toolbar .segmented {
+  height: 1.75rem;
+}
+.admin-layout .toolbar .segmented.chips button {
+  min-block-size: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.5rem;
+  border: 0;
+}
+
+
+
+
+
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   B1 · โทเคนกลางบทบาททั่วไป (2026-12-12)
+   ย้ายจาก docs/prototypes/kit/base.css + extra.css (§3.3)
+   - ชื่อขึ้นต้น --ui-* เพื่อไม่ชน --edge/--bg ของ Marlow (.admin-layout)
+   - แอดมินยังใช้โทเคน Marlow เดิมทุกตัว
+   - ใช้คู่กับ --text-scale และโหมดง่าย/ปกติได้ (ไม่มีกฎซ่อน/ขยายในชั้นนี้)
+   ═══════════════════════════════════════════════════════════════════════ */
+:root {
+  --ui-b100: #ffffff;
+  --ui-b200: #f4f4f4;
+  --ui-b300: #ededed;
+  --ui-ink: #1f1f1f;
+  --ui-muted: #646464;
+  --ui-subtle: #575757;
+  --ui-placeholder: #a8a8a8;
+  --ui-edge: rgb(0 0 0 / 12%);
+  --ui-edge-soft: rgb(0 0 0 / 7%);
+  --ui-primary: #1f1f1f;
+  --ui-primary-ink: #fcfcfc;
+  --ui-accent: #9a2f36;
+  --ui-accent-ink: #ffffff;
+  --ui-ok: #137738;
+  --ui-warn: #a84f00;
+  --ui-bad: #cc2631;
+  --ui-info: #2c5fdd;
+  --ui-sos: #9e2227;
+  --ui-glass: rgb(255 255 255 / 72%);
+  --ui-float: 0 0 0 1px var(--ui-edge), 0 2px 6px rgb(0 0 0 / 8%), 0 24px 64px rgb(0 0 0 / 18%);
+  --ui-map-bg: #e9ece6;
+  --ui-map-line: #d3d8cf;
+
+  --ui-font-sans: var(--font);
+  --ui-font-mono: var(--font-mono);
+  --ui-radius-card: 20px;
+  --ui-radius-group: 20px;
+  --ui-radius-field: 14px;
+  --ui-radius-chip: 999px;
+  --ui-ring: 0 0 0 1px var(--ui-edge);
+  --ui-ring-strong: 0 0 0 1.5px var(--ui-edge);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ui-b100: #242424;
+    --ui-b200: #1c1c1c;
+    --ui-b300: #2d2d2d;
+    --ui-ink: #f5f5f5;
+    --ui-muted: #c2c2c2;
+    --ui-subtle: #d4d4d4;
+    --ui-placeholder: #8a8a8a;
+    --ui-edge: rgb(255 255 255 / 13%);
+    --ui-edge-soft: rgb(255 255 255 / 7%);
+    --ui-primary: #e8e8e8;
+    --ui-primary-ink: #161616;
+    --ui-accent: #e0767d;
+    --ui-accent-ink: #161616;
+    --ui-ok: #59d38c;
+    --ui-warn: #fcb442;
+    --ui-bad: #f4595b;
+    --ui-info: #6ca8ff;
+    --ui-sos: #e2484e;
+    --ui-glass: rgb(36 36 36 / 72%);
+    --ui-map-bg: #2a2d29;
+    --ui-map-line: #3a3e38;
+  }
+}
+
+:root[data-theme='dark'] {
+  --ui-b100: #242424;
+  --ui-b200: #1c1c1c;
+  --ui-b300: #2d2d2d;
+  --ui-ink: #f5f5f5;
+  --ui-muted: #c2c2c2;
+  --ui-subtle: #d4d4d4;
+  --ui-placeholder: #8a8a8a;
+  --ui-edge: rgb(255 255 255 / 13%);
+  --ui-edge-soft: rgb(255 255 255 / 7%);
+  --ui-primary: #e8e8e8;
+  --ui-primary-ink: #161616;
+  --ui-accent: #e0767d;
+  --ui-accent-ink: #161616;
+  --ui-ok: #59d38c;
+  --ui-warn: #fcb442;
+  --ui-bad: #f4595b;
+  --ui-info: #6ca8ff;
+  --ui-sos: #e2484e;
+  --ui-glass: rgb(36 36 36 / 72%);
+  --ui-map-bg: #2a2d29;
+  --ui-map-line: #3a3e38;
+}
+
+/* ── B3 · ชิ้นส่วนกลางเพิ่มเติม (ใช้ได้ทั้งบทบาททั่วไป · แอดมินมีสไตล์ Marlow ทับ) ── */
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--ui-radius-field, 14px);
+  background: var(--surface);
+  box-shadow: var(--ui-ring, var(--shadow));
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+.notice > app-icon {
+  margin-block-start: 2px;
+  flex: none;
+}
+.notice.info > app-icon {
+  color: var(--ui-info, var(--brand-text));
+}
+.notice.warn {
+  background: color-mix(in srgb, var(--ui-warn, #a84f00) 10%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-warn, #a84f00) 32%, transparent);
+}
+.notice.warn > app-icon {
+  color: var(--ui-warn, #a84f00);
+}
+.notice.bad {
+  background: color-mix(in srgb, var(--ui-bad, #cc2631) 8%, var(--surface));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-bad, #cc2631) 32%, transparent);
+}
+.notice.bad > app-icon {
+  color: var(--ui-bad, #cc2631);
+}
+.notice b {
+  font-weight: var(--fw-strong, 600);
+}
+
+.timeline {
+  display: grid;
+  gap: 0;
+  padding: 4px;
+}
+.timeline .tl {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: 12px;
+  position: relative;
+  padding-block-end: 18px;
+}
+.timeline .tl::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 11px;
+  inset-block-start: 26px;
+  inset-block-end: 0;
+  inline-size: 1.5px;
+  background: var(--ui-edge, var(--line));
+}
+.timeline .tl:last-child::before {
+  display: none;
+}
+.timeline .dot {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--ui-edge, var(--line));
+}
+.timeline .dot.ok {
+  background: var(--ui-ok, var(--ok));
+  color: var(--ui-b100, #fff);
+  box-shadow: none;
+}
+.timeline .tt {
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.timeline .ts {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  margin-block-start: 2px;
+}
+
+/* กลุ่มรายการแบบ iOS — ใช้ร่วมกับ .list/.row เดิม (เพิ่มตัวเลือกที่เว้นขอบได้) */
+.ios-group {
+  background: var(--surface);
+  border-radius: var(--ui-radius-group, 20px);
+  box-shadow: var(--ui-ring, var(--shadow));
+  overflow: hidden;
+}
+.ios-group > .row + .row {
+  border-block-start: 1px solid var(--ui-edge-soft, var(--line));
+}
+
+/* ── D1 · ชุดสมัคร/ล็อกอิน: หน้าตาใหม่จากโทเคน B1 (คงข้อความ/ปุ่ม/testid เดิม) ── */
+.auth-layout main {
+  padding-block-start: clamp(18px, 4vw, 40px);
+}
+.auth-layout .auth-title,
+.auth-layout .result h1 {
+  font-size: clamp(26px, 7vw, 31px);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.auth-layout .auth-lead {
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+.auth-layout .auth-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ui-accent, var(--brand)) 11%, var(--surface));
+  color: var(--ui-accent, var(--brand-text));
+  box-shadow: var(--ui-ring, var(--shadow));
+}
+.auth-layout .card,
+.auth-layout .list {
+  border-radius: var(--ui-radius-card, 20px);
+  box-shadow: var(--ui-ring, var(--shadow));
+}
+.auth-layout .field input:not([type='checkbox']):not([type='radio']),
+.auth-layout .field textarea,
+.auth-layout .field select {
+  min-block-size: 54px;
+  border-radius: var(--ui-radius-field, 14px);
+}
+.auth-layout .btn {
+  min-block-size: 54px;
+  border-radius: var(--ui-radius-chip, 999px);
+}
+.auth-layout .btn.secondary {
+  background: var(--surface);
+}
+.auth-layout .auth-steps {
+  padding: 16px;
+}
+.auth-layout .auth-benefits {
+  border-radius: 18px;
+}
+.auth-layout .auth-benefits .row {
+  min-block-size: 48px;
+  padding-block: 10px;
+}
+.auth-layout .auth-choices .row {
+  min-block-size: 72px;
+}
+.auth-layout .auth-footer {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+
+/* ── D2 · หน้าร่วม (การแจ้งเตือน · การแสดงผล · ข้อมูลของฉัน · error) ── */
+.settings-page {
+  --settings-ring: var(--ui-ring, var(--shadow));
+}
+.settings-page .card {
+  border-radius: var(--ui-radius-card, 20px);
+  box-shadow: var(--settings-ring);
+  padding: 18px;
+}
+.settings-page .card > .head,
+.settings-page .card > h2.head {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 600;
+  color: var(--text);
+  margin-block-end: 2px;
+}
+.settings-page .card > .head app-icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--brand) 9%, var(--surface));
+  color: var(--brand-text);
+  flex: none;
+}
+.settings-page .card > .head app-icon svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+.settings-page .device,
+.settings-page .toggle {
+  padding-block: 12px;
+}
+.settings-page .danger-zone {
+  background: color-mix(in srgb, var(--sos) 4%, var(--surface));
+  border-color: color-mix(in srgb, var(--sos) 26%, transparent) !important;
+}
+.settings-page .info-box {
+  border-radius: var(--ui-radius-field, 14px);
+}
+
+.error-page {
+  background:
+    radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 58%),
+    var(--bg);
+}
+.error-page main {
+  inline-size: 100%;
+  max-inline-size: 460px;
+  margin-inline: auto;
+}
+.error-page app-result-view section {
+  padding-block: 20px;
+}
+
+/* ── D3 · เจ้าของสถานที่ P00–P09 ── */
+.site-page .card,
+.site-page .list {
+  border-radius: var(--ui-radius-card, 20px);
+  box-shadow: var(--ui-ring, var(--shadow));
+}
+.site-page .card {
+  padding: 18px;
+}
+.site-page a.card {
+  transition: background-color var(--dur-fast, 0.12s) var(--ease-out, ease-out), transform var(--dur-fast, 0.12s) var(--ease-out, ease-out);
+}
+@media (hover: hover) {
+  .site-page a.card:hover {
+    background: color-mix(in srgb, var(--ui-b100, var(--surface)) 92%, var(--ui-ink, var(--text)) 4%);
+  }
+}
+.site-page a.card:active {
+  transform: scale(0.995);
+}
+.site-page .progress {
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.site-page .progress > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+  transition: inline-size var(--dur-base, 0.18s) var(--ease-out, ease-out);
+}
+.site-page .card > strong:first-child,
+.site-page .card .text-lg {
+  letter-spacing: -0.01em;
+}
+.site-page .chip {
+  min-block-size: 22px;
+}
+.site-page .form-title,
+.site-page .card > h2 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/* ── D4 · ยาม G01–G07 + /g/:token ── */
+.guard-page .card,
+.guard-page .list {
+  border-radius: var(--ui-radius-card, 20px);
+  box-shadow: var(--ui-ring, var(--shadow));
+}
+.guard-page .card {
+  padding: 18px;
+}
+.guard-page .big-scan {
+  min-block-size: 68px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  gap: 10px;
+  border-radius: var(--ui-radius-chip, 999px);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--action-bg) 28%, transparent);
+}
+.guard-page .big-scan:active {
+  transform: scale(0.99);
+}
+.guard-page .result {
+  padding-block: 12px;
+}
+.guard-page .result h1 {
+  font-size: clamp(28px, 7.5vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.guard-page .result h1.ok-text,
+.guard-page .result.ok-text h1 {
+  color: var(--success-text);
+}
+.guard-page .progress {
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.guard-page .progress > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+}
+.guard-page .field input:not([type='checkbox']):not([type='radio']),
+.guard-page .field textarea,
+.guard-page .field select {
+  min-block-size: 52px;
+  border-radius: var(--ui-radius-field, 14px);
+}
+.guard-page .menu-row {
+  border-radius: var(--ui-radius-group, 20px);
+}
+.guard-page a.card {
+  transition: background-color var(--dur-fast, 0.12s) var(--ease-out, ease-out);
+}
+@media (hover: hover) {
+  .guard-page a.card:hover {
+    background: color-mix(in srgb, var(--surface) 92%, var(--text) 4%);
+  }
+}
+
+/* ── D5 · แอดมิน D18/D14 (Marlow) ── */
+.admin-tour .tour-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.admin-tour .tour-stats .card {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  min-block-size: 0;
+}
+.admin-tour .tour-stats span {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+.admin-tour .tour-stats strong {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.admin-tour .request-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  min-block-size: 0;
+}
+.admin-tour .request-card .icon-bubble {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 10px;
+  background: var(--icon-bg);
+  color: var(--brand-text);
+}
+.admin-tour .request-card p {
+  margin-block: 2px 0;
+}
+.admin-payments .payment-panel {
+  padding: 16px;
+}
+.admin-payments .payment-panel h2 {
+  font-weight: 600;
+}
+.admin-payments .slip-row {
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line);
+  align-items: center;
+  min-block-size: 0;
+}
+.admin-payments .slip-row:first-of-type {
+  border-block-start: 0;
+}
+.admin-payments .slip-row > .min-w-0 {
+  flex: 1 1 200px;
+}
+.admin-payments .slip-row strong {
+  font-size: var(--fs-body);
 }

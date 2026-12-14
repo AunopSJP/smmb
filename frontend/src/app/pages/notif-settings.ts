@@ -27,12 +27,13 @@ interface Option {
   selector: 'app-notif-settings',
   imports: [RouterLink, Icon, PageHeader, PushStatus, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
+  host: { class: 'settings-page block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' })" [back]="back()" />
 
     <div class="stack flex-1 min-w-0">
       <app-push-status [required]="required()" [deviceLabel]="role()" />
+      <a class="btn secondary" routerLink="/settings/device-check">{{ i18n.t({ th: 'ตรวจความพร้อมเครื่อง (กล้อง · GPS · แบต)', en: 'Check this device (camera · GPS · battery)' }) }}</a>
 
       <section class="card stack easy-hide">
         <h2 class="head flex items-center gap-2 text-base"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เครื่องที่เข้าสู่ระบบ', en: 'Signed-in devices' }) }} ({{ devices().length }})</h2>

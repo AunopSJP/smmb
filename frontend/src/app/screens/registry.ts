@@ -4,7 +4,7 @@ import type { IconName } from '../shared/icon';
 // รายการหน้าจอทั้งหมด — รหัสตรงกับ wireframe (docs/HANDOFF.md §4.1) และ error ใน api.md
 // หน้าที่ยังไม่ได้ทำจริงจะแสดงเป็นหน้าโครง (ชื่อ + คำอธิบาย + ปุ่มไปหน้าถัดไป) เหมือน prototype
 
-export type Area = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'rider' | 'auth' | 'site' | 'guard';
+export type Area = 'owner' | 'officer' | 'head' | 'admin' | 'technician' | 'rider' | 'auth' | 'site' | 'guard' | 'manager';
 
 export interface ScreenDef {
   code: string;
@@ -43,6 +43,7 @@ export const AREA_PREFIX: Record<Area, string> = {
   auth: 'auth',
   site: 'site',
   guard: 'guard',
+  manager: 'manager',
 };
 
 export const AREA_LABEL: Record<Area, Tr> = {
@@ -55,6 +56,7 @@ export const AREA_LABEL: Record<Area, Tr> = {
   auth: { th: 'เข้าสู่ระบบ / สมัคร', en: 'Sign-in / sign-up' },
   site: { th: 'เจ้าของสถานที่', en: 'Site owner' },
   guard: { th: 'ยาม', en: 'Guard' },
+  manager: { th: 'ผู้ดูแลสถานที่', en: 'Site manager' },
 };
 
 /** แท็บล่างของแต่ละบทบาท — ตาม wireframe */
@@ -91,6 +93,7 @@ export const TABS: Partial<Record<Area, TabDef[]>> = {
     { code: 'G01', icon: 'home', label: { th: 'หน้าหลัก', en: 'Home' } },
     { code: 'G07', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
   ],
+  manager: [{ code: 'M01', icon: 'home', label: { th: 'สถานที่ที่ดูแล', en: 'My site' } }],
 };
 
 const s = (code: string, area: Area, path: string, th: string, en: string, extra: Partial<ScreenDef> = {}): ScreenDef => ({
@@ -128,6 +131,7 @@ export const SCREENS: ScreenDef[] = [
   s('H13-b', 'owner', 'settings/wifi', 'เปลี่ยน Wi-Fi', 'Change Wi-Fi', { next: ['H13-c'] }),
   s('H13-c', 'owner', 'settings/technician', 'แจ้งช่าง', 'Request a technician'),
   s('H13-d', 'owner', 'settings/display', 'การแสดงผล', 'Display'),
+  s('H13-e', 'owner', 'settings/plan', 'แพ็กเกจ', 'Plan', { noTabs: true }),
   s('H14', 'owner', 'notifications', 'แจ้งเตือน', 'Notifications'),
   s('H16', 'owner', 'agencies', 'หน่วยงานใกล้บ้าน', 'Agencies near you', { noTabs: true }),
   s('H15', 'owner', 'family', 'สมาชิกในบ้าน', 'Family members', { proposal: true, next: ['H15-b', 'H15-c'] }),
@@ -145,6 +149,11 @@ export const SCREENS: ScreenDef[] = [
   s('P07', 'site', 'guards', 'ยาม', 'Guards'),
   s('P08', 'site', 'settings', 'ตั้งค่า', 'Settings'),
   s('P09', 'site', 'notifications', 'แจ้งเตือน', 'Notifications', { noTabs: true }),
+  s('P10', 'site', 'digest', 'สรุปเมื่อคืน', 'Last night', { noTabs: true }),
+  // ── ผู้ดูแลสถานที่ (D-34) ─────────────────────────────────
+  s('M01', 'manager', '', 'สถานที่ที่ดูแล', 'My site', { next: ['M02'] }),
+  s('M02', 'manager', 's/:id', 'ภาพรวมสถานที่', 'Site overview', { noTabs: true }),
+  s('M03', 'manager', 'digest', 'สรุปเมื่อคืน', 'Last night', { noTabs: true }),
   s('G01', 'guard', '', 'หน้าหลัก', 'Home', { next: ['G02', 'G04', 'G07'] }),
   s('G02', 'guard', 'scan', 'สแกนจุดตรวจ', 'Scan checkpoint', { noTabs: true, next: ['G03'] }),
   s('G03', 'guard', 'result', 'ผลการสแกน', 'Scan result', { noTabs: true }),

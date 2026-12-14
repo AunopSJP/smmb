@@ -4,7 +4,7 @@ import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { Session } from '../../core/session';
 import { fmtTime, fmtWhen } from '../../core/time';
-import { TourApi, type GuardSite, type GuardSiteDetail, type TourScanResult } from '../../core/tour-api';
+import { TourApi, type GuardSite, type GuardSiteDetail, type TourScanResult, type TourShift } from '../../core/tour-api';
 import { PageHeader } from '../../shared/page-header';
 import { QrScanner } from '../../shared/qr-scanner';
 import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
@@ -19,6 +19,7 @@ export class GuardScanState {
 
 const RESULT_TEXT: Record<string, Tr> = {
   pass: { th: 'ผ่าน', en: 'Passed' },
+  pass_no_gps: { th: 'ผ่าน (ไม่มีพิกัดยืนยัน)', en: 'Passed (no location confirmed)' },
   REPEAT: { th: 'ผ่าน (สแกนซ้ำในรอบนี้)', en: 'Passed (already scanned this round)' },
   GPS_WEAK: { th: 'สัญญาณ GPS ยังไม่แม่น — ออกที่โล่งแล้วลองอีกครั้ง', en: 'GPS is not accurate yet — move to open sky and try again' },
   OUT_OF_SITE: { th: 'อยู่นอกพื้นที่สถานที่', en: 'Outside the site' },
@@ -35,10 +36,39 @@ const RESULT_TEXT: Record<string, Tr> = {
   selector: 'app-guard-home',
   imports: [PageHeader, RouterLink, EmptyState, LoadingRows, LoadError, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'หน้าหลัก', en: 'Home' })" />
     <div class="stack">
       <a class="btn big-scan" routerLink="/guard/scan"><app-icon name="scan" [size]="26" /> {{ i18n.t({ th: 'แตะเพื่อสแกน QR', en: 'Tap to scan QR' }) }}</a>
+      @if (session.me()?.shared_device) {
+        <button type="button" class="btn secondary" data-testid="switch-user" (click)="switchUser()">
+          {{ i18n.t({ th: 'เปลี่ยนผู้ใช้', en: 'Switch user' }) }}
+        </button>
+      }
+      @if (shift(); as s) {
+        <div class="card" data-testid="on-shift">
+          <p class="small m-0!">{{ i18n.t({ th: 'กำลังเข้าเวร', en: 'On shift' }) }} · <strong>{{ s.site_name }}</strong></p>
+          <p class="muted small m-0!">{{ i18n.t({ th: 'เริ่ม', en: 'Started' }) }} {{ time(s.started_at) }}</p>
+          <button type="button" class="btn secondary mt-2" [disabled]="shiftBusy()" (click)="endShift()">{{ i18n.t({ th: 'ออกเวร', en: 'End shift' }) }}</button>
+        </div>
+      } @else if (sites().length && !loading()) {
+        <div class="card">
+          <p class="small m-0!">{{ i18n.t({ th: 'ยังไม่ได้เข้าเวร — สแกนครั้งแรกจะเริ่มเวรให้เอง', en: 'Not on shift yet — your first scan starts it automatically' }) }}</p>
+          @if (sites().length === 1) {
+            <button type="button" class="btn secondary mt-2" [disabled]="shiftBusy()" (click)="startShift(sites()[0].id)">{{ i18n.t({ th: 'เข้าเวร', en: 'Start shift' }) }}</button>
+          } @else {
+            <button type="button" class="btn secondary mt-2" [disabled]="shiftBusy()" (click)="shiftPick.set(!shiftPick())">{{ i18n.t({ th: 'เข้าเวร', en: 'Start shift' }) }}</button>
+            @if (shiftPick()) {
+              <div class="flex flex-wrap gap-1 mt-2">
+                @for (s of sites(); track s.id) {
+                  <button type="button" class="chip" (click)="startShift(s.id)">{{ s.name }}</button>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
       @if (invites().length) {
         <a class="card flex items-center justify-between text-inherit no-underline" routerLink="/guard/invites">
           <span>{{ i18n.t({ th: 'มีคำชวนเป็นยาม', en: 'You have a guard invite' }) }}</span>
@@ -67,10 +97,44 @@ const RESULT_TEXT: Record<string, Tr> = {
 export class GuardHome implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(TourApi);
+  protected readonly session = inject(Session);
+  private readonly router = inject(Router);
   protected readonly sites = signal<GuardSite[]>([]);
   protected readonly invites = signal<{ id: string; owner_name: string; expires_at: string }[]>([]);
+  protected readonly shift = signal<TourShift | null>(null);
+  protected readonly shiftPick = signal(false);
+  protected readonly shiftBusy = signal(false);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
+
+  /** เข้าเวรด้วยมือ (D-40) — สแกนครั้งแรกก็เริ่มให้เอง */
+  protected async startShift(siteId?: string): Promise<void> {
+    if (this.shiftBusy()) return;
+    this.shiftBusy.set(true);
+    try {
+      this.shift.set(await this.api.startShift(siteId));
+      this.shiftPick.set(false);
+    } finally {
+      this.shiftBusy.set(false);
+    }
+  }
+
+  protected async endShift(): Promise<void> {
+    if (this.shiftBusy()) return;
+    this.shiftBusy.set(true);
+    try {
+      await this.api.endShift();
+      this.shift.set(null);
+    } finally {
+      this.shiftBusy.set(false);
+    }
+  }
+
+  /** ออกจากระบบเครื่องกลางแล้วกลับไปหน้าแตะชื่อยาม (D-19) */
+  protected async switchUser(): Promise<void> {
+    await this.session.signout();
+    void this.router.navigate(['/auth/signin']);
+  }
 
   async ngOnInit(): Promise<void> {
     await this.load();
@@ -81,6 +145,7 @@ export class GuardHome implements OnInit {
     try {
       this.sites.set(await this.api.mySites());
       this.invites.set(await this.api.myInvites().catch(() => []));
+      this.shift.set((await this.api.myShift().catch(() => ({ shift: null }))).shift);
     } catch {
       this.error.set(true);
     } finally {
@@ -100,6 +165,7 @@ export class GuardHome implements OnInit {
   selector: 'app-guard-scan',
   imports: [PageHeader, QrScanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'สแกนจุดตรวจ', en: 'Scan checkpoint' })" back="/guard" />
     <div class="stack">
@@ -185,16 +251,17 @@ export class GuardScan implements OnInit {
   selector: 'app-guard-result',
   imports: [PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'ผลการสแกน', en: 'Scan result' })" back="/guard" />
     @if (r(); as r) {
       <div class="stack">
-        <div class="result" [class.ok-text]="r.result === 'pass'" [class.danger-text]="r.result === 'fail'" [class.warn-text]="r.result === 'retry'">
+        <div class="result" [class.ok-text]="r.result === 'pass' || r.result === 'pass_no_gps'" [class.danger-text]="r.result === 'fail'" [class.warn-text]="r.result === 'retry'">
           <h1>{{ text(r) }}</h1>
           @if (r.site_name) { <p class="muted">{{ r.site_name }} · {{ r.checkpoint_name }}</p> }
           @if (r.reason === 'OUT_OF_SITE' || r.reason === 'OUT_OF_POINT') { <p class="small">{{ away(r) }}</p> }
         </div>
-        @if (r.result === 'pass') {
+        @if (r.result === 'pass' || r.result === 'pass_no_gps') {
           <div class="card text-center">
             <p class="muted small">{{ i18n.t({ th: 'สถานที่นี้เหลือ', en: 'Remaining at this site' }) }}</p>
             <p class="text-3xl font-strong">{{ r.progress.total - r.progress.done }}</p>
@@ -230,6 +297,7 @@ export class GuardResult {
   selector: 'app-guard-site',
   imports: [PageHeader, LoadingRows, LoadError, TourMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="detail()?.name ?? i18n.t({ th: 'จุดตรวจ', en: 'Checkpoints' })" back="/guard" />
     @if (loading()) { <app-loading-rows /> }
@@ -290,6 +358,7 @@ export class GuardSitePage implements OnInit {
   selector: 'app-guard-issue',
   imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'แจ้งปัญหา', en: 'Report a problem' })" back="/guard" />
     @if (sent()) {
@@ -338,6 +407,7 @@ export class GuardIssue {
   selector: 'app-guard-invites',
   imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'คำชวนเป็นยาม', en: 'Guard invites' })" back="/guard" />
     <div class="stack">
@@ -396,6 +466,7 @@ export class GuardInvites implements OnInit {
   selector: 'app-guard-settings',
   imports: [PageHeader, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'guard-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" />
     <div class="stack">

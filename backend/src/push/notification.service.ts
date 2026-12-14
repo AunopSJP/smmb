@@ -39,6 +39,7 @@ export class NotificationService {
   async notify(
     userIds: string[],
     msg: { type: NotificationType; data: Record<string, unknown>; link: string; tag?: string },
+    opts: { push?: boolean } = {},
   ): Promise<void> {
     const ids = [...new Set(userIds)];
     if (!ids.length) return;
@@ -57,9 +58,11 @@ export class NotificationService {
         `INSERT INTO app.notification_tb (user_id, type, data, link) VALUES ($1, $2, $3, $4) RETURNING notification_id`,
         [userId, msg.type, msg.data, msg.link],
       );
-      await this.push
-        .sendToUser(userId, { ...msg, notificationId: rows[0].notification_id })
-        .catch((err: Error) => this.logger.error(`push to ${userId} failed: ${err.message}`));
+      if (opts.push !== false) {
+        await this.push
+          .sendToUser(userId, { ...msg, notificationId: rows[0].notification_id })
+          .catch((err: Error) => this.logger.error(`push to ${userId} failed: ${err.message}`));
+      }
     }
   }
 

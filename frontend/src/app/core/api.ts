@@ -1,32 +1,13 @@
 import { HttpErrorResponse, type HttpInterceptorFn } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { tap } from 'rxjs';
+import { catchError, from, switchMap, tap, throwError } from 'rxjs';
 import { screenUrl } from '../screens/registry';
+import { ClientErrors } from './client-errors';
+import { PasskeyReauth } from './passkey-reauth';
+import { ApiConfig } from './api-config';
 
-/**
- * ค่าที่ตั้งตอนรัน (ไม่ต้อง build ใหม่) — ไฟล์ `config.json` ข้าง index.html
- * - `apiBase`: path นำหน้า API เมื่อ API ไม่ได้อยู่ที่ `/api` ของโดเมนเดียวกัน เช่น `/smmb-api`
- *   (ห้ามฮาร์ดโค้ดโดเมน — CLAUDE.md กฎข้อ 8 · ใส่เป็น path ของโดเมนเดียวกันเท่านั้น cookie `sid` จึงไปด้วย)
- */
-@Injectable({ providedIn: 'root' })
-export class ApiConfig {
-  readonly apiBase = signal('');
-  /** เครื่องมือทดสอบ (เช่น ปุ่มคัดลอกข้อความ QR ประจำตัวให้ตู้จำลอง) — เปิดเฉพาะเครื่อง dev / ทดสอบ */
-  readonly devTools = signal(false);
-
-  async load(): Promise<void> {
-    try {
-      const res = await fetch('config.json', { cache: 'no-store' });
-      if (!res.ok) return;
-      const cfg = (await res.json()) as { apiBase?: unknown; devTools?: unknown };
-      this.devTools.set(cfg.devTools === true);
-      if (typeof cfg.apiBase === 'string') this.apiBase.set(cfg.apiBase.replace(/\/+$/, ''));
-    } catch {
-      // ไม่มีไฟล์ = API อยู่ /api ของโดเมนเดียวกัน (dev ใช้ proxy.conf.json)
-    }
-  }
-}
+export { ApiConfig } from './api-config';
 
 /**
  * ใส่ apiBase หน้า `/api/...` + ส่ง cookie (`sid`) ไปด้วยทุกคำขอ
@@ -56,9 +37,14 @@ export function deviceId(): string {
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/')) return next(req);
   const router = inject(Router);
-  return next(req.clone({ url: inject(ApiConfig).apiBase() + req.url, withCredentials: true, setHeaders: { 'X-Device-Id': deviceId() } })).pipe(
+  const clientErrors = inject(ClientErrors);
+  const reauth = inject(PasskeyReauth);
+  const prepared = req.clone({ url: inject(ApiConfig).apiBase() + req.url, withCredentials: true, setHeaders: { 'X-Device-Id': deviceId() } });
+  return next(prepared).pipe(
     tap({
       error: (err: unknown) => {
+        // 5xx = ปัญหาฝั่งเซิร์ฟเวอร์/พร็อกซี — เก็บรวมกับ error ฝั่งผู้ใช้ (A4) · 4xx ไม่เก็บ (เป็นคำขอผิดปกติ)
+        if (err instanceof HttpErrorResponse && err.status >= 500) clientErrors.reportServerError(err);
         if (isSessionExpiry(err, req.url)) {
           // session หมดอายุ/ถูกเพิกถอนกลางหน้า — ให้ App ล้าง Me แล้วพาไปล็อกอินพร้อม next
           const path = router.url;
@@ -69,10 +55,22 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
         if (err instanceof HttpErrorResponse && err.status === 403) {
           const code = (err.error as { code?: string } | null)?.code;
           if (code === 'PUSH_REQUIRED') void router.navigateByUrl(screenUrl('A12'));
+          // session ที่ไม่ได้ล็อกอินผ่าน passkey (หรือเพิ่งรีเซ็ต) → กลับไปล็อกอินใหม่
+          if (code === 'PASSKEY_REQUIRED') void router.navigateByUrl(screenUrl('A04'));
           // ถูกระงับระหว่างเปิดหน้าอยู่ → หน้าแจ้ง (หน้านั้นโหลด Me ใหม่เอง)
           if (code === 'AGENCY_SUSPENDED') void router.navigateByUrl(`${screenUrl('A11')}?state=suspended`);
         }
       },
+    }),
+    // งานอ่อนไหวของแอดมิน: 403 PASSKEY_REAUTH_REQUIRED → ยืนยัน passkey แล้วยิงคำขอเดิมซ้ำหนึ่งครั้ง
+    catchError((err: unknown) => {
+      const code = err instanceof HttpErrorResponse && err.error && typeof err.error === 'object' ? (err.error as { code?: unknown }).code : null;
+      if (err instanceof HttpErrorResponse && err.status === 403 && code === 'PASSKEY_REAUTH_REQUIRED' && !req.headers.has('X-Reauth-Retry')) {
+        return from(reauth.confirm()).pipe(
+          switchMap((ok) => (ok ? next(prepared.clone({ setHeaders: { 'X-Reauth-Retry': '1' } })) : throwError(() => err))),
+        );
+      }
+      return throwError(() => err);
     }),
   );
 };

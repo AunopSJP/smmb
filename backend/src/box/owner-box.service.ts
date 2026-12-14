@@ -233,7 +233,21 @@ export class OwnerBoxService {
   ): Promise<{ data: BoxEventDto[]; page: number; per_page: number }> {
     const [box] = await this.summaries(userId, boxId);
     if (!box) throw new NotFoundException();
-    return { data: await this.eventsOf(boxId, perPage, (page - 1) * perPage, filter), page, per_page: perPage };
+    const days = await this.historyDays(userId);
+    return { data: await this.eventsOf(boxId, perPage, (page - 1) * perPage, filter, days), page, per_page: perPage };
+  }
+
+  /** จำนวนวันย้อนหลังตามแพ็กปัจจุบัน (features.history_days) — ข้อมูลเก่าไม่ลบ แค่ไม่แสดงเกินสิทธิ์ */
+  private async historyDays(userId: string, db: Db = this.pool): Promise<number> {
+    const { rows } = await db.query<{ days: number | null }>(
+      `SELECT (p.features->>'history_days')::int AS days
+       FROM app.user_plan_tb up JOIN app.plan_tb p ON p.plan_code = up.plan_code
+       WHERE up.user_id = $1 AND p.product = 'box' AND tstzrange(up.start_date, up.end_date) @> now()
+       ORDER BY up.start_date DESC LIMIT 1`,
+      [userId],
+    );
+    const days = rows[0]?.days ?? 30;
+    return Math.min(Math.max(days, 1), 3650);
   }
 
   private async eventsOf(
@@ -241,6 +255,7 @@ export class OwnerBoxService {
     limit: number,
     offset: number,
     filter: { from?: string; to?: string; type?: 'inspected' | 'delivered' } = {},
+    days = 30,
   ): Promise<BoxEventDto[]> {
     const { rows } = await this.pool.query<{
       id: string;
@@ -272,8 +287,9 @@ export class OwnerBoxService {
        WHERE ($4::date IS NULL OR (e.at AT TIME ZONE 'Asia/Bangkok')::date >= $4::date)
          AND ($5::date IS NULL OR (e.at AT TIME ZONE 'Asia/Bangkok')::date <= $5::date)
          AND ($6::text IS NULL OR e.type = $6)
+         AND e.at >= now() - make_interval(days => $7)
        ORDER BY at DESC LIMIT $2 OFFSET $3`,
-      [boxId, limit, offset, filter.from ?? null, filter.to ?? null, filter.type ?? null],
+      [boxId, limit, offset, filter.from ?? null, filter.to ?? null, filter.type ?? null, days],
     );
     return rows.map((e) => ({
       id: e.id,

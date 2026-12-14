@@ -1,4 +1,4 @@
-import { currentRound, endedRounds, nextRound, roundsForDay, type RoundSchedule } from './rounds.js';
+import { currentRound, currentRoundsForCheckpoint, endedRounds, nextRound, roundsForDay, type RoundSchedule } from './rounds.js';
 
 // เวลาไทย = Date.UTC(...) - 7 ชม. (สเปก §12.1)
 const thai = (y: number, m: number, d: number, h = 0, min = 0) => new Date(Date.UTC(y, m - 1, d, h, min) - 7 * 60 * 60 * 1000);
@@ -86,5 +86,30 @@ describe('rounds — เวลาไทยและรอบตรวจ', () =>
     const r = currentRound(s, thai(2026, 12, 9, 0, 40))!;
     expect(hhmm(r.start)).toBe('00:30');
     expect(hhmm(r.end)).toBe('01:00');
+  });
+
+  it('หลายเส้นทาง: จุดที่อยู่ 2 เส้นทางที่กำลังเดินอยู่ ได้ 2 รอบ · จุดที่ไม่อยู่ในเส้นทางไม่ได้รอบ', () => {
+    const now = thai(2026, 12, 9, 3, 10);
+    const routes = [
+      { id: 'r1', schedule: { ...base, every_min: 120 }, checkpointIds: ['cp1', 'cp2'] },
+      { id: 'r2', schedule: { ...base, every_min: 60 }, checkpointIds: ['cp1'] },
+    ];
+    const hit = currentRoundsForCheckpoint(routes, 'cp1', now);
+    expect(hit.map((h) => h.id).sort()).toEqual(['r1', 'r2']);
+    expect(hit.find((h) => h.id === 'r1')!.round.start.getTime()).toBe(thai(2026, 12, 9, 2, 0).getTime());
+    expect(hit.find((h) => h.id === 'r2')!.round.start.getTime()).toBe(thai(2026, 12, 9, 3, 0).getTime());
+
+    const other = currentRoundsForCheckpoint(routes, 'cp9', now);
+    expect(other).toEqual([]);
+  });
+
+  it('หลายเส้นทาง: เส้นทางที่อยู่นอกช่วงเวลาตัวเองไม่ให้รอบ แม้จุดจะอยู่หลายเส้นทาง', () => {
+    const now = thai(2026, 12, 9, 18, 0);
+    const routes = [
+      { id: 'day', schedule: { ...base, every_min: 60, from: '09:00', to: '17:00' }, checkpointIds: ['cp1'] },
+      { id: 'night', schedule: { ...base, every_min: 120, from: '17:00', to: '23:00' }, checkpointIds: ['cp1'] },
+    ];
+    const hit = currentRoundsForCheckpoint(routes, 'cp1', now);
+    expect(hit.map((h) => h.id)).toEqual(['night']);
   });
 });

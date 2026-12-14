@@ -1,6 +1,8 @@
 import { initialOf } from '../../core/admin-log-text';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { createSortedRowModel, injectTable, rowSortingFeature, sortFns, tableFeatures } from '@tanstack/angular-table';
+import type { ColumnDef } from '@tanstack/angular-table';
 import { type AdminAgencyDetail, AdminApi, type AdminAgency, type AdminUser } from '../../core/admin-api';
 import { apiError } from '../../core/api';
 import { AGENCY_TYPE_LABEL, showGroupCode } from '../../core/head-api';
@@ -454,6 +456,14 @@ const ROLE_LABEL: Record<string, Tr> = {
   guard: { th: 'ยาม', en: 'Guard' },
 };
 
+/** TanStack Table (Tech-Stack) — เรียงรายชื่อผู้ใช้ */
+const USER_FEATURES = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns });
+const USER_COLUMNS: ColumnDef<typeof USER_FEATURES, AdminUser>[] = [
+  { id: 'name', accessorFn: (u) => u.name, header: 'name' },
+  { id: 'phone', accessorFn: (u) => u.phone, header: 'phone' },
+  { id: 'status', accessorFn: (u) => (u.deleted_at ? 2 : u.status === 'active' ? 0 : 1), header: 'status' },
+];
+
 @Component({
   selector: 'app-admin-users',
   imports: [PageHeader, UserPlan, Icon, AdminTechnicianCreate],
@@ -548,10 +558,17 @@ const ROLE_LABEL: Record<string, Tr> = {
       </aside>
 
       <nav class="list">
-        <div class="list-head ucols desktop-only" aria-hidden="true">
-          <span>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</span>
-          <span>{{ i18n.t({ th: 'เบอร์โทร · บทบาท', en: 'Phone · roles' }) }}</span>
-          <span>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
+        <div class="list-head ucols desktop-only">
+          @for (h of userHeaders(); track h.id) {
+            <button
+              type="button"
+              class="th"
+              [attr.aria-label]="i18n.t(userHeadLabel(h.column.id)) + (h.column.getIsSorted() ? ' — ' + i18n.t(h.column.getIsSorted() === 'asc' ? { th: 'น้อยไปมาก', en: 'ascending' } : { th: 'มากไปน้อย', en: 'descending' }) : '')"
+              (click)="h.column.getToggleSortingHandler()?.($event)"
+            >
+              {{ i18n.t(userHeadLabel(h.column.id)) }}<span class="arrow" aria-hidden="true">{{ sortMark(h.column.getIsSorted()) }}</span>
+            </button>
+          }
         </div>
         @for (g of userGroups(); track g.key) {
           @if (g.label) {
@@ -785,10 +802,32 @@ export class AdminUsers implements OnInit {
     return out;
   });
   protected readonly shown = computed(() => this.users().filter((u) => this.inFilter(this.roleFilter(), u)));
+  /** ตารางผู้ใช้ — TanStack Table v9 */
+  protected readonly userTable = injectTable(() => ({
+    key: 'admin-users',
+    features: USER_FEATURES,
+    columns: USER_COLUMNS,
+    data: this.shown(),
+    initialState: { sorting: [{ id: 'name', desc: false }] },
+  }));
+  protected readonly userHeaders = computed(() => this.userTable.getHeaderGroups()[0]?.headers ?? []);
+  private readonly userHeadLabels: Record<string, Tr> = {
+    name: { th: 'ชื่อ', en: 'Name' },
+    phone: { th: 'เบอร์โทร · บทบาท', en: 'Phone · roles' },
+    status: { th: 'สถานะ', en: 'Status' },
+  };
+
+  protected userHeadLabel(id: string): Tr {
+    return this.userHeadLabels[id] ?? { th: id, en: id };
+  }
+
+  protected sortMark(dir: false | 'asc' | 'desc'): string {
+    return dir === 'asc' ? '▲' : dir === 'desc' ? '▼' : '';
+  }
   /** D5: จัดกลุ่มรายชื่อตามสถานะ */
   protected readonly groupBy = signal<'status' | 'none'>('status');
   protected readonly userGroups = computed(() => {
-    const list = this.shown();
+    const list = this.userTable.getRowModel().rows.map((r) => r.original);
     if (this.groupBy() === 'none') return [{ key: 'all', label: '', items: list }];
     const groups = [
       { key: 'active', label: this.i18n.t({ th: 'ใช้งาน', en: 'Active' }), items: list.filter((u) => !u.deleted_at && u.status === 'active') },

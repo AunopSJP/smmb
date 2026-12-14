@@ -50,8 +50,21 @@ const PUBLIC = new Set([
   // ✅ 2026-12-11 แพ็กเกจจุดตรวจ — ลิงก์คำชวนและสมัครเจ้าของสถานที่เปิดก่อนล็อกอิน (ไม่มีข้อมูลละเอียด)
   'POST /api/v1/tour/owner-signup',
   'POST /api/v1/tour/reset-request',
+  'POST /api/v1/tour/login-help',
   'GET /api/v1/tour/invites/:token',
   'POST /api/v1/tour/invites/:token/signup',
+  // ✅ 2026-12-11 เครื่องกลางของจุดตรวจ (D-19) — ใช้ได้เฉพาะเครื่องที่ผูกกับสถานที่ (X-Device-Id)
+  'GET /api/v1/tour/shared-device/context',
+  'POST /api/v1/tour/shared-device/signin',
+  // ✅ 2026-12-11 คำชวนผู้ดูแลสถานที่ (D-34) — ลิงก์ก่อนล็อกอิน
+  'GET /api/v1/tour/manager-invites/:token',
+  'POST /api/v1/tour/manager-invites/:token/signup',
+  // ✅ 2026-12-11 error ฝั่งผู้ใช้ (D-38 · R1-A4) — ต้องรับได้แม้ session หมดอายุ/ยังไม่ล็อกอิน
+  'POST /api/v1/client-errors',
+  // ✅ 2026-12-11 บัญชีแอดมินใช้ passkey (D-36 · R1-A6) — ยังไม่มี session จึงเปิดก่อนล็อกอิน
+  'POST /api/v1/auth/passkey/signin',
+  'POST /api/v1/auth/passkey/setup/options',
+  'POST /api/v1/auth/passkey/setup',
 ]);
 
 const isPublic = (r: { method: string; path: string }) =>

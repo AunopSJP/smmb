@@ -18,6 +18,7 @@ import {
 } from 'class-validator';
 import type { Role } from '../auth/account.service.js';
 import { Auth, RequireRole } from '../auth/auth.decorators.js';
+import { RequireAdminReauth } from '../auth/admin-reauth.guard.js';
 import { normalizePhone } from '../auth/phone.js';
 import type { AuthContext } from '../auth/session.service.js';
 import { RateLimit } from '../rate-limit/rate-limit.guard.js';
@@ -140,6 +141,7 @@ export class AdminController {
     return this.agencies.list(q);
   }
 
+  @RequireAdminReauth()
   @Get('agencies/:id')
   getAgency(@Auth() auth: AuthContext, @Param() p: AgencyIdParam) {
     return this.agencies.get(auth.userId, p.id);
@@ -213,11 +215,13 @@ export class AdminController {
     return this.users.createSiteOwner(auth.userId, dto);
   }
 
+  @RequireAdminReauth()
   @Get('users')
   listUsers(@Query() q: ListUsersQuery) {
     return this.users.list({ role: q.role, status: q.status, q: q.q, deleted: q.deleted, page: q.page, perPage: q.per_page });
   }
 
+  @RequireAdminReauth()
   @Get('users/:id')
   getUser(@Auth() auth: AuthContext, @Param() p: UserIdParam) {
     return this.users.get(auth.userId, p.id);
@@ -242,6 +246,7 @@ export class AdminController {
   }
 
   /** รหัสชั่วคราวแสดงครั้งเดียว — ไม่เก็บ ไม่ log */
+  @RequireAdminReauth()
   @RateLimit({ limit: 10, windowSec: 60 })
   @HttpCode(HttpStatus.OK)
   @Post('users/:id/reset-password')

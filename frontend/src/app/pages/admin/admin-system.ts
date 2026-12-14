@@ -1,6 +1,8 @@
 import { logDetail, logRaw } from '../../core/admin-log-text';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, type OnInit } from '@angular/core';
 import { AdminApi, type AdminLog, type AdminLogType, type BoxConfig } from '../../core/admin-api';
+import { createSortedRowModel, injectTable, rowSortingFeature, sortFns, tableFeatures } from '@tanstack/angular-table';
+import type { ColumnDef } from '@tanstack/angular-table';
 import { I18n, type Tr } from '../../core/i18n';
 import { Session } from '../../core/session';
 import { bkkDay, fmtDay, fmtWhen } from '../../core/time';
@@ -161,7 +163,16 @@ const LOG_TYPE: Record<AdminLogType, { label: Tr; icon: IconName; tone: '' | 'wa
   scan: { label: { th: 'สแกน', en: 'Scans' }, icon: 'scan', tone: '' },
   data_access: { label: { th: 'เปิดดูข้อมูล', en: 'Data views' }, icon: 'user', tone: '' },
   terms: { label: { th: 'ยอมรับข้อตกลง', en: 'Terms accepted' }, icon: 'check', tone: '' },
+  client_error: { label: { th: 'ข้อผิดพลาด', en: 'Errors' }, icon: 'alert', tone: 'danger' },
 };
+
+/** TanStack Table (Tech-Stack) — เรียงประวัติตามเวลา/ประเภท/ผล */
+const LOG_FEATURES = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns });
+const LOG_COLUMNS: ColumnDef<typeof LOG_FEATURES, AdminLog>[] = [
+  { id: 'type', accessorFn: (l) => l.type, header: 'type' },
+  { id: 'time', accessorFn: (l) => new Date(l.created_at).getTime(), header: 'time' },
+  { id: 'result', accessorFn: (l) => (l.fail ? 1 : 0), header: 'result' },
+];
 
 @Component({
   selector: 'app-admin-logs',
@@ -183,10 +194,17 @@ const LOG_TYPE: Record<AdminLogType, { label: Tr; icon: IconName; tone: '' | 'wa
         <button type="button" class="btn secondary csv w-full! lg:w-auto!" [disabled]="!rows().length" (click)="exportCsv()">{{ i18n.t({ th: 'ส่งออก CSV (ตามตัวกรอง)', en: 'Export CSV (filtered)' }) }}</button>
       </div>
       <ul class="list">
-        <li class="list-head lcols desktop-only grid gap-x-3 gap-y-1.5 items-center grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[130px_minmax(0,1fr)_80px]" aria-hidden="true">
-          <span>{{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}</span>
-          <span>{{ i18n.t({ th: 'รายละเอียด', en: 'Details' }) }}</span>
-          <span>{{ i18n.t({ th: 'ผล', en: 'Result' }) }}</span>
+        <li class="list-head lcols desktop-only grid gap-x-3 gap-y-1.5 items-center grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[130px_minmax(0,1fr)_80px]">
+          @for (h of logHeaders(); track h.id) {
+            <button
+              type="button"
+              class="th"
+              [attr.aria-label]="i18n.t(logHeadLabel(h.column.id)) + (h.column.getIsSorted() ? ' — ' + i18n.t(h.column.getIsSorted() === 'asc' ? { th: 'น้อยไปมาก', en: 'ascending' } : { th: 'มากไปน้อย', en: 'descending' }) : '')"
+              (click)="h.column.getToggleSortingHandler()?.($event)"
+            >
+              {{ i18n.t(logHeadLabel(h.column.id)) }}<span class="arrow" aria-hidden="true">{{ sortMark(h.column.getIsSorted()) }}</span>
+            </button>
+          }
         </li>
         <!-- D5: จัดกลุ่มตามวัน (วันนี้/เมื่อวาน/วันที่) -->
         @for (g of dayGroups(); track g.key) {
@@ -235,6 +253,28 @@ export class AdminLogs {
   /** เลือกได้หลายประเภท · ไม่เลือกเลย = ทั้งหมด */
   protected readonly picked = signal(new Set<AdminLogType>());
   protected readonly allRows = signal<AdminLog[]>([]);
+  /** ตารางประวัติ — TanStack Table v9 */
+  protected readonly logTable = injectTable(() => ({
+    key: 'admin-logs',
+    features: LOG_FEATURES,
+    columns: LOG_COLUMNS,
+    data: this.allRows(),
+    initialState: { sorting: [{ id: 'time', desc: true }] },
+  }));
+  protected readonly logHeaders = computed(() => this.logTable.getHeaderGroups()[0]?.headers ?? []);
+  private readonly logHeadLabels: Record<string, Tr> = {
+    type: { th: 'ประเภท', en: 'Type' },
+    time: { th: 'รายละเอียด · เวลา', en: 'Details · time' },
+    result: { th: 'ผล', en: 'Result' },
+  };
+
+  protected logHeadLabel(id: string): Tr {
+    return this.logHeadLabels[id] ?? { th: id, en: id };
+  }
+
+  protected sortMark(dir: false | 'asc' | 'desc'): string {
+    return dir === 'asc' ? '▲' : dir === 'desc' ? '▼' : '';
+  }
   /** cache ข้อความแถว (วันที่/ผู้กระทำ) — template เรียก title()/sub() ทุก change detection */
   private readonly titleCache = new Map<string, Tr>();
   private readonly subCache = new Map<string, Tr>();
@@ -242,7 +282,10 @@ export class AdminLogs {
   protected readonly error = signal(false);
   protected readonly rows = computed(() => {
     const p = this.picked();
-    return this.allRows().filter((l) => !p.size || p.has(l.type));
+    return this.logTable
+      .getRowModel()
+      .rows.map((r) => r.original)
+      .filter((l) => !p.size || p.has(l.type));
   });
 
   /** D5: จัดกลุ่ม log ตามวัน */

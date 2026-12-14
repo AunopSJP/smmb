@@ -1,31 +1,54 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
-import type { Request } from 'express';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { Auth, Public, RequireRole } from '../auth/auth.decorators.js';
+import { SHARED_SESSION_TTL_MS, SessionService } from '../auth/session.service.js';
 import type { AuthContext } from '../auth/session.service.js';
 import { RateLimit } from '../rate-limit/rate-limit.guard.js';
 import {
   AcceptInviteDto,
+  AcceptManagerInviteDto,
   AssignGuardsDto,
+  BindDeviceDto,
   CreateCheckpointDto,
+  CreateBlankQrDto,
+  CreateRouteDto,
   CreateSiteDto,
   DecideOwnerRequestDto,
   GuardSignupDto,
+  GrantInstallerDto,
+  InstallBindDto,
   InviteGuardDto,
+  InviteManagerDto,
+  LoginHelpDto,
   LogsQuery,
+  ManagerSignupDto,
+  NotifySettingsDto,
   OwnerRequestDto,
   OwnerSignupDto,
   ReportIssueDto,
   ResetRequestDto,
   ScanDto,
+  SharedDeviceSigninDto,
+  SharedDeviceToggleDto,
+  ShiftStartDto,
+  TrialDto,
   UpdateCheckpointDto,
+  UpdateRouteDto,
   UpdateSiteDto,
 } from './tour.dto.js';
+import { TourDeviceService } from './tour-device.service.js';
+import { TourDigestService } from './tour-digest.service.js';
 import { TourGuardService } from './tour-guard.service.js';
+import { TourInstallService } from './tour-install.service.js';
+import { TourManagerService } from './tour-manager.service.js';
+import { TourPlanService } from './tour-plan.service.js';
 import { TourScanService } from './tour-scan.service.js';
 import { TourService } from './tour.service.js';
+import { TourShiftService } from './tour-shift.service.js';
 import { TourTermsGuard } from './tour-terms.guard.js';
 
-const meta = (req: Request) => ({ ip: req.ip, userAgent: req.get('user-agent') });
+const meta = (req: Request) => ({ ip: req.ip, userAgent: req.get('user-agent'), deviceId: req.get('x-device-id') ?? undefined });
+const deviceIdOf = (req: Request) => req.get('x-device-id') ?? undefined;
 
 @Controller('api/v1/tour')
 @UseGuards(TourTermsGuard)
@@ -34,6 +57,13 @@ export class TourController {
     private readonly sites: TourService,
     private readonly guards: TourGuardService,
     private readonly scans: TourScanService,
+    private readonly devices: TourDeviceService,
+    private readonly shifts: TourShiftService,
+    private readonly managers: TourManagerService,
+    private readonly digest: TourDigestService,
+    private readonly install: TourInstallService,
+    private readonly plans: TourPlanService,
+    private readonly sessions: SessionService,
   ) {}
 
   // ── public ────────────────────────────────────────────────────────────────
@@ -53,6 +83,63 @@ export class TourController {
   @Post('reset-request')
   resetRequest(@Body() dto: ResetRequestDto) {
     return this.guards.requestReset(dto.phone);
+  }
+
+  /** แจ้งว่าเข้าระบบไม่ได้ (D-35) — ใช้ได้โดยไม่ต้องล็อกอิน · rate limit เข้ม */
+  @Public()
+  @RateLimit({ limit: 5, windowSec: 600 })
+  @HttpCode(HttpStatus.OK)
+  @Post('login-help')
+  loginHelp(@Body() dto: LoginHelpDto) {
+    return this.guards.requestLoginHelp(dto.phone, dto.site_id);
+  }
+
+  // ── เครื่องกลาง (D-19 · public เฉพาะเครื่องที่ผูกกับสถานที่แล้ว) ─────────────
+
+  /** ชื่อสถานที่ + รายชื่อยามให้แตะเลือก (ใช้ X-Device-Id) */
+  @Public()
+  @RateLimit({ limit: 60, windowSec: 60 })
+  @Get('shared-device/context')
+  sharedDeviceContext(@Req() req: Request) {
+    return this.devices.context(deviceIdOf(req));
+  }
+
+  /** ล็อกอินเครื่องกลาง: แตะชื่อยาม + รหัส → session 12 ชม. */
+  @Public()
+  @RateLimit({ limit: 20, windowSec: 60 })
+  @HttpCode(HttpStatus.OK)
+  @Post('shared-device/signin')
+  async sharedDeviceSignin(
+    @Body() dto: SharedDeviceSigninDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, me } = await this.devices.signin(deviceIdOf(req), dto.guard_user_id, dto.password, meta(req));
+    this.sessions.setCookie(res, token, SHARED_SESSION_TTL_MS);
+    return { ok: true, data: me };
+  }
+
+  // ── ผู้ดูแลสถานที่: ลิงก์คำชวน (D-34) ──────────────────────────────────────
+
+  @Public()
+  @RateLimit({ limit: 30, windowSec: 60 })
+  @Get('manager-invites/:token')
+  managerInviteInfo(@Param('token') token: string) {
+    return this.managers.inviteInfo(token);
+  }
+
+  @Public()
+  @RateLimit({ limit: 10, windowSec: 60 })
+  @Post('manager-invites/:token/signup')
+  managerInviteSignup(@Param('token') token: string, @Body() dto: ManagerSignupDto, @Req() req: Request) {
+    return this.managers.acceptNewAccount(token, dto, meta(req));
+  }
+
+  /** บัญชีเดิมกดรับคำชวน (ต้องล็อกอินด้วยเบอร์ที่ถูกเชิญ) */
+  @HttpCode(HttpStatus.OK)
+  @Post('manager-invites/:token/accept')
+  managerInviteAccept(@Auth() auth: AuthContext, @Param('token') token: string, @Body() dto: AcceptManagerInviteDto, @Req() req: Request) {
+    return this.managers.acceptExisting(auth.userId, token, dto.terms_version, meta(req));
   }
 
   /** ข้อมูลคำชวน (ก่อนล็อกอิน) — ไม่เปิดเผยเบอร์เต็ม/ไม่บอกสถานที่ถ้าไม่ใช่ยาม */
@@ -125,6 +212,27 @@ export class TourController {
     return this.scans.mySite(auth.userId, id);
   }
 
+  // ── เข้าเวร/ออกเวร (D-40) ─────────────────────────────────────────────────
+
+  @RequireRole('guard')
+  @Get('my/shift')
+  myShift(@Auth() auth: AuthContext) {
+    return this.shifts.current(auth.userId);
+  }
+
+  @RequireRole('guard')
+  @Post('my/shift/start')
+  startShift(@Auth() auth: AuthContext, @Body() dto: ShiftStartDto) {
+    return this.shifts.start(auth.userId, dto.site_id);
+  }
+
+  @RequireRole('guard')
+  @HttpCode(HttpStatus.OK)
+  @Post('my/shift/end')
+  endShift(@Auth() auth: AuthContext) {
+    return this.shifts.end(auth.userId);
+  }
+
   @RequireRole('guard')
   @RateLimit({ limit: 30, windowSec: 60 })
   @Post('scan')
@@ -149,6 +257,40 @@ export class TourController {
   @Post('my/owners/:id/leave')
   leave(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.guards.leaveOwner(auth.userId, id);
+  }
+
+  /** แพ็ก/เพดานของจุดตรวจ (D-14 · R1-F2) — client แสดง 🔒 จาก `locked` */
+  @RequireRole('site_owner')
+  @Get('my/plan')
+  myPlan(@Auth() auth: AuthContext) {
+    return this.plans.info(auth.userId);
+  }
+
+  // ── ผู้ดูแลสถานที่ (D-34 · R1-E6 — อ่านอย่างเดียว) ─────────────────────────
+
+  @RequireRole('tour_manager')
+  @Get('my/managed-sites')
+  managedSites(@Auth() auth: AuthContext) {
+    return this.sites.managedSites(auth.userId);
+  }
+
+  @RequireRole('tour_manager')
+  @Get('my/managed-sites/:id')
+  managedSite(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.sites.managedSite(auth.userId, id);
+  }
+
+  @RequireRole('tour_manager')
+  @Get('my/managed-sites/:id/logs')
+  managedLogs(@Auth() auth: AuthContext, @Param('id') id: string, @Query() q: LogsQuery) {
+    return this.sites.managedLogs(auth.userId, id, q);
+  }
+
+  /** สรุปเมื่อคืน (D-39) — เจ้าของ/เจ้าของสถานที่/ผู้ดูแล */
+  @RequireRole('owner', 'site_owner', 'tour_manager')
+  @Get('digest')
+  digestSummary(@Auth() auth: AuthContext) {
+    return this.digest.summary(auth.userId);
   }
 
   // ── เจ้าของสถานที่ ───────────────────────────────────────────────────────
@@ -199,6 +341,167 @@ export class TourController {
   @Delete('checkpoints/:id')
   deleteCheckpoint(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.sites.deleteCheckpoint(auth.userId, id);
+  }
+
+  // ── เส้นทางตรวจ (D-17) ────────────────────────────────────────────────────
+
+  @RequireRole('site_owner')
+  @Get('sites/:id/routes')
+  listRoutes(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.sites.listRoutes(auth.userId, id);
+  }
+
+  @RequireRole('site_owner')
+  @Post('sites/:id/routes')
+  createRoute(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: CreateRouteDto) {
+    return this.sites.createRoute(auth.userId, id, dto);
+  }
+
+  @RequireRole('site_owner')
+  @Patch('routes/:id')
+  updateRoute(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: UpdateRouteDto) {
+    return this.sites.updateRoute(auth.userId, id, dto);
+  }
+
+  @RequireRole('site_owner')
+  @Delete('routes/:id')
+  deleteRoute(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.sites.deleteRoute(auth.userId, id);
+  }
+
+  // ── เครื่องกลาง (D-19) ────────────────────────────────────────────────────
+
+  @RequireRole('site_owner')
+  @Get('sites/:id/shared-device')
+  sharedDevices(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.devices.list(auth.userId, id);
+  }
+
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Put('sites/:id/shared-device')
+  setSharedDevice(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: SharedDeviceToggleDto) {
+    return this.devices.setEnabled(auth.userId, id, dto.enabled);
+  }
+
+  /** ผูกเครื่องที่กำลังใช้อยู่ (เบราว์เซอร์นี้) กับสถานที่ */
+  @RequireRole('site_owner')
+  @Post('sites/:id/shared-device/bind')
+  bindSharedDevice(@Auth() auth: AuthContext, @Param('id') id: string, @Req() req: Request, @Body() dto: BindDeviceDto) {
+    return this.devices.bind(auth.userId, id, deviceIdOf(req), dto.label);
+  }
+
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Delete('sites/:id/shared-device/bind')
+  unbindSharedDevice(@Auth() auth: AuthContext, @Param('id') id: string, @Req() req: Request) {
+    return this.devices.unbind(auth.userId, id, deviceIdOf(req));
+  }
+
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Delete('sites/:id/shared-device/:bindingId')
+  unbindSharedDeviceById(@Auth() auth: AuthContext, @Param('id') id: string, @Param('bindingId') bindingId: string) {
+    return this.devices.unbindById(auth.userId, id, bindingId);
+  }
+
+  // ── ผู้ดูแลสถานที่ + ตั้งค่าแจ้งเตือน (D-34) ───────────────────────────────
+
+  @RequireRole('site_owner')
+  @Get('sites/:id/managers')
+  siteManagers(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.managers.list(auth.userId, id);
+  }
+
+  @RequireRole('site_owner')
+  @Post('sites/:id/managers')
+  inviteManager(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: InviteManagerDto) {
+    return this.managers.invite(auth.userId, id, dto);
+  }
+
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Delete('sites/:id/managers/invites/:inviteId')
+  revokeManagerInvite(@Auth() auth: AuthContext, @Param('id') id: string, @Param('inviteId') inviteId: string) {
+    return this.managers.revoke(auth.userId, id, inviteId);
+  }
+
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Delete('sites/:id/managers/:managerId')
+  removeManager(@Auth() auth: AuthContext, @Param('id') id: string, @Param('managerId') managerId: string) {
+    return this.managers.remove(auth.userId, id, managerId);
+  }
+
+  @RequireRole('site_owner')
+  @Get('sites/:id/notify-settings')
+  notifySettings(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.managers.notifySettings(auth.userId, id);
+  }
+
+  @RequireRole('site_owner')
+  @Put('sites/:id/notify-settings')
+  setNotifySettings(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: NotifySettingsDto) {
+    return this.managers.setNotifySettings(auth.userId, id, dto);
+  }
+
+  /** เริ่ม/จบช่วงลองใช้ (D-33) — days = 0 คือเปิดใช้งานจริง */
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Put('sites/:id/trial')
+  setTrial(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: TrialDto) {
+    return this.sites.setTrial(auth.userId, id, dto.days);
+  }
+
+  // ── โหมดเดินติดตั้ง: QR เปล่า + สิทธิ์ผู้ติดตั้ง (D-22) ──────────────────────
+
+  @RequireRole('site_owner')
+  @Get('sites/:id/blank-qr')
+  blankQrs(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.install.blankQrs(auth.userId, id);
+  }
+
+  @RequireRole('site_owner')
+  @Post('sites/:id/blank-qr')
+  createBlankQrs(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: CreateBlankQrDto) {
+    return this.install.createBlank(auth.userId, id, dto.count ?? 10);
+  }
+
+  @RequireRole('site_owner')
+  @Get('sites/:id/installers')
+  installers(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.install.listGrants(auth.userId, id);
+  }
+
+  @RequireRole('site_owner')
+  @Post('sites/:id/installers')
+  grantInstaller(@Auth() auth: AuthContext, @Param('id') id: string, @Body() dto: GrantInstallerDto) {
+    return this.install.grant(auth.userId, id, dto.phone, dto.days ?? 3);
+  }
+
+  @RequireRole('site_owner')
+  @HttpCode(HttpStatus.OK)
+  @Delete('sites/:id/installers/:grantId')
+  revokeInstaller(@Auth() auth: AuthContext, @Param('id') id: string, @Param('grantId') grantId: string) {
+    return this.install.revokeGrant(auth.userId, id, grantId);
+  }
+
+  // ── ผู้ติดตั้ง (เจ้าของหรือผู้ได้รับสิทธิ์ที่ยังไม่หมดอายุ) ───────────────────
+
+  @Get('install/grants')
+  myInstallGrants(@Auth() auth: AuthContext) {
+    return this.install.myGrants(auth.userId);
+  }
+
+  @Get('install/sites/:id')
+  installSummary(@Auth() auth: AuthContext, @Param('id') id: string) {
+    return this.install.installSummary(auth.userId, id);
+  }
+
+  @HttpCode(HttpStatus.CREATED)
+  @Post('install/bind')
+  installBind(@Auth() auth: AuthContext, @Body() dto: InstallBindDto) {
+    return this.install.bind(auth.userId, dto);
   }
 
   @RequireRole('site_owner')
@@ -261,7 +564,7 @@ export class TourController {
 @Controller('api/v1/admin/tour')
 @RequireRole('admin')
 export class TourAdminController {
-  constructor(private readonly guards: TourGuardService) {}
+  constructor(private readonly guards: TourGuardService, private readonly sites: TourService) {}
 
   @Get('owner-requests')
   ownerRequests(@Query('status') status?: 'pending' | 'approved' | 'rejected' | 'cancelled') {
@@ -283,5 +586,12 @@ export class TourAdminController {
   @Post('reset-requests/:id/resolve')
   resolveReset(@Auth() auth: AuthContext, @Param('id') id: string) {
     return this.guards.resolveReset(auth.userId, id);
+  }
+
+  /** เริ่ม/จบช่วงลองใช้ให้สถานที่ (D-33) — days = 0 คือเปิดใช้งานจริง */
+  @HttpCode(HttpStatus.OK)
+  @Put('sites/:id/trial')
+  setTrial(@Param('id') id: string, @Body() dto: TrialDto) {
+    return this.sites.setTrial(undefined, id, dto.days);
   }
 }
