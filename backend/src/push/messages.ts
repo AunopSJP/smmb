@@ -31,6 +31,8 @@ export const NOTIFICATION_TYPES = [
   'technician_done',
   'technician_cancelled',
   'technician_request_cancelled',
+  'install_request',
+  'install_result',
   'qr_technician_dispatch',
   'qr_swap_overdue',
   'plan_expiring',
@@ -272,6 +274,14 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
   },
   technician_request: {    th: (d) => ({ title: 'มีคนขอช่าง', body: `ตู้ ${s(d.box_id)} · ${s(d.reason)}` }),
     en: (d) => ({ title: 'Technician requested', body: `Mailbox ${s(d.box_id)} · ${s(d.reason)}` }),
+  },
+  install_request: {
+    th: (d) => ({ title: '📦 มีคำขอติดตั้งตู้', body: `${s(d.requester_name)} · ${s(d.quantity)} ใบ · ${s(d.phone)}` }),
+    en: (d) => ({ title: '📦 Mailbox install request', body: `${s(d.requester_name)} · ${s(d.quantity)} box(es) · ${s(d.phone)}` }),
+  },
+  install_result: {
+    th: (d) => ({ title: d.status === 'done' ? '✅ ติดตั้งตู้เรียบร้อย' : '📦 อัปเดตคำขอติดตั้งตู้', body: `${s(d.note) || s(d.status)}` }),
+    en: (d) => ({ title: d.status === 'done' ? '✅ Mailbox installed' : '📦 Install request updated', body: `${s(d.note) || s(d.status)}` }),
   },
   technician_scheduled: {
     th: (d) => ({ title: 'ช่างนัดหมายแล้ว', body: `ตู้ ${s(d.box_id)} · ${hhmm(d.scheduled_at)}${s(d.note) ? ` · ${s(d.note)}` : ''}` }),

@@ -221,6 +221,18 @@ export interface AdminTechnicianRequest {
   cancelled_at: string | null;
 }
 
+export interface AdminInstallRequest {
+  id: string;
+  box_id: string | null;
+  site_id: string | null;
+  quantity: number;
+  phone: string;
+  note: string | null;
+  status: 'pending' | 'contacted' | 'scheduled' | 'done' | 'cancelled';
+  admin_note: string | null;
+  created_at: string;
+}
+
 export type AdminQrHealth = 'damaged' | 'suspicious' | 'maybe_fake' | 'expiring';
 export type AdminQrFix = 'swap' | 'reissue' | 'fake';
 export type AdminQrIssueStatus = 'open' | 'owner_notified' | 'owner_confirmed' | 'qr_reissued' | 'technician_dispatched' | 'resolved';
@@ -407,6 +419,15 @@ export class AdminApi {
   }
   updateTechnicianRequest(id: string, input: { status: 'open' | 'scheduled' | 'done'; scheduled_at?: string; note?: string }): Promise<AdminTechnicianRequest> {
     return firstValueFrom(this.http.patch<AdminTechnicianRequest>(`/api/v1/admin/technician-requests/${encodeURIComponent(id)}`, input));
+  }
+  installRequests(status?: AdminInstallRequest['status']): Promise<AdminInstallRequest[]> {
+    return this.get(`/api/v1/admin/install-requests${status ? `?status=${status}` : ''}`);
+  }
+  updateInstallRequest(
+    id: string,
+    input: { status: AdminInstallRequest['status']; admin_note?: string; technician_user_id?: string | null },
+  ): Promise<AdminInstallRequest> {
+    return firstValueFrom(this.http.patch<AdminInstallRequest>(`/api/v1/admin/install-requests/${encodeURIComponent(id)}`, input));
   }
   qrIssues(health?: AdminQrHealth[]): Promise<AdminQrIssue[]> {
     const query = health?.length ? `?health=${health.join(',')}` : '';
