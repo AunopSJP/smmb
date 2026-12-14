@@ -46,10 +46,6 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
               <span class="small block not-ready [margin-block-start:4px]" role="status">{{ i18n.t(notReadyHint()) }}</span>
             }
           </div>
-          <!-- โหมดง่ายซ่อนตารางด้านล่าง จึงโชว์แบตที่นี่แทน (โหมดอื่นมีในตารางแล้ว ไม่ซ้ำ) -->
-          @if (d.box.battery) {
-            <span class="chip easy-only">{{ d.box.battery.pct }}%</span>
-          }
         </section>
 
         <section class="card easy-hide">
@@ -58,8 +54,6 @@ const STATUS: Record<OfficerBoxDetail['box']['status'], { label: Tr; icon: IconN
             <dd>{{ d.zones.map((z) => z.name).join(' · ') || '—' }}</dd>
             <dt>{{ i18n.t({ th: 'ติดต่อล่าสุด', en: 'Last seen' }) }}</dt>
             <dd>{{ d.box.last_seen_at ? when(d.box.last_seen_at) : '—' }}</dd>
-            <dt>{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</dt>
-            <dd>{{ d.box.battery ? d.box.battery.pct + '%' + (d.box.battery.charging ? i18n.t({ th: ' · ชาร์จอยู่', en: ' · charging' }) : '') : i18n.t({ th: 'ยังไม่รายงาน', en: 'No report yet' }) }}</dd>
           </dl>
         </section>
 

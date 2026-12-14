@@ -42,7 +42,6 @@ export interface OfficerBoxDetail {
     area: string | null;
     status: 'online' | 'offline' | 'sleeping' | 'service_closed' | 'unbound';
     service_active: boolean;
-    battery: { pct: number; charging: boolean | null; reported_at: string | null } | null;
     last_seen_at: string | null;
     last_poll_at: string | null;
     /** เจ้าของบ้านปักหมุดไว้ → แสดงปุ่ม "นำทาง" */

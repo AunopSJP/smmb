@@ -11,11 +11,11 @@ import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
 import { QrImage } from '../../shared/qr-image';
-import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
+import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
 import { AdminRegisterDialog } from './admin-register-dialog';
-export { boxBadge, LOW_BATTERY_PCT, seenText } from './admin-box-shared';
+export { boxBadge, seenText } from './admin-box-shared';
 
-type BoxFilter = 'all' | 'unbound' | 'offline' | 'low';
+type BoxFilter = 'all' | 'unbound' | 'offline';
 /** เรียงสถานะ: ที่ต้องดูแลขึ้นก่อน */
 const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1, unbound: 2, sleeping: 3, online: 4 };
 
@@ -24,7 +24,6 @@ const BOX_FEATURES = tableFeatures({ rowSortingFeature, sortedRowModel: createSo
 const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
   { id: 'id', accessorFn: (b) => b.id, header: 'id' },
   { id: 'status', accessorFn: (b) => STATUS_ORDER[b.status], header: 'status' },
-  { id: 'battery', accessorFn: (b) => b.battery?.pct ?? 101, header: 'battery' },
   { id: 'seen', accessorFn: (b) => (b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0), header: 'seen' },
 ];
 
@@ -91,7 +90,7 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
           <a class="row easy-row" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
             <span class="grow">
               <strong>{{ b.house_no ?? b.id }}</strong>
-              <span class="muted small block">{{ b.id }}{{ b.battery ? ' · ' + i18n.t({ th: 'แบต ', en: 'battery ' }) + b.battery.pct + '%' : '' }}</span>
+              <span class="muted small block">{{ b.id }}</span>
             </span>
             <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
           </a>
@@ -154,13 +153,6 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
               <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">
                 {{ i18n.t(badge.label) }}
               </span>
-            </span>
-            <span class="batt" [class.low]="!!b.battery && b.battery.pct < lowPct">
-              @if (b.battery) {
-                <span class="bar" aria-hidden="true"><i [style.width.%]="b.battery.pct"></i></span>{{ b.battery.pct }}%
-              } @else {
-                <span class="muted">—</span>
-              }
             </span>
             <span class="muted small">{{ i18n.t(seen(b.last_seen_at)) }}</span>
             <span class="go desktop-only">{{ i18n.t({ th: 'เปิด', en: 'Open' }) }}</span>
@@ -413,7 +405,6 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
   `,
 })
 export class AdminBoxes implements OnInit {
-  protected readonly lowPct = LOW_BATTERY_PCT;
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AdminApi);
   private readonly router = inject(Router);
@@ -433,7 +424,6 @@ export class AdminBoxes implements OnInit {
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
     { v: 'unbound', label: { th: 'ยังไม่ผูก', en: 'Unbound' } },
     { v: 'offline', label: { th: 'ไม่ออนไลน์', en: 'Offline' } },
-    { v: 'low', label: { th: 'แบตต่ำ', en: 'Low battery' } },
   ];
   protected readonly boxes = signal<AdminBoxRow[]>([]);
   protected readonly total = signal(0);
@@ -456,7 +446,6 @@ export class AdminBoxes implements OnInit {
   private readonly headLabels: Record<string, Tr> = {
     id: { th: 'ตู้', en: 'Box' },
     status: { th: 'สถานะ', en: 'Status' },
-    battery: { th: 'แบตเตอรี่', en: 'Battery' },
     seen: { th: 'ติดต่อล่าสุด', en: 'Last seen' },
   };
 
@@ -488,7 +477,7 @@ export class AdminBoxes implements OnInit {
   }
 
   private readonly matches = (f: BoxFilter, b: AdminBoxRow): boolean =>
-    f === 'unbound' ? b.status === 'unbound' : f === 'offline' ? b.status === 'offline' : f === 'low' ? !!b.battery && b.battery.pct < LOW_BATTERY_PCT : true;
+    f === 'unbound' ? b.status === 'unbound' : f === 'offline' ? b.status === 'offline' : true;
 
   /** จำนวนในแต่ละตัวกรอง (ไม่ขึ้นกับคำค้น) */
   protected readonly counts = computed<Record<BoxFilter, number>>(() => {
@@ -497,14 +486,13 @@ export class AdminBoxes implements OnInit {
       all: all.length,
       unbound: all.filter((b) => this.matches('unbound', b)).length,
       offline: all.filter((b) => this.matches('offline', b)).length,
-      low: all.filter((b) => this.matches('low', b)).length,
     };
   });
 
-  /** โหมดง่าย: แสดงเฉพาะตู้ที่ต้องดู (ไม่ออนไลน์หรือแบตต่ำ) เรียงตู้มีปัญหาก่อน */
+  /** โหมดง่าย: แสดงเฉพาะตู้ที่ต้องดู (ไม่ออนไลน์) เรียงตู้มีปัญหาก่อน */
   protected readonly easyRows = computed(() =>
     this.boxes()
-      .filter((b) => b.status === 'offline' || (!!b.battery && b.battery.pct < LOW_BATTERY_PCT))
+      .filter((b) => b.status === 'offline')
       .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.id.localeCompare(b.id)),
   );
 
@@ -536,7 +524,7 @@ export class AdminBoxes implements OnInit {
   /** ?filter= จากเมนูย่อยข้างซ้าย — เปลี่ยนเมนูย่อยแล้วตัวกรองเปลี่ยนตาม (หน้าเดิมไม่ถูกสร้างใหม่) */
   private readonly syncFilter = effect(() => {
     const f = this.filterParam();
-    untracked(() => this.filter.set(f === 'offline' || f === 'low' || f === 'unbound' ? f : 'all'));
+    untracked(() => this.filter.set(f === 'offline' || f === 'unbound' ? f : 'all'));
   });
 
   ngOnInit(): void {

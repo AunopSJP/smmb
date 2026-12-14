@@ -3,7 +3,7 @@ import { boxBadge, inPatrolWindow } from './admin-box-shared';
 // เวลาไทย = UTC+7 → 14:49 ไทย = 07:49Z
 const at = (hhmmBangkok: string) => new Date(`2026-11-16T${String((Number(hhmmBangkok.slice(0, 2)) + 17) % 24).padStart(2, '0')}:${hhmmBangkok.slice(3)}:00Z`);
 const W: [string, string][] = [['14:40', '14:50']];
-const online = { status: 'online' as const, battery: null };
+const online = { status: 'online' as const };
 
 describe('inPatrolWindow', () => {
   it('counts the start minute but not the end minute (same as backend)', () => {
@@ -29,8 +29,7 @@ describe('boxBadge (online outside patrol hours)', () => {
   it('keeps the old label when no windows are given (list pages)', () => {
     expect(boxBadge(online).label.th).toBe('ออนไลน์ · พร้อมสแกน');
   });
-  it('does not touch other statuses and low battery still wins', () => {
-    expect(boxBadge({ status: 'sleeping', battery: null }, W, at('14:52')).label.th).toBe('ตู้พัก');
-    expect(boxBadge({ status: 'online', battery: { pct: 10, charging: false, reported_at: null } }, W, at('14:52')).label.th).toBe('แบตต่ำ');
+  it('does not touch other statuses', () => {
+    expect(boxBadge({ status: 'sleeping' }, W, at('14:52')).label.th).toBe('ตู้พัก');
   });
 });

@@ -10,8 +10,6 @@ import { BoxPreviewService } from './box-preview.service.js';
 import { FirmwareService } from './firmware.service.js';
 import { JobHub } from './job-hub.js';
 
-/** แบตต่ำกว่านี้ → แจ้งเจ้าของบ้าน + แอดมิน (✅ api.md §0) */
-export const LOW_BATTERY_PCT = 20;
 /** รอ long-poll ได้นานสุด — ต้องสั้นกว่า timeout ของ reverse proxy (ตั้ง proxy_read_timeout > 60 วิ) */
 export const MAX_WAIT_S = 55;
 
@@ -86,27 +84,17 @@ export class BoxProtocolService {
    * ส่ง `config` กลับเฉพาะเมื่อ config_ver ของตู้ไม่ตรง (โปรโตคอล §2.1)
    */
   async checkIn(boxId: string, kind: 'boot' | 'report', body: Body): Promise<CheckInReply> {
-    const battery = int(body.battery_pct, 0, 100);
-    const box = await withTx(this.pool, async (db) => {
+    await withTx(this.pool, async (db) => {
       await db.query(`INSERT INTO app.box_report_tb (box_id, kind, body) VALUES ($1, $2, $3)`, [boxId, kind, body]);
-      const { rows } = await db.query<{ owner_user_id: string | null; name: string | null }>(
+      await db.query(
         `UPDATE app.box_tb SET
            fw = coalesce($2, fw),
            config_ver_seen = coalesce($3, config_ver_seen),
-           battery_pct = coalesce($4, battery_pct),
-           charging = coalesce($5, charging),
-           battery_date = CASE WHEN $4::int IS NULL THEN battery_date ELSE now() END,
            last_seen_date = now()
-         WHERE box_id = $1
-         RETURNING owner_user_id, name`,
-        [boxId, text(body.fw, 32), int(body.config_ver, 0, 2 ** 31 - 1), battery, bool(body.charging)],
+         WHERE box_id = $1`,
+        [boxId, text(body.fw, 32), int(body.config_ver, 0, 2 ** 31 - 1)],
       );
-      return rows[0];
     });
-
-    if (kind === 'report' && battery !== null && battery < LOW_BATTERY_PCT) {
-      await this.notifyLowBattery(boxId, box?.owner_user_id ?? null, box?.name ?? null, battery);
-    }
 
     await this.firmware.clearIfDone(boxId);
     const { config, ver } = await this.configs.forBox(boxId);
@@ -283,24 +271,6 @@ export class BoxProtocolService {
         continue; // ปลุกเพราะเรื่องอื่น (เช่นยกเลิกคำสั่ง) — รอต่อจนครบเวลา
       }
       return look(); // timeout: เผื่อมีเข้ามาพอดีตอนหมดเวลา
-    }
-  }
-
-  private async notifyLowBattery(boxId: string, ownerId: string | null, name: string | null, pct: number): Promise<void> {
-    const data = { box_id: boxId, box_name: name, battery_pct: pct };
-    try {
-      if (ownerId) await this.notifications.notify([ownerId], { type: 'low_battery', data, link: '/home', tag: `battery-${boxId}` });
-      const admins = await this.pool.query<{ user_id: string }>(
-        `SELECT r.user_id FROM app.user_role_tb r JOIN app.user_tb u ON u.user_id = r.user_id
-         WHERE r.role = 'admin' AND r.status = 'active' AND u.status = 'active' AND u.deleted_date IS NULL`,
-      );
-      await this.notifications.notify(
-        admins.rows.map((r) => r.user_id),
-        { type: 'low_battery', data, link: `/admin/boxes/detail?id=${boxId}`, tag: `battery-${boxId}` },
-      );
-    } catch (err) {
-      // แจ้งเตือนล้มเหลวไม่ทำให้ตู้ได้ error (ตู้จะลองส่งรายงานซ้ำโดยไม่จำเป็น)
-      this.logger.error(`low battery notification failed for ${boxId}: ${(err as Error).message}`);
     }
   }
 }

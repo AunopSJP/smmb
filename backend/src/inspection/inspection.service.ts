@@ -65,7 +65,6 @@ export interface OfficerBoxDetailDto {
     area: string | null;
     status: BoxStatus;
     service_active: boolean;
-    battery: { pct: number; charging: boolean | null; reported_at: string | null } | null;
     last_seen_at: string | null;
     last_poll_at: string | null;
     /** เจ้าของบ้านปักหมุดไว้ → มีปุ่ม "นำทาง" (ไม่ส่งพิกัดในคำตอบนี้) */
@@ -435,10 +434,10 @@ export class InspectionService implements OnModuleInit {
     if (!zones.length) throw new NotFoundException();
     const { rows } = await this.pool.query<{
       box_id: string; house_no: string | null; name: string | null; area: string | null; owner_user_id: string | null;
-      service_active: boolean; battery_pct: number | null; charging: boolean | null; battery_date: Date | null; config_override: Record<string, unknown>;
+      service_active: boolean; config_override: Record<string, unknown>;
       last_seen_date: Date | null; last_poll_date: Date | null; has_pin: boolean;
     }>(
-      `SELECT b.box_id, b.house_no, b.name, b.area, b.owner_user_id, b.service_active, b.battery_pct, b.charging, b.battery_date, b.config_override,
+      `SELECT b.box_id, b.house_no, b.name, b.area, b.owner_user_id, b.service_active, b.config_override,
               b.last_seen_date, b.last_poll_date, (b.lat IS NOT NULL) AS has_pin
        FROM app.box_tb b WHERE b.box_id = $1`,
       [boxId],
@@ -463,7 +462,6 @@ export class InspectionService implements OnModuleInit {
         area: b.area,
         status,
         service_active: b.service_active,
-        battery: b.battery_pct === null ? null : { pct: b.battery_pct, charging: b.charging, reported_at: b.battery_date?.toISOString() ?? null },
         last_seen_at: b.last_seen_date?.toISOString() ?? null,
         last_poll_at: b.last_poll_date?.toISOString() ?? null,
         has_pin: b.has_pin,

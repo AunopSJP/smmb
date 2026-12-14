@@ -5,7 +5,6 @@ import { minutesAgo, type BoxStatus } from '../../core/owner-api';
 // แอดมิน: D03 ตู้ทั้งหมด + ลงทะเบียนตู้ใหม่ · D04 รายละเอียดตู้ (QR จริง · ทดสอบปลุกตู้ · รหัสลับเขียนลงบอร์ด) — api.md §9.4
 
 export type Tone = '' | 'ok' | 'warn' | 'danger';
-export const LOW_BATTERY_PCT = 20;
 
 const STATUS: Record<BoxStatus, { label: Tr; tone: Tone }> = {
   online: { label: { th: 'ออนไลน์ · พร้อมสแกน', en: 'Online · ready to scan' }, tone: 'ok' },
@@ -36,14 +35,11 @@ export function inPatrolWindow(windows: [string, string][], now = new Date()): b
 }
 
 /**
- * ป้ายสถานะตู้ — แบตต่ำแทนออนไลน์/ตู้พัก
+ * ป้ายสถานะตู้
  * ส่ง windows (เวลาตรวจของตู้) มาด้วยเมื่อรู้ → ออนไลน์นอกเวลาตรวจจะขึ้น "ยังตรวจไม่ได้" แทน "พร้อมสแกน"
  * (เซิร์ฟเวอร์นับออนไลน์จากการถาม long-poll ภายใน 100 วิ จึงค้างออนไลน์ ~2 นาทีหลังพ้นเวลาตรวจ)
  */
-export function boxBadge(b: Pick<AdminBoxRow, 'status' | 'battery'>, windows?: [string, string][], now = new Date()): { label: Tr; tone: Tone } {
-  if ((b.status === 'online' || b.status === 'sleeping') && b.battery && b.battery.pct < LOW_BATTERY_PCT) {
-    return { label: { th: 'แบตต่ำ', en: 'Low battery' }, tone: 'warn' };
-  }
+export function boxBadge(b: Pick<AdminBoxRow, 'status'>, windows?: [string, string][], now = new Date()): { label: Tr; tone: Tone } {
   if (b.status === 'online' && windows && !inPatrolWindow(windows, now)) return ONLINE_OUTSIDE_WINDOW;
   return STATUS[b.status];
 }

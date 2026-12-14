@@ -99,7 +99,6 @@ export interface WifiReset {
 /** api.md §4.2 (ฉบับย่อ) */
 export interface BoxDetail extends BoxSummary {
   wifi_reset: WifiReset;
-  battery: { pct: number; charging: boolean | null; reported_at: string | null } | null;
   last_seen_at: string | null;
   coverage: { has_officer: boolean; agency_names: string[] };
   patrol: { in_window: boolean; windows: [string, string][]; tz: string };

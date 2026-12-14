@@ -16,8 +16,6 @@ export interface DemoBox {
   owner: Tr | null;
   owner_id: string | null;
   status: BoxStatus;
-  battery_pct: number;
-  charging: boolean;
   last_seen: Tr;
   zone: Tr | null;
   /** รุ่นค่าตั้งค่าที่ตู้ใช้อยู่ — ต่ำกว่ารุ่นล่าสุด = รอตู้ดึงค่าใหม่ตอนรายงานรายวัน */
@@ -30,8 +28,6 @@ export interface DemoBox {
   tech_request?: { reason: Tr; when: Tr; status: 'open' | 'scheduled' | 'done' };
 }
 
-/** แบตต่ำกว่านี้ = "แบตต่ำ" */
-export const LOW_BATTERY_PCT = 20;
 
 export type QrHealth = 'damaged' | 'suspicious' | 'maybe_fake' | 'expiring';
 
@@ -127,43 +123,43 @@ const tr = (th: string, en: string): Tr => ({ th, en });
 @Injectable({ providedIn: 'root' })
 export class AdminDemo {
   /** ตัวเลขรวมทั้งระบบ (รายการตู้ในหน้าจอเป็นแค่ตัวอย่าง) */
-  readonly totals = { boxes_online: 118, boxes_total: 124, low_battery: 3 };
+  readonly totals = { boxes_online: 118, boxes_total: 124 };
 
   readonly boxes = signal<DemoBox[]>([
     {
       id: 'BX-00042', ap: 'MAILBOX-3F9A', house_no: '99/9', owner: tr('สมศรี ใจดี', 'Somsri J.'), owner_id: 'U-0001', status: 'online',
-      battery_pct: 82, charging: true, last_seen: tr('5 นาที', '5 min'), zone: tr('สภ.เมือง · โซน A', 'Mueang police · zone A'),
+last_seen: tr('5 นาที', '5 min'), zone: tr('สภ.เมือง · โซน A', 'Mueang police · zone A'),
       config_ver: 12, qr_front_age: tr('อายุ 4 เดือน', '4 months old'), qr_backup: tr('ยังไม่เคยใช้', 'Never used'),
       qr_activate: tr('ใช้แล้ว 12 ต.ค.', 'Used 12 Oct'),
       tech_request: { reason: tr('เปลี่ยน Wi-Fi', 'Change Wi-Fi'), when: tr('26 ต.ค. 14:20', '26 Oct 14:20'), status: 'open' },
     },
     {
       id: 'BX-00017', ap: 'MAILBOX-8B12', house_no: '45/2', owner: tr('มานี มีสุข', 'Manee M.'), owner_id: 'U-0002', status: 'offline',
-      battery_pct: 31, charging: false, last_seen: tr('27 ชม.', '27 h'), zone: tr('สภ.เมือง · โซน C', 'Mueang police · zone C'),
+last_seen: tr('27 ชม.', '27 h'), zone: tr('สภ.เมือง · โซน C', 'Mueang police · zone C'),
       config_ver: 11, qr_front_age: tr('อายุ 11 เดือน', '11 months old'), qr_backup: tr('ยังไม่เคยใช้', 'Never used'),
       qr_activate: tr('ใช้แล้ว 2 ธ.ค. 2025', 'Used 2 Dec 2025'),
     },
     {
       id: 'BX-00031', ap: 'MAILBOX-51C4', house_no: '12/4', owner: tr('ปิติ ยินดี', 'Piti Y.'), owner_id: 'U-0003', status: 'sleeping',
-      battery_pct: 14, charging: false, last_seen: tr('2 ชม.', '2 h'), zone: tr('สภ.เมือง · โซน B', 'Mueang police · zone B'),
+last_seen: tr('2 ชม.', '2 h'), zone: tr('สภ.เมือง · โซน B', 'Mueang police · zone B'),
       config_ver: 12, qr_front_age: tr('อายุ 6 เดือน', '6 months old'), qr_backup: tr('ยังไม่เคยใช้', 'Never used'),
       qr_activate: tr('ใช้แล้ว 3 เม.ย.', 'Used 3 Apr'),
     },
     {
       id: 'BX-00058', ap: 'MAILBOX-77E0', house_no: '77/3', owner: tr('ชูใจ รักบ้าน', 'Chujai R.'), owner_id: 'U-0004', status: 'online',
-      battery_pct: 67, charging: true, last_seen: tr('1 นาที', '1 min'), zone: tr('สภ.เมือง · โซน C', 'Mueang police · zone C'),
+last_seen: tr('1 นาที', '1 min'), zone: tr('สภ.เมือง · โซน C', 'Mueang police · zone C'),
       config_ver: 12, qr_front_age: tr('อายุ 2 เดือน', '2 months old'), qr_backup: tr('ยังไม่เคยใช้', 'Never used'),
       qr_activate: tr('ใช้แล้ว 20 ส.ค.', 'Used 20 Aug'),
     },
     {
       id: 'BX-00063', ap: 'MAILBOX-88D4', house_no: '88/4', owner: tr('ด.ต. มานะ ดีงาม', 'Pol. Sgt. Mana'), owner_id: 'U-0092', status: 'sleeping',
-      battery_pct: 90, charging: false, last_seen: tr('40 นาที', '40 min'), zone: tr('สภ.เมือง · โซน B', 'Mueang police · zone B'),
+last_seen: tr('40 นาที', '40 min'), zone: tr('สภ.เมือง · โซน B', 'Mueang police · zone B'),
       config_ver: 12, qr_front_age: tr('อายุ 1 เดือน', '1 month old'), qr_backup: tr('ยังไม่เคยใช้', 'Never used'),
       qr_activate: tr('ใช้แล้ว 25 ก.ย.', 'Used 25 Sep'),
     },
     {
       id: 'BX-00071', ap: 'MAILBOX-7C21', house_no: null, owner: null, owner_id: null, status: 'unbound',
-      battery_pct: 95, charging: true, last_seen: tr('10 นาที', '10 min'), zone: null,
+last_seen: tr('10 นาที', '10 min'), zone: null,
       config_ver: 12, qr_front_age: tr('ใหม่', 'New'), qr_backup: tr('ยังไม่เคยใช้', 'Never used'), qr_activate: null,
     },
   ]);

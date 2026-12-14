@@ -258,8 +258,6 @@ export class AdminBoxReports {
 
   protected reportLine(body: Record<string, unknown>): string {
     const parts: string[] = [];
-    const battery = body['battery_pct'];
-    if (typeof battery === 'number' || typeof battery === 'string') parts.push(`${battery}%`);
     const rssi = body['rssi'];
     if (typeof rssi === 'number' || typeof rssi === 'string') parts.push(this.i18n.t({ th: `สัญญาณ ${rssi}`, en: `signal ${rssi}` }));
     const fw = body['fw'];

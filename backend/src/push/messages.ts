@@ -7,7 +7,6 @@ export const NOTIFICATION_TYPES = [
   'inspected',
   'delivered',
   'box_offline',
-  'low_battery',
   'swap_backup_qr',
   'box_problem',
   'sos_new',
@@ -72,7 +71,6 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const MUTABLE_NOTIFICATION_TYPES = [
   'inspected',
   'delivered',
-  'low_battery',
   'sos_taken',
   'qr_health',
   'technician_scheduled',
@@ -119,10 +117,6 @@ const MESSAGES: Record<NotificationType, Record<Lang, Render>> = {
   box_offline: {
     th: (d) => ({ title: '⚠️ ตู้ไม่ออนไลน์', body: `${box(d, 'th')} ไม่ออนไลน์ตอนถึงเวลาตรวจ` }),
     en: (d) => ({ title: '⚠️ Mailbox offline', body: `${box(d, 'en')} was offline during patrol hours` }),
-  },
-  low_battery: {
-    th: (d) => ({ title: '🔋 แบตตู้ใกล้หมด', body: `${box(d, 'th')} แบตเหลือ ${s(d.battery_pct)}%` }),
-    en: (d) => ({ title: '🔋 Low battery', body: `${box(d, 'en')} battery at ${s(d.battery_pct)}%` }),
   },
   swap_backup_qr: {
     th: () => ({ title: '📮 เปลี่ยน QR หน้าตู้', body: 'โปรดนำ QR สำรองในตู้ไปติดแทนใบเดิม' }),

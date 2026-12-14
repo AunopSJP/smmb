@@ -19,7 +19,7 @@ import { EmptyState } from '../../shared/state-view';
 import { AdminBoxDiagnostics } from './admin-box-diagnostics';
 import { AdminBoxFirmware } from './admin-box-firmware';
 import { AdminBoxReports } from './admin-box-reports';
-import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
+import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
 
 @Component({
   selector: 'app-admin-box',
@@ -34,11 +34,6 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
           <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
           <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word"><span class="chip whitespace-normal! max-w-full! leading-[1.35]! rounded-control!" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span></span>
           <span class="kpi-hint text-xs text-text-muted">{{ i18n.t(seen(b.last_seen_at)) }}</span>
-        </div>
-        <div class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0">
-          <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'แบตเตอรี่', en: 'Battery' }) }}</span>
-          <span class="kpi-value text-lg font-strong leading-[1.3] wrap-break-word {{ !!b.battery && b.battery.pct < lowPct ? 'text-warn' : '' }}">{{ b.battery ? b.battery.pct + '%' : '—' }}</span>
-          <span class="kpi-hint text-xs text-text-muted">{{ !b.battery ? i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No data yet' }) : b.battery.charging ? i18n.t({ th: 'ชาร์จอยู่', en: 'charging' }) : i18n.t({ th: 'ไม่ได้ชาร์จ', en: 'not charging' }) }}</span>
         </div>
         <button type="button" class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0 cursor-pointer hover:border-text" (click)="tab.set('settings')">
           <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'บริการ', en: 'Service' }) }}</span>
@@ -69,7 +64,7 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
       <section class="card easy-only flex flex-col items-start gap-2 mt-2">
         <strong class="text-xl leading-[1.35]">{{ b.bound ? b.house_no : i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not bound to a house' }) }}</strong>
         <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
-        <span class="text-base text-text-muted">{{ b.battery ? i18n.t({ th: 'แบต ', en: 'Battery ' }) + b.battery.pct + '%' : '—' }} · {{ i18n.t({ th: 'เฟิร์มแวร์ ', en: 'Firmware ' }) }}{{ b.fw ?? '—' }}</span>
+        <span class="text-base text-text-muted">{{ i18n.t({ th: 'เฟิร์มแวร์ ', en: 'Firmware ' }) }}{{ b.fw ?? '—' }}</span>
       </section>
       <div class="grid grid-cols-[minmax(0,1fr)] gap-2.5 easy-only">
         <button type="button" class="btn big" (click)="openPrint()">{{ i18n.t({ th: 'พิมพ์ QR', en: 'Print QR' }) }}</button>
@@ -362,7 +357,6 @@ import { LOW_BATTERY_PCT, boxBadge, seenText, SLOT_LABEL } from './admin-box-sha
   `,
 })
 export class AdminBox implements OnInit {
-  protected readonly lowPct = LOW_BATTERY_PCT;
   protected readonly tab = signal<'overview' | 'test' | 'settings' | 'firmware' | 'qr' | 'danger'>('overview');
   protected readonly tabs: { v: 'overview' | 'test' | 'settings' | 'firmware' | 'qr' | 'danger'; icon: IconName; label: Tr }[] = [
     { v: 'overview', icon: 'home', label: { th: 'ภาพรวม', en: 'Overview' } },
