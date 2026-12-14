@@ -214,6 +214,8 @@ export class TourService {
       await db.query(`UPDATE app.tour_checkpoint_tb SET deleted_date = now() WHERE tour_site_id = $1 AND deleted_date IS NULL`, [siteId]);
       await db.query(`UPDATE app.tour_route_tb SET deleted_date = now() WHERE tour_site_id = $1 AND deleted_date IS NULL`, [siteId]);
       await db.query(`DELETE FROM app.tour_site_guard_tb WHERE tour_site_id = $1`, [siteId]);
+      // D-07: ลบสถานที่ = ตู้ที่ผูกอยู่หลุดความเชื่อมโยง (ตู้ยังอยู่)
+      await db.query(`UPDATE app.box_tb SET tour_site_id = NULL WHERE tour_site_id = $1`, [siteId]);
       await db.query(`UPDATE app.tour_site_tb SET deleted_date = now() WHERE tour_site_id = $1`, [siteId]);
     });
     return { ok: true };

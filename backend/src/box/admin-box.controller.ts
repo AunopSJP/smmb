@@ -41,6 +41,11 @@ class TechnicianDto {
   @ValidateIf((_o, v) => v !== null) @Matches(/^U-\d{1,12}$/) user_id!: string | null;
 }
 
+class SiteDto {
+  /** null = ถอดตู้ออกจากสถานที่ */
+  @ValidateIf((_o, v) => v !== null) @IsUUID() site_id!: string | null;
+}
+
 class ServiceDto {
   @IsBoolean() active!: boolean;
   /** เหตุผลที่ปิด (ไม่บังคับ · ตอนเปิดไม่ใช้) */
@@ -166,6 +171,12 @@ export class AdminBoxController {
   @Put('boxes/:box_id/technician')
   assignTechnician(@Auth() auth: AuthContext, @Param() p: BoxIdParam, @Body() body: TechnicianDto) {
     return this.boxes.assignTechnician(p.box_id, body.user_id, auth.userId);
+  }
+
+  /** ผูก/ถอดตู้กับสถานที่ของแพ็กเกจจุดตรวจ (D-07) */
+  @Put('boxes/:box_id/site')
+  assignSite(@Auth() auth: AuthContext, @Param() p: BoxIdParam, @Body() body: SiteDto) {
+    return this.boxes.assignSite(p.box_id, body.site_id, auth.userId);
   }
 
   /** เปิด/ปิดบริการตู้ (api.md §9.4) */
