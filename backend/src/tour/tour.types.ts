@@ -62,6 +62,7 @@ export interface InviteRow {
   phone: string;
   invite_name: string;
   token_hash: string;
+  group_code: string | null;
   status: 'pending' | 'accepted' | 'declined' | 'expired' | 'cancelled';
   expires_date: Date;
   guard_user_id: string | null;

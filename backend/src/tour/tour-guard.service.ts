@@ -98,11 +98,17 @@ export class TourGuardService {
     }
     await this.plans.assertCanAddGuard(ownerId);
 
+    const groupCode = dto.group_code?.trim().toUpperCase() || null;
+    if (groupCode) {
+      const agency = await this.pool.query(`SELECT 1 FROM app.agency_tb WHERE group_code = $1 AND status = 'approved'`, [groupCode]);
+      if (!agency.rowCount) throw new AppError(HttpStatus.NOT_FOUND, 'GROUP_CODE_INVALID', 'group code not found');
+    }
+
     const token = newInviteToken();
     const { rows } = await this.pool.query<InviteRow>(
-      `INSERT INTO app.tour_guard_invite_tb (owner_user_id, phone, invite_name, token_hash, expires_date)
-       VALUES ($1,$2,$3,$4, now() + ($5 || ' days')::interval) RETURNING *`,
-      [ownerId, phone, dto.name.trim(), sha256(token), INVITE_DAYS],
+      `INSERT INTO app.tour_guard_invite_tb (owner_user_id, phone, invite_name, token_hash, group_code, expires_date)
+       VALUES ($1,$2,$3,$4,$5, now() + ($6 || ' days')::interval) RETURNING *`,
+      [ownerId, phone, dto.name.trim(), sha256(token), groupCode, INVITE_DAYS],
     );
     if (user) {
       const owner = await this.pool.query<{ display_name: string }>(`SELECT display_name FROM app.user_tb WHERE user_id = $1`, [ownerId]);
@@ -185,18 +191,24 @@ export class TourGuardService {
         `INSERT INTO app.tour_guard_tb (owner_user_id, guard_user_id, status, decided_date) VALUES ($1,$2,'active', now())`,
         [invite.owner_user_id, userId],
       );
+      const agencyHeads = await this.joinAgency(db, invite.group_code, userId, dto.name.trim());
       await db.query(
         `UPDATE app.tour_guard_invite_tb SET status = 'accepted', guard_user_id = $2, decided_date = now() WHERE tour_guard_invite_id = $1`,
         [invite.tour_guard_invite_id, userId],
       );
       const owner = await db.query<{ display_name: string }>(`SELECT display_name FROM app.user_tb WHERE user_id = $1`, [invite.owner_user_id]);
-      return { ownerId: invite.owner_user_id, ownerName: owner.rows[0]?.display_name ?? '', guardName: dto.name.trim(), phone: invite.phone };
+      return { ownerId: invite.owner_user_id, ownerName: owner.rows[0]?.display_name ?? '', guardName: dto.name.trim(), phone: invite.phone, agencyHeads };
     });
     await this.notifications.notify([out.ownerId], {
       type: 'tour_invite_answered',
       data: { guard_name: out.guardName, status: 'accepted' },
       link: '/site/guards',
     });
+    if (out.agencyHeads.length) {
+      await this.notifications
+        .notify(out.agencyHeads, { type: 'member_pending', data: { name: out.guardName }, link: '/agency/members' })
+        .catch(() => undefined);
+    }
     return { ok: true, phone: out.phone, owner_name: out.ownerName };
   }
 
@@ -231,8 +243,9 @@ export class TourGuardService {
          WHERE tour_guard_invite_id = $1`,
         [invite.tour_guard_invite_id, userId],
       );
+      const agencyHeads = await this.joinAgency(db, invite.group_code, userId, user.rows[0].display_name);
       const owner = await db.query<{ display_name: string }>(`SELECT display_name FROM app.user_tb WHERE user_id = $1`, [invite.owner_user_id]);
-      return { ownerId: invite.owner_user_id, ownerName: owner.rows[0]?.display_name ?? '', guardName: user.rows[0].display_name };
+      return { ownerId: invite.owner_user_id, ownerName: owner.rows[0]?.display_name ?? '', guardName: user.rows[0].display_name, agencyHeads };
     });
 
     await this.notifications.notify([out.ownerId], {
@@ -240,6 +253,11 @@ export class TourGuardService {
       data: { guard_name: out.guardName, status: 'accepted' },
       link: '/site/guards',
     });
+    if (out.agencyHeads.length) {
+      await this.notifications
+        .notify(out.agencyHeads, { type: 'member_pending', data: { name: out.guardName }, link: '/agency/members' })
+        .catch(() => undefined);
+    }
     return { ok: true, owner_name: out.ownerName };
   }
 
@@ -542,6 +560,26 @@ export class TourGuardService {
       `SELECT user_id FROM app.user_role_tb WHERE role = 'admin' AND status = 'active'`,
     );
     await this.notifications.notify(rows.map((r) => r.user_id), { type, data, link });
+  }
+
+  /** D-11: ถ้าคำชวนมีรหัสกลุ่ม → เพิ่มเป็นสมาชิกหน่วยงาน pending + คืนหัวหน้าเพื่อแจ้ง */
+  private async joinAgency(db: Db, groupCode: string | null, userId: string, name: string): Promise<string[]> {
+    if (!groupCode) return [];
+    const agency = await db.query<{ agency_id: string }>(
+      `SELECT agency_id FROM app.agency_tb WHERE group_code = $1 AND status = 'approved'`,
+      [groupCode],
+    );
+    if (!agency.rows[0]) return [];
+    await db.query(
+      `INSERT INTO app.agency_member_tb (agency_id, user_id)
+       SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM app.agency_member_tb WHERE user_id = $2)`,
+      [agency.rows[0].agency_id, userId],
+    );
+    const heads = await db.query<{ user_id: string }>(
+      `SELECT user_id FROM app.agency_member_tb WHERE agency_id = $1 AND is_head AND status = 'active'`,
+      [agency.rows[0].agency_id],
+    );
+    return heads.rows.map((h) => h.user_id);
   }
 
   private async lockInvite(db: Db, userId: string, input: { token?: string; id?: string }): Promise<InviteRow> {

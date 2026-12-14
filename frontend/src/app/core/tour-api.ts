@@ -563,8 +563,8 @@ export class TourApi {
   guards(): Promise<TourGuardList> {
     return firstValueFrom(this.http.get<TourGuardList>('/api/v1/tour/guards'));
   }
-  inviteGuard(name: string, phone: string): Promise<{ id: string; kind: 'invited' | 'link'; url: string; expires_at: string }> {
-    return firstValueFrom(this.http.post<any>('/api/v1/tour/guards', { name, phone }));
+  inviteGuard(name: string, phone: string, groupCode?: string): Promise<{ id: string; kind: 'invited' | 'link'; url: string; expires_at: string }> {
+    return firstValueFrom(this.http.post<any>('/api/v1/tour/guards', { name, phone, ...(groupCode ? { group_code: groupCode } : {}) }));
   }
   revokeInvite(id: string) {
     return firstValueFrom(this.http.post(`/api/v1/tour/invites/${id}/revoke`, {}));
