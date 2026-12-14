@@ -76,9 +76,9 @@ export class RiderApi {
     <app-brand />
     <form class="stack flex-1" (submit)="$event.preventDefault(); go()">
       <div>
-        <h1 class="mt-3 text-xl">{{ i18n.t({ th: 'พิมพ์รหัสตู้', en: 'Type the mailbox code' }) }}</h1>
+        <h1 class="mt-3 text-xl">{{ i18n.t({ th: 'แจ้งส่งของ', en: 'Report a delivery' }) }}</h1>
         <p class="muted small easy-hide">
-          {{ i18n.t({ th: 'ใช้เมื่อสแกน QR ไม่ได้', en: 'Use this if the QR will not scan' }) }}<br />
+          {{ i18n.t({ th: 'พิมพ์รหัสตู้ หรือสแกน QR หน้าตู้', en: 'Type the mailbox code or scan the QR on the box' }) }}<br />
           {{ i18n.t({ th: 'รหัส 8 ตัว อยู่ใต้ QR หน้าตู้', en: 'The 8-character code is under the QR on the box' }) }}
         </p>
         <p class="small easy-only">{{ i18n.t({ th: 'รหัส 8 ตัวใต้ QR ที่หน้าตู้ · ไม่ต้องมีบัญชี', en: 'The 8-character code under the QR on the box · no account needed' }) }}</p>
