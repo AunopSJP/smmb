@@ -274,4 +274,25 @@ describe('Guard tour (e2e)', () => {
 
     await expect(pool.query(`UPDATE app.tour_scan_log_tb SET result = 'pass'`)).rejects.toThrow(/append-only/);
   });
+
+  it('D-11: a guard invite can carry an agency group code and joins that agency as pending', async () => {
+    const group = await pool.query<{ group_code: string }>(
+      `SELECT group_code FROM app.agency_tb WHERE status = 'approved' AND group_code IS NOT NULL LIMIT 1`,
+    );
+    expect(group.rows[0]).toBeTruthy();
+    const owner = await siteOwner();
+    const guardPhone = phone();
+    const inv = await http()
+      .post('/api/v1/tour/guards')
+      .set('Cookie', owner.cookie)
+      .send({ name: 'Guard D11', phone: guardPhone, group_code: group.rows[0].group_code })
+      .expect(201);
+    const token = String(inv.body.url).split('/g/')[1];
+    await http().post(`/api/v1/tour/invites/${token}/signup`).send({ name: 'Guard D11', password: 'guard12345', terms_version: tourTerms }).expect(201);
+    const member = await pool.query<{ status: string }>(
+      `SELECT m.status FROM app.agency_member_tb m JOIN app.user_tb u ON u.user_id = m.user_id WHERE u.phone = $1`,
+      [guardPhone],
+    );
+    expect(member.rows[0]?.status).toBe('pending');
+  });
 });

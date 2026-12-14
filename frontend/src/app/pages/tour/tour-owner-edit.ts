@@ -708,6 +708,7 @@ export class TourSiteLog implements OnInit {
         <div class="stack mt-3">
           <label class="field"><span>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</span><input maxlength="80" [value]="gName()" (input)="gName.set($any($event.target).value)" /></label>
           <label class="field"><span>{{ i18n.t({ th: 'เบอร์โทร', en: 'Phone' }) }}</span><input type="tel" inputmode="tel" maxlength="20" [value]="gPhone()" (input)="gPhone.set($any($event.target).value)" /></label>
+          <label class="field"><span>{{ i18n.t({ th: 'รหัสกลุ่มหน่วยงาน (ถ้ามี)', en: 'Agency group code (optional)' }) }}</span><input maxlength="32" [value]="gGroup()" (input)="gGroup.set($any($event.target).value.toUpperCase())" [placeholder]="i18n.t({ th: 'เช่น AB12CD', en: 'e.g. AB12CD' })" /></label>
           <button class="btn" [disabled]="!gName().trim() || !gPhone().trim()" (click)="invite()">{{ i18n.t({ th: 'สร้างลิงก์คำชวน', en: 'Create invite link' }) }}</button>
           @if (inviteResult(); as r) {
             <div class="info-box">
@@ -749,6 +750,7 @@ export class TourSiteGuards implements OnInit {
   protected readonly list = signal<TourGuardList | null>(null);
   protected readonly gName = signal('');
   protected readonly gPhone = signal('');
+  protected readonly gGroup = signal('');
   protected readonly inviteResult = signal<{ kind: string; url: string } | null>(null);
   protected readonly error = signal<Tr | null>(null);
 
@@ -761,10 +763,11 @@ export class TourSiteGuards implements OnInit {
   protected async invite(): Promise<void> {
     this.error.set(null);
     try {
-      const r = await this.api.inviteGuard(this.gName().trim(), this.gPhone().trim());
+      const r = await this.api.inviteGuard(this.gName().trim(), this.gPhone().trim(), this.gGroup().trim() || undefined);
       this.inviteResult.set(r);
       this.gName.set('');
       this.gPhone.set('');
+      this.gGroup.set('');
       await this.load();
     } catch (err) {
       const e = apiError(err);

@@ -186,6 +186,8 @@ export class NotifySettingsDto {
 export class InviteGuardDto {
   @IsString() @Length(1, 80) name!: string;
   @IsString() @Length(9, 20) phone!: string;
+  /** D-11: รหัสกลุ่มหน่วยงาน — ใส่แล้วยามจะถูกเพิ่มเป็นสมาชิก (pending) ให้หัวหน้าอนุมัติ */
+  @IsOptional() @IsString() @Length(4, 32) group_code?: string;
 }
 
 export class AssignGuardsDto {

@@ -245,7 +245,7 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 | **R2-2** | ตัดแบตเตอรี่ทั้งโปรเจ็กต์: หน้า H03/D01/D03/T* · `low_battery` + `MUTABLE_NOTIFICATION_TYPES` · ฟิลด์ API · ตัวกรอง · เอกสาร · migration `DROP COLUMN battery_pct, battery_date` (สำรองทันทีก่อนรัน) · **คง** ค่าตัวอย่าง HMAC (โปรโตคอล §1.1 / `box-crypto.spec.ts` / `link_signer.cpp`) + หมายเหตุ · server รับฟิลด์แบตจากบอร์ดแล้วทิ้ง · **ไม่แตะเฟิร์มแวร์** | D-12 · D-13 | `backend/src/box/*` · `push/messages.ts` · `docs/api.md` · `docs/*` · migration ใหม่ | — | ✅ 2026-12-14 — migration `0078` drop `battery_pct/battery_date/charging` · backend/frontend/notifications/tests/docs · box/push e2e 65/65 · frontend unit 203/203 |
 | **R2-3** | เจ้าของเลือกหน่วยงานจากแผนที่ H16 → ส่งคำขอ → หัวหน้ารับเข้าโซน (ทางเดิมยังอยู่) | D-09 | `pages/owner/owner-agencies.ts` · `backend/src/agency/zone-request.service.ts` · L06 | — | ✅ 2026-12-14 — migration `0080` · owner POST + head queue/decide + H16 button + L06 queue · agency e2e 20/20 |
 | **R2-4** | ปุ่ม "ขอติดตั้งตู้" → คิวแอดมิน (D16/D15) → ช่างติดตั้ง+ผูกให้ · ฟีเจอร์ 🔒 พาไปหน้าเลือกแพ็ก | D-16 · D-20 | `pages/owner/*` · `pages/admin/admin-technician-requests.ts` · `pages/owner/owner-technician.ts` · `backend/src/box/install-request.*` | — | ✅ 2026-12-14 — migration `0081` · owner ฟอร์ม H13-c · admin คิว D15 · แจ้งเตือน · box e2e 52/52 (เคส D-16) |
-| **R2-5** | ยามสถานที่ตรวจตู้: ส่งรหัสกลุ่มหน่วยงานผ่านลิงก์คำชวน tour | D-11 | `tour-guard.service.ts` · `pages/tour/invite-landing.ts` · `backend/src/agency/` | — | ⬜ |
+| **R2-5** | ยามสถานที่ตรวจตู้: ส่งรหัสกลุ่มหน่วยงานผ่านลิงก์คำชวน tour | D-11 | `tour-guard.service.ts` · `pages/tour/tour-owner-edit.ts` · `backend/src/agency/` | — | ✅ 2026-12-14 — migration `0082` group_code ใน invite · รับคำชวนแล้วเพิ่ม agency_member pending + แจ้งหัวหน้า · tour e2e 5/5 |
 | **R2-6** | ตู้นำร่อง 1–2 ใบ · เก็บตัวเลข 2 สัปดาห์ (ออนไลน์ในช่วงตรวจ · อ่านผ่านครั้งแรก % · เวลาสแกนถึงผ่าน · ไฟหมด) → ปิด W-01 | ข้อ 38 · W-01 | — | **สถานที่ติดตู้ (ค้างถาม)** | ⬜ |
 | **R2-7** | ทดสอบ Web Push SOS บนมือถือเจ้าหน้าที่จริง (Android) | W-11 | ตาราง W-11 | R2-6 | ⬜ |
 | **R2-8** | นโยบายความเป็นส่วนตัว + ข้อตกลงฉบับใหม่รอบเดียว: ระบุทุกระยะเก็บ (รวม client error 30 วัน · พิกัดยาม 90 วัน · ไฟล์สำรองถึง 6 เดือน · ข้อมูลการชำระ 5 ปี) · เทสต์ว่าตัวเลขนโยบายตรงค่าคงที่ใน `scheduler.service.ts` · ขั้นตอนเหตุข้อมูลรั่ว 72 ชม. 1 หน้า | D-30 · W-10 · ข้อ 39 | `docs/privacy-policy-draft.md` → `docs/terms-<ฉบับ>.md` · `node docs/scripts/gen-terms.mjs <ฉบับ> <เลข migration>` · `docs/INCIDENT_RESPONSE.md` (ใหม่) | **ผู้ควบคุมข้อมูล + อีเมล · นักบัญชี (5 ปี)** | ⬜ |
@@ -306,7 +306,8 @@ node docs/prototypes/kit/build.mjs         # สร้างต้นแบบ�
 | `0079` | `box_tb.tour_site_id` (D-07) | R2-4 ✅ |
 | `0080` | `zone_box_request_tb.agency_id` + zone nullable + owner request index (D-09) | R2-3 ✅ |
 | `0081` | `box_install_request_tb` (D-16) | R2-4 ✅ |
-| `0082` | ข้อตกลงฉบับรวมหลังรีระบบ (จอง) | R2-8 |
+| `0082` | `tour_guard_invite_tb.group_code` (D-11) | R2-5 ✅ |
+| `0083` | ข้อตกลงฉบับรวมหลังรีระบบ (จอง) | R2-8 |
 
 > เลข `0066`, `0068`, `0069` ไม่ถูกสร้าง — ห้ามนำกลับมาใช้ · งานใหม่ต่อท้าย `0078` ขึ้นไปตามลำดับจริงในโฟลเดอร์
 
