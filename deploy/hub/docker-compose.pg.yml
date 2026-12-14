@@ -1,0 +1,53 @@
+# ไฟล์เสริมของ hub: เปลี่ยน backend จากโหมด mock (PGlite) เป็น production + PostgreSQL จริง
+# ใช้ทับไฟล์เดิมบนเซิร์ฟเวอร์ (deploy/docker-compose.hub.yml) ผ่าน deploy/hub/dc.sh เท่านั้น
+# ไม่แก้ไฟล์เดิม → ย้อนกลับ = สั่ง docker compose ด้วยไฟล์เดิมไฟล์เดียว · ต้องใช้ Docker Compose 2.24.4 ขึ้นไป (!override)
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: smmb-postgres
+    restart: unless-stopped
+    env_file: ["${SMMB_CONFIG_DIR:-/home/bank/config/smmb}/postgres.env"]
+    environment:
+      POSTGRES_USER: smmb
+      POSTGRES_DB: smmb
+      TZ: UTC
+    # ไม่เปิดพอร์ต และอยู่เฉพาะวง db (วง edge ใช้ร่วมกับ proxy ตัวอื่นบนเครื่อง)
+    networks: [db]
+    volumes:
+      - ${SMMB_DATA_DIR:-/home/bank/data/smmb}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U smmb -d smmb"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    image: smmb-backend:${SMMB_TAG:?ใช้ deploy/hub/dc.sh}
+    build:
+      context: ../backend
+      dockerfile: ../deploy/hub/backend.Dockerfile
+    # ต่อท้าย smmb.env เดิม — ค่าใน prod.env ชนะ
+    env_file: ["${SMMB_CONFIG_DIR:-/home/bank/config/smmb}/prod.env"]
+    environment:
+      NODE_ENV: production
+      DB_POOL_MAX: "10"
+      # ค่าผ่อนปรนของโหมด mock — production ไม่ยอมเริ่มถ้ายังเปิดอยู่
+      SKIP_PUSH_REQUIRED: ""
+      SKIP_RATE_LIMIT: ""
+      PASSKEY_ENFORCE: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # ไม่ใช้โฟลเดอร์ PGlite และไฟล์ 0031 ที่ mount ทับไว้ (ฐานใหม่ใช้ไฟล์จาก repo)
+    volumes: !override []
+    networks:
+      db:
+
+  frontend:
+    # ต้องเป็นโค้ดชุดเดียวกับ backend (แท็กแยกไว้ ให้ image เดิมยังใช้ย้อนกลับได้)
+    image: smmb-frontend:${SMMB_TAG:?ใช้ deploy/hub/dc.sh}
+
+networks:
+  db:
+    name: smmb-db
+    internal: true
