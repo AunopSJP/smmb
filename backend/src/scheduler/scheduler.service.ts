@@ -35,6 +35,8 @@ const NOTIFICATION_KEEP = '365 days';
 const DEVICE_KEEP = '365 days';
 /** error ฝั่งผู้ใช้/5xx เก็บ 30 วันนับจากครั้งล่าสุด (D-30 · R1-A4) */
 const CLIENT_ERROR_KEEP = '30 days';
+/** พิกัดดิบของยาม (lat/lng/accuracy) เก็บ 90 วัน — ผล/เหตุผล/ระยะ/เวลาเก็บ 1 ปี (D-30 · R1-E13) */
+const TOUR_COORD_KEEP_DAYS = 90;
 
 const bangkokDay = (d: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(d);
 const bangkokHour = (d: Date): number => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', hour12: false }).format(d));
@@ -301,6 +303,13 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       // รูปยืนยันตัวเจ้าหน้าที่เก็บ 30 วัน
       total += await run(`DELETE FROM app.inspection_photo_tb WHERE created_date < now() - make_interval(days => $1)`, [PHOTO_KEEP_DAYS]);
       total += await run(`DELETE FROM app.scan_log_tb WHERE created_date < now() - $1::interval`, [LOG_KEEP]);
+      // E13: พิกัดดิบยามเก็บ 90 วัน — ล้างเฉพาะ lat/lng/accuracy (trigger ยอมเฉพาะสามคอลัมน์นี้)
+      await run(
+        `UPDATE app.tour_scan_log_tb SET lat = NULL, lng = NULL, accuracy_m = NULL
+         WHERE created_date < now() - make_interval(days => $1)
+           AND (lat IS NOT NULL OR lng IS NOT NULL OR accuracy_m IS NOT NULL)`,
+        [TOUR_COORD_KEEP_DAYS],
+      );
       // แพ็กเกจจุดตรวจ — ลบ issue ก่อนเพราะ FK ไปที่ scan log
       total += await run(
         `DELETE FROM app.tour_issue_tb WHERE tour_scan_log_id IN (
