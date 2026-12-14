@@ -154,6 +154,136 @@ export class ZoneRequestService {
     return { ok: true };
   }
 
+  /** เจ้าของบ้านเลือกหน่วยงานจาก H16 → ส่งคำขอ (D-09) */
+  async requestAgency(userId: string, boxId: string, agencyId: string): Promise<{ id: string; status: 'pending' }> {
+    const done = await withTx(this.pool, async (db) => {
+      const box = await db.query<{ house_no: string | null; name: string | null; display_name: string }>(
+        `SELECT b.house_no, b.name, u.display_name
+         FROM app.box_tb b JOIN app.user_tb u ON u.user_id = b.owner_user_id
+         WHERE b.box_id = $1 AND b.owner_user_id = $2`,
+        [boxId, userId],
+      );
+      if (!box.rows[0]) throw new NotFoundException();
+      const agency = await db.query<{ name: string }>(
+        `SELECT name FROM app.agency_tb WHERE agency_id = $1 AND status = 'approved'`,
+        [agencyId],
+      );
+      if (!agency.rows[0]) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'agency not found');
+      const covered = await db.query(
+        `SELECT 1 FROM app.zone_box_tb zb
+         JOIN app.zone_tb z ON z.zone_id = zb.zone_id AND z.deleted_date IS NULL
+         WHERE zb.box_id = $1 AND z.agency_id = $2::uuid`,
+        [boxId, agencyId],
+      );
+      if (covered.rowCount) throw new AppError(HttpStatus.CONFLICT, 'AGENCY_ALREADY_COVERS', 'this agency already covers the home');
+      let id: string;
+      try {
+        const ins = await db.query<{ zone_box_request_id: string }>(
+          `INSERT INTO app.zone_box_request_tb (agency_id, box_id, requested_by)
+           VALUES ($1, $2, $3) RETURNING zone_box_request_id`,
+          [agencyId, boxId, userId],
+        );
+        id = ins.rows[0].zone_box_request_id;
+      } catch (err) {
+        if ((err as { code?: string }).code === '23505') {
+          throw new AppError(HttpStatus.CONFLICT, 'AGENCY_REQUEST_PENDING', 'you already asked this agency');
+        }
+        throw err;
+      }
+      const heads = await db.query<{ user_id: string }>(
+        `SELECT user_id FROM app.agency_member_tb WHERE agency_id = $1::uuid AND is_head AND status = 'active'`,
+        [agencyId],
+      );
+      return { id, heads: heads.rows.map((h) => h.user_id), houseNo: box.rows[0].house_no ?? '', ownerName: box.rows[0].display_name, agencyName: agency.rows[0].name };
+    });
+    await this.notifications
+      .notify(done.heads, {
+        type: 'agency_request',
+        data: { house_no: done.houseNo, owner_name: done.ownerName, agency_name: done.agencyName },
+        link: '/agency/zones',
+      })
+      .catch(() => undefined);
+    return { id: done.id, status: 'pending' };
+  }
+
+  /** คิวคำขอจากเจ้าของบ้านของหน่วยงาน (หัวหน้า) */
+  async listAgencyRequests(agencyId: string): Promise<{ id: string; box: { id: string; house_no: string; name: string }; owner_name: string; created_at: string }[]> {
+    const { rows } = await this.pool.query<{
+      zone_box_request_id: string;
+      box_id: string;
+      house_no: string | null;
+      box_name: string | null;
+      owner_name: string;
+      created_date: Date;
+    }>(
+      `SELECT r.zone_box_request_id, r.box_id, b.house_no, b.name AS box_name, u.display_name AS owner_name, r.created_date
+       FROM app.zone_box_request_tb r
+       JOIN app.box_tb b ON b.box_id = r.box_id
+       JOIN app.user_tb u ON u.user_id = b.owner_user_id
+       WHERE r.agency_id = $1 AND r.zone_id IS NULL AND r.status = 'pending'
+       ORDER BY r.created_date`,
+      [agencyId],
+    );
+    return rows.map((r) => ({
+      id: r.zone_box_request_id,
+      box: { id: r.box_id, house_no: r.house_no ?? '', name: r.box_name ?? '' },
+      owner_name: r.owner_name,
+      created_at: r.created_date.toISOString(),
+    }));
+  }
+
+  /** หัวหน้าเลือกโซนและรับ/ปฏิเสธคำขอที่เจ้าของส่งมา (D-09) */
+  async decideAgencyRequest(
+    headId: string,
+    agencyId: string,
+    requestId: string,
+    accept: boolean,
+    zoneId?: string,
+  ): Promise<{ id: string; status: 'accepted' | 'rejected' }> {
+    const done = await withTx(this.pool, async (db) => {
+      const { rows } = await db.query<{ box_id: string; owner_user_id: string; house_no: string | null; agency_name: string }>(
+        `SELECT r.box_id, b.owner_user_id, b.house_no, a.name AS agency_name
+         FROM app.zone_box_request_tb r
+         JOIN app.box_tb b ON b.box_id = r.box_id
+         JOIN app.agency_tb a ON a.agency_id = r.agency_id
+         WHERE r.zone_box_request_id = $1::uuid AND r.agency_id = $2::uuid
+           AND r.zone_id IS NULL AND r.status = 'pending'
+         FOR UPDATE OF r`,
+        [requestId, agencyId],
+      );
+      const r = rows[0];
+      if (!r) throw new NotFoundException();
+      let zoneName: string | null = null;
+      if (accept) {
+        if (!zoneId) throw new AppError(HttpStatus.BAD_REQUEST, 'ZONE_REQUIRED', 'choose a zone');
+        const zone = await db.query<{ name: string }>(
+          `SELECT name FROM app.zone_tb WHERE zone_id = $1::uuid AND agency_id = $2::uuid AND deleted_date IS NULL FOR SHARE`,
+          [zoneId, agencyId],
+        );
+        if (!zone.rows[0]) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'zone not found');
+        zoneName = zone.rows[0].name;
+        await db.query(`INSERT INTO app.zone_box_tb (zone_id, box_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`, [zoneId, r.box_id]);
+        await db.query(`UPDATE app.zone_tb SET updated_date = now() WHERE zone_id = $1`, [zoneId]);
+      }
+      await db.query(
+        `UPDATE app.zone_box_request_tb
+         SET status = $2, zone_id = $3, decided_by = $4, decided_date = now()
+         WHERE zone_box_request_id = $1`,
+        [requestId, accept ? 'accepted' : 'rejected', accept ? zoneId : null, headId],
+      );
+      return { boxId: r.box_id, ownerId: r.owner_user_id, houseNo: r.house_no ?? '', agencyName: r.agency_name, zoneName };
+    });
+    if (done.boxId) this.boxConfigs.wakeBoxes([done.boxId]);
+    await this.notifications
+      .notify([done.ownerId], {
+        type: 'agency_request_result',
+        data: { house_no: done.houseNo, agency_name: done.agencyName, zone_name: done.zoneName, accepted: accept },
+        link: '/home/agencies',
+      })
+      .catch(() => undefined);
+    return { id: requestId, status: accept ? 'accepted' : 'rejected' };
+  }
+
   async decide(userId: string, requestId: string, accept: boolean): Promise<{ id: string; status: 'accepted' | 'rejected' }> {
     const done = await withTx(this.pool, async (db) => {
       const { rows } = await db.query<{ status: string; zone_id: string; box_id: string; agency_id: string; zone_name: string; house_no: string | null }>(

@@ -112,6 +112,15 @@ const km = (a: LatLng, b: LatLng): number => {
                   }
                   <a class="btn secondary" [href]="dir(a.item)" target="_blank" rel="noopener">{{ i18n.t({ th: 'นำทาง', en: 'Directions' }) }}</a>
                 </div>
+                @if (!a.cov && boxId()) {
+                  @if (requested().has(a.item.id)) {
+                    <p class="info-box small m-0!" role="status">{{ i18n.t({ th: 'ส่งคำขอแล้ว — รอหัวหน้าหน่วยงานรับเข้าโซน', en: 'Request sent — waiting for the agency head to accept' }) }}</p>
+                  } @else {
+                    <button type="button" class="btn" [disabled]="requesting() === a.item.id" (click)="request(a.item)">
+                      {{ i18n.t({ th: 'ขอให้ดูแลบ้านนี้', en: 'Ask this agency to cover my home' }) }}
+                    </button>
+                  }
+                }
               </div>
             }
           </article>
@@ -312,6 +321,10 @@ export class OwnerAgencies {
   /** จอกว้างเปิดแผนที่ไว้ข้างรายการ · มือถือพับไว้ก่อน (ผู้ใช้เลือก 2026-11-18) */
   protected readonly mapOpen = signal(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches);
   private readonly remembered = inject(SelectedBox);
+  /** ตู้ที่กำลังดูอยู่ (ใช้ส่งคำขอ D-09) */
+  protected readonly boxId = signal<string | null>(null);
+  protected readonly requesting = signal<string | null>(null);
+  protected readonly requested = signal<Set<string>>(new Set());
   /** ชื่อหน่วยงานที่ดูแลตู้ที่เลือกอยู่แล้ว */
   protected readonly covering = signal<string[]>([]);
   protected readonly loaded = signal(false);
@@ -340,6 +353,7 @@ export class OwnerAgencies {
       // หมุดบ้าน/ผู้ดูแลของตู้ที่เลือกอยู่ (ไม่ใช่ตู้แรกเสมอ)
       .then(async (b) => {
         const pick = b.find((x) => x.id === this.remembered.id()) ?? b[0];
+        this.boxId.set(pick?.id ?? null);
         return pick ? this.owner.box(pick.id) : null;
       })
       .then((d) => {
@@ -377,5 +391,20 @@ export class OwnerAgencies {
   protected typeLabel(t: string): string {
     const l = TYPE_LABEL[t] ?? TYPE_LABEL['other'];
     return this.i18n.t(l);
+  }
+
+  /** D-09: ขอให้หน่วยงานนี้ดูแลบ้านที่เลือกอยู่ */
+  protected async request(a: AgencyMapItem): Promise<void> {
+    const box = this.boxId();
+    if (!box || this.requesting()) return;
+    this.requesting.set(a.id);
+    try {
+      await this.owner.requestAgency(box, a.id);
+      this.requested.update((s) => new Set(s).add(a.id));
+    } catch {
+      // แจ้งผ่าน API interceptor; ปุ่มกลับมากดได้
+    } finally {
+      this.requesting.set(null);
+    }
   }
 }

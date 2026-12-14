@@ -58,6 +58,14 @@ export interface ZoneAreaInput {
   subdistrict?: string;
 }
 
+/** D-09: คำขอจากเจ้าของบ้านให้หน่วยงานดูแล */
+export interface AgencyRequest {
+  id: string;
+  box: { id: string; house_no: string; name: string };
+  owner_name: string;
+  created_at: string;
+}
+
 /** api.md §8.3 */
 export interface Zone {
   id: string;
@@ -174,6 +182,17 @@ export class HeadApi {
 
   zones(filter: 'mine' | 'all' = 'all'): Promise<Zone[]> {
     return this.get<Zone[]>(`/api/v1/agency/zones?zone=${filter}`);
+  }
+  agencyRequests(): Promise<AgencyRequest[]> {
+    return this.get<AgencyRequest[]>('/api/v1/agency/agency-requests');
+  }
+  decideAgencyRequest(id: string, accept: boolean, zoneId?: string): Promise<{ id: string; status: string }> {
+    return firstValueFrom(
+      this.http.post<{ id: string; status: string }>(`/api/v1/agency/agency-requests/${encodeURIComponent(id)}/decide`, {
+        accept,
+        ...(zoneId ? { zone_id: zoneId } : {}),
+      }),
+    );
   }
   zone(id: string): Promise<ZoneDetail> {
     return this.get<ZoneDetail>(`/api/v1/agency/zones/${encodeURIComponent(id)}`);
