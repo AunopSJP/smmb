@@ -22,7 +22,7 @@ export class TourTermsGuard implements CanActivate {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     if (!req.auth) return true;
     const access = await this.access.load(req.auth.userId);
-    if (!access.roles.has('site_owner') && !access.roles.has('guard')) return true;
+    if (!access.roles.has('site_owner') && !access.roles.has('guard') && !access.roles.has('tour_manager')) return true;
     if (await this.terms.needsAcceptance(this.pool, req.auth.userId, 'tour')) {
       throw new AppError(HttpStatus.FORBIDDEN, 'TERMS_UPDATE_REQUIRED', 'accept the guard-tour terms to continue', {
         scope: 'tour',

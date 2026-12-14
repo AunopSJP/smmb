@@ -10,6 +10,21 @@ import { PG_POOL, REDIS } from '../db/db.module.js';
 
 type Status = 'up' | 'down';
 
+/**
+ * สรุปสถานะระบบ (D-48 · 2026-12-14)
+ * - Postgres ล่ม = ระบบใช้ไม่ได้ → 503 `error`
+ * - Redis/Push ล่ม = ระบบหลักยังทำงาน (rate limit fail-open / ไม่มีแจ้งเตือน) → 200 `degraded`
+ *   ทำให้ UptimeRobot แยก "redis=down" ได้จาก body แทนที่จะเห็นเป็นล่มทั้งระบบ (D-28)
+ */
+export function healthResult(postgres: Status, redis: Status, push: Status): {
+  status: 'ok' | 'degraded' | 'error';
+  http: number;
+} {
+  if (postgres !== 'up') return { status: 'error', http: HttpStatus.SERVICE_UNAVAILABLE };
+  if (redis !== 'up' || push !== 'up') return { status: 'degraded', http: HttpStatus.OK };
+  return { status: 'ok', http: HttpStatus.OK };
+}
+
 const PROBE_TTL_MS = 2000;
 
 const withTimeout = <T>(p: Promise<T>, ms = 2000) =>
@@ -38,12 +53,10 @@ export class HealthController {
         ? 'up'
         : 'down';
     const services = { postgres, redis, push };
-    // push เป็นส่วนเสริม: ถ้าไม่ตั้ง VAPID ยังถือว่าใช้งานหลักได้ (degraded) แต่ postgres/redis ต้อง up
-    const requiredUp = postgres === 'up' && redis === 'up';
-    const status: 'ok' | 'degraded' | 'error' = !requiredUp ? 'error' : push === 'up' ? 'ok' : 'degraded';
-    res.status(requiredUp ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE);
+    const result = healthResult(postgres, redis, push);
+    res.status(result.http);
     return {
-      status,
+      status: result.status,
       uptime: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
       services,

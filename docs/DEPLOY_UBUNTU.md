@@ -209,7 +209,7 @@ production 10 พ.ย. 2026 เปิด CSP บังคับใช้ + HSTS 
 
 ### Staging บนเครื่องเดิม
 
-**🟨 รอลงมือจริง — D-31 / W-04:** รอพี่ซีเนียร์อนุมัติเครื่องและโดเมน ใช้ `/smmb-staging/` กับ `/smmb-staging-api` ฐาน `smmb_staging` และคีย์ QR, master key, VAPID แยกทุกชุด ห้ามชี้ฐาน prod ใช้ unit `deploy/smmb-backend-staging.service` และ `bash scripts/deploy.sh --target staging --migrate` หลังเตรียมเครื่อง แถบ “ระบบทดสอบ” **ยังไม่ได้ทำโค้ดในรอบนี้** ก่อนเปิดใช้ต้องทำและตรวจจริง ลำดับคือ staging → e2e + เดินมือถือจริง → prod และให้ CEO ลอง staging 1–2 วันก่อนนำร่องจริง
+**🟨 รอลงมือจริง — D-31 / W-04:** รอพี่ซีเนียร์อนุมัติเครื่องและโดเมน ใช้ `/smmb-staging/` กับ `/smmb-staging-api` · ฐาน `smmb_staging` ใน **compose project แยก** `deploy/docker-compose.staging.yml` (Postgres `127.0.0.1:55433`, Redis `127.0.0.1:6380`, volume `smmb-staging_pgdata`) และคีย์ QR, master key, VAPID แยกทุกชุด (ตัวอย่าง `deploy/env.staging.example` + `deploy/backend.env.staging.example`) · backend ใช้ unit `deploy/smmb-backend-staging.service` · build เว็บ staging ด้วย `npm --prefix frontend run build:hub:staging` (แถบ “ระบบทดสอบ” แสดงอัตโนมัติจาก `config.json.environment=staging`) · ห้ามชี้ฐาน prod · ลำดับคือ staging → e2e + เดินมือถือจริง → prod และให้ CEO ลอง staging 1–2 วันก่อนนำร่องจริง
 
 ## 12. อัปเดตเวอร์ชันถัดไป
 
@@ -257,7 +257,7 @@ curl -s -o /dev/null -w "box-jobs    %{http_code}
 | อาการ | ดู |
 |---|---|
 | backend ไม่ขึ้น | `journalctl -u smmb-backend -n 80` — ข้อความ `Invalid environment` บอกค่าที่ผิด |
-| `/api/health` ตอบ 503 | `status: error` = Postgres หรือ Redis ไม่ up → ตรวจ `docker compose ps` และรหัสใน `.env` · ถ้าแค่ `push: down` ต้องได้ 200 `degraded` (ไม่ใช่ 503) — ถ้าได้ 503 ให้ตรวจเวอร์ชัน backend ที่รันอยู่ |
+| `/api/health` ตอบ 503 | `status: error` = Postgres ไม่ up → ตรวจ `docker compose ps` และรหัสใน `.env` · Redis ล่มต้องได้ **200 `degraded`** (แจ้งแยกด้วย `"redis":"down"` · D-48) · ถ้าแค่ `push: down` ต้องได้ 200 `degraded` (ไม่ใช่ 503) — ถ้าได้ 503 ให้ตรวจเวอร์ชัน backend ที่รันอยู่ |
 | ตู้ได้ 401 `bad_signature` ทุกตัว | nginx ตัด prefix? (`proxy_pass` ต้องไม่มี path) · `API_PATH_PREFIX` ตรงกับ URL ในบอร์ด? |
 | ตู้ได้ 401 `clock_skew` | นาฬิกา server ผิด — `timedatectl` ต้อง synchronized (NTP) |
 | ตู้ได้ 308 | URL ในบอร์ดเป็น `http://` — ต้อง `https://` |
@@ -291,6 +291,15 @@ curl -fsS https://<โดเมน>/smmb-api/api/health
 sudo -u smmb env HEALTH_URL=http://127.0.0.1:9/ HEALTH_TIMEOUT=2 bash scripts/deploy.sh
 # ต้อง exit 1 + กู้ /var/www/smmb จาก dist.prev กลับมา
 ```
+
+## 14.1 เฝ้าระบบ (D-28 · W-06)
+
+ใช้ **UptimeRobot ฟรี** ยิงจากนอกเครื่อง (ไม่พึ่ง GitHub cron):
+
+1. สร้าง monitor HTTP(s) → `https://hub.sjp-dev.net/smmb-api/api/health` ทุก 5 นาที · แจ้ง **อีเมล + แอป UptimeRobot** ถึง 2 คน (ผู้ใช้ + พี่ซีเนียร์)
+2. สร้าง keyword monitor อีกตัว ตรวจคำว่า `"redis":"down"` ใน body — health ตอบ 200 `degraded` เมื่อ Redis ล่ม (D-48) จึงต้องแยกด้วย keyword ไม่ใช่ status code
+3. เก็บ `.github/workflows/health-monitor.yml` เป็นตัวสำรอง (ตั้ง repo variable `HEALTH_URL` + secret `ALERT_WEBHOOK_URL`)
+4. ทดสอบจริงบน staging: `docker stop smmb-staging-redis-1` → รอแจ้งเตือน 1 ครั้ง → `docker start` · จดเวลา/ช่องทางใน W-06
 
 ## 15. ข้อจำกัดที่ต้องรู้
 

@@ -242,6 +242,21 @@ export interface IssueJson {
   resolved_at: string | null;
 }
 
+export interface RoundDisputeJson {
+  id: string;
+  round_id: string;
+  site_id: string;
+  disputed_by_name: string;
+  reason: string;
+  status: 'open' | 'accepted' | 'rejected';
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by_name: string | null;
+  resolution_note: string | null;
+  /** เฉพาะรายการของแอดมิน (D18) */
+  site_name?: string;
+}
+
 export interface RoundJson {
   id: string;
   route_id: string | null;
@@ -251,6 +266,8 @@ export interface RoundJson {
   total: number;
   done: number;
   missed: { id: string; name: string }[];
+  /** คำโต้แย้งของรอบนี้ (D-41 · R1-E14a) — ว่าง = ยังไม่มี */
+  disputes: RoundDisputeJson[];
   /** ชื่อยามที่เข้าเวรคาบเกี่ยวกับรอบนี้ — ว่าง = "ไม่มียามเข้าเวร" (D-40) */
   guards_on_shift: string[];
 }

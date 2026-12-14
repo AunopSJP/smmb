@@ -41,7 +41,7 @@ import { Icon } from '../../shared/icon';
           (input)="count.set(clamp(+$any($event.target).value))"
           [attr.aria-label]="i18n.t({ th: 'จำนวนตู้ (1–50)', en: 'Number of mailboxes (1–50)' })"
         />
-        <small class="text-meta text-ink-muted">{{ i18n.t({ th: '1–50 ใบ · ตู้ที่สร้างจะยังไม่ผูกบ้าน', en: '1–50 · new mailboxes are not linked to a house yet' }) }}</small>
+        <small class="text-meta text-ink-muted easy-hide">{{ i18n.t({ th: '1–50 ใบ · ตู้ที่สร้างจะยังไม่ผูกบ้าน', en: '1–50 · new mailboxes are not linked to a house yet' }) }}</small>
       </label>
 
       <footer class="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

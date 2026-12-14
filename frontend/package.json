@@ -7,6 +7,7 @@
     "start:demo": "ng serve --host 0.0.0.0",
     "build": "ng build",
     "build:hub": "ng build --configuration production --base-href /smmb/ && node scripts/write-hub-config.mjs",
+    "build:hub:staging": "ng build --configuration production --base-href /smmb-staging/ && node scripts/write-hub-config.mjs --staging",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "oxlint --type-aware src/",

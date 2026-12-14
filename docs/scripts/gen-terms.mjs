@@ -30,10 +30,12 @@ function parse(part) {
 // backend: เก็บทั้งสองภาษาใน body_md เดียว (คั่นด้วย <!-- en -->) — GET /terms/current ส่งให้ client แยกเอง
 const tag = 'terms';
 if (md.includes(`$${tag}$`)) throw new Error('terms text must not contain the dollar-quote tag');
+// วันที่ประกาศ = วันที่ขึ้นต้นของ version (เช่น 2026-12-14-tour → 2026-12-14)
+const publishedDate = /^\d{4}-\d{2}-\d{2}/.exec(version)?.[0] ?? version;
 const sql = `-- ข้อตกลงการใช้งานฉบับ ${version} (${scope}) — สร้างจาก docs/terms-${version}.md ด้วย docs/scripts/gen-terms.mjs (ห้ามแก้ไฟล์นี้)
 -- scope tour = บังคับเฉพาะผู้ใช้แพ็กเกจจุดตรวจ (ไม่กระทบผู้ใช้กลุ่มอื่น)
 INSERT INTO app.terms_tb (terms_version, body_md, published_date, scope)
-VALUES ('${version}', $${tag}$${md}$${tag}$, '2026-12-11T00:00:00+07:00', '${scope}')
+VALUES ('${version}', $${tag}$${md}$${tag}$, '${publishedDate}T00:00:00+07:00', '${scope}')
 ON CONFLICT (terms_version) DO NOTHING;
 `;
 const migDir = join(root, 'backend', 'sql', 'migrations');

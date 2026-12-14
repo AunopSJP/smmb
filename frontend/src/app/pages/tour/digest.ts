@@ -28,6 +28,13 @@ import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
                 <strong>{{ s.percent }}%</strong>
               </div>
               <div class="progress mt-2"><span [style.width.%]="s.percent"></span></div>
+              @if (s.avg_7d !== null) {
+                <p class="muted small mt-2">
+                  {{ i18n.t({ th: 'เทียบเฉลี่ย 7 วัน', en: '7-day average' }) }}: {{ s.avg_7d }}%
+                  @if (s.percent - s.avg_7d > 0) { <span class="chip ok">+{{ s.percent - s.avg_7d }}</span> }
+                  @else if (s.percent - s.avg_7d < 0) { <span class="chip warn">{{ s.percent - s.avg_7d }}</span> }
+                </p>
+              }
               <p class="small mt-2">
                 {{ i18n.t({ th: 'รอบครบ', en: 'Complete rounds' }) }} {{ s.rounds_complete }}/{{ s.rounds }}
                 · {{ i18n.t({ th: 'จุดพลาด', en: 'Missed points' }) }} {{ s.missed_points }}
@@ -37,9 +44,10 @@ import { EmptyState, LoadError, LoadingRows } from '../../shared/state-view';
                 {{ i18n.t({ th: 'ปัญหาเปิดอยู่', en: 'Open issues' }) }} {{ s.issues_open }}
                 · {{ i18n.t({ th: 'สแกนผิดปกติ', en: 'Unusual scans' }) }} {{ s.anomalies }}
                 · {{ i18n.t({ th: 'แจ้งเข้าระบบไม่ได้', en: 'Sign-in reports' }) }} {{ s.login_help }}
+                @if (s.disputes_open) { · {{ i18n.t({ th: 'โต้แย้งรอตัดสิน', en: 'Disputes waiting' }) }} {{ s.disputes_open }} }
               </p>
               @if (s.guards.length) {
-                <p class="muted small">{{ i18n.t({ th: 'ยามที่สแกน', en: 'Guards who scanned' }) }}: {{ s.guards.join(', ') }}</p>
+                <p class="muted small easy-hide">{{ i18n.t({ th: 'ยามที่สแกน', en: 'Guards who scanned' }) }}: {{ s.guards.join(', ') }}</p>
               }
             </div>
           }

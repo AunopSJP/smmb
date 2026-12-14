@@ -78,4 +78,10 @@ test('D18: อนุมัติ/ปฏิเสธคำขอเปิดใ�
   await resetCard.getByRole('button', { name: 'รีเซ็ตรหัส' }).click();
   await expect(page.getByText('รหัสชั่วคราว (แสดงครั้งเดียว)')).toBeVisible();
   await expect(page.locator('.info-box .mono')).toHaveText(/^[A-Z0-9]{10}$/);
+
+  // E14b: รายงานนำร่องโหลดได้และแสดง 5 ตัวชี้วัด
+  await page.getByRole('tab', { name: 'รายงานนำร่อง' }).click();
+  await expect(page.getByText('สแกนผ่านครั้งแรก')).toBeVisible();
+  await expect(page.getByText('Uptime', { exact: true })).toBeVisible();
+  await expect(page.getByText('เปิดสรุป ≥4 วัน/สัปดาห์')).toBeVisible();
 });

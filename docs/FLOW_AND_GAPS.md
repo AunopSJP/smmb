@@ -68,9 +68,9 @@
 | W-01 | 🔴 P0 | ตู้จริง (ESP32-CAM) ยังไม่เคยรันกับระบบ | 🟡 24 พ.ย.: บอร์ดจริงรันเฟิร์มแวร์ 0.2.42 คุยกับ backend แล้ว (ดู CHANGELOG) · เหลือทดสอบภาคสนามอ่าน QR กลางคืน/แดดจ้า/เย็น (ผู้ใช้ทดสอบเอง) |
 | W-02 | 🔴 P0 | production ไม่ตรงกับ HEAD + สคริปต์ deploy/rollback | ✅ 10 พ.ย. (deploy `05e540b` · hash ตรง · health 200 · migration 0036) · เหลือซ้อม rollback |
 | W-03 | 🔴 P0 | ไม่มี browser E2E (Playwright) | ✅ 12 พ.ย. 2026 — `npm --prefix frontend run e2e:web` · 9 เทสต์ (5 เส้นหลัก + 3 regression) · ผ่าน 3/3 รอบติดกัน 58.0/58.0/60 วินาที (ดู 3.2-c รอบ 9) · ยังไม่ใส่ CI = W-07 |
-| W-04 | 🔴 P0 | ยังไม่ตัดสินโดเมนจริงก่อนพิมพ์ QR ตู้ | ⬜ (รอผู้ใช้ตัดสิน) |
-| W-05 | 🔴 P0 | backup ยังเป็นเอกสาร ไม่มีระบบ/ไม่เคยซ้อม restore | ⬜ (เซิร์ฟเวอร์) |
-| W-06 | 🟠 P1 | ไม่มี uptime monitor / alert นอกเครื่อง | ⬜ (เซิร์ฟเวอร์) |
+| W-04 | 🔴 P0 | ยังไม่ตัดสินโดเมนจริงก่อนพิมพ์ QR ตู้ | 🟨 นำร่องจุดตรวจใช้ `hub.sjp-dev.net/smmb` (D-42) · โดเมนจริง/ตู้ยังรอผู้ใช้ |
+| W-05 | 🔴 P0 | backup ยังเป็นเอกสาร ไม่มีระบบ/ไม่เคยซ้อม restore | 🟨 สคริปต์ age+rclone+Docker ครบ (A1) · ทดสอบ dump/restore ใน container 69 ตาราง 2026-12-14 · รอคลาวด์ + ซ้อมเครื่องจริง |
+| W-06 | 🟠 P1 | ไม่มี uptime monitor / alert นอกเครื่อง | 🟨 `health` แยก redis=down แล้ว (A7) · รอตั้ง UptimeRobot + ซ้อมตัด Redis |
 | W-07 | 🟠 P1 | CI ไม่รัน e2e (98 เคส) | 🟡 มี `e2e.yml` แล้ว แต่ล้มทุกรอบ 13–21 พ.ย. · แก้เทสต์แล้ว 21 พ.ย. (ในเครื่อง backend 177/177 · web 17/17) · รอเขียวบน GitHub |
 | W-08 | 🟠 P1 | frontend ไม่มี lint เลย | ✅ 10 พ.ย. (oxlint + guardian) |
 | W-09 | 🟠 P1 | single-instance (JobHub in-memory) ไม่มี guard ตอน boot | ✅ 10 พ.ย. (advisory lock) |

@@ -37,6 +37,7 @@ import { CreateCheckpointDto, CreateRouteDto, CreateSiteDto, LogsQuery, RoutePre
 import { ensureDefaultRoute } from './tour-routes.js';
 import { TourShiftService } from './tour-shift.service.js';
 import { TourPlanService } from './tour-plan.service.js';
+import { TourDisputeService } from './tour-dispute.service.js';
 import { distanceM } from './judge.js';
 
 /** เพดานจุดต่อสถานที่ (✅ 2026-12-11) */
@@ -52,6 +53,7 @@ export class TourService {
     config: ConfigService<Env, true>,
     private readonly shifts: TourShiftService,
     private readonly plans: TourPlanService,
+    private readonly disputes: TourDisputeService,
   ) {
     this.baseUrl = config.get('PUBLIC_BASE_URL', { infer: true });
   }
@@ -490,6 +492,7 @@ export class TourService {
       const shiftNames = await Promise.all(
         rows.map((r) => this.shifts.namesOnShift(s.tour_site_id, new Date(r.round_start_date), new Date(r.round_end_date))),
       );
+      const disputes = await this.disputes.forRounds(rows.map((r) => String(r.tour_round_id)));
       return {
         data: rows.map<RoundJson>((r, i) => ({
           id: String(r.tour_round_id),
@@ -500,6 +503,7 @@ export class TourService {
           total: r.total,
           done: r.done,
           missed: r.missed_checkpoint_ids.map((id: string) => ({ id, name: names.get(id) ?? '' })),
+          disputes: disputes.get(String(r.tour_round_id)) ?? [],
           guards_on_shift: shiftNames[i] ?? [],
         })),
         page: q.page,

@@ -65,7 +65,16 @@ export class TourShiftService {
        WHERE guard_user_id = $1 AND ended_date IS NULL`,
       [userId, now],
     );
+    await this.endSharedSessions(userId);
     return { ok: true, ended: (rowCount ?? 0) > 0 };
+  }
+
+  /**
+   * D-19: session บนเครื่องกลางต้องหมดเมื่อจบกะ
+   * ตัดเฉพาะ session ที่ `shared_device = true` — มือถือส่วนตัวของยามยังใช้งานต่อได้
+   */
+  private async endSharedSessions(userId: string): Promise<void> {
+    await this.pool.query(`DELETE FROM app.session_tb WHERE user_id = $1 AND shared_device`, [userId]);
   }
 
   /** เรียกหลังสแกนที่สถานที่ซึ่งยามได้รับมอบหมาย — ไม่มีเวรเปิดอยู่ → เริ่มให้เอง */
@@ -84,10 +93,12 @@ export class TourShiftService {
   async autoClose(now = new Date()): Promise<number> {
     const { rows } = await this.pool.query<{
       tour_shift_id: string;
+      guard_user_id: string;
       tour_site_id: string;
       started_date: Date;
-    }>(`SELECT tour_shift_id, tour_site_id, started_date FROM app.tour_shift_tb WHERE ended_date IS NULL`);
+    }>(`SELECT tour_shift_id, guard_user_id, tour_site_id, started_date FROM app.tour_shift_tb WHERE ended_date IS NULL`);
     let closed = 0;
+    const finishedGuards = new Set<string>();
     for (const shift of rows) {
       const { rows: siteRows } = await this.pool.query<SiteRow>(
         `SELECT * FROM app.tour_site_tb WHERE tour_site_id = $1`,
@@ -112,7 +123,10 @@ export class TourShiftService {
         [shift.tour_shift_id, now],
       );
       closed += rowCount ?? 0;
+      if ((rowCount ?? 0) > 0) finishedGuards.add(shift.guard_user_id);
     }
+    // D-19: ปิดเวรอัตโนมัติแล้วก็ต้องตัด session เครื่องกลางด้วย
+    for (const guardId of finishedGuards) await this.endSharedSessions(guardId);
     return closed;
   }
 

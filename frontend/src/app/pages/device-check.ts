@@ -37,7 +37,7 @@ import { PushStatus } from '../shared/push-status';
             {{ i18n.t({ th: 'ความแม่น', en: 'Accuracy' }) }} {{ g.accuracy }} m ·
             {{ g.verdict === 'good' ? i18n.t({ th: 'ดี', en: 'Good' }) : g.verdict === 'ok' ? i18n.t({ th: 'พอใช้', en: 'OK' }) : i18n.t({ th: 'อ่อน — ออกที่โล่งแล้วลองใหม่', en: 'Weak — move to open sky and try again' }) }}
           </p>
-          <p class="muted small m-0!">{{ i18n.t({ th: 'พิกัด', en: 'Coordinates' }) }} {{ g.lat.toFixed(5) }}, {{ g.lng.toFixed(5) }}</p>
+          <p class="muted small m-0! easy-hide">{{ i18n.t({ th: 'พิกัด', en: 'Coordinates' }) }} {{ g.lat.toFixed(5) }}, {{ g.lng.toFixed(5) }}</p>
         } @else if (gpsError()) {
           <p class="danger-text small m-0!">{{ i18n.t({ th: 'อ่านตำแหน่งไม่ได้ — เปิดตำแหน่ง (Location) ให้เว็บนี้', en: 'Could not read location — turn on location for this site' }) }}</p>
         }

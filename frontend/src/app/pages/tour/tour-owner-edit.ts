@@ -4,7 +4,7 @@ import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { Session } from '../../core/session';
 import { fmtTime, fmtWhen } from '../../core/time';
-import { TourApi, type InstallGrant, type TourGuardList, type TourManagerList, type TourNotifySettings, type TourQrSheet, type TourSharedDevices, type TourSiteDetail as TourSiteDetailData } from '../../core/tour-api';
+import { TourApi, type InstallGrant, type TourDispute, type TourGuardList, type TourManagerList, type TourNotifySettings, type TourQrSheet, type TourSharedDevices, type TourSiteDetail as TourSiteDetailData } from '../../core/tour-api';
 import { PageHeader } from '../../shared/page-header';
 import { screenUrl } from '../../screens/registry';
 import { LoadingRows, LoadError } from '../../shared/state-view';
@@ -554,6 +554,27 @@ export class TourSiteQr implements OnInit {
               <p class="small">{{ i18n.t({ th: 'ตรวจแล้ว', en: 'Done' }) }} {{ r.done }}/{{ r.total }}@if (r.missed.length) { · {{ i18n.t({ th: 'พลาด', en: 'Missed' }) }} {{ r.missed.length }} }</p>
               @if (r.missed.length) { <p class="muted small">{{ r.missed[0].name }}@if (r.missed.length > 1) { +{{ r.missed.length - 1 }} }</p> }
               <p class="muted small">{{ r.guards_on_shift.length ? i18n.t({ th: 'ยาม', en: 'Guards' }) + ': ' + r.guards_on_shift.join(', ') : i18n.t({ th: 'ไม่มียามเข้าเวร', en: 'No guard was on shift' }) }}</p>
+              @if (r.missed.length) {
+                @if (r.disputes?.length) {
+                  @for (d of r.disputes; track d.id) {
+                    <div class="info-box mt-2">
+                      <p class="small m-0!">
+                        <strong>{{ disputeStatus(d.status) }}</strong> · {{ d.disputed_by_name }} · {{ when(d.created_at) }}
+                      </p>
+                      <p class="muted small m-0!">{{ d.reason }}</p>
+                      @if (d.resolution_note) { <p class="muted small m-0!">{{ i18n.t({ th: 'ผลตัดสิน', en: 'Decision' }) }}: {{ d.resolution_note }}</p> }
+                      @if (d.status === 'open') {
+                        <div class="flex gap-2 mt-2">
+                          <button class="btn small" (click)="resolveDispute(d, 'accepted')">{{ i18n.t({ th: 'รับคำโต้แย้ง', en: 'Accept' }) }}</button>
+                          <button class="btn secondary small danger-text" (click)="resolveDispute(d, 'rejected')">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+                        </div>
+                      }
+                    </div>
+                  }
+                } @else {
+                  <button class="btn secondary small mt-2" (click)="dispute(r)">{{ i18n.t({ th: 'โต้แย้งจุดพลาด', en: 'Dispute missed points' }) }}</button>
+                }
+              }
             } @else {
               <strong>{{ r.checkpoint_name ?? '—' }} · {{ r.guard_name ?? '' }}</strong>
               <p class="small">{{ resultText(r) }} · {{ when(r.at) }} @if (r.anomaly_flag) { <span class="chip danger-text">{{ i18n.t({ th: 'ผิดปกติ', en: 'Unusual' }) }}</span> }</p>
@@ -609,6 +630,43 @@ export class TourSiteLog implements OnInit {
   protected async resolve(id: string): Promise<void> {
     await this.api.resolveIssue(id);
     await this.load(true);
+  }
+
+  /** D-41 · โต้แย้งจุดพลาด (เจ้าของ/ผู้ดูแล) — เหตุผล 5–1000 ตัวอักษร */
+  protected async dispute(r: any): Promise<void> {
+    const reason = prompt(this.i18n.t({ th: 'เหตุผลที่โต้แย้ง (อย่างน้อย 5 ตัวอักษร)', en: 'Reason for the dispute (at least 5 characters)' }));
+    if (!reason || reason.trim().length < 5) return;
+    try {
+      await this.api.disputeRound(String(r.id), reason.trim());
+      await this.load(true);
+    } catch {
+      // เงียบ — ปุ่มจะยังอยู่ให้ลองใหม่; error ที่สำคัญ (ปิดรับ/ซ้ำ) แสดงผ่าน API interceptor
+    }
+  }
+
+  /** เจ้าของตัดสินคำโต้แย้ง — บันทึกเหตุผลผลตัดสิน */
+  protected async resolveDispute(d: TourDispute, status: 'accepted' | 'rejected'): Promise<void> {
+    const note = prompt(
+      status === 'accepted'
+        ? this.i18n.t({ th: 'หมายเหตุการรับคำโต้แย้ง (ไม่บังคับ)', en: 'Acceptance note (optional)' })
+        : this.i18n.t({ th: 'เหตุผลที่ปฏิเสธ', en: 'Reason for rejection' }),
+    );
+    if (note === null) return;
+    try {
+      await this.api.resolveDispute(d.id, status, note.trim() || undefined);
+      await this.load(true);
+    } catch {
+      // เงียบ — รายการจะยังแสดงสถานะเดิม
+    }
+  }
+
+  protected disputeStatus(status: TourDispute['status']): string {
+    const map: Record<TourDispute['status'], Tr> = {
+      open: { th: 'รอตัดสิน', en: 'Waiting' },
+      accepted: { th: 'รับคำโต้แย้ง (ยืนยันว่าเดินจริง)', en: 'Accepted (walked confirmed)' },
+      rejected: { th: 'ปฏิเสธคำโต้แย้ง', en: 'Rejected' },
+    };
+    return this.i18n.t(map[status]);
   }
   protected time(iso: string): string {
     return fmtTime(iso);

@@ -198,7 +198,7 @@ export class MeService {
     if (!u) throw new Error(`user ${userId} not found`);
     const access = await this.access.load(userId, db);
     const termsUpdateRequired = await this.terms.needsAcceptance(db, userId);
-    const hasTourRole = access.roles.has('site_owner') || access.roles.has('guard');
+    const hasTourRole = access.roles.has('site_owner') || access.roles.has('guard') || access.roles.has('tour_manager');
     const termsTourRequired = hasTourRole ? await this.terms.needsAcceptance(db, userId, 'tour') : false;
     const { rows: tourReq } = await db.query<{ status: Me['tour_request_status'] }>(
       `SELECT status FROM app.tour_owner_request_tb WHERE user_id = $1 ORDER BY created_date DESC LIMIT 1`,

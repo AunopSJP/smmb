@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AdminApi } from '../core/admin-api';
 import { I18n, type Tr } from '../core/i18n';
@@ -10,6 +10,7 @@ import { DisplaySettings, type Theme } from '../core/display-settings';
 import { TabBar } from '../shared/tab-bar';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { screenUrl } from '../screens/registry';
+import { ApiConfig } from '../core/api-config';
 import { Session } from '../core/session';
 import { SosBanner } from '../shared/sos-banner';
 import { initialOf } from '../core/admin-log-text';
@@ -124,11 +125,16 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
  */
 @Component({
   selector: 'app-area-shell',
-  imports: [RouterOutlet, RouterLink, TabBar, ToastHost, ConfirmDialog, SosBanner, AdminShell],
+  imports: [RouterOutlet, TabBar, ToastHost, ConfirmDialog, SosBanner, AdminShell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="frame" [class.admin-layout]="isAdmin" [class.auth-layout]="frameArea() === 'auth'" [attr.data-area]="frameArea()">
       <button type="button" class="skip-link" (click)="skipToMain()">{{ i18n.t({ th: 'ข้ามไปเนื้อหา', en: 'Skip to content' }) }}</button>
+      @if (apiConfig.staging()) {
+        <div class="staging-banner" role="status">
+          {{ i18n.t({ th: 'ระบบทดสอบ — ข้อมูลไม่ใช่ข้อมูลจริง', en: 'Test system — not real data' }) }}
+        </div>
+      }
       @if (area === 'officer' || area === 'head') {
         <app-sos-banner [head]="area === 'head'" />
       }
@@ -181,6 +187,19 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
       padding-block-start: env(safe-area-inset-top);
       padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
       background: var(--bg);
+    }
+    /* D-31: แถบระบบทดสอบ — ต้องอ่านชัดทั้งธีมสว่าง/มืด และไม่ทับ safe area */
+    .staging-banner {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 90;
+      padding: 6px 12px;
+      text-align: center;
+      font-size: var(--fs-xs);
+      font-weight: var(--fw-strong);
+      color: #1f1f1f;
+      background: #f2c94c;
+      border-block-end: 1px solid rgba(0, 0, 0, 0.15);
     }
     .side {
       display: none;
@@ -475,6 +494,7 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
 })
 export class AreaShell {
   protected readonly i18n = inject(I18n);
+  protected readonly apiConfig = inject(ApiConfig);
   private readonly route = inject(ActivatedRoute);
   protected readonly area = this.route.snapshot.data['area'] as Area;
   /** แอดมิน/หัวหน้ามีตารางและรายการเยอะ → กว้างกว่าบทบาทอื่น */
