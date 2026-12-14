@@ -1,5 +1,5 @@
 import { expect, request, test } from '@playwright/test';
-import { API, adminApi } from './helpers/stack';
+import { API, adminApi, newPhone } from './helpers/stack';
 
 const OWNER = { phone: '0812345678', password: 'demo1234' };
 const FREE2 = 'free2';
@@ -89,4 +89,47 @@ test('แอดมินเห็นสลิปใน D14 และอนุม
   await page.getByRole('button', { name: 'อนุมัติ' }).first().click();
   await expect(page.getByText('อนุมัติและเปลี่ยนแพ็กแล้ว')).toBeVisible();
   await expect(page.getByText('ไม่มีสลิปรอตรวจ')).toBeVisible();
+});
+
+/** D14: ปฏิเสธสลิปพร้อมเหตุผล → คิวหายและคำขอเป็น rejected */
+test('D14: แอดมินปฏิเสธสลิปพร้อมเหตุผลได้', async ({ page }) => {
+  const admin = await adminApi();
+  await admin.patch('/api/v1/admin/plans/plus', {
+    data: { is_self_serve: true, price_amount: 199, billing_period: 'month', features: { history_days: 365, family_members: 5 } },
+  });
+  await admin.put('/api/v1/admin/settings/payment-info', {
+    data: { bank: 'Test Bank', account_no: '123-4-56789-0', account_name: 'SMMB' },
+  });
+  await admin.dispose();
+
+  const name = 'เจ้าของ สลิป C4b';
+  const ctx = await request.newContext({ baseURL: API });
+  const terms = (await (await ctx.get('/api/v1/terms/current')).json()).version as string;
+  const signup = await ctx.post('/api/v1/auth/signup/owner', {
+    data: { name, phone: newPhone(), password: 'pass1234', house_no: '8/8', terms_version: terms },
+  });
+  expect(signup.ok()).toBeTruthy();
+  const created = (await (await ctx.post('/api/v1/me/plan-requests', { data: { plan_code: 'plus' } })).json()) as {
+    request: { id: string };
+  };
+  const slip = await ctx.post(`/api/v1/me/plan-requests/${created.request.id}/slip`, {
+    headers: { 'Content-Type': 'image/jpeg' },
+    data: jpeg(),
+  });
+  expect(slip.ok()).toBeTruthy();
+  await ctx.dispose();
+
+  await login(page, '0800000001', 'demo1234');
+  await page.goto('/admin/plans');
+  const row = page.locator('.row').filter({ hasText: name });
+  await expect(row).toBeVisible();
+  page.once('dialog', (d) => void d.accept('สลิปไม่ชัด'));
+  await row.getByRole('button', { name: 'ปฏิเสธ' }).click();
+  await expect(page.getByText('ปฏิเสธคำขอแล้ว')).toBeVisible();
+  await expect(page.locator('.row').filter({ hasText: name })).toHaveCount(0);
+
+  const check = await adminApi();
+  const rejected = (await (await check.get('/api/v1/admin/plan-requests?status=rejected')).json()) as { id: string }[];
+  expect(rejected.some((r) => r.id === created.request.id)).toBe(true);
+  await check.dispose();
 });

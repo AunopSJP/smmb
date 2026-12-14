@@ -20,7 +20,7 @@ export const PLAN_STATUS: Record<PlanStatus, { label: Tr; tone: '' | 'ok' | 'war
 
 const PLAN_ERROR: Record<PlanError, Tr> = {
   PLAN_INACTIVE: { th: 'แพ็กนี้ปิดให้เลือกแล้ว', en: 'This plan is no longer offered' },
-  NOT_OWNER: { th: 'แพ็กเกจมีเฉพาะบัญชีเจ้าของบ้าน', en: 'Only homeowner accounts have plans' },
+  NOT_OWNER: { th: 'บัญชีนี้ไม่มีบทบาทของผลิตภัณฑ์นั้น', en: 'This account does not have the role for that product' },
   CODE_TAKEN: { th: 'รหัสแพ็กนี้มีแล้ว', en: 'This plan code already exists' },
   CODE_INVALID: { th: 'รหัสใช้ a–z, 0–9, _ ขึ้นต้นด้วยตัวอักษร (2–31 ตัว)', en: 'Code: a–z, 0–9, _ starting with a letter (2–31 chars)' },
   NAME_REQUIRED: { th: 'ใส่ชื่อทั้งไทยและอังกฤษ', en: 'Enter both Thai and English names' },
@@ -42,11 +42,21 @@ function todayInBangkok(): string {
         <strong class="flex-1">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</strong>
         <span class="chip" [class.ok]="st().tone === 'ok'" [class.warn]="st().tone === 'warn'" [class.danger]="st().tone === 'danger'">{{ i18n.t(st().label) }}</span>
       </div>
+      <div class="segmented" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="product() === 'box'" [class.on]="product() === 'box'" (click)="switchProduct('box')">{{ i18n.t({ th: 'แพ็กตู้', en: 'Mailbox' }) }}</button>
+        <button type="button" role="tab" [attr.aria-selected]="product() === 'tour'" [class.on]="product() === 'tour'" (click)="switchProduct('tour')">{{ i18n.t({ th: 'แพ็กจุดตรวจ', en: 'Guard tour' }) }}</button>
+      </div>
       @if (current(); as c) {
         <p>
           <strong>{{ planName(c.plan_code) }}</strong> · {{ i18n.t({ th: 'ตั้งแต่ ', en: 'since ' }) }}{{ date(c.starts_at) }}
           <br /><span class="muted small">{{ c.ends_at ? i18n.t({ th: 'ใช้ได้ถึง ', en: 'until ' }) + date(c.ends_at) : i18n.t({ th: 'ไม่มีวันหมดอายุ', en: 'No end date' }) }}</span>
         </p>
+      } @else {
+        <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีแพ็กของผลิตภัณฑ์นี้', en: 'No plan for this product yet' }) }}</p>
+      }
+
+      @if (product() === 'tour' && current() && current()!.plan_code !== 'tour_free') {
+        <button type="button" class="btn secondary danger-text easy-hide" [disabled]="saving()" (click)="revokePro()">{{ i18n.t({ th: 'ถอน Pro · กลับแพ็กฟรี', en: 'Remove Pro · back to free' }) }}</button>
       }
 
       @if (editing()) {
@@ -67,7 +77,7 @@ function todayInBangkok(): string {
         @if (error(); as e) {
           <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
         }
-        <p class="muted small">{{ i18n.t({ th: 'เริ่มใช้วันนี้ · แพ็กเดิมปิดวันนี้และเก็บไว้ในประวัติ', en: 'Starts today · the old plan ends today and stays in the history' }) }}</p>
+        <p class="muted small">{{ i18n.t({ th: 'เริ่มใช้วันนี้ · แพ็กเดิมของผลิตภัณฑ์นี้ปิดวันนี้และเก็บไว้ในประวัติ', en: 'Starts today · the old plan for this product ends today and stays in the history' }) }}</p>
         <div class="two grid grid-cols-[1fr_1fr] gap-2.5">
           <button type="button" class="btn secondary" [disabled]="saving()" (click)="editing.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
           <button type="button" class="btn" [disabled]="saving()" (click)="save()">{{ i18n.t({ th: saving() ? 'กำลังบันทึก…' : 'บันทึก', en: saving() ? 'Saving…' : 'Save' }) }}</button>
@@ -77,9 +87,9 @@ function todayInBangkok(): string {
       }
 
       <details class="easy-hide">
-        <summary class="cursor-pointer font-strong min-h-11">{{ i18n.t({ th: 'ประวัติแพ็กเกจ', en: 'Plan history' }) }} ({{ history().length }})</summary>
+        <summary class="cursor-pointer font-strong min-h-11">{{ i18n.t({ th: 'ประวัติแพ็กเกจ', en: 'Plan history' }) }} ({{ productHistory().length }})</summary>
         <ul class="history list-none mt-2 mx-0 mb-0 p-0 flex flex-col gap-2">
-          @for (h of history(); track $index) {
+          @for (h of productHistory(); track $index) {
             <li>
               <strong>{{ planName(h.plan_code) }}</strong> · {{ date(h.starts_at) }} – {{ h.ends_at ? date(h.ends_at) : i18n.t({ th: 'ปัจจุบัน', en: 'now' }) }}
               <span class="muted small block">{{ i18n.t({ th: 'โดย ', en: 'by ' }) }}{{ h.set_by ?? i18n.t({ th: 'ระบบ', en: 'System' }) }}{{ h.note ? ' · ' + h.note : '' }}</span>
@@ -87,7 +97,7 @@ function todayInBangkok(): string {
           }
         </ul>
       </details>
-      <p class="muted small">{{ i18n.t({ th: 'SOS และการตรวจตู้ใช้ได้เสมอ ไม่ขึ้นกับแพ็กเกจ', en: 'SOS and inspections always work, whatever the plan' }) }}</p>
+      <p class="muted small">{{ product() === 'tour' ? i18n.t({ th: 'การสแกน/ปิดรอบ/แจ้งเตือนไม่ขึ้นกับแพ็ก · แพ็กจำกัดแค่ความลึกของการดูผล', en: 'Scanning, rounds and alerts never depend on the plan — plans only limit reporting depth' }) : i18n.t({ th: 'SOS และการตรวจตู้ใช้ได้เสมอ ไม่ขึ้นกับแพ็กเกจ', en: 'SOS and inspections always work, whatever the plan' }) }}</p>
     </section>
   `,
 })
@@ -99,18 +109,21 @@ export class UserPlan {
 
   protected readonly plans = signal<AdminPlan[]>([]);
   protected readonly history = signal<AdminUserPlan[]>([]);
+  /** ผลิตภัณฑ์ที่กำลังดู — แพ็กต่อผลิตภัณฑ์ (D-05) */
+  protected readonly product = signal<'box' | 'tour'>('box');
+  protected readonly productHistory = computed(() => this.history().filter((row) => row.product === this.product()));
   protected readonly current = computed(() => {
     const today = todayInBangkok();
-    return this.history().find((row) => row.starts_at <= today && (row.ends_at === null || today <= row.ends_at));
+    return this.productHistory().find((row) => row.starts_at <= today && (row.ends_at === null || today <= row.ends_at));
   });
   protected readonly st = computed(() => {
     const current = this.current();
-    if (!current) return PLAN_STATUS[this.history().length ? 'expired' : 'none'];
+    if (!current) return PLAN_STATUS[this.productHistory().length ? 'expired' : 'none'];
     if (!current.ends_at) return PLAN_STATUS.active;
     const remaining = (Date.parse(`${current.ends_at}T00:00:00Z`) - Date.parse(`${todayInBangkok()}T00:00:00Z`)) / 86_400_000;
     return PLAN_STATUS[remaining <= 7 ? 'expiring' : 'active'];
   });
-  protected readonly activePlans = computed(() => this.plans().filter((plan) => plan.is_active));
+  protected readonly activePlans = computed(() => this.plans().filter((plan) => plan.is_active && plan.product === this.product()));
   protected readonly editing = signal(false);
   protected readonly code = signal('free');
   protected readonly ends = signal('');
@@ -157,11 +170,36 @@ export class UserPlan {
   }
 
   protected edit(): void {
-    this.code.set(this.current()?.plan_code ?? 'free');
+    this.code.set(this.current()?.plan_code ?? (this.product() === 'tour' ? 'tour_free' : 'free'));
     this.ends.set('');
     this.note.set('');
     this.error.set(null);
     this.editing.set(true);
+  }
+
+  protected switchProduct(product: 'box' | 'tour'): void {
+    this.product.set(product);
+    this.editing.set(false);
+    this.error.set(null);
+  }
+
+  /** ถอน Pro → กลับแพ็กฟรีของผลิตภัณฑ์นั้น (F3) */
+  protected async revokePro(): Promise<void> {
+    if (this.saving()) return;
+    if (!confirm(this.i18n.t({ th: 'ถอนแพ็ก Pro แล้วกลับเป็นแพ็กฟรี?', en: 'Remove Pro and return to the free plan?' }))) return;
+    this.saving.set(true);
+    this.error.set(null);
+    try {
+      this.history.set(
+        await this.api.setUserPlan(this.userId(), { plan_code: this.product() === 'tour' ? 'tour_free' : 'free', note: 'revoke Pro' }),
+      );
+      this.editing.set(false);
+      this.toast.show({ th: 'ถอน Pro แล้ว — กลับเป็นแพ็กฟรี', en: 'Pro removed — back on the free plan' });
+    } catch {
+      this.toast.show({ th: 'ถอน Pro ไม่สำเร็จ — โหลดใหม่แล้วลองอีกครั้ง', en: 'Could not remove Pro — reload and try again' });
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected async save(): Promise<void> {

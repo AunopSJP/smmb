@@ -5,24 +5,31 @@ import { AppError } from '../common/http-exception.filter.js';
 import { randomCode } from '../common/codes.js';
 import type { Env } from '../config/env.js';
 import { PG_POOL } from '../db/db.module.js';
-import { isPgError, PG_UNIQUE_VIOLATION, withTx } from '../db/tx.js';
+import { isPgError, PG_UNIQUE_VIOLATION, withTx, type Db } from '../db/tx.js';
 import { currentRound, localDayStart, nextRound, roundsForDay, type RoundWindow } from './rounds.js';
 import {
   iso,
   qrUrl,
   roundJson,
+  routeScheduleJson,
   scheduleJson,
   scheduleOf,
+  isTrialActive,
   type CheckpointJson,
   type CheckpointRow,
   type IssueJson,
   type OwnerScanJson,
   type QrRow,
   type RoundJson,
+  type RouteJson,
+  type RouteRow,
   type SiteJson,
   type SiteRow,
 } from './tour.types.js';
-import { CreateCheckpointDto, CreateSiteDto, LogsQuery, UpdateCheckpointDto, UpdateSiteDto } from './tour.dto.js';
+import { CreateCheckpointDto, CreateRouteDto, CreateSiteDto, LogsQuery, UpdateCheckpointDto, UpdateRouteDto, UpdateSiteDto } from './tour.dto.js';
+import { ensureDefaultRoute } from './tour-routes.js';
+import { TourShiftService } from './tour-shift.service.js';
+import { TourPlanService } from './tour-plan.service.js';
 import { distanceM } from './judge.js';
 
 /** เพดานจุดต่อสถานที่ (✅ 2026-12-11) */
@@ -36,6 +43,8 @@ export class TourService {
   constructor(
     @Inject(PG_POOL) private readonly pool: pg.Pool,
     config: ConfigService<Env, true>,
+    private readonly shifts: TourShiftService,
+    private readonly plans: TourPlanService,
   ) {
     this.baseUrl = config.get('PUBLIC_BASE_URL', { infer: true });
   }
@@ -59,7 +68,56 @@ export class TourService {
     return { site: await this.siteJson(s, now, true), checkpoints: await this.checkpointsFor(s, now) };
   }
 
+  // ── ผู้ดูแลสถานที่ (D-34 · R1-E6 · อ่านอย่างเดียว) ─────────────────────────
+
+  async managedSites(managerId: string): Promise<SiteJson[]> {
+    const { rows } = await this.pool.query<SiteRow>(
+      `SELECT s.* FROM app.tour_site_tb s
+       JOIN app.tour_site_manager_tb m ON m.tour_site_id = s.tour_site_id
+       WHERE m.manager_user_id = $1 AND m.status = 'active' AND s.deleted_date IS NULL
+       ORDER BY s.created_date DESC`,
+      [managerId],
+    );
+    const now = new Date();
+    const out: SiteJson[] = [];
+    for (const s of rows) out.push(await this.siteJson(s, now, false));
+    return out;
+  }
+
+  async managedSite(managerId: string, siteId: string): Promise<{ site: SiteJson; checkpoints: CheckpointJson[] }> {
+    const s = await this.managerSite(managerId, siteId);
+    const now = new Date();
+    return { site: await this.siteJson(s, now, true), checkpoints: await this.checkpointsFor(s, now) };
+  }
+
+  /** เริ่ม/จบช่วงลองใช้ (D-33) — days = 0 คือเปิดใช้งานจริง · ownerId ไม่ส่ง = แอดมิน */
+  async setTrial(ownerId: string | undefined, siteId: string, days: number): Promise<{ trial_until: string | null }> {
+    const { rows } = await this.pool.query<{ tour_site_id: string }>(
+      ownerId
+        ? `SELECT tour_site_id FROM app.tour_site_tb WHERE tour_site_id = $1 AND owner_user_id = $2 AND deleted_date IS NULL`
+        : `SELECT tour_site_id FROM app.tour_site_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
+      ownerId ? [siteId, ownerId] : [siteId],
+    );
+    if (!rows[0]) throw new NotFoundException();
+    const daysClamped = Math.min(Math.max(Math.trunc(days), 0), 30);
+    const until = daysClamped === 0 ? null : new Date(Date.now() + daysClamped * 86_400_000);
+    await this.pool.query(`UPDATE app.tour_site_tb SET trial_until = $2 WHERE tour_site_id = $1`, [siteId, until]);
+    return { trial_until: iso(until) };
+  }
+
+  private async managerSite(managerId: string, siteId: string): Promise<SiteRow> {
+    const { rows } = await this.pool.query<SiteRow>(
+      `SELECT s.* FROM app.tour_site_tb s
+       JOIN app.tour_site_manager_tb m ON m.tour_site_id = s.tour_site_id
+       WHERE s.tour_site_id = $1 AND m.manager_user_id = $2 AND m.status = 'active' AND s.deleted_date IS NULL`,
+      [siteId, managerId],
+    );
+    if (!rows[0]) throw new NotFoundException();
+    return rows[0];
+  }
+
   async createSite(ownerId: string, dto: CreateSiteDto): Promise<{ id: string }> {
+    await this.plans.assertCanAddSite(ownerId);
     const { rows: count } = await this.pool.query<{ n: string }>(
       `SELECT count(*) AS n FROM app.tour_site_tb WHERE owner_user_id = $1 AND deleted_date IS NULL`,
       [ownerId],
@@ -72,12 +130,21 @@ export class TourService {
     const to = dto.to ?? '24:00';
     this.assertRange(from, to, everyMin);
 
-    const { rows } = await this.pool.query<{ tour_site_id: string }>(
-      `INSERT INTO app.tour_site_tb
-         (owner_user_id, name, center_lat, center_lng, radius_m, round_days, round_every_min, round_from, round_to)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING tour_site_id`,
-      [ownerId, dto.name.trim(), dto.lat, dto.lng, dto.radius_m ?? 150, days, everyMin, from, to],
-    );
+    const { rows } = await withTx(this.pool, async (db) => {
+      const ins = await db.query<{ tour_site_id: string }>(
+        `INSERT INTO app.tour_site_tb
+           (owner_user_id, name, center_lat, center_lng, radius_m, round_days, round_every_min, round_from, round_to)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING tour_site_id`,
+        [ownerId, dto.name.trim(), dto.lat, dto.lng, dto.radius_m ?? 150, days, everyMin, from, to],
+      );
+      // สถานที่ใหม่ได้เส้นทาง "ทุกจุด" อัตโนมัติ (D-17a)
+      await db.query(
+        `INSERT INTO app.tour_route_tb (tour_site_id, name, round_days, round_every_min, round_from, round_to, is_default)
+         VALUES ($1, 'ทุกจุด', $2, $3, $4, $5, true)`,
+        [ins.rows[0].tour_site_id, days, everyMin, from, to],
+      );
+      return ins;
+    });
     return { id: rows[0].tour_site_id };
   }
 
@@ -104,14 +171,25 @@ export class TourService {
     const scheduleChanged =
       days.join(',') !== s.round_days.join(',') || everyMin !== s.round_every_min || from !== s.round_from || to !== s.round_to;
 
-    await this.pool.query(
-      `UPDATE app.tour_site_tb SET
-         name = COALESCE($2, name), center_lat = $3, center_lng = $4, radius_m = $5,
-         round_days = $6, round_every_min = $7, round_from = $8, round_to = $9,
-         schedule_changed_date = CASE WHEN $10 THEN now() ELSE schedule_changed_date END
-       WHERE tour_site_id = $1`,
-      [siteId, dto.name?.trim() ?? null, lat, lng, radius, days, everyMin, from, to, scheduleChanged],
-    );
+    await withTx(this.pool, async (db) => {
+      await db.query(
+        `UPDATE app.tour_site_tb SET
+           name = COALESCE($2, name), center_lat = $3, center_lng = $4, radius_m = $5,
+           round_days = $6, round_every_min = $7, round_from = $8, round_to = $9,
+           schedule_changed_date = CASE WHEN $10 THEN now() ELSE schedule_changed_date END
+         WHERE tour_site_id = $1`,
+        [siteId, dto.name?.trim() ?? null, lat, lng, radius, days, everyMin, from, to, scheduleChanged],
+      );
+      // ตารางรอบระดับสถานที่ = เส้นทาง "ทุกจุด" → อัปเดตให้ตรงกันเสมอ (D-17a ยังไม่มีหน้าจอหลายเส้นทาง)
+      const route = await ensureDefaultRoute(db, s);
+      await db.query(
+        `UPDATE app.tour_route_tb SET
+           round_days = $2, round_every_min = $3, round_from = $4, round_to = $5,
+           schedule_changed_date = CASE WHEN $6 THEN now() ELSE schedule_changed_date END
+         WHERE tour_route_id = $1`,
+        [route.tour_route_id, days, everyMin, from, to, scheduleChanged],
+      );
+    });
     return { ok: true };
   }
 
@@ -125,6 +203,7 @@ export class TourService {
         [siteId],
       );
       await db.query(`UPDATE app.tour_checkpoint_tb SET deleted_date = now() WHERE tour_site_id = $1 AND deleted_date IS NULL`, [siteId]);
+      await db.query(`UPDATE app.tour_route_tb SET deleted_date = now() WHERE tour_site_id = $1 AND deleted_date IS NULL`, [siteId]);
       await db.query(`DELETE FROM app.tour_site_guard_tb WHERE tour_site_id = $1`, [siteId]);
       await db.query(`UPDATE app.tour_site_tb SET deleted_date = now() WHERE tour_site_id = $1`, [siteId]);
     });
@@ -135,6 +214,7 @@ export class TourService {
 
   async addCheckpoint(ownerId: string, siteId: string, dto: CreateCheckpointDto): Promise<{ id: string }> {
     const s = await this.ownerSite(ownerId, siteId);
+    await this.plans.assertCanAddCheckpoint(ownerId, siteId);
     await this.assertCheckpointInside(s, dto.lat, dto.lng);
     const { rows: count } = await this.pool.query<{ n: string }>(
       `SELECT count(*) AS n FROM app.tour_checkpoint_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
@@ -143,12 +223,23 @@ export class TourService {
     if (Number(count[0].n) >= CHECKPOINT_LIMIT) {
       throw new AppError(HttpStatus.CONFLICT, 'CHECKPOINT_LIMIT', `a site can have at most ${CHECKPOINT_LIMIT} checkpoints`);
     }
-    const { rows } = await this.pool.query<{ tour_checkpoint_id: string }>(
-      `INSERT INTO app.tour_checkpoint_tb (tour_site_id, name, note, lat, lng, radius_m)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING tour_checkpoint_id`,
-      [siteId, dto.name.trim(), dto.note?.trim() || null, dto.lat, dto.lng, dto.radius_m ?? null],
-    );
-    await this.createQr(rows[0].tour_checkpoint_id);
+    const { rows } = await withTx(this.pool, async (db) => {
+      const ins = await db.query<{ tour_checkpoint_id: string }>(
+        `INSERT INTO app.tour_checkpoint_tb (tour_site_id, name, note, lat, lng, radius_m, is_indoor)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING tour_checkpoint_id`,
+        [siteId, dto.name.trim(), dto.note?.trim() || null, dto.lat, dto.lng, dto.radius_m ?? null, dto.is_indoor === true],
+      );
+      const checkpointId = ins.rows[0].tour_checkpoint_id;
+      // จุดใหม่เข้าเส้นทางหลักเอง (D-17a)
+      const route = await ensureDefaultRoute(db, s);
+      await db.query(
+        `INSERT INTO app.tour_route_checkpoint_tb (tour_route_id, tour_checkpoint_id) VALUES ($1,$2)
+         ON CONFLICT DO NOTHING`,
+        [route.tour_route_id, checkpointId],
+      );
+      return ins;
+    });
+    await this.createQr(rows[0].tour_checkpoint_id, s.tour_site_id);
     return { id: rows[0].tour_checkpoint_id };
   }
 
@@ -174,9 +265,18 @@ export class TourService {
     await this.pool.query(
       `UPDATE app.tour_checkpoint_tb
        SET name = COALESCE($2, name), note = CASE WHEN $3::boolean THEN $4 ELSE note END,
-           lat = $5, lng = $6, radius_m = $7
+           lat = $5, lng = $6, radius_m = $7, is_indoor = COALESCE($8::boolean, is_indoor)
        WHERE tour_checkpoint_id = $1`,
-      [checkpointId, dto.name?.trim() ?? null, Object.prototype.hasOwnProperty.call(dto, 'note'), dto.note?.trim() || null, lat, lng, radius],
+      [
+        checkpointId,
+        dto.name?.trim() ?? null,
+        Object.prototype.hasOwnProperty.call(dto, 'note'),
+        dto.note?.trim() || null,
+        lat,
+        lng,
+        radius,
+        dto.is_indoor ?? null,
+      ],
     );
     return { ok: true };
   }
@@ -196,6 +296,81 @@ export class TourService {
         [checkpointId],
       );
       await db.query(`UPDATE app.tour_checkpoint_tb SET deleted_date = now() WHERE tour_checkpoint_id = $1`, [checkpointId]);
+    });
+    return { ok: true };
+  }
+
+  // ── เส้นทางตรวจ (D-17) ────────────────────────────────────────────────────
+
+  async listRoutes(ownerId: string, siteId: string): Promise<{ data: RouteJson[] }> {
+    const s = await this.ownerSite(ownerId, siteId);
+    return { data: await this.routesFor(s) };
+  }
+
+  async createRoute(ownerId: string, siteId: string, dto: CreateRouteDto): Promise<{ id: string }> {
+    const s = await this.ownerSite(ownerId, siteId);
+    await this.plans.assertCanAddRoute(ownerId, s.tour_site_id);
+    const days = this.validDays(dto.days ?? [0, 1, 2, 3, 4, 5, 6]);
+    const everyMin = this.everyMin(dto.every_h ?? 2);
+    const from = dto.from ?? '00:00';
+    const to = dto.to ?? '24:00';
+    this.assertRange(from, to, everyMin);
+    const pointIds = await this.routeCheckpoints(s.tour_site_id, dto.checkpoint_ids);
+    const id = await withTx(this.pool, async (db) => {
+      const ins = await db.query<{ tour_route_id: string }>(
+        `INSERT INTO app.tour_route_tb
+           (tour_site_id, name, round_days, round_every_min, round_from, round_to, is_default)
+         VALUES ($1,$2,$3,$4,$5,$6,false) RETURNING tour_route_id`,
+        [s.tour_site_id, dto.name.trim(), days, everyMin, from, to],
+      );
+      await this.setRouteCheckpoints(db, ins.rows[0].tour_route_id, pointIds);
+      return ins.rows[0].tour_route_id;
+    });
+    return { id };
+  }
+
+  async updateRoute(ownerId: string, routeId: string, dto: UpdateRouteDto): Promise<{ ok: true }> {
+    const r = await this.ownerRoute(ownerId, routeId);
+    const days = dto.days ? this.validDays(dto.days) : r.round_days;
+    const everyMin = dto.every_h !== undefined ? this.everyMin(dto.every_h) : r.round_every_min;
+    const from = dto.from ?? r.round_from;
+    const to = dto.to ?? r.round_to;
+    this.assertRange(from, to, everyMin);
+    const scheduleChanged =
+      days.join(',') !== r.round_days.join(',') ||
+      everyMin !== r.round_every_min ||
+      from !== r.round_from ||
+      to !== r.round_to;
+    const pointIds = dto.checkpoint_ids !== undefined ? await this.routeCheckpoints(r.tour_site_id, dto.checkpoint_ids) : null;
+    await withTx(this.pool, async (db) => {
+      await db.query(
+        `UPDATE app.tour_route_tb SET
+           name = COALESCE($2, name), round_days = $3, round_every_min = $4, round_from = $5, round_to = $6,
+           schedule_changed_date = CASE WHEN $7 THEN now() ELSE schedule_changed_date END
+         WHERE tour_route_id = $1`,
+        [routeId, dto.name?.trim() ?? null, days, everyMin, from, to, scheduleChanged],
+      );
+      if (pointIds) await this.setRouteCheckpoints(db, routeId, pointIds);
+      if (r.is_default) {
+        // default route = ตารางรอบของสถานที่: คงคอลัมน์เดิมให้ตรงกัน (หน้าจอเดิม/งานปิดรอบยังใช้ได้)
+        await db.query(
+          `UPDATE app.tour_site_tb SET
+             round_days = $2, round_every_min = $3, round_from = $4, round_to = $5,
+             schedule_changed_date = CASE WHEN $6 THEN now() ELSE schedule_changed_date END
+           WHERE tour_site_id = $1`,
+          [r.tour_site_id, days, everyMin, from, to, scheduleChanged],
+        );
+      }
+    });
+    return { ok: true };
+  }
+
+  async deleteRoute(ownerId: string, routeId: string): Promise<{ ok: true }> {
+    const r = await this.ownerRoute(ownerId, routeId);
+    if (r.is_default) throw new AppError(HttpStatus.CONFLICT, 'ROUTE_DEFAULT_REQUIRED', 'the default route cannot be deleted');
+    await withTx(this.pool, async (db) => {
+      await db.query(`UPDATE app.tour_route_tb SET deleted_date = now() WHERE tour_route_id = $1`, [routeId]);
+      await db.query(`DELETE FROM app.tour_route_checkpoint_tb WHERE tour_route_id = $1`, [routeId]);
     });
     return { ok: true };
   }
@@ -223,15 +398,15 @@ export class TourService {
   }
 
   async reissueCheckpoint(ownerId: string, checkpointId: string): Promise<{ url: string; print_code: string }> {
-    const { rows } = await this.pool.query<{ tour_checkpoint_id: string }>(
-      `SELECT c.tour_checkpoint_id FROM app.tour_checkpoint_tb c
+    const { rows } = await this.pool.query<{ tour_checkpoint_id: string; tour_site_id: string }>(
+      `SELECT c.tour_checkpoint_id, c.tour_site_id FROM app.tour_checkpoint_tb c
        JOIN app.tour_site_tb s ON s.tour_site_id = c.tour_site_id
        WHERE c.tour_checkpoint_id = $1 AND c.deleted_date IS NULL AND s.owner_user_id = $2 AND s.deleted_date IS NULL`,
       [checkpointId, ownerId],
     );
     if (!rows[0]) throw new NotFoundException();
     await this.revokeQr(checkpointId);
-    const qr = await this.createQr(checkpointId);
+    const qr = await this.createQr(checkpointId, rows[0].tour_site_id);
     return { url: qrUrl(this.baseUrl, qr.token), print_code: `${qr.print_code.slice(0, 3)}-${qr.print_code.slice(3)}` };
   }
 
@@ -243,7 +418,7 @@ export class TourService {
     );
     for (const c of rows) {
       await this.revokeQr(c.tour_checkpoint_id);
-      await this.createQr(c.tour_checkpoint_id);
+      await this.createQr(c.tour_checkpoint_id, siteId);
     }
     return { count: rows.length };
   }
@@ -252,23 +427,43 @@ export class TourService {
 
   async logs(ownerId: string, siteId: string, q: LogsQuery) {
     const s = await this.ownerSite(ownerId, siteId);
+    return this.logsForSite(s, q);
+  }
+
+  /** ผู้ดูแลสถานที่ (D-34) — อ่านได้อย่างเดียว ขอบเขตกรองใน SQL */
+  async managedLogs(managerId: string, siteId: string, q: LogsQuery) {
+    const s = await this.managerSite(managerId, siteId);
+    return this.logsForSite(s, q);
+  }
+
+  private async logsForSite(s: SiteRow, q: LogsQuery) {
     const now = new Date();
+    const historyDays = await this.plans.historyDays(s.owner_user_id);
     if (q.tab === 'rounds') {
       const { rows, total } = await this.page(
-        `SELECT r.* FROM app.tour_round_tb r WHERE r.tour_site_id = $1 ORDER BY r.round_start_date DESC`,
-        [siteId],
+        `SELECT r.*, rt.name AS route_name FROM app.tour_round_tb r
+         LEFT JOIN app.tour_route_tb rt ON rt.tour_route_id = r.tour_route_id
+         WHERE r.tour_site_id = $1 AND r.round_start_date >= now() - make_interval(days => $2)
+         ORDER BY r.round_start_date DESC, r.tour_round_id DESC`,
+        [s.tour_site_id, historyDays],
         q,
       );
       const ids = [...new Set(rows.flatMap((r) => r.missed_checkpoint_ids))];
-      const names = await this.checkpointNames(siteId, ids);
+      const names = await this.checkpointNames(s.tour_site_id, ids);
+      const shiftNames = await Promise.all(
+        rows.map((r) => this.shifts.namesOnShift(s.tour_site_id, new Date(r.round_start_date), new Date(r.round_end_date))),
+      );
       return {
-        data: rows.map<RoundJson>((r) => ({
+        data: rows.map<RoundJson>((r, i) => ({
           id: String(r.tour_round_id),
+          route_id: r.tour_route_id,
+          route_name: r.route_name ?? null,
           start_at: iso(r.round_start_date)!,
           end_at: iso(r.round_end_date)!,
           total: r.total,
           done: r.done,
           missed: r.missed_checkpoint_ids.map((id: string) => ({ id, name: names.get(id) ?? '' })),
+          guards_on_shift: shiftNames[i] ?? [],
         })),
         page: q.page,
         per_page: q.per_page,
@@ -281,8 +476,9 @@ export class TourService {
          FROM app.tour_scan_log_tb l
          LEFT JOIN app.tour_checkpoint_tb c ON c.tour_checkpoint_id = l.tour_checkpoint_id
          JOIN app.user_tb u ON u.user_id = l.user_id
-         WHERE l.tour_site_id = $1 ORDER BY l.created_date DESC`,
-        [siteId],
+         WHERE l.tour_site_id = $1 AND l.created_date >= now() - make_interval(days => $2)
+         ORDER BY l.created_date DESC`,
+        [s.tour_site_id, historyDays],
         q,
       );
       return {
@@ -291,6 +487,7 @@ export class TourService {
           at: iso(r.created_date)!,
           method: r.method,
           result: r.result,
+          anomaly_flag: r.anomaly_flag,
           reason: r.reason,
           checkpoint_name: r.checkpoint_name ?? null,
           guard_name: r.guard_name,
@@ -308,8 +505,9 @@ export class TourService {
        FROM app.tour_issue_tb i
        JOIN app.tour_checkpoint_tb c ON c.tour_checkpoint_id = i.tour_checkpoint_id
        JOIN app.user_tb u ON u.user_id = i.user_id
-       WHERE i.tour_site_id = $1 ORDER BY (i.status = 'open') DESC, i.created_date DESC`,
-      [siteId],
+       WHERE i.tour_site_id = $1 AND i.created_date >= now() - make_interval(days => $2)
+       ORDER BY (i.status = 'open') DESC, i.created_date DESC`,
+      [s.tour_site_id, historyDays],
       q,
     );
     return {
@@ -404,6 +602,10 @@ export class TourService {
       center: { lat: s.center_lat, lng: s.center_lng },
       radius_m: s.radius_m,
       schedule: scheduleJson(s),
+      shared_device: s.shared_device === true,
+      trial_until: iso(s.trial_until),
+      trial_active: isTrialActive(s.trial_until, now),
+      routes: await this.routesFor(s),
       progress,
       current_round: roundJson(current),
       next_round: roundJson(next),
@@ -426,10 +628,10 @@ export class TourService {
   private async progress(s: SiteRow, round: RoundWindow): Promise<{ done: number; total: number }> {
     const { rows } = await this.pool.query<{ done: string; total: string }>(
       `SELECT count(DISTINCT c.tour_checkpoint_id) AS total,
-              count(DISTINCT l.tour_checkpoint_id) FILTER (WHERE l.result = 'pass') AS done
+              count(DISTINCT l.tour_checkpoint_id) FILTER (WHERE l.result IN ('pass', 'pass_no_gps')) AS done
        FROM app.tour_checkpoint_tb c
        LEFT JOIN app.tour_scan_log_tb l ON l.tour_checkpoint_id = c.tour_checkpoint_id
-         AND l.result = 'pass' AND l.created_date >= $2 AND l.created_date < $3
+         AND l.result IN ('pass', 'pass_no_gps') AND l.created_date >= $2 AND l.created_date < $3
        WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL`,
       [s.tour_site_id, round.start, round.end],
     );
@@ -450,10 +652,10 @@ export class TourService {
     >(
       `SELECT c.*,
          EXISTS (SELECT 1 FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id
-                 AND l.result = 'pass' AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
-         (SELECT max(l.created_date) FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result = 'pass') AS last_scan,
+                 AND l.result IN ('pass', 'pass_no_gps') AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
+         (SELECT max(l.created_date) FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result IN ('pass', 'pass_no_gps')) AS last_scan,
          (SELECT u.display_name FROM app.tour_scan_log_tb l JOIN app.user_tb u ON u.user_id = l.user_id
-          WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result = 'pass' ORDER BY l.created_date DESC LIMIT 1) AS last_guard,
+          WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result IN ('pass', 'pass_no_gps') ORDER BY l.created_date DESC LIMIT 1) AS last_guard,
          EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue,
          EXISTS (SELECT 1 FROM app.tour_qr_code_tb q WHERE q.tour_checkpoint_id = c.tour_checkpoint_id AND q.status = 'active') AS qr_active,
          (SELECT q.print_code FROM app.tour_qr_code_tb q WHERE q.tour_checkpoint_id = c.tour_checkpoint_id AND q.status = 'active' LIMIT 1) AS qr_print_code
@@ -468,6 +670,8 @@ export class TourService {
       lat: r.lat,
       lng: r.lng,
       radius_m: r.radius_m,
+      is_indoor: r.is_indoor,
+      install_accuracy_m: r.install_accuracy_m ?? null,
       status: r.done ? 'done' : r.has_issue ? 'issue' : 'todo',
       last_scan_at: iso(r.last_scan),
       last_guard_name: r.last_guard,
@@ -476,13 +680,81 @@ export class TourService {
     }));
   }
 
-  private async createQr(checkpointId: string): Promise<QrRow> {
+  private async ownerRoute(ownerId: string, routeId: string): Promise<RouteRow> {
+    const { rows } = await this.pool.query<RouteRow>(
+      `SELECT r.* FROM app.tour_route_tb r
+       JOIN app.tour_site_tb s ON s.tour_site_id = r.tour_site_id
+       WHERE r.tour_route_id = $1 AND r.deleted_date IS NULL AND s.owner_user_id = $2 AND s.deleted_date IS NULL`,
+      [routeId, ownerId],
+    );
+    if (!rows[0]) throw new NotFoundException();
+    return rows[0];
+  }
+
+  /** ตรวจว่าจุดทุกจุดอยู่ในสถานที่นี้ (ไม่ส่ง = ทุกจุดที่ยังใช้งาน) */
+  private async routeCheckpoints(siteId: string, ids?: string[]): Promise<string[]> {
+    let wanted: string[];
+    if (ids) {
+      wanted = [...new Set(ids)];
+      if (!wanted.length) return [];
+      const { rows } = await this.pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM app.tour_checkpoint_tb
+         WHERE tour_checkpoint_id = ANY($1::uuid[]) AND tour_site_id = $2 AND deleted_date IS NULL`,
+        [wanted, siteId],
+      );
+      if (rows[0].n !== wanted.length) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'ROUTE_POINT_INVALID', 'some checkpoints do not belong to this site');
+      }
+      return wanted;
+    }
+    const { rows } = await this.pool.query<{ tour_checkpoint_id: string }>(
+      `SELECT tour_checkpoint_id FROM app.tour_checkpoint_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
+      [siteId],
+    );
+    return rows.map((r) => r.tour_checkpoint_id);
+  }
+
+  private async setRouteCheckpoints(db: Db, routeId: string, ids: string[]): Promise<void> {
+    await db.query(`DELETE FROM app.tour_route_checkpoint_tb WHERE tour_route_id = $1`, [routeId]);
+    if (ids.length) {
+      await db.query(
+        `INSERT INTO app.tour_route_checkpoint_tb (tour_route_id, tour_checkpoint_id)
+         SELECT $1, unnest($2::uuid[]) ON CONFLICT DO NOTHING`,
+        [routeId, ids],
+      );
+    }
+  }
+
+  private async routesFor(site: SiteRow): Promise<RouteJson[]> {
+    const { rows } = await this.pool.query<
+      RouteRow & { checkpoint_count: number; checkpoint_ids: string[] | null }
+    >(
+      `SELECT r.*, count(rc.tour_checkpoint_id)::int AS checkpoint_count,
+              array_remove(array_agg(rc.tour_checkpoint_id), NULL::uuid) AS checkpoint_ids
+       FROM app.tour_route_tb r
+       LEFT JOIN app.tour_route_checkpoint_tb rc ON rc.tour_route_id = r.tour_route_id
+       WHERE r.tour_site_id = $1 AND r.deleted_date IS NULL
+       GROUP BY r.tour_route_id
+       ORDER BY r.is_default DESC, r.created_date`,
+      [site.tour_site_id],
+    );
+    return rows.map((r) => ({
+      id: r.tour_route_id,
+      name: r.name,
+      is_default: r.is_default,
+      schedule: routeScheduleJson(r),
+      checkpoint_count: r.checkpoint_count,
+      checkpoint_ids: r.checkpoint_ids ?? [],
+    }));
+  }
+
+  private async createQr(checkpointId: string, siteId: string): Promise<QrRow> {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const { rows } = await this.pool.query<QrRow>(
-          `INSERT INTO app.tour_qr_code_tb (tour_checkpoint_id, token, print_code)
-           VALUES ($1,$2,$3) RETURNING *`,
-          [checkpointId, randomCode(16), randomCode(6)],
+          `INSERT INTO app.tour_qr_code_tb (tour_checkpoint_id, tour_site_id, token, print_code)
+           VALUES ($1,$2,$3,$4) RETURNING *`,
+          [checkpointId, siteId, randomCode(16), randomCode(6)],
         );
         return rows[0];
       } catch (err) {

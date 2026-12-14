@@ -1,0 +1,40 @@
+<!--area:common|หน้าร่วม|หน้าที่ทุกบทบาทใช้ร่วมกัน: ตั้งค่าแจ้งเตือน · การแสดงผล · ข้อมูลของฉัน · หน้า error-->
+
+<phone code="/settings/notifications" name="ตั้งค่าการแจ้งเตือน" nav="ตั้งค่า|การแจ้งเตือน">
+  <div class="card" style="padding:16px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">เครื่องนี้</b><span class="chip ok"><span class="dot"></span>เปิดอยู่</span></div><span style="font-size:14px;color:var(--muted)">Chrome บน Android</span><div style="display:flex;gap:8px"><button class="btn btn-ghost" style="height:40px;flex:1">ส่งทดสอบ</button><button class="btn btn-ghost" style="height:40px;flex:1">{i:volume}ทดสอบเสียง SOS</button></div></div>
+  <div class="m-section">รับแจ้งเรื่อง</div>
+  <div class="group"><div class="row"><span class="grow">เจ้าหน้าที่มาตรวจ</span><button class="toggle" aria-checked="true"></button></div><div class="row"><span class="grow">มีของมาส่ง</span><button class="toggle" aria-checked="true"></button></div><div class="row"><span class="grow">SOS และตู้มีปัญหา<span class="sub">ปิดไม่ได้</span></span><button class="toggle" aria-checked="true" style="opacity:.4"></button></div></div>
+  <button class="link-btn">ตรวจแจ้งเตือน (ละเอียด)</button>
+</phone>
+
+<phone code="/settings/display" name="การแสดงผล" nav="ตั้งค่า|การแสดงผล">
+  <div class="m-section" style="margin-top:8px">ธีม</div>
+  <div class="segfull"><button>สว่าง</button><button>มืด</button><button class="on">ตามเครื่อง</button></div>
+  <div class="m-section">ขนาดตัวอักษร</div>
+  <div class="segfull"><button>ปกติ</button><button class="on">ใหญ่</button><button>ใหญ่มาก</button></div>
+  <p class="m-foot">จำกัดตามขนาดจอ: มือถือใหญ่สุด 1.35 เท่า</p>
+  <div class="m-section">แบบการใช้งาน</div>
+  <div class="segfull"><button>ใช้งานง่าย</button><button class="on">ปกติ</button></div>
+  <div class="m-section">ภาษา</div>
+  <div class="segfull"><button class="on">ไทย</button><button>English</button></div>
+</phone>
+
+<phone code="/settings/my-data" name="ข้อมูลของฉัน" nav="ตั้งค่า|ข้อมูลของฉัน">
+  <div class="m-section" style="margin-top:4px">เครื่องที่เข้าสู่ระบบ</div>
+  <div class="group"><div class="row"><span class="ico">{i:smartphone}</span><span class="grow">Android · Chrome<span class="sub">เครื่องนี้ · วันนี้</span></span></div><div class="row"><span class="ico">{i:monitor}</span><span class="grow">Windows · Edge<span class="sub">3 วันก่อน</span></span><span style="color:var(--bad);font-size:15px">ออก</span></div></div>
+  <div class="m-section">ข้อมูลส่วนบุคคล</div>
+  <div class="group"><div class="row"><span class="ico">{i:download}</span><span class="grow">ส่งออกข้อมูลของฉัน<span class="sub">ไฟล์ JSON</span></span>{chev}</div><div class="row" style="color:var(--bad)"><span class="ico">{i:trash}</span><span class="grow">ขอลบบัญชี</span>{chev}</div></div>
+  <p class="m-foot">ระบบแสดงว่าอะไรลบได้ อะไรต้องเก็บไว้ ก่อนให้ยืนยัน</p>
+</phone>
+
+<phone code="/error/offline" name="ไม่มีอินเทอร์เน็ต" full>
+  <div class="full plain"><div class="grow"></div><div class="big-ico tone">{i:wifi-off}</div><h2>ไม่มีอินเทอร์เน็ต</h2><p class="muted">แอปนี้ต้องต่อเน็ตทุกครั้ง ไม่บันทึกไว้ส่งทีหลัง</p><div class="grow"></div><button class="btn btn-primary big-btn">{i:refresh}ลองอีกครั้ง</button></div>
+</phone>
+
+<phone code="/error/session" name="หมดเวลาเข้าสู่ระบบ" full>
+  <div class="full plain"><div class="grow"></div><div class="big-ico tone">{i:lock}</div><h2>เข้าสู่ระบบอีกครั้ง</h2><p class="muted">ออกจากระบบอัตโนมัติ หรือถูกออกจากเครื่องอื่น</p><div class="grow"></div><button class="btn btn-primary big-btn">เข้าสู่ระบบ</button></div>
+</phone>
+
+<phone code="/error/not-found" name="ไม่พบหน้า" full>
+  <div class="full plain"><div class="grow"></div><div class="big-ico tone">{i:search}</div><h2>ไม่พบหน้านี้</h2><p class="muted">หน้าอาจถูกย้าย หรือคุณไม่มีสิทธิ์เห็น</p><div class="grow"></div><button class="btn btn-primary big-btn">กลับหน้าหลัก</button></div>
+</phone>

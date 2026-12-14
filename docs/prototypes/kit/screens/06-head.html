@@ -1,0 +1,132 @@
+<!--area:head|หัวหน้า|L* · รอแอดมินอนุมัติ · ภาพรวมทีม · โซน + เวลาตรวจ · สมาชิก · Log · มือถือใช้แท็บลอย จอคอมใช้กรอบ Cairn-->
+
+<phone code="L02" name="รอแอดมินอนุมัติ" full>
+  <div class="full plain"><div class="big-ico tone">{i:clock}</div><h2>ส่งคำขอสมัครหน่วยงานแล้ว</h2><p class="muted">ผู้ดูแลระบบจะตรวจและโทรยืนยันภายใน 1–2 วันทำการ</p><div class="group"><div class="row"><span class="grow">หน่วยงาน<span class="sub">สภ.ลำลูกกา</span></span></div><div class="row"><span class="grow">ส่งเมื่อ<span class="sub">11 ธ.ค. 10:20</span></span></div></div><div class="grow"></div><button class="btn btn-ghost big-btn">{i:phone-call}ติดต่อผู้ดูแลระบบ</button></div>
+</phone>
+
+<phone code="L02-b" name="รอแอดมินอนุมัติ" st="ไม่อนุมัติ" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:x}</div><h2>คำขอไม่ผ่านการอนุมัติ</h2><div class="notice">{i:info}<span><b>เหตุผล:</b> ข้อมูลหน่วยงานไม่ครบ กรุณาแนบเลขทะเบียน</span></div><div class="grow"></div><button class="btn btn-primary big-btn">แก้ไขแล้วส่งใหม่</button><button class="link-btn">ติดต่อผู้ดูแลระบบ</button></div>
+</phone>
+
+<phone code="L03" name="อนุมัติแล้ว · แชร์รหัสกลุ่ม" full>
+  <div class="full plain"><div class="big-ico tone-ok">{i:check}</div><h2>หน่วยงานพร้อมใช้งาน</h2><p class="muted">ส่งรหัสกลุ่มให้ลูกทีมใช้สมัคร</p><div class="card" style="padding:20px;text-align:center"><span class="mono" style="font-size:32px;font-weight:600;letter-spacing:.12em">LLK-7Q4M</span></div><div style="display:flex;gap:8px"><button class="btn btn-ghost big-btn" style="flex:1">{i:copy}คัดลอก</button><button class="btn btn-ghost big-btn" style="flex:1">{i:share}แชร์</button></div><div class="grow"></div><button class="btn btn-primary big-btn">ไปหน้าภาพรวม</button></div>
+</phone>
+
+<phone code="L04" name="ภาพรวมทีมวันนี้" t="ภาพรวม" tabs="head:0">
+  <div class="eyebrow">สภ.ลำลูกกา · หัวหน้า</div>
+  <h2 class="large-title">ภาพรวมวันนี้</h2>
+  <div class="segfull"><button class="on">โซนของฉัน</button><button>ทุกโซน</button></div>
+  <div class="card hero-m" style="margin-top:12px"><div class="top"><span class="chip now">{i:clock}ช่วงตรวจ 21:00–21:30</span></div><h2>ตรวจแล้ว <span class="num">26</span> จาก <span class="num">40</span> หลัง</h2><div class="bar acc"><i style="width:65%"></i></div><div class="meta"><span>เจ้าหน้าที่ออกตรวจ 5 คน</span><span>เหลือ 18 นาที</span></div></div>
+  <div class="kpi-strip" style="margin-top:12px"><div><span class="k-label">SOS เปิดอยู่</span><span class="k-val">0</span></div><div><span class="k-label">ตู้ไม่ออนไลน์</span><span class="k-val" style="color:var(--bad)">3</span></div></div>
+  <div class="m-section">ตามโซน</div>
+  <div class="group"><div class="row"><span class="grow">โซน A<span class="sub">ธนา, วิชัย</span></span><span class="val num">8/10</span></div><div class="row"><span class="grow">โซน B<span class="sub">สมศักดิ์</span></span><span class="val num">6/12</span></div><div class="row"><span class="grow">โซน C<span class="sub">ปรีชา, อนันต์</span></span><span class="val num">12/18</span></div></div>
+</phone>
+
+<phone code="L05" name="สมาชิก" tabs="head:2">
+  <h2 class="large-title" style="margin-top:8px">สมาชิก</h2>
+  <div class="segfull"><button class="on">ใช้งาน 8</button><button>รออนุมัติ 2</button><button>ปิดสิทธิ์ 1</button></div>
+  <div class="m-section">รออนุมัติ</div>
+  <div class="group"><div class="row"><span class="avatar" style="width:36px;height:36px">อน</span><span class="grow">ส.ต.ท. อนันต์<span class="sub">ผบ.หมู่ · สมัคร 2 ชม. ก่อน</span></span><button class="btn btn-primary">อนุมัติ</button></div></div>
+  <div class="m-section">ใช้งาน</div>
+  <div class="group">
+    <div class="row"><span class="avatar" style="width:36px;height:36px">สม</span><span class="grow">พ.ต.ท. สมศักดิ์ (คุณ)<span class="sub">หัวหน้า</span></span></div>
+    <div class="row"><span class="avatar" style="width:36px;height:36px">ธน</span><span class="grow">ส.ต.ต. ธนา<span class="sub">โซน A · เข้าล่าสุดวันนี้</span></span>{chev}</div>
+    <div class="row"><span class="avatar" style="width:36px;height:36px">วช</span><span class="grow">ด.ต. วิชัย<span class="sub">โซน A · เครื่องใหม่เมื่อวาน</span></span>{chev}</div>
+  </div>
+</phone>
+
+<phone code="L05-b" name="จัดการสมาชิก" nav="สมาชิก|ส.ต.ต. ธนา">
+  <div style="display:grid;justify-items:center;gap:6px;margin:8px 0 16px"><span class="avatar" style="width:72px;height:72px;font-size:24px">ธน</span><b style="font-size:20px">ส.ต.ต. ธนา ใจดี</b><span style="color:var(--muted);font-size:14px">ผบ.หมู่ · เลขประจำตัว 41022</span></div>
+  <div class="group"><div class="row"><span class="grow">โซน</span><span class="val">A</span>{chev}</div><div class="row"><span class="grow">ตรวจสัปดาห์นี้</span><span class="val">48 หลัง</span></div><div class="row"><span class="grow">เป็นหัวหน้า</span><button class="toggle" aria-checked="false"></button></div></div>
+  <div class="group" style="margin-top:16px"><div class="row"><span class="ico">{i:key}</span><span class="grow">รีเซ็ตรหัสผ่าน</span>{chev}</div><div class="row" style="color:var(--bad)"><span class="ico">{i:lock}</span><span class="grow">ปิดสิทธิ์ในหน่วยงาน</span></div></div>
+</phone>
+
+<phone code="L06" name="โซน" tabs="head:1">
+  <h2 class="large-title" style="margin-top:8px">โซน</h2>
+  <div class="segfull"><button class="on">โซนของฉัน</button><button>ทุกโซน</button></div>
+  <div class="group" style="margin-top:12px">
+    <div class="row"><span class="grow">โซน A · หมู่บ้านลำลูกกาวิลล์<span class="sub">10 หลัง · 2 คน · 13:00, 21:00, 23:00</span></span>{chev}</div>
+    <div class="row"><span class="grow">โซน B · ซอยวัดลาดสวาย<span class="sub">12 หลัง · 1 คน · 21:00</span></span>{chev}</div>
+    <div class="row"><span class="grow">โซน C · ตลาดคลองสี่<span class="sub">18 หลัง · 2 คน · <span style="color:var(--warn)">รอเจ้าของยืนยัน 2</span></span></span>{chev}</div>
+  </div>
+  <button class="btn btn-ghost" style="margin-top:12px;width:100%;height:44px">{i:plus}สร้างโซน</button>
+</phone>
+
+<phone code="L07" name="แก้โซน" nav="โซน|โซน A|บันทึก">
+  <div class="form">
+    <div class="fld"><span class="fl">ชื่อโซน</span><div class="inp">หมู่บ้านลำลูกกาวิลล์</div></div>
+    <div class="fld"><span class="fl">พื้นที่</span><div class="inp">ลาดสวาย · ลำลูกกา · ปทุมธานี</div></div>
+  </div>
+  <div class="m-section">เวลาตรวจ <span style="float:right">ช่วงละไม่เกิน 30 นาที · สูงสุด 4 ช่วง</span></div>
+  <div class="group"><div class="row"><span class="grow num">13:00 – 13:30</span>{i:trash}</div><div class="row"><span class="grow num">21:00 – 21:30</span>{i:trash}</div><div class="row"><span class="grow num">23:00 – 23:30</span>{i:trash}</div><div class="row" style="color:var(--muted)">{i:plus}<span class="grow">เพิ่มช่วง</span></div></div>
+  <div class="m-section">บ้านและเจ้าหน้าที่</div>
+  <div class="group"><div class="row"><span class="ico">{i:home}</span><span class="grow">บ้าน<span class="sub">10 หลัง · รอเจ้าของยืนยัน 1</span></span>{chev}</div><div class="row"><span class="ico">{i:users}</span><span class="grow">เจ้าหน้าที่<span class="sub">ธนา, วิชัย</span></span>{chev}</div></div>
+</phone>
+
+<phone code="L07-b" name="เพิ่มบ้าน" nav="โซน A|เพิ่มบ้าน|เสร็จ">
+  <div class="inp ph">{i:search}ค้นบ้านเลขที่</div>
+  <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="chip now">ในพื้นที่โซน</span><span class="chip">ยังไม่มีใครดูแล</span><span class="chip">ตู้ออนไลน์</span></div>
+  <div class="group" style="margin-top:12px">
+    <div class="row"><span class="check"><span class="box on">{i:check}</span></span><span class="house-badge">110/62</span><span class="grow">ยังไม่มีใครดูแล</span></div>
+    <div class="row"><span class="check"><span class="box"></span></span><span class="house-badge">110/63</span><span class="grow">ดูแลโดย รปภ.หมู่บ้าน</span></div>
+    <div class="row"><span class="house-badge">110/64</span><span class="grow">รอเจ้าของบ้านยืนยัน</span><span class="chip warn">รอ</span></div>
+  </div>
+  <p class="m-foot">เจ้าของบ้านต้องกดยืนยันก่อน บ้านจึงเข้าโซน</p>
+</phone>
+
+<phone code="L07-c" name="เพิ่มเจ้าหน้าที่" nav="โซน A|เจ้าหน้าที่|เสร็จ">
+  <div class="group" style="margin-top:4px">
+    <div class="row"><span class="check"><span class="box on">{i:check}</span></span><span class="grow">ส.ต.ต. ธนา<span class="sub">โซน A</span></span></div>
+    <div class="row"><span class="check"><span class="box on">{i:check}</span></span><span class="grow">ด.ต. วิชัย<span class="sub">โซน A</span></span></div>
+    <div class="row"><span class="check"><span class="box"></span></span><span class="grow">ส.ต.ท. ปรีชา<span class="sub">โซน C</span></span></div>
+  </div>
+</phone>
+
+<phone code="L08" name="Log การตรวจ" nav="ตั้งค่า|Log การตรวจ">
+  <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip now">วันนี้</span><span class="chip">ทุกโซน</span><span class="chip">ไม่ผ่านเท่านั้น</span></div>
+  <div class="m-section">21:00–21:30</div>
+  <div class="group">
+    <div class="row">{done}<span class="grow">110/57 · ธนา<span class="sub">ผ่าน ครั้งที่ 1</span></span><span class="val num">21:19</span></div>
+    <div class="row">{miss}<span class="grow">110/72 · ธนา<span class="sub">ไม่อยู่ในโซน</span></span><span class="val num">21:08</span></div>
+    <div class="row"><span class="ico" style="color:var(--bad)">{i:wifi-off}</span><span class="grow">110/61<span class="sub">ตู้ไม่ตอบ</span></span><span class="val num">21:05</span></div>
+  </div>
+</phone>
+
+<phone code="L09" name="แจ้งเตือน" nav="ภาพรวม|แจ้งเตือน">
+  <div class="group" style="margin-top:4px">
+    <div class="row"><span class="ico">{i:users}</span><span class="grow"><b style="font-weight:600">อนันต์ขอเข้าหน่วยงาน</b><span class="sub">2 ชม. ก่อน</span></span>{chev}</div>
+    <div class="row"><span class="ico">{i:smartphone}</span><span class="grow">วิชัยเข้าจากเครื่องใหม่<span class="sub">เมื่อวาน 20:12</span></span></div>
+    <div class="row"><span class="ico" style="color:var(--bad)">{i:wifi-off}</span><span class="grow">ตู้ 3 หลังไม่ออนไลน์ในช่วงตรวจ<span class="sub">21:03</span></span></div>
+    <div class="row"><span class="ico">{i:home}</span><span class="grow">เจ้าของ 110/62 ยืนยันเข้าโซน A<span class="sub">เมื่อวาน</span></span></div>
+  </div>
+</phone>
+
+<phone code="L10" name="ข้อมูลหน่วยงาน" nav="ตั้งค่า|ข้อมูลหน่วยงาน|บันทึก">
+  <div class="form">
+    <div class="fld"><span class="fl">ชื่อหน่วยงาน</span><div class="inp">สภ.ลำลูกกา</div></div>
+    <div class="fld"><span class="fl">ประเภท</span><div class="segfull"><button class="on">ตำรวจ</button><button>รปภ.</button><button>นิติบุคคล</button></div></div>
+    <div class="fld"><span class="fl">ช่องทางติดต่อ</span><div class="inp">02-xxx-1191</div></div>
+    <div class="fld"><span class="fl">หมุดหน่วยงาน</span><div class="mapbox"><svg class="fakemap" data-h="160" data-home></svg></div><span class="fh">เจ้าของบ้านเห็นหมุดนี้ในหน้า "หน่วยงานใกล้บ้าน"</span></div>
+  </div>
+</phone>
+
+<phone code="L11" name="ตั้งค่า" tabs="head:3">
+  <h2 class="large-title" style="margin-top:8px">ตั้งค่า</h2>
+  <div class="group"><div class="row"><span class="ico">{i:building}</span><span class="grow">ข้อมูลหน่วยงาน</span>{chev}</div><div class="row"><span class="ico">{i:key}</span><span class="grow">รหัสกลุ่ม<span class="sub mono">LLK-7Q4M</span></span>{chev}</div><div class="row"><span class="ico">{i:list}</span><span class="grow">Log การตรวจ</span>{chev}</div><div class="row"><span class="ico">{i:bell}</span><span class="grow">แจ้งเตือน</span>{chev}</div></div>
+  <div class="m-section">ส่วนตัว</div>
+  <div class="group"><div class="row"><span class="ico">{i:monitor}</span><span class="grow">แบบการใช้งาน</span>{chev}</div><div class="row"><span class="ico">{i:user}</span><span class="grow">บัญชีของฉัน</span>{chev}</div></div>
+  <div class="group" style="margin-top:24px"><div class="row danger">ออกจากระบบ</div></div>
+</phone>
+
+<cdesk code="L04" name="ภาพรวมทีมวันนี้" st="จอคอม">
+  <div class="ph"><div><h1>ภาพรวมวันนี้</h1><p>11 ธ.ค. · ช่วงตรวจ 21:00–21:30 · เหลือ 18 นาที</p></div><div class="seg"><button aria-pressed="true">โซนของฉัน</button><button aria-pressed="false">ทุกโซน</button></div></div>
+  <div class="kpi-d"><div><div class="top"><span class="ic">{i:home}</span>ตรวจแล้ววันนี้</div><div class="mid"><b>26<small style="font-size:14px;color:var(--muted)"> / 40</small></b></div><div class="bot"><span class="delta good">{i:up}8%</span>เทียบเมื่อวาน</div></div><div><div class="top"><span class="ic">{i:siren}</span>SOS เปิดอยู่</div><div class="mid"><b>0</b></div><div class="bot">รับเฉลี่ย 38 วิ (7 วัน)</div></div><div><div class="top"><span class="ic">{i:wifi-off}</span>ตู้ไม่ออนไลน์</div><div class="mid"><b style="color:var(--bad)">3</b></div><div class="bot">โซน B 2 · โซน C 1</div></div><div><div class="top"><span class="ic">{i:users}</span>ออกตรวจ</div><div class="mid"><b>5<small style="font-size:14px;color:var(--muted)"> / 8</small></b></div><div class="bot">รออนุมัติ 2 คน</div></div></div>
+  <div class="card"><div class="tabs"><button class="on">ทั้งหมด <span class="cnt">40</span></button><button>ยังไม่ตรวจ <span class="cnt">14</span></button><button>ไม่ออนไลน์ <span class="cnt">3</span></button></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>บ้าน</th><th>โซน</th><th>สถานะ</th><th>ผู้ตรวจ</th><th class="r">เวลา</th></tr></thead><tbody>
+      <tr><td><span class="mono">110/55</span></td><td>A</td><td><span class="chip ok">ผ่าน</span></td><td>ธนา</td><td class="r">21:14</td></tr>
+      <tr><td><span class="mono">110/57</span></td><td>A</td><td><span class="chip ok">ผ่าน</span></td><td>ธนา</td><td class="r">21:19</td></tr>
+      <tr><td><span class="mono">110/61</span></td><td>A</td><td><span class="chip bad">ไม่ออนไลน์</span></td><td>—</td><td class="r">—</td></tr>
+      <tr><td><span class="mono">23/4</span></td><td>B</td><td><span class="chip">ยังไม่ตรวจ</span></td><td>—</td><td class="r">—</td></tr>
+    </tbody></table></div>
+    <div class="pager"><span>1–4 จาก 40</span><div class="pg"><button class="on">1</button><button>2</button><button>3</button></div></div></div>
+</cdesk>

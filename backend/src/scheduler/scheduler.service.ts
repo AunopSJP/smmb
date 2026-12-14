@@ -9,6 +9,8 @@ import { DELETE_RECOVERY_DAYS } from '../auth/my-data.service.js';
 import { withTx } from '../db/tx.js';
 import { NotificationService } from '../push/notification.service.js';
 import { TourRoundService } from '../tour/tour-round.service.js';
+import { TourDigestService } from '../tour/tour-digest.service.js';
+import { TourShiftService } from '../tour/tour-shift.service.js';
 import { PlanService } from '../plan/plan.service.js';
 
 const TICK_MS = 60_000;
@@ -31,6 +33,8 @@ const SECURITY_LOG_KEEP = '90 days';
 const REPORT_KEEP = '90 days';
 const NOTIFICATION_KEEP = '365 days';
 const DEVICE_KEEP = '365 days';
+/** error ฝั่งผู้ใช้/5xx เก็บ 30 วันนับจากครั้งล่าสุด (D-30 · R1-A4) */
+const CLIENT_ERROR_KEEP = '30 days';
 
 const bangkokDay = (d: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok' }).format(d);
 const bangkokHour = (d: Date): number => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', hour12: false }).format(d));
@@ -53,6 +57,8 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     private readonly configs: BoxConfigService,
     private readonly notifications: NotificationService,
     private readonly tourRounds: TourRoundService,
+    private readonly shifts: TourShiftService,
+    private readonly digest: TourDigestService,
     private readonly plans: PlanService,
   ) {}
 
@@ -73,6 +79,8 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
     try {
       await this.safely('offline', () => this.watchOffline(now));
       await this.safely('tour-rounds', () => this.tourRounds.closeRounds(now));
+      await this.safely('shift-close', () => this.shifts.autoClose(now));
+      await this.safely('tour-digest', () => this.digest.run(now));
       if (now.getTime() - this.lastHourly >= 3600_000) {
         this.lastHourly = now.getTime();
         await this.safely('silent', () => this.watchSilent(now));
@@ -309,6 +317,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
       total += await run(`DELETE FROM app.box_auth_log_tb WHERE created_date < now() - $1::interval`, [SECURITY_LOG_KEEP]);
       total += await run(`DELETE FROM app.box_report_tb WHERE created_date < now() - $1::interval`, [REPORT_KEEP]);
       total += await run(`DELETE FROM app.user_device_tb WHERE last_seen_date < now() - $1::interval`, [DEVICE_KEEP]);
+      total += await run(`DELETE FROM app.client_error_tb WHERE last_date < now() - $1::interval`, [CLIENT_ERROR_KEEP]);
       await client.query('COMMIT');
       return total;
     } catch (err) {

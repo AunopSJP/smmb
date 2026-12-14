@@ -161,6 +161,7 @@ const BUILT: Record<string, Loader> = {
   P07: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteGuards),
   P08: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteSettings),
   P09: () => import('./pages/tour/tour-owner-edit').then((m) => m.TourSiteNotifications),
+  P10: () => import('./pages/tour/digest').then((m) => m.TourDigestPage),
   G01: () => import('./pages/guard/guard').then((m) => m.GuardHome),
   G02: () => import('./pages/guard/guard').then((m) => m.GuardScan),
   G03: () => import('./pages/guard/guard').then((m) => m.GuardResult),
@@ -168,6 +169,9 @@ const BUILT: Record<string, Loader> = {
   G05: () => import('./pages/guard/guard').then((m) => m.GuardIssue),
   G06: () => import('./pages/guard/guard').then((m) => m.GuardInvites),
   G07: () => import('./pages/guard/guard').then((m) => m.GuardSettings),
+  M01: () => import('./pages/tour/manager').then((m) => m.ManagerHome),
+  M02: () => import('./pages/tour/manager').then((m) => m.ManagerSite),
+  M03: () => import('./pages/tour/digest').then((m) => m.TourDigestPage),
   A17: () => import('./pages/auth/join-site').then((m) => m.JoinSite),
   D18: () => import('./pages/admin/admin-tour').then((m) => m.AdminTour),
 };
@@ -186,6 +190,7 @@ const GUARD: Partial<Record<Area, CanActivateFn>> = {
   technician: requireRole('technician'),
   site: requireRole('site_owner'),
   guard: requireRole('guard'),
+  manager: requireRole('tour_manager'),
 };
 /** หน้าที่ต้องล็อกอินแต่ยังไม่มีบทบาทก็เข้าได้ (รออนุมัติ) */
 const SIGNED_IN_ONLY = new Set(['A11', 'L02', 'P00', 'G06']);
@@ -230,11 +235,28 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/demo-start').then((m) => m.DemoStart),
     title: 'Smart Mailbox · demo',
   },
-  ...(['owner', 'officer', 'head', 'admin', 'technician', 'rider', 'auth', 'site', 'guard'] as const).map(areaRoute),
+  {
+    path: 'demo/kit',
+    // ตัวอย่างชิ้นส่วนกลาง (B3) — devTools เท่านั้น
+    canActivate: [
+      () => {
+        const api = inject(ApiConfig);
+        const router = inject(Router);
+        return api.devTools() || isDevMode() ? true : router.createUrlTree(['/auth/signin']);
+      },
+    ],
+    loadComponent: () => import('./pages/kit-demo').then((m) => m.KitDemo),
+    title: 'UI kit · Smart Mailbox',
+  },
+  ...(['owner', 'officer', 'head', 'admin', 'technician', 'rider', 'auth', 'site', 'guard', 'manager'] as const).map(areaRoute),
   // ลิงก์ใน QR จุดตรวจ (PUBLIC_BASE_URL/p/<token>) → หน้าสแกนของยาม (ต้องล็อกอินเป็นยาม)
   { path: 'p/:token', redirectTo: ({ params }) => `/guard/scan?qr=${encodeURIComponent(params['token'])}` },
   // ลิงก์คำชวนยาม (PUBLIC_BASE_URL/g/<token>) → หน้าเปิดรับคำชวน (ก่อนล็อกอินได้)
   { path: 'g/:token', loadComponent: () => import('./pages/tour/invite-landing').then((m) => m.InviteLanding), title: 'คำชวนเป็นยาม · Smart Mailbox' },
+  // ลิงก์คำชวนผู้ดูแลสถานที่ (PUBLIC_BASE_URL/mi/<token>) — D-34
+  { path: 'mi/:token', loadComponent: () => import('./pages/tour/manager-invite').then((m) => m.ManagerInviteLanding), title: 'คำชวนผู้ดูแลสถานที่ · Smart Mailbox' },
+  // โหมดเดินติดตั้ง (D-22) — เจ้าของหรือผู้ได้รับสิทธิ์ผู้ติดตั้ง
+  { path: 'install', loadComponent: () => import('./pages/tour/install').then((m) => m.TourInstallPage), canActivate: [requireSignedIn], title: 'โหมดเดินติดตั้ง · Smart Mailbox' },
   // สมัครเจ้าของสถานที่ (สมัครเอง → รอแอดมินอนุมัติ)
   { path: 'join/site', loadComponent: () => import('./pages/auth/join-site').then((m) => m.JoinSite), title: 'สมัครเจ้าของสถานที่ · Smart Mailbox' },
   // ลิงก์ใน QR หน้าตู้ (PUBLIC_BASE_URL/b/<token>) — กล้องมือถือเปิดแล้วไปหน้าส่งของของไรเดอร์ (api.md §5)
@@ -261,6 +283,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/owner/owner-display').then((m) => m.OwnerDisplay),
     data: { shared: true, titleTr: { th: 'แบบการใช้งาน', en: 'Display mode' } },
     title: 'แบบการใช้งาน · Smart Mailbox',
+  },
+  {
+    path: 'settings/device-check',
+    canActivate: [requireSignedIn],
+    loadComponent: () => import('./pages/device-check').then((m) => m.DeviceCheck),
+    data: { titleTr: { th: 'ตรวจความพร้อมเครื่อง', en: 'Device readiness' } },
+    title: 'ตรวจความพร้อมเครื่อง · Smart Mailbox',
   },
   // ข้อมูลของฉัน (ทุกบทบาท) — เครื่องที่ล็อกอิน · ส่งออกข้อมูล · ลบบัญชี (ใช้ API ตามข้อเสนอ F-002 · ยังไม่มี = หน้าขึ้นว่ายังไม่เปิดให้ใช้)
   {

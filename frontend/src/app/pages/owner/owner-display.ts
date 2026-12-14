@@ -12,6 +12,7 @@ import { PageHeader } from '../../shared/page-header';
   imports: [PageHeader, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    class: 'settings-page',
     '[class.shared-page]': 'shared',
     // เปิดนอก AreaShell (/settings/display) ต้องมี landmark main เอง — ใน AreaShell มี <main> อยู่แล้ว
     '[attr.role]': 'shared ? "main" : null',

@@ -13,9 +13,25 @@ export const SESSION_COOKIE = 'sid';
 /** ต่ออายุ session เมื่อใช้งานห่างจากครั้งก่อนเกินเท่านี้ (ไม่ต้องเขียน DB ทุกคำขอ) */
 const TOUCH_AFTER_MS = 60 * 60 * 1000;
 
+/** session ของเครื่องกลาง (D-19) = 12 ชม. ไม่ต่ออายุแบบ 30 วัน */
+export const SHARED_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+/** session แอดมิน (D-36) = 12 ชม. ไม่ต่ออายุ (ไม่ sliding) */
+export const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
 export interface AuthContext {
   userId: string;
   sessionId: string;
+  /** session ถูกต่ออายุในคำขอนี้ → guard ต้องตั้ง cookie ใหม่ให้อายุเท่า session (D-35) */
+  touched?: boolean;
+  /** ล็อกอินจากเครื่องกลางของจุดตรวจ (D-19) */
+  sharedDevice?: boolean;
+  /** session ของแอดมินที่ยืนยัน passkey แล้ว (D-36) — 12 ชม. ไม่ต่ออายุ */
+  adminSession?: boolean;
+  /** เวลายืนยัน passkey ล่าสุด — งานอ่อนไหวต้องไม่เกิน 5 นาที */
+  passkeyVerifiedAt?: Date | null;
+  /** อายุ session ที่ควรตั้งใน cookie (ปกติ 30 วัน · เครื่องกลาง/แอดมิน 12 ชม.) */
+  ttlMs?: number;
 }
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -38,16 +54,21 @@ export class SessionService {
     db: Db,
     userId: string,
     meta: { userAgent?: string; ip?: string },
-  ): Promise<{ token: string; sessionId: string }> {
+    opts: { sharedDevice?: boolean; adminSession?: boolean } = {},
+  ): Promise<{ token: string; sessionId: string; ttlMs: number; sharedDevice: boolean }> {
+    const sharedDevice = opts.sharedDevice === true;
+    const adminSession = opts.adminSession === true;
+    const ttlMs = adminSession ? ADMIN_SESSION_TTL_MS : sharedDevice ? SHARED_SESSION_TTL_MS : this.ttlMs;
     const token = randomBytes(32).toString('base64url');
     const { rows } = await db.query<{ session_id: string }>(
-      `INSERT INTO app.session_tb (token_hash, user_id, token_version, user_agent, ip, last_seen_date, expire_date)
-       SELECT $1, u.user_id, u.token_version, $3, $4, now(), now() + make_interval(secs => $5::double precision / 1000)
+      `INSERT INTO app.session_tb (token_hash, user_id, token_version, user_agent, ip, last_seen_date, expire_date, shared_device, admin_session, passkey_verified_date)
+       SELECT $1, u.user_id, u.token_version, $3, $4, now(), now() + make_interval(secs => $5::double precision / 1000), $6, $7,
+              CASE WHEN $7 THEN now() ELSE NULL END
        FROM app.user_tb u WHERE u.user_id = $2
        RETURNING session_id`,
-      [sha256(token), userId, meta.userAgent?.slice(0, 500) ?? null, meta.ip ?? null, this.ttlMs],
+      [sha256(token), userId, meta.userAgent?.slice(0, 500) ?? null, meta.ip ?? null, ttlMs, sharedDevice, adminSession],
     );
-    return { token, sessionId: rows[0].session_id };
+    return { token, sessionId: rows[0].session_id, ttlMs, sharedDevice };
   }
 
   /** ตรวจ cookie → AuthContext หรือโยน 401 พร้อม code ตาม api.md §0 */
@@ -63,12 +84,15 @@ export class SessionService {
       expired: boolean;
       revoked: boolean;
       needs_touch: boolean;
+      shared_device: boolean;
+      admin_session: boolean;
+      passkey_verified_date: Date | null;
     }>(
-      `SELECT s.session_id, s.user_id, s.token_version,
+      `SELECT s.session_id, s.user_id, s.token_version, s.shared_device, s.admin_session, s.passkey_verified_date,
               u.token_version AS user_token_version, u.status AS user_status,
               s.expire_date <= now() AS expired,
               s.revoked_date IS NOT NULL OR u.deleted_date IS NOT NULL AS revoked,
-              s.last_seen_date IS NULL OR s.last_seen_date < now() - make_interval(secs => $2::double precision / 1000) AS needs_touch
+              (NOT s.admin_session) AND (s.last_seen_date IS NULL OR s.last_seen_date < now() - make_interval(secs => $2::double precision / 1000)) AS needs_touch
        FROM app.session_tb s JOIN app.user_tb u ON u.user_id = s.user_id
        WHERE s.token_hash = $1`,
       [sha256(token), TOUCH_AFTER_MS],
@@ -82,15 +106,24 @@ export class SessionService {
     if (s.user_status === 'disabled') {
       throw new AppError(HttpStatus.UNAUTHORIZED, 'ACCOUNT_DISABLED', 'account disabled');
     }
+    const ttlMs = s.shared_device ? SHARED_SESSION_TTL_MS : s.admin_session ? ADMIN_SESSION_TTL_MS : this.ttlMs;
     if (s.needs_touch) {
       await this.pool.query(
         `UPDATE app.session_tb
          SET last_seen_date = now(), expire_date = now() + make_interval(secs => $2::double precision / 1000)
          WHERE session_id = $1`,
-        [s.session_id, this.ttlMs],
+        [s.session_id, ttlMs],
       );
     }
-    return { userId: s.user_id, sessionId: s.session_id };
+    return {
+      userId: s.user_id,
+      sessionId: s.session_id,
+      touched: s.needs_touch,
+      sharedDevice: s.shared_device,
+      adminSession: s.admin_session,
+      passkeyVerifiedAt: s.passkey_verified_date,
+      ttlMs,
+    };
   }
 
   async revoke(sessionId: string): Promise<void> {
@@ -113,8 +146,8 @@ export class SessionService {
     return { httpOnly: true, secure: this.secureCookie, sameSite: 'lax', path: '/' };
   }
 
-  setCookie(res: Response, token: string): void {
-    res.cookie(SESSION_COOKIE, token, { ...this.cookieOptions(), maxAge: this.ttlMs });
+  setCookie(res: Response, token: string, ttlMs: number = this.ttlMs): void {
+    res.cookie(SESSION_COOKIE, token, { ...this.cookieOptions(), maxAge: ttlMs });
   }
 
   clearCookie(res: Response): void {

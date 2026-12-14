@@ -478,13 +478,6 @@ const MOCK_SCREENS = new Set<string>();
     /* หน้าลูกเต็มความสูง: อยู่ใน styles.css (สไตล์ของ component นี้ไปไม่ถึงหน้าลูก) */
     app-tab-bar {
       inline-size: 100%;
-      max-inline-size: var(--content-w, 640px);
-      margin-inline: auto;
-      border-radius: var(--radius) var(--radius) 0 0;
-      overflow: hidden;
-      position: sticky;
-      inset-block-end: 0;
-      z-index: 2;
     }
     @media (max-width: 1023px) {
       main {

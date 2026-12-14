@@ -115,7 +115,7 @@ export interface AdminBoxDetail extends AdminBoxRow {
   auth_failures: { reason: string; at: string }[];
 }
 
-export type AdminLogType = 'inspection' | 'delivery' | 'sos' | 'sos_return' | 'box_problem' | 'scan' | 'data_access' | 'terms';
+export type AdminLogType = 'inspection' | 'delivery' | 'sos' | 'sos_return' | 'box_problem' | 'scan' | 'data_access' | 'terms' | 'client_error';
 export interface AdminLog {
   id: string;
   type: AdminLogType;
@@ -192,7 +192,7 @@ export interface AdminUser {
   display_name: string;
   phone: string;
   status: 'active' | 'disabled';
-  roles: { role: 'admin' | 'owner' | 'officer' | 'technician' | 'site_owner' | 'guard'; level: number; status: 'active' | 'disabled' }[];
+  roles: { role: 'admin' | 'owner' | 'officer' | 'technician' | 'site_owner' | 'guard' | 'tour_manager'; level: number; status: 'active' | 'disabled' }[];
   agency: { id: string; name: string; status: string; is_head: boolean } | null;
   created_at: string;
   /** มีค่าเฉพาะบัญชีที่ผู้ใช้ขอลบและยังอยู่ในช่วงพัก (เรียกด้วย `deleted=pending`) */
@@ -247,6 +247,7 @@ export interface AdminQrIssue {
 
 export interface AdminPlan {
   code: string;
+  product: 'box' | 'tour';
   name_th: string;
   name_en: string;
   price_note: string | null;
@@ -262,6 +263,7 @@ export interface AdminPlan {
 export interface AdminUserPlan {
   id: string;
   user_id: string;
+  product: 'box' | 'tour';
   plan_code: string;
   starts_at: string;
   ends_at: string | null;

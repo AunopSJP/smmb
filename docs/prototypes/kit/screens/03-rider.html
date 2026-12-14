@@ -1,0 +1,35 @@
+<!--area:rider|ไรเดอร์|R* · ไม่มีบัญชี เปิดจาก QR หน้าตู้หรือพิมพ์รหัสใต้ QR · ไม่เก็บข้อมูลตัวตน-->
+
+<phone code="R01" name="แจ้งส่งของ · พิมพ์รหัส" t="แจ้งส่งของ">
+  <div class="eyebrow">Smart Mailbox</div>
+  <h2 class="large-title">แจ้งส่งของ</h2>
+  <p class="push-desc">พิมพ์รหัสที่อยู่ใต้ QR หน้าตู้</p>
+  <div class="code-display"><span>K</span><span>7</span><span>M</span><i>–</i><span class="cur"></span><span></span><span></span></div>
+  <div class="keypad"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button>{i:camera}</button><button>0</button><button>{i:back}</button></div>
+  <button class="btn btn-primary big-btn" style="margin-top:16px">ถัดไป</button>
+  <p class="m-foot" style="text-align:center">หรือสแกน QR หน้าตู้ด้วยกล้องโทรศัพท์</p>
+</phone>
+
+<phone code="R02" name="ส่งของ" t="ส่งของ">
+  <div class="eyebrow">ตู้ BX-00041</div>
+  <h2 class="large-title">บ้านเลขที่ 110/55</h2>
+  <div class="card" style="padding:16px;display:grid;gap:6px"><span class="chip ok" style="justify-self:start"><span class="dot"></span>ตู้เปิดรับ</span><span style="font-size:14px;color:var(--muted);line-height:1.6">กดแจ้งหลังวางของในตู้แล้ว เจ้าของบ้านจะได้รับแจ้งเตือนทันที</span></div>
+  <div class="form" style="margin-top:16px"><div class="fld"><span class="fl">ข้อความถึงเจ้าของ <small>(ไม่บังคับ)</small></span><div class="inp area ph">เช่น วางไว้ในตู้แล้วครับ</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">{i:truck}แจ้งว่าส่งของแล้ว</button><p class="m-foot" style="text-align:center;margin:4px 0 0">ไม่ต้องสมัคร ไม่เก็บข้อมูลของคุณ</p></bottom>
+</phone>
+
+<phone code="R03" name="QR ไม่ถูกต้อง" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:x}</div><h2>QR นี้ไม่ใช่ของระบบ</h2><p class="muted">ลองพิมพ์รหัสใต้ QR แทน หรือแจ้งเจ้าของบ้านโดยตรง</p><div class="grow"></div><button class="btn btn-primary big-btn">{i:keyboard}พิมพ์รหัสใต้ QR</button></div>
+</phone>
+
+<phone code="R03-b" name="ตู้ปิดบริการ" full>
+  <div class="full plain"><div class="big-ico tone">{i:lock}</div><h2>ตู้นี้ปิดรับแจ้งชั่วคราว</h2><p class="muted">ฝากของตามปกติได้ แต่ระบบจะไม่แจ้งเจ้าของบ้าน</p><div class="grow"></div><button class="link-btn">ปิดหน้านี้</button></div>
+</phone>
+
+<phone code="R03-c" name="ส่งถี่เกินไป" full>
+  <div class="full plain"><div class="big-ico tone-warn">{i:clock}</div><h2>แจ้งที่ตู้นี้ครบ 5 ครั้งในชั่วโมงนี้แล้ว</h2><p class="muted">ลองใหม่ได้อีกครั้งเวลา 17:00</p><div class="grow"></div><button class="btn btn-ghost big-btn">กลับ</button></div>
+</phone>
+
+<phone code="R04" name="แจ้งส่งของแล้ว" full>
+  <div class="full ok"><div class="grow"></div><div class="big-ico">{i:check}</div><h2>แจ้งเจ้าของบ้านแล้ว</h2><p>บ้านเลขที่ 110/55 · 16:02</p><div class="grow"></div><p class="meta-w" style="text-align:center">ขอบคุณที่ใช้ Smart Mailbox</p></div>
+</phone>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DisplaySettings } from '../core/display-settings';
 import { I18n } from '../core/i18n';
@@ -15,8 +15,13 @@ import { Icon } from './icon';
   selector: 'app-page-header',
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:scroll)': 'onScroll()' },
   template: `
-    <header class="flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:gap-2 in-[.admin-layout]:pt-0 in-[.admin-layout]:pb-0 in-[.admin-layout]:mb-6 in-[.admin-layout]:border-0 in-[.admin-layout]:lg:gap-2 in-[.admin-layout]:lg:pt-0 in-[.admin-layout]:lg:pb-0 in-[.admin-layout]:lg:mb-6 in-[.admin-layout]:lg:border-b-0">
+    <header
+      class="page-head flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:gap-2 in-[.admin-layout]:pt-0 in-[.admin-layout]:pb-0 in-[.admin-layout]:mb-6 in-[.admin-layout]:border-0 in-[.admin-layout]:lg:gap-2 in-[.admin-layout]:lg:pt-0 in-[.admin-layout]:lg:pb-0 in-[.admin-layout]:lg:mb-6 in-[.admin-layout]:lg:border-b-0"
+      [class.scrolled]="scrolled()"
+      [class.subpage]="!!back()"
+    >
       @if (back()) {
         <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:size-9! in-[.admin-layout]:rounded-field in-[.admin-layout]:[box-shadow:none] in-[.admin-layout]:border in-[.admin-layout]:border-line-strong in-[.admin-layout]:lg:size-8! in-[.admin-layout]:lg:hover:bg-icon-bg" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
           <app-icon name="chevronLeft" [size]="22" />
@@ -24,8 +29,8 @@ import { Icon } from './icon';
       }
       <div class="flex-1 min-w-0">
         <!-- จองหนึ่งบรรทัดเสมอ (A6) — หน้าไหนไม่มีบริบทก็ไม่ทำให้ชื่อหน้าขยับขึ้น -->
-        <p class="min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word in-[.admin-layout]:text-meta in-[.admin-layout]:leading-5">{{ context() }}</p>
-        <h1 class="text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:text-md in-[.admin-layout]:font-semibold in-[.admin-layout]:leading-6 in-[.admin-layout]:lg:text-md in-[.admin-layout]:lg:tracking-normal">{{ title() }}</h1>
+        <p class="page-context min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word in-[.admin-layout]:text-meta in-[.admin-layout]:leading-5">{{ context() }}</p>
+        <h1 class="page-title text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:text-md in-[.admin-layout]:font-semibold in-[.admin-layout]:leading-6 in-[.admin-layout]:lg:text-md in-[.admin-layout]:lg:tracking-normal">{{ title() }}</h1>
       </div>
       @if (bell()) {
         <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
@@ -39,6 +44,77 @@ import { Icon } from './icon';
       }
     </header>
   `,
+  styles: `
+    :host {
+      display: block;
+    }
+    /* หัวเรื่องใหญ่ (B2) — เฉพาะบทบาททั่วไป · แอดมินคงสไตล์ Marlow */
+    .page-head {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 5;
+      margin-inline: calc(-1 * var(--page-gutter, 0px));
+      padding-inline: var(--page-gutter, 0px);
+      transition: background var(--dur-base, 0.18s), box-shadow var(--dur-base, 0.18s);
+    }
+    .page-title {
+      font-size: clamp(26px, 7.2vw, 32px);
+      font-weight: 600;
+      line-height: 1.22;
+      letter-spacing: -0.01em;
+      margin-block: 2px 10px;
+      text-wrap: balance;
+    }
+    .page-context {
+      font-size: var(--fs-sm);
+      font-weight: 500;
+    }
+    /* หน้าย่อย (มีปุ่มย้อนกลับ) = navbar แบบ iOS — ชื่อเล็กลง ไม่ใช่ large title */
+    .page-head.subpage .page-title {
+      font-size: var(--fs-md);
+      line-height: 1.35;
+      letter-spacing: 0;
+      margin-block: 0 4px;
+    }
+    .page-head.scrolled {
+      background: var(--ui-glass, rgb(255 255 255 / 72%));
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: 0 1px 0 var(--ui-edge, var(--line));
+    }
+    a.circle {
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .page-head.scrolled {
+        background: var(--bg);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+    /* แอดมิน: ไม่ sticky/ไม่ big title — คงหัวหน้าเดิมของ Marlow */
+    :host-context(.admin-layout) .page-head {
+      position: static;
+      margin: 0;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    :host-context(.admin-layout) .page-title {
+      font-size: var(--fs-md);
+      line-height: 1.5;
+      letter-spacing: 0;
+      margin: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .page-head {
+        transition: none;
+      }
+    }
+  `,
 })
 export class PageHeader {
   protected readonly i18n = inject(I18n);
@@ -47,6 +123,13 @@ export class PageHeader {
   private readonly session = inject(Session);
   private readonly router = inject(Router);
   readonly caption = input<string>();
+  /** แถบบนเป็นกระจกเมื่อเลื่อน (B2) */
+  protected readonly scrolled = signal(false);
+
+  protected onScroll(): void {
+    const y = typeof window === 'undefined' ? 0 : window.scrollY;
+    this.scrolled.set(y > 8);
+  }
 
   /** ตัวเลขบนกระดิ่ง ('' = ไม่มี) */
   protected readonly badge = computed(() => {

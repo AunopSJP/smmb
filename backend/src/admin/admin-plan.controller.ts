@@ -16,6 +16,8 @@ class CreatePlanDto {
   @Transform(trim) @IsString() @Length(1, 80) name_th!: string;
   @Transform(trim) @IsString() @Length(1, 80) name_en!: string;
   @IsOptional() @Transform(trim) @IsString() @MaxLength(200) price_note?: string;
+  /** ผลิตภัณฑ์ของแพ็ก (D-05) — ไม่ส่ง = `box` */
+  @IsOptional() @IsIn(['box', 'tour']) product?: 'box' | 'tour';
 }
 
 class UpdatePlanDto {

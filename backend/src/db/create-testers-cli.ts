@@ -77,7 +77,7 @@ try {
     }
     if (p.role === 'owner') {
       await client.query(`INSERT INTO app.user_role_tb (user_id, role) VALUES ($1, 'owner')`, [id]);
-      await client.query(`INSERT INTO app.user_plan_tb (user_id, plan_code) SELECT $1, plan_code FROM app.plan_tb WHERE is_default`, [id]);
+      await client.query(`INSERT INTO app.user_plan_tb (user_id, plan_code, product) SELECT $1, plan_code, product FROM app.plan_tb WHERE is_default AND product = 'box'`, [id]);
     } else {
       // หัวหน้า = เจ้าหน้าที่ + is_head ในหน่วยงาน (เหมือนข้อมูลจริง)
       await client.query(`INSERT INTO app.user_role_tb (user_id, role) VALUES ($1, 'officer')`, [id]);

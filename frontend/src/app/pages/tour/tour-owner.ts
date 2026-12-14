@@ -15,6 +15,7 @@ import { TourMap, type TourMapPoint } from '../../shared/tour-map';
   selector: 'app-tour-site-home',
   imports: [PageHeader, RouterLink, EmptyState, LoadError, LoadingRows, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'สถานที่', en: 'Sites' })" [bell]="'/site/notifications'" />
     <div class="stack">
@@ -92,6 +93,7 @@ export class TourSiteHome implements OnInit {
   selector: 'app-tour-site-new',
   imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'เพิ่มสถานที่', en: 'New site' })" back="/site" />
     <form class="stack" (submit)="$event.preventDefault(); save()">
@@ -156,6 +158,7 @@ export class TourSiteNew {
   selector: 'app-tour-site-pending',
   imports: [PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="i18n.t({ th: 'คำขอเปิดใช้แพ็กเกจ', en: 'Guard-tour request' })" />
     <div class="stack">
@@ -203,6 +206,7 @@ export class TourSitePending implements OnInit {
   selector: 'app-tour-site-detail',
   imports: [PageHeader, RouterLink, LoadingRows, LoadError, TourMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'site-page' },
   template: `
     <app-page-header [title]="detail()?.site?.name ?? i18n.t({ th: 'สถานที่', en: 'Site' })" back="/site" />
     @if (loading()) {

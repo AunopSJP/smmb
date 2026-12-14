@@ -126,7 +126,7 @@ test('SOS สองเครื่อง: คนอื่นรับก่อ�
   await expect(other.getByText('คุณรับเรื่องแล้ว')).toBeVisible();
 
   // เครื่องแรกโหลดสถานะล่าสุดเอง → บอกว่ามีคนรับแล้ว และไม่มีปุ่มรับให้กดซ้ำ
-  await expect(officer.getByText('มีคนรับแล้ว').first()).toBeVisible({ timeout: 20_000 });
+  await expect(officer.getByText('มีคนรับเรื่องแล้ว').first()).toBeVisible({ timeout: 20_000 });
   await expect(officer.getByRole('button', { name: 'รับเรื่อง', exact: true })).toHaveCount(0);
 
   // เก็บกวาด: เจ้าของยกเลิก SOS ที่มีคนรับแล้ว

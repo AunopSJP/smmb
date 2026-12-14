@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ต้นแบบหน้าตา v1 · Smart Mailbox</title>
+<!-- ต้นแบบหน้าตาอย่างเดียว (docs/UI_DIRECTION_RESEARCH.md) · ข้อมูลเป็นตัวอย่าง · ไม่ใช่โค้ดแอป -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+/* ───── โทเคน (ข้อเสนอ: Cairn tone gray + แบรนด์แดงหม่น + ปุ่มหลักหมึก) ───── */
+:root, [data-theme="light"] {
+  --b100: #ffffff; --b200: #f4f4f4; --b300: #ededed;
+  --ink: #1f1f1f; --muted: #646464; --subtle: #575757; --placeholder: #a8a8a8;
+  --edge: rgb(0 0 0 / .12); --edge-soft: rgb(0 0 0 / .07);
+  --neutral: #161616; --neutral-ink: #d4d4d4;
+  --accent: #9a2f36; --accent-ink: #fff;
+  --primary: #1f1f1f; --primary-ink: #fcfcfc;
+  --ok: #137738; --warn: #a84f00; --bad: #cc2631; --info: #2c5fdd; --sos: #9e2227;
+  --glass: rgb(255 255 255 / .72);
+  --float: 0 0 0 1px var(--edge), 0 2px 6px rgb(0 0 0 / .08), 0 24px 64px rgb(0 0 0 / .18);
+  --map-bg: #e9ece6; --map-line: #d3d8cf;
+}
+[data-theme="dark"] {
+  --b100: #242424; --b200: #1c1c1c; --b300: #2d2d2d;
+  --ink: #f5f5f5; --muted: #c2c2c2; --subtle: #d4d4d4; --placeholder: #8a8a8a;
+  --edge: rgb(255 255 255 / .13); --edge-soft: rgb(255 255 255 / .07);
+  --neutral: #161616; --neutral-ink: #d4d4d4;
+  --accent: #e0767d; --accent-ink: #161616;
+  --primary: #e8e8e8; --primary-ink: #161616;
+  --ok: #59d38c; --warn: #fcb442; --bad: #f4595b; --info: #6ca8ff; --sos: #e2484e;
+  --glass: rgb(36 36 36 / .72);
+  --map-bg: #2a2d29; --map-line: #3a3e38;
+}
+* { box-sizing: border-box; margin: 0; }
+html { font-family: "Geist", "Noto Sans Thai", system-ui, sans-serif; -webkit-font-smoothing: antialiased; color: var(--ink); }
+body { background: var(--b300); min-height: 100dvh; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mono { font-family: "JetBrains Mono", monospace; }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+/* ───── แถบควบคุมต้นแบบ ───── */
+.proto-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 20px; background: var(--b100); border-bottom: 1px solid var(--edge); }
+.proto-bar h1 { font-size: 15px; font-weight: 600; }
+.proto-bar p { font-size: 12px; color: var(--muted); }
+.seg { display: inline-flex; height: 32px; padding: 2px; border-radius: 999px; background: var(--b300); }
+.seg button { height: 28px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--b100); color: var(--ink); box-shadow: 0 0 0 1px var(--edge); }
+
+/* ───── ชิ้นส่วนร่วม ───── */
+.card { background: var(--b100); border-radius: 20px; box-shadow: 0 0 0 1px var(--edge); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--b300); }
+.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.ok { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.chip.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); }
+.chip.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.chip.now { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.btn-primary { background: var(--primary); color: var(--primary-ink); }
+.btn-ghost { background: var(--b100); box-shadow: 0 0 0 1px var(--edge); }
+.bar { height: 6px; border-radius: 999px; background: var(--b300); overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: 999px; background: var(--ink); }
+.bar.acc > i { background: var(--accent); }
+.segbar { display: flex; gap: 4px; }
+.segbar i { flex: 1; height: 6px; border-radius: 999px; background: var(--b300); }
+.segbar i.done { background: var(--muted); }
+.segbar i.now { background: var(--accent); }
+.avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: var(--b300); color: var(--subtle); box-shadow: 0 0 0 2px var(--b100); }
+.avatars { display: flex; } .avatars .avatar + .avatar { margin-left: -6px; }
+
+/* ───── มือถือ (แนว iPhone) ───── */
+.phones { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; padding: 32px 16px 48px; }
+.phone-wrap { display: grid; gap: 10px; justify-items: center; }
+.phone-wrap > .label { font-size: 13px; font-weight: 500; color: var(--muted); }
+.phone { position: relative; width: 375px; height: 780px; border-radius: 48px; background: var(--b200); box-shadow: 0 0 0 10px #0d0d0d, 0 30px 80px rgb(0 0 0 / .25); overflow: hidden; }
+.screen { position: absolute; inset: 0; overflow-y: auto; padding: 0 16px 120px; scrollbar-width: none; }
+.screen::-webkit-scrollbar { display: none; }
+.statusbar { position: sticky; top: 0; z-index: 5; height: 50px; margin: 0 -16px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; transition: background .2s, box-shadow .2s; }
+.statusbar .small-title { opacity: 0; transition: opacity .2s; }
+.screen.scrolled .statusbar { background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 1px 0 var(--edge); }
+.screen.scrolled .statusbar .small-title { opacity: 1; }
+.eyebrow { font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+.large-title { font-size: 32px; font-weight: 600; line-height: 1.25; margin: 2px 0 16px; }
+.m-section { font-size: 13px; color: var(--muted); margin: 24px 16px 8px; }
+.m-foot { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 8px 16px 0; }
+.group { background: var(--b100); border-radius: 20px; box-shadow: 0 0 0 1px var(--edge); overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; font-size: 16px; }
+.row + .row { box-shadow: inset 16px 1px 0 -15px var(--edge-soft), inset 0 1px 0 var(--edge-soft); }
+.row .grow { flex: 1; min-width: 0; }
+.row .sub { display: block; font-size: 13px; color: var(--muted); margin-top: 1px; }
+.row .val { font-size: 16px; color: var(--muted); }
+.row .chev { color: var(--placeholder); }
+.row .ico { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--b300); color: var(--subtle); }
+.row.danger { justify-content: center; color: var(--bad); font-weight: 500; }
+.status-ico { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.status-ico.todo { box-shadow: inset 0 0 0 2px var(--placeholder); }
+.status-ico.done { background: var(--ok); color: var(--b100); }
+.status-ico.miss { background: var(--bad); color: var(--b100); }
+.status-ico svg { width: 13px; height: 13px; stroke-width: 3; }
+.toggle { width: 51px; height: 31px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 16%, transparent); position: relative; flex: none; transition: background .15s; }
+.toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: transform .15s ease-out; }
+.toggle[aria-checked="true"] { background: var(--primary); }
+.toggle[aria-checked="true"]::after { transform: translateX(20px); }
+[data-theme="dark"] .toggle[aria-checked="true"]::after { background: var(--primary-ink); }
+.big-btn { width: 100%; height: 56px; font-size: 17px; font-weight: 600; gap: 10px; }
+.big-btn svg.i { width: 22px; height: 22px; }
+.link-btn { display: block; width: 100%; text-align: center; padding: 14px; font-size: 16px; font-weight: 500; color: var(--ink); }
+
+/* แท็บล่างลอย (Liquid Glass ใช้แค่ที่นี่ + แถบบน) */
+.tabbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); box-shadow: var(--float); transition: padding .25s cubic-bezier(.22,1,.36,1); z-index: 10; }
+.tabbar button { display: grid; justify-items: center; gap: 2px; min-width: 76px; padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 500; color: var(--subtle); transition: min-width .25s cubic-bezier(.22,1,.36,1), padding .25s; }
+.tabbar button svg.i { width: 22px; height: 22px; }
+.tabbar button[aria-current="page"] { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--accent); }
+.tabbar.min button { min-width: 48px; padding: 8px 12px; }
+.tabbar.min button span { display: none; }
+@media (prefers-reduced-transparency: reduce) { .tabbar, .screen.scrolled .statusbar { background: var(--b100); backdrop-filter: none; } }
+
+/* การ์ด hero บนมือถือ */
+.hero-m { padding: 18px; display: grid; gap: 14px; }
+.hero-m .top { display: flex; flex-wrap: wrap; gap: 6px; }
+.hero-m h2 { font-size: 26px; font-weight: 600; line-height: 1.3; }
+.hero-m .meta { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.kpi-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--edge); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--edge); }
+.kpi-strip > div { background: var(--b100); padding: 14px 16px; display: grid; gap: 6px; }
+.kpi-strip .k-label { font-size: 13px; color: var(--muted); }
+.kpi-strip .k-val { font-size: 26px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.kpi-strip .k-val small { font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.delta { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+.delta.good { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.delta.badd { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); }
+.delta svg.i { width: 12px; height: 12px; }
+
+/* ───── จอคอม (กรอบ Cairn) ───── */
+.desk { display: none; }
+body[data-view="desk"] .phones { display: none; }
+body[data-view="desk"] .desk { display: flex; }
+.desk { min-height: calc(100dvh - 57px); background: var(--neutral); padding: 8px 8px 8px 0; }
+.side { width: 248px; flex: none; padding: 10px; color: var(--neutral-ink); display: flex; flex-direction: column; gap: 4px; }
+.side .brand { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 4px; margin-bottom: 8px; }
+.side .logo { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #9a2f36; color: #fff; }
+.side .logo svg.i { width: 15px; height: 15px; }
+.side .brand b { display: block; font-size: 13px; font-weight: 600; color: #f5f5f5; }
+.side .brand span { display: block; font-size: 12px; color: #a3a3a3; }
+.side .search { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: #a3a3a3; box-shadow: 0 0 0 1px rgb(255 255 255 / .1); margin-bottom: 8px; }
+.side a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--neutral-ink); text-decoration: none; }
+.side a:hover { background: rgb(255 255 255 / .06); }
+.side a.on { background: #f5f5f5; color: #9a2f36; }
+.side a .cnt { margin-left: auto; height: 18px; min-width: 18px; padding: 0 6px; border-radius: 10px; font-size: 11px; display: grid; place-items: center; background: rgb(255 255 255 / .1); color: #c2c2c2; }
+.side .grp { font-size: 12px; font-weight: 500; color: #8f8f8f; margin: 16px 12px 4px; }
+.side .sdot { width: 10px; height: 10px; border-radius: 50%; }
+.sheet { flex: 1; min-width: 0; background: var(--b200); border-radius: 24px; box-shadow: 0 0 0 1px var(--edge); display: flex; flex-direction: column; overflow: hidden; }
+.topbar { height: 64px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 24px 0 20px; border-bottom: 1px solid var(--edge); }
+.topbar .t { font-size: 16px; font-weight: 600; flex: 1; }
+.icon-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--b100); box-shadow: 0 0 0 1px var(--edge); position: relative; }
+.icon-btn .badge { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 10px; font-weight: 600; display: grid; place-items: center; }
+.me { width: 32px; height: 32px; border-radius: 50%; background: var(--b300); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+.content { flex: 1; overflow-y: auto; padding: 28px 32px; display: grid; gap: 24px; align-content: start; }
+.ph { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.ph h1 { font-size: 22px; font-weight: 600; line-height: 1.5; }
+.ph p { font-size: 13px; color: var(--muted); }
+.hero-d { padding: 24px; display: grid; gap: 24px; grid-template-columns: 1.2fr 1fr; border-radius: 24px; }
+.hero-d .l { display: grid; gap: 14px; align-content: start; }
+.hero-d .eb { font-size: 12px; font-weight: 500; color: var(--muted); }
+.hero-d h2 { font-size: 28px; font-weight: 600; line-height: 1.3; }
+.hero-d .r { background: var(--b300); border-radius: 24px; padding: 20px; display: grid; gap: 14px; }
+.hero-d .big { display: flex; align-items: baseline; gap: 8px; }
+.hero-d .big b { font-size: 40px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.hero-d .big span { color: var(--muted); font-size: 14px; }
+.hero-d .big em { margin-left: auto; font-style: normal; font-size: 14px; font-weight: 500; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { background: var(--b100); border-radius: 16px; padding: 12px 14px; display: grid; gap: 2px; }
+.tile span { font-size: 12px; color: var(--muted); }
+.tile b { font-size: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.kpi-d { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--edge); border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 1px var(--edge); }
+.kpi-d > div { background: var(--b100); padding: 20px; display: grid; gap: 12px; }
+.kpi-d .top { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.kpi-d .top .ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); }
+.kpi-d .mid { display: flex; align-items: flex-end; justify-content: space-between; }
+.kpi-d .mid b { font-size: 28px; font-weight: 500; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.kpi-d .bot { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.spark { width: 80px; height: 28px; fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.grid2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
+.c-head { padding: 20px 20px 0; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.c-head b { font-size: 13px; font-weight: 500; display: block; }
+.c-head span { font-size: 12px; color: var(--muted); }
+.c-head a { font-size: 12px; color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.c-body { padding: 20px; display: grid; gap: 14px; }
+.route { display: grid; gap: 6px; }
+.route .rt { display: flex; justify-content: space-between; font-size: 13px; }
+.route .rt span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.feed { display: grid; gap: 4px; }
+.feed .day { font-size: 12px; color: var(--muted); margin: 6px 0 2px; }
+.feed .it { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; font-size: 13px; }
+.feed .it:hover { background: var(--b300); }
+.feed .it time { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.perf { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.perf .tile { background: var(--b300); border-radius: 20px; padding: 12px 14px; display: grid; gap: 8px; }
+.perf .who { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
+.perf .who small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.perf .line { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.map { position: relative; border-radius: 16px; overflow: hidden; background: var(--map-bg); }
+.map svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.fade { animation: fade .24s ease-out both; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .fade { animation: none; } .tabbar, .tabbar button { transition: none; } }
+@media (max-width: 1240px) { .hero-d, .grid2 { grid-template-columns: 1fr; } .kpi-d { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1023px) { .side { display: none; } .desk { padding: 0; } .sheet { border-radius: 0; } .content { padding: 16px; } }
+</style>
+</head>
+<body data-view="phones">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M17 12v4a1 1 0 0 1-1 1h-4"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M17 8V7"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M7 17h.01"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="5" height="5" rx="1"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="pkg" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/></symbol>
+  <symbol id="dash" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m7 7 10 10"/><path d="M17 7v10H7"/></symbol>
+  <symbol id="dl" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+</svg>
+
+<header class="proto-bar">
+  <div>
+    <h1>ต้นแบบหน้าตา v1 · Cairn + Marlow + iPhone</h1>
+    <p>ข้อมูลเป็นตัวอย่าง · ผังหน้า แท็บล่าง และการใช้งานคงเดิม เปลี่ยนแค่หน้าตา · มือถือ: เลื่อนหน้าจอดูแถบบนกับแท็บล่างหด</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div class="seg" role="group" aria-label="มุมมอง">
+      <button aria-pressed="true" data-view="phones">มือถือ 3 หน้า</button>
+      <button aria-pressed="false" data-view="desk">P03 บนคอม</button>
+    </div>
+    <div class="seg" role="group" aria-label="ธีม">
+      <button aria-pressed="true" data-theme="light">สว่าง</button>
+      <button aria-pressed="false" data-theme="dark">มืด</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═════════════ มือถือ ═════════════ -->
+<main class="phones">
+
+  <!-- G01 หน้าหลักยาม -->
+  <section class="phone-wrap">
+    <div class="label">G01 · หน้าหลักยาม</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span class="small-title">หน้าหลัก</span></div>
+        <div class="eyebrow">ยาม · สนามกอล์ฟลำลูกกา</div>
+        <h2 class="large-title">สวัสดี คุณวิชัย</h2>
+
+        <div class="card hero-m fade">
+          <div class="top">
+            <span class="chip now"><svg class="i" style="width:12px;height:12px"><use href="#clock"/></svg>02:00–04:00</span>
+            <span class="chip">รั้วรอบสนาม</span>
+            <span class="chip">คลับเฮาส์</span>
+          </div>
+          <h2><span class="num">23</span> จาก <span class="num">30</span> จุด</h2>
+          <div class="bar acc"><i style="width:77%"></i></div>
+          <div class="meta"><span>รอบนี้เหลืออีก 48 นาที</span><span>เหลือ 7 จุด</span></div>
+        </div>
+
+        <div style="display:grid;gap:4px;margin-top:16px">
+          <button class="btn btn-primary big-btn"><svg class="i"><use href="#scan"/></svg>สแกนจุดตรวจ</button>
+          <button class="link-btn"><span style="display:inline-flex;gap:8px;align-items:center"><svg class="i"><use href="#keyboard"/></svg>พิมพ์รหัสใต้ QR</span></button>
+        </div>
+
+        <div class="m-section">จุดที่ยังไม่สแกนในรอบนี้</div>
+        <div class="group">
+          <div class="row"><span class="status-ico todo"></span><span class="grow">ประตูหลัง<span class="sub">รั้วรอบสนาม</span></span></div>
+          <div class="row"><span class="status-ico todo"></span><span class="grow">โรงเก็บรถกอล์ฟ<span class="sub">คลับเฮาส์ · จุดในอาคาร</span></span></div>
+          <div class="row"><span class="status-ico todo"></span><span class="grow">หลุม 7 ริมบ่อน้ำ<span class="sub">รั้วรอบสนาม</span></span></div>
+          <div class="row"><span class="status-ico todo"></span><span class="grow">ปั๊มน้ำทิศเหนือ<span class="sub">รั้วรอบสนาม</span></span></div>
+          <div class="row"><span class="grow" style="color:var(--muted);font-size:15px">อีก 3 จุด</span><svg class="i chev"><use href="#chev"/></svg></div>
+        </div>
+
+        <div class="m-section">สแกนล่าสุด</div>
+        <div class="group">
+          <div class="row"><span class="status-ico done"><svg class="i"><use href="#check"/></svg></span><span class="grow">ป้อมทางเข้า<span class="sub">ผ่าน · 03:11</span></span></div>
+          <div class="row"><span class="status-ico done"><svg class="i"><use href="#check"/></svg></span><span class="grow">ลานจอดรถ B<span class="sub">ผ่าน · 03:06</span></span></div>
+        </div>
+      </div>
+      <nav class="tabbar" aria-label="แท็บ">
+        <button aria-current="page"><svg class="i"><use href="#home"/></svg><span>หน้าหลัก</span></button>
+        <button><svg class="i"><use href="#gear"/></svg><span>ตั้งค่า</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- P03 ภาพรวมสถานที่ (CEO) -->
+  <section class="phone-wrap">
+    <div class="label">P03 · ภาพรวมสถานที่ (เจ้าของ)</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span class="small-title">สนามกอล์ฟลำลูกกา</span></div>
+        <div class="eyebrow">ภาพรวมสถานที่ · คืนนี้</div>
+        <h2 class="large-title">สนามกอล์ฟลำลูกกา</h2>
+
+        <div class="card hero-m fade">
+          <div class="top"><span class="chip now"><span class="dot"></span>รอบ 02:00–04:00 กำลังเดิน</span></div>
+          <h2>เหลือ <span class="num">7</span> จาก <span class="num">30</span> จุด</h2>
+          <div class="segbar"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div>
+          <div class="meta">
+            <span style="display:flex;align-items:center;gap:8px"><span class="avatars"><span class="avatar">วช</span><span class="avatar">สม</span></span>ยามเข้าเวร 2 คน</span>
+            <span>รอบที่ 5 จาก 8</span>
+          </div>
+        </div>
+
+        <div class="m-section" style="display:flex;justify-content:space-between;align-items:center;margin-right:0">
+          <span>7 วันล่าสุด</span>
+          <span class="seg" style="height:28px"><button aria-pressed="true" style="height:24px;padding:0 10px">7 วัน</button><button aria-pressed="false" style="height:24px;padding:0 10px">30 วัน</button></span>
+        </div>
+        <div class="kpi-strip">
+          <div><span class="k-label">ตรวจครบตามรอบ</span><span class="k-val">92<small>%</small></span><span><span class="delta good"><svg class="i"><use href="#up"/></svg>3.1%</span></span></div>
+          <div><span class="k-label">จุดพลาด</span><span class="k-val">12<small> จุด</small></span><span><span class="delta good"><svg class="i"><use href="#down"/></svg>5</span></span></div>
+          <div><span class="k-label">สแกนผิดปกติ</span><span class="k-val">2<small> ครั้ง</small></span><span><span class="delta badd"><svg class="i"><use href="#up"/></svg>2</span></span></div>
+          <div><span class="k-label">ปัญหาค้าง</span><span class="k-val">1<small> เรื่อง</small></span><span class="chip warn" style="justify-self:start;height:20px;font-size:11px">ประตูหลังล็อกไม่ได้</span></div>
+        </div>
+
+        <div class="m-section">เส้นทางตรวจ</div>
+        <div class="group">
+          <div class="row"><span class="ico"><svg class="i"><use href="#route"/></svg></span><span class="grow">รั้วรอบสนาม<span class="sub">30 จุด · ทุก 2 ชม. กลางคืน</span></span><span class="val num">95%</span><svg class="i chev"><use href="#chev"/></svg></div>
+          <div class="row"><span class="ico"><svg class="i"><use href="#route"/></svg></span><span class="grow">คลับเฮาส์<span class="sub">8 จุด · ทุก 1 ชม.</span></span><span class="val num">88%</span><svg class="i chev"><use href="#chev"/></svg></div>
+          <div class="row"><span class="ico"><svg class="i"><use href="#route"/></svg></span><span class="grow">เปิด-ปิดสนาม<span class="sub">3 จุด · 2 ช่วงต่อวัน</span></span><span class="val num">100%</span><svg class="i chev"><use href="#chev"/></svg></div>
+        </div>
+
+        <div class="m-section">ต้องดู</div>
+        <div class="group">
+          <div class="row"><span class="status-ico miss"><svg class="i"><use href="#x"/></svg></span><span class="grow">ประตูหลัง พลาด 3 รอบ<span class="sub">7 วันล่าสุด · บ่อยที่สุด</span></span><svg class="i chev"><use href="#chev"/></svg></div>
+          <div class="row"><span class="status-ico" style="background:var(--warn);color:var(--b100)"><svg class="i"><use href="#alert"/></svg></span><span class="grow">สแกนเร็วผิดปกติ<span class="sub">2 จุดห่าง 400 ม. ภายใน 20 วินาที</span></span><svg class="i chev"><use href="#chev"/></svg></div>
+        </div>
+        <div style="height:16px"></div>
+        <button class="btn btn-ghost" style="width:100%;height:48px;font-size:16px"><svg class="i"><use href="#file"/></svg>รายงานเดือนนี้ (PDF)</button>
+      </div>
+      <nav class="tabbar" aria-label="แท็บ">
+        <button aria-current="page"><svg class="i"><use href="#pin"/></svg><span>สถานที่</span></button>
+        <button><svg class="i"><use href="#users"/></svg><span>ยาม</span></button>
+        <button><svg class="i"><use href="#gear"/></svg><span>ตั้งค่า</span></button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- P08 ตั้งค่า -->
+  <section class="phone-wrap">
+    <div class="label">P08 · ตั้งค่า (เจ้าของ)</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span class="small-title">ตั้งค่า</span></div>
+        <div class="eyebrow">เจ้าของสถานที่</div>
+        <h2 class="large-title">ตั้งค่า</h2>
+
+        <div class="group">
+          <div class="row"><span class="avatar" style="width:44px;height:44px;font-size:15px;box-shadow:none">สช</span><span class="grow">สมชาย ใจดี<span class="sub">บัญชีและรหัสผ่าน</span></span><svg class="i chev"><use href="#chev"/></svg></div>
+          <div class="row"><span class="ico"><svg class="i"><use href="#pkg"/></svg></span><span class="grow">แพ็กเกจจุดตรวจ</span><span class="chip ok"><span class="dot"></span>มืออาชีพ</span><svg class="i chev"><use href="#chev"/></svg></div>
+        </div>
+
+        <div class="m-section">การแจ้งเตือน</div>
+        <div class="group">
+          <div class="row"><span class="grow">สรุปเช้า</span><button class="toggle" role="switch" aria-checked="true" aria-label="สรุปเช้า"></button></div>
+          <div class="row"><span class="grow">เวลาส่งสรุป</span><span class="val num">07:00</span><svg class="i chev"><use href="#chev"/></svg></div>
+          <div class="row"><span class="grow">ช่วงเวลาเงียบ</span><span class="val num">22:00–06:00</span><svg class="i chev"><use href="#chev"/></svg></div>
+        </div>
+        <p class="m-foot">เรื่องด่วน (ทั้งรอบไม่มีการสแกน หรือยามแจ้งปัญหา) ส่งทันทีแม้อยู่ในช่วงเวลาเงียบ</p>
+
+        <div class="m-section">สนามกอล์ฟลำลูกกา</div>
+        <div class="group">
+          <div class="row"><span class="grow">ใช้เครื่องกลางที่ป้อม</span><button class="toggle" role="switch" aria-checked="false" aria-label="ใช้เครื่องกลาง"></button></div>
+        </div>
+        <p class="m-foot">เปิดแล้วยามสลับผู้ใช้บนเครื่องเดียวกันได้ และระบบออกจากระบบให้เองเมื่อไม่ใช้งาน 12 ชั่วโมง</p>
+
+        <div class="m-section">การแสดงผล</div>
+        <div class="group">
+          <div class="row"><span class="grow">ธีม</span><span class="seg" style="height:30px"><button aria-pressed="true" style="height:26px">ตามเครื่อง</button><button aria-pressed="false" style="height:26px">สว่าง</button><button aria-pressed="false" style="height:26px">มืด</button></span></div>
+          <div class="row"><span class="grow">ขนาดตัวอักษร</span><span class="val">ปกติ</span><svg class="i chev"><use href="#chev"/></svg></div>
+          <div class="row"><span class="grow">โหมดใช้งานง่าย</span><button class="toggle" role="switch" aria-checked="false" aria-label="โหมดใช้งานง่าย"></button></div>
+          <div class="row"><span class="grow">ภาษา</span><span class="val">ไทย</span><svg class="i chev"><use href="#chev"/></svg></div>
+        </div>
+        <p class="m-foot">ธีมและขนาดตัวอักษรบันทึกในเครื่องนี้เท่านั้น</p>
+
+        <div style="height:24px"></div>
+        <div class="group"><div class="row danger">ออกจากระบบ</div></div>
+      </div>
+      <nav class="tabbar" aria-label="แท็บ">
+        <button><svg class="i"><use href="#pin"/></svg><span>สถานที่</span></button>
+        <button><svg class="i"><use href="#users"/></svg><span>ยาม</span></button>
+        <button aria-current="page"><svg class="i"><use href="#gear"/></svg><span>ตั้งค่า</span></button>
+      </nav>
+    </div>
+  </section>
+</main>
+
+<!-- ═════════════ จอคอม (กรอบ Cairn) ═════════════ -->
+<div class="desk">
+  <aside class="side" aria-label="เมนู">
+    <div class="brand"><span class="logo"><svg class="i"><use href="#shield"/></svg></span><div><b>Smart Mailbox</b><span>จุดตรวจ</span></div></div>
+    <div class="search"><svg class="i"><use href="#search"/></svg>ค้นหา</div>
+    <a class="on" href="#"><svg class="i"><use href="#dash"/></svg>ภาพรวม</a>
+    <a href="#"><svg class="i"><use href="#pin"/></svg>สถานที่</a>
+    <a href="#"><svg class="i"><use href="#users"/></svg>ยาม</a>
+    <a href="#"><svg class="i"><use href="#file"/></svg>รายงาน</a>
+    <a href="#"><svg class="i"><use href="#bell"/></svg>แจ้งเตือน<span class="cnt">3</span></a>
+    <a href="#"><svg class="i"><use href="#gear"/></svg>ตั้งค่า</a>
+    <div class="grp">สถานที่</div>
+    <a href="#"><span class="sdot" style="background:#59d38c"></span>สนามกอล์ฟลำลูกกา</a>
+    <a href="#"><span class="sdot" style="background:#fcb442"></span>โกดังบางนา</a>
+  </aside>
+
+  <div class="sheet">
+    <div class="topbar">
+      <span class="t">ภาพรวม</span>
+      <button class="icon-btn" aria-label="แจ้งเตือน, ยังไม่อ่าน 3"><svg class="i"><use href="#bell"/></svg><span class="badge">3</span></button>
+      <button class="btn btn-primary"><svg class="i"><use href="#dl"/></svg>ส่งออกรายงาน</button>
+      <span class="me">สช</span>
+    </div>
+    <div class="content">
+      <div class="ph fade">
+        <div><h1>สวัสดีตอนเช้า คุณสมชาย</h1><p>2 สถานที่ · รอบ 02:00–04:00 ของสนามกอล์ฟกำลังเดิน · ยามเข้าเวร 3 คน</p></div>
+        <div class="seg"><button aria-pressed="true">7 วัน</button><button aria-pressed="false">30 วัน</button><button aria-pressed="false">90 วัน</button></div>
+      </div>
+
+      <div class="card hero-d fade">
+        <div class="l">
+          <span class="eb">รอบปัจจุบัน · สนามกอล์ฟลำลูกกา</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip now"><span class="dot"></span>02:00–04:00</span><span class="chip">รั้วรอบสนาม</span><span class="chip">คลับเฮาส์</span></div>
+          <h2>เหลือ 7 จุด เวลาอีก 48 นาที</h2>
+          <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)"><span class="avatars"><span class="avatar">วช</span><span class="avatar">สม</span></span>ยามเข้าเวร 2 คน</div>
+          <div class="segbar"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div>
+          <div><button class="btn btn-primary">ดูจุดที่เหลือ</button></div>
+        </div>
+        <div class="r">
+          <div class="big"><b>23</b><span>จาก 30 จุด</span><em>77%</em></div>
+          <div class="bar acc"><i style="width:77%"></i></div>
+          <div class="tiles">
+            <div class="tile"><span>ผ่าน</span><b>23</b></div>
+            <div class="tile"><span>เหลือ</span><b>7</b></div>
+            <div class="tile"><span>ไม่มีพิกัดยืนยัน</span><b>1</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-d fade">
+        <div><div class="top"><span class="ic"><svg class="i"><use href="#check"/></svg></span>ตรวจครบตามรอบ</div><div class="mid"><b>92%</b><svg class="spark" viewBox="0 0 80 28"><polyline points="0,20 13,18 26,22 40,14 53,15 66,9 80,7"/></svg></div><div class="bot"><span class="delta good"><svg class="i"><use href="#up"/></svg>3.1%</span>เทียบ 7 วันก่อน</div></div>
+        <div><div class="top"><span class="ic"><svg class="i"><use href="#x"/></svg></span>จุดพลาด</div><div class="mid"><b>12</b><svg class="spark" viewBox="0 0 80 28"><polyline points="0,8 13,10 26,6 40,14 53,12 66,18 80,20"/></svg></div><div class="bot"><span class="delta good"><svg class="i"><use href="#down"/></svg>5</span>เทียบ 7 วันก่อน</div></div>
+        <div><div class="top"><span class="ic"><svg class="i"><use href="#alert"/></svg></span>สแกนผิดปกติ</div><div class="mid"><b>2</b><svg class="spark" viewBox="0 0 80 28"><polyline points="0,24 13,24 26,24 40,24 53,16 66,24 80,12"/></svg></div><div class="bot"><span class="delta badd"><svg class="i"><use href="#up"/></svg>2</span>เทียบ 7 วันก่อน</div></div>
+        <div><div class="top"><span class="ic"><svg class="i"><use href="#bell"/></svg></span>ปัญหาค้าง</div><div class="mid"><b>1</b><svg class="spark" viewBox="0 0 80 28"><polyline points="0,22 13,18 26,22 40,22 53,18 66,22 80,18"/></svg></div><div class="bot"><span class="chip warn" style="height:20px;font-size:11px">ประตูหลังล็อกไม่ได้</span></div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card fade">
+          <div class="c-head"><div><b>แผนที่จุดตรวจ</b><span>สนามกอล์ฟลำลูกกา · รอบปัจจุบัน</span></div><a href="#">แก้ไขจุด<svg class="i" style="width:12px;height:12px"><use href="#arrow"/></svg></a></div>
+          <div class="c-body">
+            <div class="legend"><span><i style="background:var(--ok)"></i>สแกนแล้ว</span><span><i style="background:var(--placeholder)"></i>ยังไม่สแกน</span><span><i style="background:var(--bad)"></i>พลาดรอบก่อน</span></div>
+            <div class="map">
+              <svg viewBox="0 0 600 300" role="img" aria-label="แผนที่ตัวอย่าง ขอบเขตสถานที่และจุดตรวจ 14 จุด">
+                <path d="M0 210 Q150 180 300 220 T600 200" stroke="var(--map-line)" stroke-width="10" fill="none"/>
+                <path d="M120 0 L170 300" stroke="var(--map-line)" stroke-width="6" fill="none"/>
+                <ellipse cx="380" cy="120" rx="60" ry="30" fill="color-mix(in srgb, var(--info) 18%, transparent)"/>
+                <polygon points="60,40 540,30 560,250 80,270" fill="color-mix(in srgb, var(--ink) 4%, transparent)" stroke="var(--ink)" stroke-dasharray="6 6" stroke-width="1.5"/>
+                <g stroke="var(--b100)" stroke-width="3">
+                  <circle cx="90" cy="60" r="8" fill="var(--ok)"/><circle cx="200" cy="50" r="8" fill="var(--ok)"/><circle cx="320" cy="45" r="8" fill="var(--ok)"/><circle cx="450" cy="42" r="8" fill="var(--ok)"/><circle cx="530" cy="70" r="8" fill="var(--placeholder)"/><circle cx="540" cy="160" r="8" fill="var(--placeholder)"/><circle cx="545" cy="235" r="8" fill="var(--bad)"/><circle cx="420" cy="250" r="8" fill="var(--placeholder)"/><circle cx="290" cy="255" r="8" fill="var(--ok)"/><circle cx="160" cy="262" r="8" fill="var(--ok)"/><circle cx="85" cy="200" r="8" fill="var(--ok)"/><circle cx="250" cy="150" r="8" fill="var(--ok)"/><circle cx="330" cy="170" r="8" fill="var(--placeholder)"/><circle cx="440" cy="160" r="8" fill="var(--ok)"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="card fade">
+          <div class="c-head"><div><b>เส้นทางตรวจ</b><span>อัตราตรวจครบ 7 วัน</span></div><a href="#">ดูทั้งหมด<svg class="i" style="width:12px;height:12px"><use href="#arrow"/></svg></a></div>
+          <div class="c-body">
+            <div class="route"><div class="rt">รั้วรอบสนาม<span>95%</span></div><div class="bar"><i style="width:95%"></i></div></div>
+            <div class="route"><div class="rt">คลับเฮาส์<span>88%</span></div><div class="bar"><i style="width:88%"></i></div></div>
+            <div class="route"><div class="rt">เปิด-ปิดสนาม<span>100%</span></div><div class="bar"><i style="width:100%"></i></div></div>
+            <div class="route"><div class="rt">โกดังบางนา · ภายใน<span>81%</span></div><div class="bar"><i style="width:81%;background:var(--warn)"></i></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card fade">
+          <div class="c-head"><div><b>ผลงานยาม</b><span>7 วันล่าสุด</span></div><a href="#">ดูทั้งหมด<svg class="i" style="width:12px;height:12px"><use href="#arrow"/></svg></a></div>
+          <div class="c-body perf">
+            <div class="tile"><div class="who"><span class="avatar" style="width:28px;height:28px">วช</span><div>วิชัย ส.<small>กะดึก · สนามกอล์ฟ</small></div></div><div class="bar"><i style="width:96%"></i></div><div class="line"><span>ตรงเวลา 96%</span><span>พลาด 2</span></div></div>
+            <div class="tile"><div class="who"><span class="avatar" style="width:28px;height:28px">สม</span><div>สมศักดิ์ ก.<small>กะดึก · สนามกอล์ฟ</small></div></div><div class="bar"><i style="width:89%"></i></div><div class="line"><span>ตรงเวลา 89%</span><span>พลาด 6</span></div></div>
+            <div class="tile"><div class="who"><span class="avatar" style="width:28px;height:28px">ปร</span><div>ประเสริฐ ม.<small>กะเช้า · โกดัง</small></div></div><div class="bar"><i style="width:81%;background:var(--warn)"></i></div><div class="line"><span>ตรงเวลา 81%</span><span>ไม่มีพิกัด 9</span></div></div>
+            <div class="tile"><div class="who"><span class="avatar" style="width:28px;height:28px">อน</span><div>อนันต์ ร.<small>กะเช้า · โกดัง</small></div></div><div class="bar"><i style="width:93%"></i></div><div class="line"><span>ตรงเวลา 93%</span><span>พลาด 3</span></div></div>
+          </div>
+        </div>
+        <div class="card fade">
+          <div class="c-head"><div><b>กิจกรรมล่าสุด</b><span>ทุกสถานที่</span></div></div>
+          <div class="c-body feed">
+            <div class="day">วันนี้</div>
+            <div class="it"><span class="status-ico done"><svg class="i"><use href="#check"/></svg></span><span>วิชัย สแกน <b style="font-weight:500">ป้อมทางเข้า</b></span><time>03:11</time></div>
+            <div class="it"><span class="status-ico" style="background:var(--warn);color:var(--b100)"><svg class="i"><use href="#alert"/></svg></span><span>สมศักดิ์ แจ้งปัญหา <b style="font-weight:500">ประตูหลัง</b></span><time>02:40</time></div>
+            <div class="it"><span class="status-ico miss"><svg class="i"><use href="#x"/></svg></span><span>รอบ 00:00 พลาด <b style="font-weight:500">2 จุด</b></span><time>02:00</time></div>
+            <div class="day">เมื่อวาน</div>
+            <div class="it"><span class="status-ico done"><svg class="i"><use href="#check"/></svg></span><span>ส่งสรุปเช้าแล้ว <b style="font-weight:500">ครบ 26/29 รอบ</b></span><time>07:00</time></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // สลับมุมมอง/ธีม
+  document.querySelectorAll('.proto-bar [data-view]').forEach(b => b.onclick = () => {
+    document.body.dataset.view = b.dataset.view;
+    document.querySelectorAll('.proto-bar [data-view]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  document.querySelectorAll('.proto-bar [data-theme]').forEach(b => b.onclick = () => {
+    document.documentElement.dataset.theme = b.dataset.theme;
+    document.querySelectorAll('.proto-bar [data-theme]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  });
+  // แถบบนเป็นกระจกเมื่อเลื่อน + แท็บล่างหดเมื่อเลื่อนลง ขยายเมื่อเลื่อนขึ้น (แนว iOS 26)
+  document.querySelectorAll('.phone').forEach(p => {
+    const s = p.querySelector('.screen'), t = p.querySelector('.tabbar');
+    let last = 0;
+    s.addEventListener('scroll', () => {
+      const y = s.scrollTop;
+      s.classList.toggle('scrolled', y > 40);
+      if (Math.abs(y - last) > 6) { t.classList.toggle('min', y > last && y > 80); last = y; }
+    }, { passive: true });
+  });
+  // สวิตช์ในหน้าตั้งค่า
+  document.querySelectorAll('.toggle').forEach(t => t.onclick = () => t.setAttribute('aria-checked', t.getAttribute('aria-checked') !== 'true'));
+</script>
+</body>
+</html>

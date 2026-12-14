@@ -24,8 +24,10 @@ describe('Plan switch / payment slip (e2e)', () => {
   const FREE = `free${run}`;
   const PLUS = `plus${run}`;
   const PRO = `pro${run}`;
+  const TOUR_PLUS = `tourplus${run}`;
   interface Acct { id: string; cookie: string }
   let admin: Acct;
+  let tourTerms: string;
 
   const signupOwner = async (): Promise<Acct> => {
     const res = await http()
@@ -35,13 +37,43 @@ describe('Plan switch / payment slip (e2e)', () => {
     return { id: res.body.id as string, cookie: cookieOf(res) };
   };
 
-  const makePlan = async (code: string, price: number, period: 'month' | 'year' | null, historyDays: number) => {
-    await http().post('/api/v1/admin/plans').set('Cookie', admin.cookie).send({ code, name_th: code, name_en: code }).expect(201);
+  const makePlan = async (code: string, price: number, period: 'month' | 'year' | null, historyDays: number, product: 'box' | 'tour' = 'box') => {
+    await http().post('/api/v1/admin/plans').set('Cookie', admin.cookie).send({ code, name_th: code, name_en: code, product }).expect(201);
     await http()
       .patch(`/api/v1/admin/plans/${code}`)
       .set('Cookie', admin.cookie)
       .send({ is_self_serve: true, price_amount: price, billing_period: period, features: { history_days: historyDays, family_members: 0 } })
       .expect(200);
+  };
+
+  /** เจ้าของสถานที่ล้วน ๆ (สมัครเอง → แอดมินอนุมัติ) — ไม่มีบทบาท owner */
+  const siteOwnerOnly = async (): Promise<Acct> => {
+    const p = phone();
+    await http()
+      .post('/api/v1/tour/owner-signup')
+      .send({ name: 'Site owner', phone: p, password: 'owner12345', site_name: 'Site A', terms_version: tourTerms })
+      .expect(201);
+    const list = await http().get('/api/v1/admin/tour/owner-requests').set('Cookie', admin.cookie).expect(200);
+    const req = list.body.find((r: { phone: string }) => r.phone === p);
+    expect(req).toBeTruthy();
+    await http().post(`/api/v1/admin/tour/owner-requests/${req.id}/decide`).set('Cookie', admin.cookie).send({ approve: true }).expect(200);
+    const login = await http().post('/api/v1/auth/signin').send({ phone: p, password: 'owner12345' }).expect(200);
+    const cookie = cookieOf(login);
+    await http().post('/api/v1/me/terms').set('Cookie', cookie).send({ terms_version: terms }).expect(200);
+    return { id: login.body.data.id as string, cookie };
+  };
+
+  /** เจ้าของบ้านเดิม (มีแพ็กตู้) ขอเป็นเจ้าของสถานที่ด้วย → ได้แพ็กจุดตรวจฟรีเพิ่ม */
+  const addSiteOwnerRole = async (owner: Acct): Promise<void> => {
+    await http()
+      .post('/api/v1/tour/me/owner-request')
+      .set('Cookie', owner.cookie)
+      .send({ site_name: 'Site A', terms_version: tourTerms })
+      .expect(201);
+    const list = await http().get('/api/v1/admin/tour/owner-requests').set('Cookie', admin.cookie).expect(200);
+    const req = list.body.find((r: { user_id: string }) => r.user_id === owner.id);
+    expect(req).toBeTruthy();
+    await http().post(`/api/v1/admin/tour/owner-requests/${req.id}/decide`).set('Cookie', admin.cookie).send({ approve: true }).expect(200);
   };
 
   const slip = () => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9]);
@@ -57,6 +89,7 @@ describe('Plan switch / payment slip (e2e)', () => {
     pool = app.get(PG_POOL);
     plans = app.get(PlanService);
     terms = (await http().get('/api/v1/terms/current').expect(200)).body.version;
+    tourTerms = (await http().get('/api/v1/terms/current?scope=tour').expect(200)).body.version;
     admin = await signupOwner();
     await pool.query(`DELETE FROM app.user_role_tb WHERE user_id = $1`, [admin.id]);
     await pool.query(`INSERT INTO app.user_role_tb (user_id, role) VALUES ($1, 'admin')`, [admin.id]);
@@ -68,6 +101,7 @@ describe('Plan switch / payment slip (e2e)', () => {
     await makePlan(FREE, 0, null, 7);
     await makePlan(PLUS, 199, 'month', 365);
     await makePlan(PRO, 499, 'month', 365);
+    await makePlan(TOUR_PLUS, 99, 'month', 365, 'tour');
   });
   beforeEach(() => counters.clear());
   afterAll(async () => {
@@ -199,5 +233,62 @@ describe('Plan switch / payment slip (e2e)', () => {
       [owner.id],
     );
     expect(Number(again.rows[0].n)).toBe(1);
+  });
+
+  it('holds a box plan and a tour plan side by side (per product)', async () => {
+    const owner = await signupOwner(); // ได้แพ็กตู้ฟรีตอนสมัคร
+    await addSiteOwnerRole(owner); // อนุมัติเป็นเจ้าของสถานที่ → ได้แพ็กจุดตรวจฟรีเพิ่ม
+
+    const box = await http().get('/api/v1/me/plan?product=box').set('Cookie', owner.cookie).expect(200);
+    expect(box.body).toMatchObject({ code: 'free', product: 'box' });
+    const tour = await http().get('/api/v1/me/plan?product=tour').set('Cookie', owner.cookie).expect(200);
+    expect(tour.body).toMatchObject({ code: 'tour_free', product: 'tour' });
+
+    // สองแถว active พร้อมกันได้ เพราะ exclusion นับต่อ (user, product)
+    const rows = await pool.query<{ product: string; plan_code: string }>(
+      `SELECT product, plan_code FROM app.user_plan_tb
+       WHERE user_id = $1 AND tstzrange(start_date, end_date) @> now() ORDER BY product`,
+      [owner.id],
+    );
+    expect(rows.rows).toEqual([
+      { product: 'box', plan_code: 'free' },
+      { product: 'tour', plan_code: 'tour_free' },
+    ]);
+  });
+
+  it('plan selection and requests stay inside their product', async () => {
+    const owner = await signupOwner();
+    await addSiteOwnerRole(owner);
+
+    // ผู้ที่ไม่มีบทบาทของผลิตภัณฑ์นั้น → 404 ตามกฎข้อ 9
+    const plain = await signupOwner();
+    await http().get('/api/v1/me/plan/options?product=tour').set('Cookie', plain.cookie).expect(404);
+    const onlySite = await siteOwnerOnly();
+    await http().get('/api/v1/me/plan/options?product=box').set('Cookie', onlySite.cookie).expect(404);
+    const siteOptions = await http().get('/api/v1/me/plan/options?product=tour').set('Cookie', onlySite.cookie).expect(200);
+    expect(siteOptions.body.current).toMatchObject({ code: 'tour_free', product: 'tour' });
+    expect(siteOptions.body.data.every((p: { product: string }) => p.product === 'tour')).toBe(true);
+
+    // คำขอค้างได้ผลิตภัณฑ์ละ 1 → สร้างพร้อมกันได้
+    const boxReq = await http().post('/api/v1/me/plan-requests').set('Cookie', owner.cookie).send({ plan_code: PLUS }).expect(201);
+    const tourReq = await http().post('/api/v1/me/plan-requests').set('Cookie', owner.cookie).send({ plan_code: TOUR_PLUS }).expect(201);
+    expect(boxReq.body.request.product).toBe('box');
+    expect(tourReq.body.request.product).toBe('tour');
+    const dupTour = await http().post('/api/v1/me/plan-requests').set('Cookie', owner.cookie).send({ plan_code: TOUR_PLUS }).expect(409);
+    expect(dupTour.body.code).toBe('PLAN_REQUEST_PENDING');
+
+    // อนุมัติเฉพาะคำขอ tour → แพ็กตู้ยังเป็น free
+    const tourId = tourReq.body.request.id as string;
+    await http().post(`/api/v1/me/plan-requests/${tourId}/slip`).set('Cookie', owner.cookie).set('Content-Type', 'image/jpeg').send(slip()).expect(200);
+    await http().post(`/api/v1/admin/plan-requests/${tourId}/approve`).set('Cookie', admin.cookie).send({}).expect(200);
+    expect((await http().get('/api/v1/me/plan?product=tour').set('Cookie', owner.cookie).expect(200)).body.code).toBe(TOUR_PLUS);
+    expect((await http().get('/api/v1/me/plan?product=box').set('Cookie', owner.cookie).expect(200)).body.code).toBe('free');
+
+    // รายการคำขอกรองตามผลิตภัณฑ์ได้
+    const tourList = await http().get('/api/v1/me/plan-requests?product=tour').set('Cookie', owner.cookie).expect(200);
+    expect(tourList.body.length).toBeGreaterThan(0);
+    expect(tourList.body.every((r: { product: string }) => r.product === 'tour')).toBe(true);
+    const boxList = await http().get('/api/v1/me/plan-requests?product=box').set('Cookie', owner.cookie).expect(200);
+    expect(boxList.body.map((r: { id: string }) => r.id)).toContain(boxReq.body.request.id);
   });
 });

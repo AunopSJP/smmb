@@ -8,8 +8,9 @@ import { Toast } from '../../core/toast';
 @Component({
   selector: 'app-admin-plan-payments',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'admin-payments' },
   template: `
-    <section class="card stack">
+    <section class="card stack payment-panel">
       <h2 class="text-base">{{ i18n.t({ th: 'บัญชีรับโอน', en: 'Payment account' }) }}</h2>
       <div class="grid grid-cols-2 gap-2">
         <label class="field"><span>{{ i18n.t({ th: 'ธนาคาร', en: 'Bank' }) }}</span><input maxlength="80" [value]="bank()" (input)="bank.set($any($event.target).value)" /></label>
@@ -21,14 +22,14 @@ import { Toast } from '../../core/toast';
       <button type="button" class="btn secondary" [disabled]="saving()" (click)="savePayment()">{{ i18n.t({ th: 'บันทึกบัญชีรับโอน', en: 'Save payment account' }) }}</button>
     </section>
 
-    <section class="card stack">
+    <section class="card stack payment-panel">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-base">{{ i18n.t({ th: 'สลิปรอตรวจ', en: 'Slips to review' }) }} ({{ requests().length }})</h2>
         <button type="button" class="btn secondary small" (click)="loadRequests()">{{ i18n.t({ th: 'รีเฟรช', en: 'Refresh' }) }}</button>
       </div>
       @if (!requests().length) { <p class="muted small">{{ i18n.t({ th: 'ไม่มีสลิปรอตรวจ', en: 'No slips waiting' }) }}</p> }
       @for (r of requests(); track r.id) {
-        <div class="row">
+        <div class="row slip-row">
           <div class="min-w-0">
             <strong>{{ r.user_name }} · {{ r.to_plan_name }}</strong>
             <p class="muted small">{{ r.user_phone }} · {{ r.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} · {{ when(r.created_at) }}</p>

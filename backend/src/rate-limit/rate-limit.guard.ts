@@ -1,6 +1,8 @@
 import { CanActivate, ExecutionContext, HttpStatus, Inject, Injectable, Logger, SetMetadata } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import type { Env } from '../config/env.js';
 import { AppError } from '../common/http-exception.filter.js';
 import { COUNTER_STORE, type CounterStore } from './rate-limit.store.js';
 
@@ -23,9 +25,11 @@ export class RateLimitGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     @Inject(COUNTER_STORE) private readonly store: CounterStore,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    if (this.config.get('SKIP_RATE_LIMIT', { infer: true })) return true; // e2e เท่านั้น (production เปิดไม่ได้)
     const opts =
       this.reflector.getAllAndOverride<RateLimitOptions | false | undefined>(RATE_LIMIT_KEY, [
         ctx.getHandler(),

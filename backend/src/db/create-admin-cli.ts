@@ -4,9 +4,12 @@
 // ได้รหัสผ่านชั่วคราว (แสดงครั้งเดียว) → ล็อกอินแล้วระบบบังคับเปลี่ยนรหัส + ยอมรับข้อตกลงก่อนใช้งาน
 // เบอร์ที่มีบัญชีอยู่แล้วใช้ไม่ได้ — แอดมินมีบทบาทอื่นร่วมไม่ได้ (ช่างใช้เบอร์แยก)
 import pg from 'pg';
+import { createHash } from 'node:crypto';
 import { normalizePhone } from '../auth/phone.js';
 import { PasswordService } from '../auth/password.service.js';
-import { newTempPassword } from '../common/codes.js';
+import { newRecoveryCode, newTempPassword, normalizeRecoveryCode } from '../common/codes.js';
+
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
 const url = process.env.DATABASE_URL;
 const phone = normalizePhone(process.argv[2]);
@@ -33,10 +36,20 @@ try {
     process.exitCode = 1;
   } else {
     await client.query(`INSERT INTO app.user_role_tb (user_id, role) VALUES ($1, 'admin')`, [rows[0].user_id]);
+    // รหัสตั้ง passkey ครั้งแรก (24 ชม.) + รหัสกู้คืน (เก็บไว้ 1 ชุด) — แสดงครั้งเดียว เก็บแค่ hash
+    const setupCode = newRecoveryCode();
+    const recoveryCode = newRecoveryCode();
+    await client.query(
+      `INSERT INTO app.admin_recovery_code_tb (user_id, kind, code_hash, expires_date)
+       VALUES ($1, 'setup', $2, now() + interval '24 hours'), ($1, 'recovery', $3, NULL)`,
+      [rows[0].user_id, sha256(normalizeRecoveryCode(setupCode)), sha256(normalizeRecoveryCode(recoveryCode))],
+    );
     await client.query('COMMIT');
     console.log(`✓ admin ${rows[0].user_id} (${phone}) created`);
     console.log(`  temporary password: ${temp}`);
-    console.log('  sign in and change it right away — it is not shown again');
+    console.log(`  passkey setup code (24h): ${setupCode}`);
+    console.log(`  recovery code (keep one copy): ${recoveryCode}`);
+    console.log('  sign in → enter the setup code to register a passkey → change the password right away');
   }
 } catch (err) {
   await client.query('ROLLBACK').catch(() => undefined);

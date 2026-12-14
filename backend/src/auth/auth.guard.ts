@@ -16,7 +16,10 @@ export class AuthGuard implements CanActivate {
     if (isPublic) return true;
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const token = (req.cookies as Record<string, string | undefined> | undefined)?.[SESSION_COOKIE];
-    req.auth = await this.sessions.resolve(token);
+    const auth = await this.sessions.resolve(token);
+    req.auth = auth;
+    // ต่ออายุ cookie ให้เดินตาม session ที่เพิ่งเลื่อน (ไม่งั้น cookie ตัดที่ 30 วันจากวันล็อกอิน)
+    if (auth.touched && token) this.sessions.setCookie(ctx.switchToHttp().getResponse(), token, auth.ttlMs);
     return true;
   }
 }

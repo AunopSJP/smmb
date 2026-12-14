@@ -28,6 +28,8 @@ export interface AdminUserDetail extends AdminUserRow {
   house_no: string | null;
   must_change_password: boolean;
   plan: { code: string; name_th: string; name_en: string; start_at: string; end_at: string | null } | null;
+  /** แพ็กจุดตรวจ (product = tour) — D09 ใช้แสดง/ตั้ง Pro (R1-F3) */
+  tour_plan: { code: string; name_th: string; name_en: string; start_at: string; end_at: string | null } | null;
   active_sessions: number;
 }
 
@@ -102,6 +104,7 @@ export class AdminUsersService {
         must_change_password: boolean;
         active_sessions: number;
         plan: AdminUserDetail['plan'];
+        tour_plan: AdminUserDetail['tour_plan'];
       }
     >(
       `SELECT ${USER_SELECT}, u.house_no, u.must_change_password,
@@ -111,7 +114,11 @@ export class AdminUsersService {
               (SELECT json_build_object('code', p.plan_code, 'name_th', p.name_th, 'name_en', p.name_en,
                                         'start_at', up.start_date, 'end_at', up.end_date)
                FROM app.user_plan_tb up JOIN app.plan_tb p ON p.plan_code = up.plan_code
-               WHERE up.user_id = u.user_id AND tstzrange(up.start_date, up.end_date) @> now()) AS plan
+               WHERE up.user_id = u.user_id AND p.product = 'box' AND tstzrange(up.start_date, up.end_date) @> now()) AS plan,
+              (SELECT json_build_object('code', p.plan_code, 'name_th', p.name_th, 'name_en', p.name_en,
+                                        'start_at', up.start_date, 'end_at', up.end_date)
+               FROM app.user_plan_tb up JOIN app.plan_tb p ON p.plan_code = up.plan_code
+               WHERE up.user_id = u.user_id AND p.product = 'tour' AND tstzrange(up.start_date, up.end_date) @> now()) AS tour_plan
        FROM app.user_tb u WHERE u.user_id = $1 AND u.deleted_date IS NULL`,
       [userId],
     );
@@ -127,6 +134,7 @@ export class AdminUsersService {
       house_no: r.house_no,
       must_change_password: r.must_change_password,
       plan: r.plan,
+      tour_plan: r.tour_plan,
       active_sessions: r.active_sessions,
     };
   }

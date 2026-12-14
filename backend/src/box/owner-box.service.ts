@@ -242,7 +242,7 @@ export class OwnerBoxService {
     const { rows } = await db.query<{ days: number | null }>(
       `SELECT (p.features->>'history_days')::int AS days
        FROM app.user_plan_tb up JOIN app.plan_tb p ON p.plan_code = up.plan_code
-       WHERE up.user_id = $1 AND tstzrange(up.start_date, up.end_date) @> now()
+       WHERE up.user_id = $1 AND p.product = 'box' AND tstzrange(up.start_date, up.end_date) @> now()
        ORDER BY up.start_date DESC LIMIT 1`,
       [userId],
     );

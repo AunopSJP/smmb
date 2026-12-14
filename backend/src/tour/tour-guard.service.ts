@@ -12,6 +12,8 @@ import { PG_POOL } from '../db/db.module.js';
 import { withTx, type Db } from '../db/tx.js';
 import { NotificationService } from '../push/notification.service.js';
 import { iso, inviteUrl, type GuardRow, type InviteRow } from './tour.types.js';
+import { managerUserIds } from './tour-manager.service.js';
+import { TourPlanService } from './tour-plan.service.js';
 import { AssignGuardsDto, InviteGuardDto, OwnerRequestDto, OwnerSignupDto } from './tour.dto.js';
 
 const INVITE_DAYS = 7;
@@ -30,6 +32,7 @@ export class TourGuardService {
     private readonly passwords: PasswordService,
     private readonly terms: TermsService,
     private readonly notifications: NotificationService,
+    private readonly plans: TourPlanService,
     config: ConfigService<Env, true>,
   ) {
     this.baseUrl = config.get('PUBLIC_BASE_URL', { infer: true });
@@ -93,6 +96,7 @@ export class TourGuardService {
       );
       if (dup.rows.length) throw new AppError(HttpStatus.CONFLICT, 'GUARD_ALREADY_ADDED', 'this guard is already added');
     }
+    await this.plans.assertCanAddGuard(ownerId);
 
     const token = newInviteToken();
     const { rows } = await this.pool.query<InviteRow>(
@@ -441,20 +445,61 @@ export class TourGuardService {
     const guard = await this.account.hasRole(this.pool, u.user_id, 'guard');
     if (!guard) return { ok: true };
     await this.pool.query(
-      `INSERT INTO app.tour_reset_request_tb (user_id) VALUES ($1) ON CONFLICT DO NOTHING`,
+      `INSERT INTO app.tour_reset_request_tb (user_id, kind) VALUES ($1, 'reset') ON CONFLICT DO NOTHING`,
       [u.user_id],
     );
-    await this.notifyAdmins('tour_reset_request', { name: u.display_name, phone: maskPhone(u.phone) }, '/admin/tour?tab=reset');
+    await this.notifyAdmins('tour_reset_request', { name: u.display_name, phone: maskPhone(u.phone), kind: 'reset' }, '/admin/tour?tab=reset');
+    return { ok: true };
+  }
+
+  /**
+   * D-35 (R1-E11): แจ้งว่าเข้าระบบไม่ได้ (หน้าล็อกอินตอนกลางคืน) — ไม่บอกว่าเบอร์มีหรือไม่
+   * เก็บคิวให้แอดมิน + แจ้งผู้ดูแลสถานที่ (ถ้าระบุ) · รอบที่พลาดยังนับพลาด (ไม่มีซิงก์ออฟไลน์)
+   */
+  async requestLoginHelp(phoneInput: string, siteId?: string) {
+    const phone = normalizePhone(phoneInput);
+    if (!phone) return { ok: true };
+    const { rows } = await this.pool.query<{ user_id: string; display_name: string; phone: string; tour_role: boolean }>(
+      `SELECT u.user_id, u.display_name, u.phone,
+              EXISTS (SELECT 1 FROM app.user_role_tb r
+                      WHERE r.user_id = u.user_id AND r.role IN ('guard', 'tour_manager', 'site_owner') AND r.status = 'active') AS tour_role
+       FROM app.user_tb u WHERE u.phone = $1 AND u.deleted_date IS NULL AND u.status = 'active'`,
+      [phone],
+    );
+    const u = rows[0];
+    if (!u || !u.tour_role) return { ok: true };
+    let site: string | null = siteId?.trim() || null;
+    if (site) {
+      const { rowCount } = await this.pool.query(`SELECT 1 FROM app.tour_site_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`, [site]);
+      if (!rowCount) site = null;
+    }
+    const ins = await this.pool.query<{ tour_reset_request_id: string }>(
+      `INSERT INTO app.tour_reset_request_tb (user_id, kind, reason, tour_site_id)
+       VALUES ($1, 'login_help', 'cannot_sign_in', $2)
+       ON CONFLICT DO NOTHING RETURNING tour_reset_request_id`,
+      [u.user_id, site],
+    );
+    if (!ins.rowCount) return { ok: true }; // มีคำขอค้างอยู่แล้ว
+    const data = { name: u.display_name, phone: u.phone, kind: 'login_help', site_id: site };
+    await this.notifyAdmins('tour_reset_request', data, '/admin/tour?tab=reset');
+    if (site) {
+      const managers = await managerUserIds(this.pool, site);
+      if (managers.length) {
+        await this.notifications.notify(managers, { type: 'tour_reset_request', data, link: '/manager' });
+      }
+    }
     return { ok: true };
   }
 
   async adminResetRequests() {
     const { rows } = await this.pool.query(
-      `SELECT r.*, u.display_name AS name, u.phone,
+      `SELECT r.*, u.display_name AS name, u.phone, s.name AS site_name,
               COALESCE((SELECT json_agg(o.display_name ORDER BY o.display_name)
                 FROM app.tour_guard_tb g JOIN app.user_tb o ON o.user_id = g.owner_user_id
                 WHERE g.guard_user_id = u.user_id AND g.status = 'active'), '[]') AS owners
-       FROM app.tour_reset_request_tb r JOIN app.user_tb u ON u.user_id = r.user_id
+       FROM app.tour_reset_request_tb r
+       JOIN app.user_tb u ON u.user_id = r.user_id
+       LEFT JOIN app.tour_site_tb s ON s.tour_site_id = r.tour_site_id
        WHERE r.status = 'pending' ORDER BY r.created_date`,
     );
     return rows.map((r) => ({
@@ -463,6 +508,9 @@ export class TourGuardService {
       name: r.name,
       phone: r.phone,
       owners: r.owners,
+      kind: r.kind as 'reset' | 'login_help',
+      reason: r.reason as string | null,
+      site: r.tour_site_id ? { id: r.tour_site_id, name: r.site_name } : null,
       created_at: iso(r.created_date)!,
     }));
   }

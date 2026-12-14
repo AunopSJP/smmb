@@ -4,11 +4,13 @@ import { AppError } from '../common/http-exception.filter.js';
 import { PG_POOL } from '../db/db.module.js';
 import { NotificationService } from '../push/notification.service.js';
 import { CodeAttempts } from '../rate-limit/code-attempts.js';
-import { currentRound, nextRound } from './rounds.js';
-import { judgeScan, type ScanReason } from './judge.js';
+import { currentRound, currentRoundsForCheckpoint, nextRound, type RoundSchedule, type RouteScheduleEntry } from './rounds.js';
+import { judgeScan, isAnomalousTravel, distanceM, type ScanReason } from './judge.js';
 import { GUARD_SITES_SQL, isAssigned } from './tour-scope.js';
 import { roundJson, scheduleOf, type CheckpointRow, type QrRow, type SiteRow } from './tour.types.js';
 import { ScanDto } from './tour.dto.js';
+import { managerUserIds } from './tour-manager.service.js';
+import { TourShiftService } from './tour-shift.service.js';
 
 interface ScanLookupRow extends QrRow {
   site_id: string;
@@ -18,6 +20,7 @@ interface ScanLookupRow extends QrRow {
   cp_lat: number;
   cp_lng: number;
   radius_m: number | null;
+  cp_is_indoor: boolean;
   site_name: string;
   center_lat: number;
   center_lng: number;
@@ -32,13 +35,14 @@ interface ScanLookupRow extends QrRow {
 export interface ScanResponse {
   id: string;
   at: string;
-  result: 'pass' | 'fail' | 'retry';
+  result: 'pass' | 'pass_no_gps' | 'fail' | 'retry';
   reason: ScanReason | null;
   site_name: string | null;
   checkpoint_name: string | null;
   progress: { done: number; total: number };
   distance_site_m: number | null;
   distance_point_m: number | null;
+  anomaly_flag: boolean;
   can_report: boolean;
 }
 
@@ -48,6 +52,7 @@ export class TourScanService {
     @Inject(PG_POOL) private readonly pool: pg.Pool,
     private readonly codes: CodeAttempts,
     private readonly notifications: NotificationService,
+    private readonly shifts: TourShiftService,
   ) {}
 
   async scan(userId: string, dto: ScanDto, ip: string): Promise<ScanResponse> {
@@ -80,6 +85,7 @@ export class TourScanService {
         progress: { done: 0, total: 0 },
         distance_site_m: null,
         distance_point_m: null,
+        anomaly_flag: false,
         can_report: false,
       };
     }
@@ -97,21 +103,33 @@ export class TourScanService {
       round_from: qr.round_from,
       round_to: qr.round_to,
       schedule_changed_date: qr.created_date,
+      shared_device: false,
+      trial_until: null,
       created_date: qr.created_date,
       updated_date: qr.created_date,
       deleted_date: qr.site_deleted ? qr.created_date : null,
     };
     const assigned = qr.site_deleted ? false : await isAssigned(this.pool, userId, qr.site_id);
-    const round = assigned && !qr.site_deleted ? currentRound(scheduleOf(site), now) : null;
+    // D-40: สแกนครั้งแรกที่สถานที่ที่ได้รับมอบหมาย = เริ่มเวรอัตโนมัติ (ไม่บล็อกการสแกนถ้าเขียนไม่สำเร็จ)
+    if (assigned) await this.shifts.autoStartOnScan(userId, qr.site_id, now).catch(() => undefined);
+    // D-17: จุดหนึ่งอยู่ได้หลายเส้นทาง · สแกนครั้งเดียวนับให้ทุกเส้นทางที่กำลังอยู่ในรอบ
+    const routeEntries = assigned && !qr.site_deleted ? await this.routeEntries(qr.site_id, site) : [];
+    const activeRounds = currentRoundsForCheckpoint(routeEntries, qr.tour_checkpoint_id!, now);
+    const round = activeRounds.length
+      ? activeRounds.reduce((a, b) => (b.round.start.getTime() > a.round.start.getTime() ? b : a)).round
+      : null;
     let passedThisRound = false;
-    if (round) {
+    for (const ar of activeRounds) {
       const { rows } = await this.pool.query(
         `SELECT 1 FROM app.tour_scan_log_tb
-         WHERE user_id = $1 AND tour_checkpoint_id = $2 AND result = 'pass'
+         WHERE user_id = $1 AND tour_checkpoint_id = $2 AND result IN ('pass', 'pass_no_gps')
            AND created_date >= $3 AND created_date < $4 LIMIT 1`,
-        [userId, qr.tour_checkpoint_id, round.start, round.end],
+        [userId, qr.tour_checkpoint_id, ar.round.start, ar.round.end],
       );
-      passedThisRound = rows.length > 0;
+      if (rows.length) {
+        passedThisRound = true;
+        break;
+      }
     }
 
     const verdict = judgeScan({
@@ -122,14 +140,31 @@ export class TourScanService {
       lng: dto.lng ?? null,
       accuracy: dto.accuracy ?? null,
       site: { lat: qr.center_lat, lng: qr.center_lng, radius_m: qr.site_radius_m },
-      checkpoint: { lat: qr.cp_lat, lng: qr.cp_lng, radius_m: qr.radius_m },
+      checkpoint: { lat: qr.cp_lat, lng: qr.cp_lng, radius_m: qr.radius_m, is_indoor: qr.cp_is_indoor },
       passedThisRound,
     });
+
+    // ธง "ผิดปกติ": เทียบเวลากับระยะระหว่างจุดที่สแกนผ่านล่าสุดของยามคนนี้ (D-18 · ใช้พิกัดจุด)
+    let anomaly = false;
+    if (verdict.result === 'pass' || verdict.result === 'pass_no_gps') {
+      const { rows: prev } = await this.pool.query<{ created_date: Date; lat: number; lng: number }>(
+        `SELECT l.created_date, pc.lat, pc.lng
+         FROM app.tour_scan_log_tb l
+         JOIN app.tour_checkpoint_tb pc ON pc.tour_checkpoint_id = l.tour_checkpoint_id
+         WHERE l.user_id = $1 AND l.tour_site_id = $2 AND l.result IN ('pass', 'pass_no_gps')
+           AND l.created_date > now() - interval '6 hours'
+           AND l.tour_checkpoint_id IS NOT NULL AND l.tour_checkpoint_id <> $3
+         ORDER BY l.created_date DESC LIMIT 1`,
+        [userId, qr.site_id, qr.tour_checkpoint_id],
+      );
+      const p = prev[0];
+      if (p) anomaly = isAnomalousTravel(p.created_date, now, distanceM(p.lat, p.lng, qr.cp_lat, qr.cp_lng));
+    }
 
     const logId = await this.insertLog({
       userId,
       siteId: qr.site_id,
-      checkpointId: qr.tour_checkpoint_id,
+      checkpointId: qr.tour_checkpoint_id ?? undefined,
       qrId: qr.tour_qr_code_id,
       method: parsed.kind,
       raw: parsed.raw,
@@ -139,6 +174,7 @@ export class TourScanService {
       distanceSite: verdict.distance_site_m,
       distancePoint: verdict.distance_point_m,
       result: verdict.result,
+      anomalyFlag: anomaly,
       reason: verdict.reason,
       roundStart: round?.start ?? null,
       ip,
@@ -156,8 +192,47 @@ export class TourScanService {
       progress,
       distance_site_m: verdict.distance_site_m,
       distance_point_m: verdict.distance_point_m,
-      can_report: verdict.result === 'pass',
+      anomaly_flag: anomaly,
+      can_report: verdict.result === 'pass' || verdict.result === 'pass_no_gps',
     };
+  }
+
+  /** เส้นทางของสถานที่ + ชุดจุด — ใช้ตัดสิน "อยู่ในรอบไหม" ตอนสแกน */
+  private async routeEntries(siteId: string, site: SiteRow): Promise<RouteScheduleEntry[]> {
+    const { rows } = await this.pool.query<{
+      tour_route_id: string;
+      round_days: number[];
+      round_every_min: number;
+      round_from: string;
+      round_to: string;
+      checkpoint_ids: string[] | null;
+    }>(
+      `SELECT r.tour_route_id, r.round_days, r.round_every_min, r.round_from, r.round_to,
+              array_remove(array_agg(rc.tour_checkpoint_id), NULL::uuid) AS checkpoint_ids
+       FROM app.tour_route_tb r
+       LEFT JOIN app.tour_route_checkpoint_tb rc ON rc.tour_route_id = r.tour_route_id
+       WHERE r.tour_site_id = $1 AND r.deleted_date IS NULL
+       GROUP BY r.tour_route_id`,
+      [siteId],
+    );
+    if (!rows.length) {
+      // สถานที่รุ่นเก่าที่ยังไม่มีเส้นทาง → ใช้ตารางรอบเดิมของสถานที่
+      const { rows: cps } = await this.pool.query<{ tour_checkpoint_id: string }>(
+        `SELECT tour_checkpoint_id FROM app.tour_checkpoint_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
+        [siteId],
+      );
+      return [{ id: 'legacy', schedule: scheduleOf(site), checkpointIds: cps.map((c) => c.tour_checkpoint_id) }];
+    }
+    return rows.map((r) => ({
+      id: r.tour_route_id,
+      schedule: {
+        days: r.round_days,
+        every_min: r.round_every_min,
+        from: r.round_from,
+        to: r.round_to,
+      } satisfies RoundSchedule,
+      checkpointIds: r.checkpoint_ids ?? [],
+    }));
   }
 
   async mySites(userId: string) {
@@ -190,7 +265,7 @@ export class TourScanService {
     const { rows: points } = await this.pool.query<CheckpointRow & { done: boolean; has_issue: boolean }>(
       `SELECT c.*,
          EXISTS (SELECT 1 FROM app.tour_scan_log_tb l WHERE l.tour_checkpoint_id = c.tour_checkpoint_id
-                 AND l.result = 'pass' AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
+                 AND l.result IN ('pass', 'pass_no_gps') AND $2::timestamptz IS NOT NULL AND l.created_date >= $2 AND l.created_date < $3) AS done,
          EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue
        FROM app.tour_checkpoint_tb c
        WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL ORDER BY c.name`,
@@ -211,6 +286,7 @@ export class TourScanService {
         lat: p.lat,
         lng: p.lng,
         radius_m: p.radius_m,
+        is_indoor: p.is_indoor,
         status: p.done ? 'done' : p.has_issue ? 'issue' : 'todo',
       })),
     };
@@ -240,7 +316,7 @@ export class TourScanService {
       [scanId, userId],
     );
     const s = rows[0];
-    if (!s || s.result !== 'pass') throw new NotFoundException();
+    if (!s || (s.result !== 'pass' && s.result !== 'pass_no_gps')) throw new NotFoundException();
     if (Date.now() - s.created_date.getTime() > 30 * 60_000) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'ISSUE_REPORT_EXPIRED', 'you can report a problem within 30 minutes of the scan');
     }
@@ -251,7 +327,7 @@ export class TourScanService {
        VALUES ($1,$2,$3,$4,$5) RETURNING tour_issue_id`,
       [scanId, s.tour_site_id, s.tour_checkpoint_id, userId, note.trim()],
     );
-    await this.notifications.notify([s.owner_user_id], {
+    await this.notifications.notify([s.owner_user_id, ...(await managerUserIds(this.pool, s.tour_site_id, { respectUrgent: true }))], {
       type: 'tour_issue',
       data: {
         site_name: s.site_name,
@@ -273,7 +349,7 @@ export class TourScanService {
               s.center_lat, s.center_lng, s.radius_m AS site_radius_m,
               s.round_days, s.round_every_min, s.round_from, s.round_to,
               (s.deleted_date IS NOT NULL) AS site_deleted,
-              c.name AS checkpoint_name, c.lat AS cp_lat, c.lng AS cp_lng, c.radius_m,
+              c.name AS checkpoint_name, c.lat AS cp_lat, c.lng AS cp_lng, c.radius_m, c.is_indoor AS cp_is_indoor,
               (c.deleted_date IS NOT NULL) AS checkpoint_deleted
        FROM app.tour_qr_code_tb q
        JOIN app.tour_checkpoint_tb c ON c.tour_checkpoint_id = q.tour_checkpoint_id
@@ -296,7 +372,8 @@ export class TourScanService {
     accuracy: number | null;
     distanceSite?: number | null;
     distancePoint?: number | null;
-    result: 'pass' | 'fail' | 'retry';
+    result: 'pass' | 'pass_no_gps' | 'fail' | 'retry';
+    anomalyFlag?: boolean;
     reason: string | null;
     roundStart?: Date | null;
     ip: string;
@@ -304,8 +381,8 @@ export class TourScanService {
     const { rows } = await this.pool.query<{ tour_scan_log_id: string }>(
       `INSERT INTO app.tour_scan_log_tb
          (user_id, tour_site_id, tour_checkpoint_id, tour_qr_code_id, method, raw, lat, lng, accuracy_m,
-          distance_site_m, distance_point_m, result, reason, round_start_date, ip)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+          distance_site_m, distance_point_m, result, anomaly_flag, reason, round_start_date, ip)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
        RETURNING tour_scan_log_id`,
       [
         p.userId,
@@ -320,6 +397,7 @@ export class TourScanService {
         p.distanceSite ?? null,
         p.distancePoint ?? null,
         p.result,
+        p.anomalyFlag ?? false,
         p.reason,
         p.roundStart ?? null,
         p.ip,
@@ -330,10 +408,10 @@ export class TourScanService {
 
   private async progress(siteId: string, start: Date, end: Date) {
     const { rows } = await this.pool.query<{ done: string; total: string }>(
-      `SELECT count(DISTINCT c.tour_checkpoint_id) AS total, count(DISTINCT l.tour_checkpoint_id) FILTER (WHERE l.result = 'pass') AS done
+      `SELECT count(DISTINCT c.tour_checkpoint_id) AS total, count(DISTINCT l.tour_checkpoint_id) FILTER (WHERE l.result IN ('pass', 'pass_no_gps')) AS done
        FROM app.tour_checkpoint_tb c
        LEFT JOIN app.tour_scan_log_tb l ON l.tour_checkpoint_id = c.tour_checkpoint_id
-         AND l.result = 'pass' AND l.created_date >= $2 AND l.created_date < $3
+         AND l.result IN ('pass', 'pass_no_gps') AND l.created_date >= $2 AND l.created_date < $3
        WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL`,
       [siteId, start, end],
     );

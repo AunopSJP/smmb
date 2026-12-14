@@ -72,6 +72,27 @@ export function nextRound(schedule: RoundSchedule, now: Date): RoundWindow | nul
   return roundsAround(schedule, now, 0, 7).find((r) => r.start.getTime() > t) ?? null;
 }
 
+export interface RouteScheduleEntry {
+  id: string;
+  schedule: RoundSchedule;
+  checkpointIds: string[];
+}
+
+/** รอบปัจจุบันของทุกเส้นทางที่บรรจุจุดนี้ — D-17: สแกนครั้งเดียวนับให้ทุกเส้นทาง */
+export function currentRoundsForCheckpoint(
+  routes: RouteScheduleEntry[],
+  checkpointId: string,
+  now: Date,
+): { id: string; round: RoundWindow }[] {
+  const out: { id: string; round: RoundWindow }[] = [];
+  for (const r of routes) {
+    if (!r.checkpointIds.includes(checkpointId)) continue;
+    const window = currentRound(r.schedule, now);
+    if (window) out.push({ id: r.id, round: window });
+  }
+  return out;
+}
+
 /** รอบที่จบแล้วภายใน lookback (ใช้ปิดรอบ/หาจุดพลาด) */
 export function endedRounds(schedule: RoundSchedule, now: Date, lookbackMs: number): RoundWindow[] {
   const t = now.getTime();

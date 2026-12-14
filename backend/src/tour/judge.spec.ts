@@ -1,4 +1,4 @@
-import { judgeScan, type JudgeInput } from './judge.js';
+import { isAnomalousTravel, judgeScan, type JudgeInput } from './judge.js';
 
 const base: JudgeInput = {
   qr: { status: 'active', checkpointDeleted: false },
@@ -99,5 +99,66 @@ describe('judge — ตัดสินผลการสแกน', () => {
 
   it('ไม่ได้รับมอบหมาย + ไม่มีพิกัด → NOT_YOUR_SITE (ลำดับก่อน)', () => {
     expect(judge({ assigned: false, lat: null })).toMatchObject({ result: 'fail', reason: 'NOT_YOUR_SITE' });
+  });
+
+  describe('จุดในอาคาร (D-18)', () => {
+    const indoor = { ...base.checkpoint, is_indoor: true };
+
+    it('ไม่มีพิกัด → ผ่านแบบไม่มีพิกัดยืนยัน (pass_no_gps)', () => {
+      expect(judge({ checkpoint: indoor, lat: null, lng: null })).toMatchObject({
+        result: 'pass_no_gps',
+        reason: null,
+        distance_site_m: null,
+      });
+    });
+
+    it('ไม่มีพิกัด + ซ้ำในรอบ → pass_no_gps พร้อม REPEAT', () => {
+      expect(judge({ checkpoint: indoor, lat: null, lng: null, passedThisRound: true })).toMatchObject({
+        result: 'pass_no_gps',
+        reason: 'REPEAT',
+      });
+    });
+
+    it('มีพิกัดหยาบนอกจุดแต่อยู่ในสถานที่ → ผ่าน (ไม่เช็กรัศมีจุด/accuracy)', () => {
+      const out = judge({
+        checkpoint: { ...indoor, radius_m: 10 },
+        lat: 13.7574,
+        accuracy: 200,
+      });
+      expect(out).toMatchObject({ result: 'pass', reason: null });
+      expect(out.distance_point_m).toBeGreaterThan(50);
+    });
+
+    it('มีพิกัดแต่อยู่นอกสถานที่ → OUT_OF_SITE (ยังเช็กรัศมีสถานที่)', () => {
+      expect(judge({ checkpoint: indoor, lat: 13.7581, accuracy: 200 })).toMatchObject({
+        result: 'fail',
+        reason: 'OUT_OF_SITE',
+      });
+    });
+
+    it('จุดปกติยังต้องมีพิกัด (ไม่ใช่จุดในอาคาร)', () => {
+      expect(judge({ lat: null })).toMatchObject({ result: 'fail', reason: 'NO_LOCATION' });
+    });
+  });
+
+  describe('ธงผิดปกติ (D-18)', () => {
+    const t = new Date('2026-12-11T10:00:00Z');
+    const at = (seconds: number) => new Date(t.getTime() + seconds * 1000);
+
+    it('เดิน 100 ม. ใน 60 วิ (1.7 ม./วิ) → ไม่ผิดปกติ', () => {
+      expect(isAnomalousTravel(t, at(60), 100)).toBe(false);
+    });
+
+    it('100 ม. ใน 10 วิ (10 ม./วิ) → ผิดปกติ', () => {
+      expect(isAnomalousTravel(t, at(10), 100)).toBe(true);
+    });
+
+    it('จุดใกล้กันกว่า 20 ม. ไม่ถือว่าผิดปกติ แม้เวลาสั้น', () => {
+      expect(isAnomalousTravel(t, at(1), 15)).toBe(false);
+    });
+
+    it('เวลาย้อนกลับ/เท่ากันกับระยะไกล → ผิดปกติ', () => {
+      expect(isAnomalousTravel(t, t, 50)).toBe(true);
+    });
   });
 });

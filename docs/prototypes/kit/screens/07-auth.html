@@ -1,0 +1,141 @@
+<!--area:auth|สมัคร/ล็อกอิน|A* + L01 · ล็อกอินเบอร์ + รหัสผ่าน (ไม่มี OTP) · สมัคร 4 แบบ · ผูกตู้ · ข้อตกลง · เปิดใน LINE ให้ย้ายไป Safari/Chrome-->
+
+<phone code="A01" name="เปิดใน LINE อยู่" full>
+  <div class="full plain"><div class="big-ico tone-warn">{i:globe}</div><h2>เปิดในเบราว์เซอร์ของเครื่อง</h2><p class="muted">แอปนี้ส่งแจ้งเตือนไม่ได้เมื่อเปิดใน LINE</p><div class="card" style="padding:16px"><div class="timeline"><div class="tl"><span class="dot">1</span><div><div class="tt">แตะ ⋯ มุมขวาบน</div></div></div><div class="tl"><span class="dot">2</span><div><div class="tt">เลือก "เปิดในเบราว์เซอร์"</div><div class="ts">iPhone ใช้ Safari · Android ใช้ Chrome</div></div></div></div></div><div class="grow"></div><button class="btn btn-primary big-btn">{i:copy}คัดลอกลิงก์</button></div>
+</phone>
+
+<phone code="A02" name="ติดตั้งเป็นแอป (iPhone)" full>
+  <div class="full plain"><div class="big-ico tone">{i:smartphone}</div><h2>เพิ่มลงหน้าจอโฮม</h2><p class="muted">iPhone ต้องติดตั้งก่อน จึงจะรับแจ้งเตือนได้</p><div class="card" style="padding:16px"><div class="timeline"><div class="tl"><span class="dot">1</span><div><div class="tt">แตะปุ่มแชร์ {i:share} ด้านล่าง Safari</div></div></div><div class="tl"><span class="dot">2</span><div><div class="tt">เลือก "เพิ่มไปยังหน้าจอโฮม"</div></div></div><div class="tl"><span class="dot">3</span><div><div class="tt">เปิดแอปจากไอคอนบนหน้าจอโฮม</div></div></div></div></div><div class="grow"></div><button class="link-btn">ข้ามไปก่อน</button></div>
+</phone>
+
+<phone code="A03" name="เปิดแจ้งเตือน" full>
+  <div class="full plain"><div class="big-ico tone">{i:bell}</div><h2>เปิดแจ้งเตือน</h2><p class="muted">รู้ทันทีเมื่อเจ้าหน้าที่มาตรวจ มีของมาส่ง หรือมี SOS</p><div class="group"><div class="row">{done}<span class="grow">ไม่ส่งโฆษณา</span></div><div class="row">{done}<span class="grow">ปิดบางเรื่องได้ทีหลัง</span></div></div><div class="grow"></div><button class="btn btn-primary big-btn">เปิดแจ้งเตือน</button><button class="link-btn">ไว้ทีหลัง</button></div>
+</phone>
+
+<phone code="A04" name="เข้าสู่ระบบ" full>
+  <div class="full plain" style="padding-top:88px">
+    <div class="side-logo" style="width:56px;height:56px;border-radius:16px;background:#9a2f36;color:#fff;display:grid;place-items:center"><svg class="i" style="width:28px;height:28px"><use href="#mail"/></svg></div>
+    <h2>เข้าสู่ระบบ</h2>
+    <div class="form"><div class="fld"><span class="fl">เบอร์โทร</span><div class="inp mono">081-234-4521</div></div><div class="fld"><span class="fl">รหัสผ่าน</span><div class="inp focus">••••••••<span class="sfx">{i:eye}</span></div></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-primary big-btn">เข้าสู่ระบบ</button>
+    <button class="link-btn">ยังไม่มีบัญชี · สมัคร</button>
+    <p class="m-foot" style="text-align:center;margin:0">ลืมรหัสผ่าน: ติดต่อหัวหน้าหรือผู้ดูแลระบบ</p>
+  </div>
+</phone>
+
+<phone code="A04-b" name="เข้าสู่ระบบ" st="รหัสผิด / ถูกล็อก" full>
+  <div class="full plain" style="padding-top:88px">
+    <h2>เข้าสู่ระบบ</h2>
+    <div class="notice bad">{i:lock}<span><b>ลองผิดหลายครั้ง บัญชีถูกพักไว้ 15 นาที</b><br>ลองใหม่ได้เวลา 21:58</span></div>
+    <div class="form"><div class="fld"><span class="fl">เบอร์โทร</span><div class="inp mono">081-234-4521</div></div><div class="fld"><span class="fl">รหัสผ่าน</span><div class="inp is-err">••••••</div><span class="fh err">เบอร์หรือรหัสผ่านไม่ถูกต้อง</span></div></div>
+    <div class="grow"></div>
+    <button class="btn btn-primary big-btn" style="opacity:.4">เข้าสู่ระบบ</button>
+  </div>
+</phone>
+
+<phone code="A05" name="เลือกประเภทผู้ใช้" nav="กลับ|สมัคร">
+  <h2 class="push-title">คุณเป็นใคร</h2>
+  <div class="group">
+    <div class="row" style="min-height:72px"><span class="ico">{i:home}</span><span class="grow">เจ้าของบ้าน<span class="sub">ติดตู้หน้าบ้าน ดูการตรวจ กด SOS</span></span>{chev}</div>
+    <div class="row" style="min-height:72px"><span class="ico">{i:shield}</span><span class="grow">เจ้าหน้าที่<span class="sub">มีรหัสกลุ่มจากหัวหน้า</span></span>{chev}</div>
+    <div class="row" style="min-height:72px"><span class="ico">{i:building}</span><span class="grow">หัวหน้าหน่วยงาน<span class="sub">สมัครหน่วยงานใหม่</span></span>{chev}</div>
+    <div class="row" style="min-height:72px"><span class="ico">{i:flag}</span><span class="grow">เจ้าของสถานที่<span class="sub">แพ็กเกจจุดตรวจ ให้ยามเดินสแกน</span></span>{chev}</div>
+  </div>
+</phone>
+
+<phone code="A06" name="สมัคร · เจ้าของบ้าน" st="ขั้น 1/3" nav="กลับ|สมัครเจ้าของบ้าน">
+  <div class="steps"><div class="segbar"><i class="now"></i><i></i><i></i></div><span class="steps-t">ขั้น 1 จาก 3 · บัญชี</span></div>
+  <div class="form"><div class="fld"><span class="fl">ชื่อ-นามสกุล</span><div class="inp">สมชาย ใจงาม</div></div><div class="fld"><span class="fl">เบอร์โทร</span><div class="inp mono">081-234-4521</div><span class="fh">ใช้เข้าสู่ระบบ · 1 เบอร์ 1 บัญชี</span></div><div class="fld"><span class="fl">รหัสผ่าน</span><div class="inp focus">••••••••</div><span class="fh">อย่างน้อย 8 ตัว</span></div></div>
+  <bottom><button class="btn btn-primary big-btn">ถัดไป · ข้อมูลบ้าน</button></bottom>
+</phone>
+
+<phone code="A06" name="สมัคร · เจ้าของบ้าน" st="ขั้น 2/3" nav="กลับ|สมัครเจ้าของบ้าน">
+  <div class="steps"><div class="segbar"><i class="done"></i><i class="now"></i><i></i></div><span class="steps-t">ขั้น 2 จาก 3 · บ้าน</span></div>
+  <div class="form"><div class="fld"><span class="fl">บ้านเลขที่</span><div class="inp">110/55</div></div><div class="fld"><span class="fl">แขวง / เขต / จังหวัด</span><div class="inp">ลาดสวาย · ลำลูกกา · ปทุมธานี</div></div><div class="fld"><span class="fl">หมุดบ้าน</span><div class="mapbox"><svg class="fakemap" data-h="150" data-home></svg></div></div><div class="fld"><span class="fl">ผู้ติดต่อฉุกเฉิน</span><div class="inp ph">ชื่อ · เบอร์</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">ถัดไป · ข้อตกลง</button></bottom>
+</phone>
+
+<phone code="A06-b" name="สมัคร · เจ้าของบ้าน" st="ยังไม่ยอมรับข้อตกลง" nav="กลับ|สมัครเจ้าของบ้าน">
+  <div class="steps"><div class="segbar"><i class="done"></i><i class="done"></i><i class="now"></i></div><span class="steps-t">ขั้น 3 จาก 3 · ข้อตกลง</span></div>
+  <div class="card" style="padding:16px;font-size:14px;line-height:1.7;color:var(--muted);max-height:300px;overflow:hidden">ข้อตกลงการใช้งาน ฉบับ 2026-11-06 · ระบบเก็บเบอร์โทร ที่อยู่ และหมุดบ้าน เพื่อให้เจ้าหน้าที่ในโซนช่วยเหลือเมื่อกด SOS · ข้อมูลผู้อยู่อาศัยและผู้ที่ต้องดูแลพิเศษ…</div>
+  <div class="check" style="margin-top:16px"><span class="box"></span><span>ยอมรับข้อตกลงการใช้งานและนโยบายข้อมูลส่วนบุคคล</span></div>
+  <bottom><button class="btn btn-primary big-btn" style="opacity:.4" disabled>สมัคร</button><p class="m-foot" style="text-align:center;margin:4px 0 0">ต้องยอมรับข้อตกลงก่อนสมัคร</p></bottom>
+</phone>
+
+<phone code="A07" name="สแกน QR เปิดใช้ตู้" full>
+  <div class="full cam"><div style="display:flex;justify-content:space-between"><button>{i:back}</button><b>ผูกตู้</b><span style="width:16px"></span></div><div class="cam-view"><div class="cam-frame"><i></i></div><div class="cam-hint">สแกน "QR เปิดใช้ตู้" ในกล่องตู้</div></div><p style="text-align:center;font-size:15px;opacity:.8">QR นี้อยู่ในซองที่มากับตู้ ใช้ได้ครั้งเดียว</p></div>
+</phone>
+
+<phone code="A07-b" name="สแกน QR เปิดใช้ตู้" st="QR ไม่ถูกต้อง" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:x}</div><h2>QR นี้ใช้ผูกตู้ไม่ได้</h2><p class="muted">อาจเป็น QR หน้าตู้ ให้ใช้ "QR เปิดใช้ตู้" ในซองแทน</p><div class="grow"></div><button class="btn btn-primary big-btn">สแกนใหม่</button></div>
+</phone>
+
+<phone code="A07-c" name="สแกน QR เปิดใช้ตู้" st="ตู้มีเจ้าของแล้ว" full>
+  <div class="full plain"><div class="big-ico tone-warn">{i:lock}</div><h2>ตู้นี้มีเจ้าของแล้ว</h2><p class="muted">ถ้าคุณเพิ่งซื้อต่อ ให้เจ้าของเดิมยกเลิกการผูกก่อน หรือติดต่อผู้ดูแลระบบ</p><div class="grow"></div><button class="btn btn-ghost big-btn">{i:phone-call}ติดต่อผู้ดูแลระบบ</button></div>
+</phone>
+
+<phone code="A08" name="ตั้งชื่อตู้" nav="กลับ|ผูกตู้">
+  <h2 class="push-title">ตั้งชื่อตู้</h2>
+  <p class="push-desc">ตู้ BX-00041 · ระบบเติมที่อยู่จากข้อมูลสมัครให้แล้ว</p>
+  <div class="form"><div class="fld"><span class="fl">ชื่อตู้</span><div class="inp focus">ตู้หน้าบ้าน</div></div><div class="fld"><span class="fl">บ้านเลขที่</span><div class="inp">110/55</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">เสร็จ</button></bottom>
+</phone>
+
+<phone code="A09" name="พร้อมใช้งาน" full>
+  <div class="full ok"><div class="grow"></div><div class="big-ico">{i:check}</div><h2>ตู้พร้อมใช้งาน</h2><p>ขั้นต่อไป: เลือกหน่วยงานใกล้บ้านให้มาดูแล</p><div class="grow"></div><button class="btn btn-white big-btn">ไปหน้าหลัก</button></div>
+</phone>
+
+<phone code="A10" name="สมัคร · เจ้าหน้าที่" st="ขั้น 1/2" nav="กลับ|สมัครเจ้าหน้าที่">
+  <div class="steps"><div class="segbar"><i class="now"></i><i></i></div><span class="steps-t">ขั้น 1 จาก 2 · หน่วยงาน</span></div>
+  <div class="form"><div class="fld"><span class="fl">รหัสกลุ่ม</span><div class="inp mono">LLK-7Q4M</div><span class="fh" style="color:var(--ok)">✓ สภ.ลำลูกกา</span></div><div class="fld"><span class="fl">ยศ ชื่อ-นามสกุล</span><div class="inp">ส.ต.ต. ธนา ใจดี</div></div><div class="fld"><span class="fl">ตำแหน่ง</span><div class="inp">ผบ.หมู่</div></div><div class="fld"><span class="fl">เลขประจำตัว <small>(ไม่บังคับ)</small></span><div class="inp ph">—</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">ถัดไป</button></bottom>
+</phone>
+
+<phone code="A11" name="รอหัวหน้ายืนยัน" full>
+  <div class="full plain"><div class="big-ico tone">{i:clock}</div><h2>รอหัวหน้ายืนยัน</h2><p class="muted">ส่งคำขอเข้า สภ.ลำลูกกา แล้ว หัวหน้าจะได้รับแจ้งเตือน</p><div class="notice">{i:bell}<span>เปิดแจ้งเตือนไว้ จะรู้ทันทีเมื่อได้รับอนุมัติ</span></div><div class="grow"></div><button class="btn btn-ghost big-btn">{i:refresh}ตรวจสถานะ</button></div>
+</phone>
+
+<phone code="A11-b" name="รอหัวหน้ายืนยัน" st="ถูกปฏิเสธ" full>
+  <div class="full plain"><div class="big-ico tone-bad">{i:x}</div><h2>หัวหน้าไม่อนุมัติ</h2><p class="muted">สอบถามหัวหน้าหน่วยงานโดยตรง หรือลองรหัสกลุ่มอื่น</p><div class="grow"></div><button class="btn btn-primary big-btn">ใช้รหัสกลุ่มอื่น</button></div>
+</phone>
+
+<phone code="L01" name="สมัครหน่วยงาน" st="ขั้น 2/3" nav="กลับ|สมัครหน่วยงาน">
+  <div class="steps"><div class="segbar"><i class="done"></i><i class="now"></i><i></i></div><span class="steps-t">ขั้น 2 จาก 3 · หน่วยงาน</span></div>
+  <div class="form"><div class="fld"><span class="fl">ชื่อหน่วยงาน</span><div class="inp">สภ.ลำลูกกา</div></div><div class="fld"><span class="fl">ประเภท</span><div class="segfull"><button class="on">ตำรวจ</button><button>รปภ.</button><button>นิติบุคคล</button></div></div><div class="fld"><span class="fl">ที่อยู่</span><div class="inp area">ถ.ลำลูกกา ต.ลาดสวาย…</div></div><div class="fld"><span class="fl">ช่องทางติดต่อ</span><div class="inp">02-xxx-1191</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">ถัดไป · ข้อตกลง</button></bottom>
+</phone>
+
+<phone code="A12" name="ต้องเปิดแจ้งเตือนก่อน" full>
+  <div class="full plain"><div class="big-ico tone-warn">{i:bell}</div><h2>เจ้าหน้าที่ต้องเปิดแจ้งเตือน</h2><p class="muted">เพื่อรับ SOS จากบ้านในโซน ไม่เปิดจะใช้งานต่อไม่ได้</p><div class="grow"></div><button class="btn btn-primary big-btn">เปิดแจ้งเตือน</button><button class="link-btn">ตรวจแจ้งเตือน (ละเอียด)</button></div>
+</phone>
+
+<phone code="A13" name="ข้อตกลง" st="ฉบับใหม่" full>
+  <div class="full plain" style="gap:14px"><span class="chip now" style="align-self:flex-start">ฉบับ 2026-12-11</span><h2>ข้อตกลงมีการเปลี่ยนแปลง</h2><div class="card" style="padding:16px;font-size:14px;line-height:1.7;color:var(--muted);flex:1;overflow:hidden"><b style="color:var(--ink)">มีอะไรเปลี่ยน</b><br>· เพิ่มหมวดแพ็กเกจจุดตรวจ<br>· ระยะเก็บสลิปโอนเงิน 365 วัน<br><br>1. ข้อมูลที่เก็บ… 2. การใช้ข้อมูล… 3. สิทธิของคุณ…</div><div class="check"><span class="box on">{i:check}</span><span>อ่านและยอมรับแล้ว</span></div><button class="btn btn-primary big-btn">ยอมรับและใช้งานต่อ</button></div>
+</phone>
+
+<phone code="A14" name="เปลี่ยนรหัสผ่าน" nav="ตั้งค่า|เปลี่ยนรหัสผ่าน">
+  <div class="notice warn">{i:key}<span>หัวหน้ารีเซ็ตรหัสให้แล้ว ตั้งรหัสใหม่ก่อนใช้งาน</span></div>
+  <div class="form" style="margin-top:16px"><div class="fld"><span class="fl">รหัสผ่านปัจจุบัน</span><div class="inp">••••••</div></div><div class="fld"><span class="fl">รหัสผ่านใหม่</span><div class="inp focus">••••••••••</div><span class="fh">อย่างน้อย 8 ตัว</span></div><div class="fld"><span class="fl">ยืนยันรหัสผ่านใหม่</span><div class="inp">••••••••••</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">บันทึก</button></bottom>
+</phone>
+
+<phone code="A15" name="เพิ่มบทบาทเจ้าของบ้าน" nav="ตั้งค่า|เพิ่มบทบาท">
+  <h2 class="push-title">ใช้บัญชีนี้เป็นเจ้าของบ้านด้วย</h2>
+  <p class="push-desc">ใช้เบอร์และรหัสผ่านเดิม · ตรวจตู้ของตัวเองไม่ได้</p>
+  <div class="form"><div class="fld"><span class="fl">บ้านเลขที่</span><div class="inp ph">เช่น 110/55</div></div><div class="fld"><span class="fl">หมุดบ้าน</span><div class="mapbox"><svg class="fakemap" data-h="140" data-home></svg></div></div></div>
+  <bottom><button class="btn btn-primary big-btn">เพิ่มบทบาท</button></bottom>
+</phone>
+
+<phone code="A16" name="ขอเข้าหน่วยงาน" nav="ตั้งค่า|ขอเข้าหน่วยงาน">
+  <h2 class="push-title">ขอเข้าหน่วยงาน</h2>
+  <div class="form"><div class="fld"><span class="fl">รหัสกลุ่ม</span><div class="inp mono focus">LLK-7Q4M</div><span class="fh" style="color:var(--ok)">✓ สภ.ลำลูกกา</span></div><div class="fld"><span class="fl">ตำแหน่ง</span><div class="inp">ผบ.หมู่</div></div></div>
+  <bottom><button class="btn btn-primary big-btn">ส่งคำขอ</button></bottom>
+</phone>
+
+<phone code="A17" name="สมัคร · เจ้าของสถานที่" nav="กลับ|สมัครเจ้าของสถานที่">
+  <div class="steps"><div class="segbar"><i class="done"></i><i class="now"></i></div><span class="steps-t">ขั้น 2 จาก 2 · ธุรกิจ</span></div>
+  <div class="form"><div class="fld"><span class="fl">ชื่อธุรกิจ / สถานที่</span><div class="inp">บจก. ตัวอย่างโลจิสติกส์</div></div><div class="fld"><span class="fl">ประเภท</span><div class="segfull"><button class="on">โกดัง</button><button>สนามกอล์ฟ</button><button>อื่น ๆ</button></div></div><div class="fld"><span class="fl">จำนวนจุดตรวจโดยประมาณ</span><div class="inp">12</div></div></div>
+  <div class="check" style="margin-top:16px"><span class="box on">{i:check}</span><span>ยอมรับข้อตกลง หมวดแพ็กเกจจุดตรวจ</span></div>
+  <bottom><button class="btn btn-primary big-btn">ส่งคำขอ</button><p class="m-foot" style="text-align:center;margin:4px 0 0">ผู้ดูแลระบบตรวจและอนุมัติก่อนใช้งาน</p></bottom>
+</phone>

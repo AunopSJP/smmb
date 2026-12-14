@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import pg from 'pg';
 import { PG_POOL } from '../db/db.module.js';
 
-export const ADMIN_LOG_TYPES = ['inspection', 'delivery', 'sos', 'sos_return', 'box_problem', 'scan', 'data_access', 'terms'] as const;
+export const ADMIN_LOG_TYPES = ['inspection', 'delivery', 'sos', 'sos_return', 'box_problem', 'scan', 'data_access', 'terms', 'client_error'] as const;
 export type AdminLogType = (typeof ADMIN_LOG_TYPES)[number];
 
 export interface AdminLogRow {
@@ -110,6 +110,16 @@ const BRANCHES: LogBranch[] = [
              FROM app.terms_acceptance_tb t
              JOIN app.user_tb u ON u.user_id = t.user_id`,
     count: `SELECT count(*)::int FROM app.terms_acceptance_tb`,
+  },
+  {
+    // error ฝั่งผู้ใช้/5xx (D-30 · R1-A4) — time = ครั้งล่าสุดที่เกิดซ้ำ · result = ชนิด · details = ข้อความ + path
+    type: 'client_error',
+    select: `SELECT 'client_error:' || e.client_error_id::text, 'client_error'::text, NULL::text, NULL::text,
+                    u.display_name, NULL::text, e.method, e.kind,
+                    concat_ws(' · ', e.message, e.path), e.last_date AS created_date, true
+             FROM app.client_error_tb e
+             LEFT JOIN app.user_tb u ON u.user_id = e.user_id`,
+    count: `SELECT count(*)::int FROM app.client_error_tb`,
   },
 ];
 

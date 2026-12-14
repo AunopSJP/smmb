@@ -10,7 +10,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "oxlint --type-aware src/",
-    "e2e:web": "playwright test"
+    "e2e:web": "playwright test",
+    "visual:audit": "node visual/ui-audit.mjs"
   },
   "private": true,
   "packageManager": "npm@12.2.0",
@@ -28,6 +29,7 @@
     "@fontsource/sarabun": "5.3.1",
     "@ng-icons/core": "36.2.0",
     "@ng-icons/lucide": "36.2.0",
+    "@simplewebauthn/browser": "^13.3.0",
     "@tanstack/angular-table": "9.3.2",
     "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",

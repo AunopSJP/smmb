@@ -8,6 +8,19 @@ import { PushNotifications } from './push-notifications';
 import { DemoSession, type DemoRole } from './mock/demo-session';
 import { screenUrl } from '../screens/registry';
 
+import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
+
+/** แอดมินกรอกรหัสผ่านถูกแล้ว — ต้องยืนยัน passkey ก่อนได้ session (D-36) */
+export interface PasskeyStart {
+  ticket: string;
+  options: PublicKeyCredentialRequestOptionsJSON;
+}
+
+export interface PasskeySetupStart {
+  ticket: string;
+  options: PublicKeyCredentialCreationOptionsJSON;
+}
+
 /** api.md §3 `Me` (เฉพาะที่หน้าเว็บใช้) */
 export interface Me {
   id: string;
@@ -28,6 +41,8 @@ export interface Me {
   tour_request_status?: 'pending' | 'approved' | 'rejected' | 'cancelled' | null;
   /** รายละเอียดเพิ่มที่ผู้ใช้กรอกเอง (api.md §3 · ✅ 2026-11-06) */
   profile?: Record<string, unknown>;
+  /** true = session นี้ล็อกอินจากเครื่องกลางของจุดตรวจ (D-19) → มีปุ่ม "เปลี่ยนผู้ใช้" */
+  shared_device?: boolean;
 }
 
 export interface ServerPrefs {
@@ -51,6 +66,7 @@ export const ROLE_HOME: Record<DemoRole, string> = {
   technician: '/technician',
   site_owner: '/site',
   guard: '/guard',
+  tour_manager: '/manager',
 };
 
 /** บัญชีที่ล็อกอินแล้วแต่ยังไม่มีบทบาทใช้งาน — ไปหน้ารอที่ตรงสถานะ (ห้าม fallback เป็น owner) */
@@ -113,19 +129,94 @@ export class Session {
   }
 
   /** คืน code ของ error ถ้าไม่ผ่าน (INVALID_CREDENTIALS / ACCOUNT_LOCKED / ACCOUNT_DISABLED / …) */
-  async signin(phone: string, password: string): Promise<{ ok: true; me: Me } | { ok: false; code: string | null; status: number }> {
+  async signin(
+    phone: string,
+    password: string,
+  ): Promise<{ ok: true; me: Me } | { ok: true; passkey: PasskeyStart } | { ok: false; code: string | null; status: number }> {
     try {
-      const res = await firstValueFrom(this.http.post<{ ok: true; data: Me }>('/api/v1/auth/signin', { phone, password }));
-      this.offline.set(false);
-      this.set(res.data);
-      this.loaded = Promise.resolve(res.data);
-      // ผูกแจ้งเตือนเดิมกับ session นี้ — ไม่รอ: ห้ามให้การล็อกอินค้างเพราะ service worker
-      void this.push.syncExisting().catch(() => undefined);
-      return { ok: true, me: res.data };
+      const res = await firstValueFrom(
+        this.http.post<{ ok: true; data?: Me; passkey?: PasskeyStart }>('/api/v1/auth/signin', { phone, password }),
+      );
+      if (res.passkey) return { ok: true, passkey: res.passkey };
+      return this.finishSignin(res.data!);
     } catch (err) {
       const e = apiError(err);
       return { ok: false, code: e.code, status: e.status };
     }
+  }
+
+  /** แอดมินขั้นที่ 2: ยืนยัน passkey → ตั้ง cookie session 12 ชม. */
+  async passkeySignin(ticket: string, response: unknown): Promise<{ ok: true; me: Me } | { ok: false; code: string | null; status: number }> {
+    try {
+      const res = await firstValueFrom(this.http.post<{ ok: true; data: Me }>('/api/v1/auth/passkey/signin', { ticket, response }));
+      return this.finishSignin(res.data);
+    } catch (err) {
+      const e = apiError(err);
+      return { ok: false, code: e.code, status: e.status };
+    }
+  }
+
+  /** ตั้ง passkey ครั้งแรก/กู้คืน ด้วยรหัสใช้ครั้งเดียวจาก admin:create */
+  async passkeySetupOptions(
+    phone: string,
+    password: string,
+    code: string,
+  ): Promise<{ ok: true; start: PasskeySetupStart } | { ok: false; code: string | null; status: number }> {
+    try {
+      const start = await firstValueFrom(
+        this.http.post<PasskeySetupStart>('/api/v1/auth/passkey/setup/options', { phone, password, code }),
+      );
+      return { ok: true, start };
+    } catch (err) {
+      const e = apiError(err);
+      return { ok: false, code: e.code, status: e.status };
+    }
+  }
+
+  async passkeySetup(
+    ticket: string,
+    response: unknown,
+    deviceName?: string,
+  ): Promise<{ ok: true; me: Me; recoveryCode?: string } | { ok: false; code: string | null; status: number }> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ ok: true; data: Me; recovery_code?: string }>('/api/v1/auth/passkey/setup', {
+          ticket,
+          response,
+          ...(deviceName ? { device_name: deviceName } : {}),
+        }),
+      );
+      const done = this.finishSignin(res.data);
+      return { ...done, recoveryCode: res.recovery_code };
+    } catch (err) {
+      const e = apiError(err);
+      return { ok: false, code: e.code, status: e.status };
+    }
+  }
+
+  /** ล็อกอินบนเครื่องกลาง: แตะชื่อยาม + รหัส (D-19) — session 12 ชม. ฝั่ง server */
+  async signinSharedGuard(
+    guardUserId: string,
+    password: string,
+  ): Promise<{ ok: true; me: Me } | { ok: false; code: string | null; status: number }> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ ok: true; data: Me }>('/api/v1/tour/shared-device/signin', { guard_user_id: guardUserId, password }),
+      );
+      return this.finishSignin(res.data);
+    } catch (err) {
+      const e = apiError(err);
+      return { ok: false, code: e.code, status: e.status };
+    }
+  }
+
+  private finishSignin(me: Me): { ok: true; me: Me } {
+    this.offline.set(false);
+    this.set(me);
+    this.loaded = Promise.resolve(me);
+    // ผูกแจ้งเตือนเดิมกับ session นี้ — ไม่รอ: ห้ามให้การล็อกอินค้างเพราะ service worker
+    void this.push.syncExisting().catch(() => undefined);
+    return { ok: true, me };
   }
 
   async signout(): Promise<void> {

@@ -4,6 +4,7 @@ import pg from 'pg';
 import { Type } from 'class-transformer';
 import { ArrayNotEmpty, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Auth, RequireRole } from '../auth/auth.decorators.js';
+import { RequireAdminReauth } from '../auth/admin-reauth.guard.js';
 import type { AuthContext } from '../auth/session.service.js';
 import { PG_POOL } from '../db/db.module.js';
 import { CONFIG_LIMITS } from './box-config.js';
@@ -150,6 +151,7 @@ export class AdminBoxController {
     };
   }
 
+  @RequireAdminReauth()
   @Get('boxes/:box_id')
   detail(@Param() p: BoxIdParam) {
     return this.boxes.detail(p.box_id);
@@ -225,6 +227,7 @@ export class AdminBoxController {
 
   /** งานทดสอบ (ปลุกตู้ + กล้อง) — ตู้ต้องถือ long-poll อยู่ ไม่งั้นงานหมดอายุใน 60 วิ */
   /** เปิดดูรหัสลับประจำตู้อีกครั้ง (เขียนลงบอร์ด) — บันทึกการเปิดดูทุกครั้ง */
+  @RequireAdminReauth()
   @HttpCode(HttpStatus.OK)
   @Post('boxes/:box_id/device-secret')
   revealSecret(@Auth() auth: AuthContext, @Param() p: BoxIdParam) {
