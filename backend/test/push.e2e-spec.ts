@@ -178,16 +178,16 @@ describe('Push, notifications, terms (e2e)', () => {
     it('renders in the user’s language, pages, and marks read', async () => {
       const u = await owner();
       await notifications.notify([u.id], { type: 'delivered', data: {}, link: '/history/1' });
-      await notifications.notify([u.id], { type: 'low_battery', data: { box_name: 'ตู้หน้าบ้าน', battery_pct: 18 }, link: '/' });
+      await notifications.notify([u.id], { type: 'box_problem', data: { box_name: 'ตู้หน้าบ้าน' }, link: '/' });
 
       const th = await http().get('/api/v1/me/notifications?per_page=1').set('Cookie', u.cookie).expect(200);
       expect(th.body).toMatchObject({ page: 1, per_page: 1, total: 2 });
-      expect(th.body.data[0]).toMatchObject({ type: 'low_battery', title: '🔋 แบตตู้ใกล้หมด', body: 'ตู้หน้าบ้าน แบตเหลือ 18%', read_at: null });
+      expect(th.body.data[0]).toMatchObject({ type: 'box_problem', title: '⚠️ ตู้มีปัญหา', body: 'เจ้าหน้าที่แจ้งว่า ตู้หน้าบ้าน ไม่ตอบ', read_at: null });
       expect(Object.keys(th.body.data[0]).sort()).toEqual(['body', 'created_at', 'data', 'id', 'link', 'read_at', 'title', 'type']);
 
       await pool.query(`UPDATE app.user_tb SET prefs = prefs || '{"lang":"en"}' WHERE user_id = $1`, [u.id]);
       const en = await http().get('/api/v1/me/notifications').set('Cookie', u.cookie).expect(200);
-      expect(en.body.data.map((n: { title: string }) => n.title)).toEqual(['🔋 Low battery', '🛵 Delivery']);
+      expect(en.body.data.map((n: { title: string }) => n.title)).toEqual(['⚠️ Mailbox problem', '🛵 Delivery']);
 
       const first = en.body.data[0].id;
       const r1 = await http().post('/api/v1/me/notifications/read').set('Cookie', u.cookie).send({ ids: [first] }).expect(200);

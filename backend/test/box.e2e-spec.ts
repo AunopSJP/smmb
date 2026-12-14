@@ -199,7 +199,8 @@ describe('Boxes (e2e)', () => {
       expect(again.body.config).toBeUndefined();
 
       const detail = await as(admin.cookie).get(`/api/v1/admin/boxes/${b.box_id}`).expect(200);
-      expect(detail.body).toMatchObject({ fw: '1.0.3', battery: { pct: 80 }, config: { in_sync: true } });
+      expect(detail.body).toMatchObject({ fw: '1.0.3', config: { in_sync: true } });
+      expect(detail.body).not.toHaveProperty('battery');
       expect(detail.body.reports.map((r: { kind: string }) => r.kind)).toEqual(['report', 'boot']);
     });
 
@@ -241,14 +242,16 @@ describe('Boxes (e2e)', () => {
       await http().post('/api/v1/auth/signin').set('Content-Type', 'application/json').send('{"broken"').expect(400);
     });
 
-    it('a low battery in the daily report notifies the admins', async () => {
+    it('battery fields in the daily report are ignored (D-12/D-13)', async () => {
       const [b] = await register();
-      await box(b, 'POST', '/v1/box/report', { battery_pct: 15 }).expect(200);
-      const { rows } = await pool.query(`SELECT data FROM app.notification_tb WHERE user_id = $1 AND type = 'low_battery' AND data->>'box_id' = $2`, [
+      await box(b, 'POST', '/v1/box/report', { battery_pct: 15, charging: false }).expect(200);
+      const { rows } = await pool.query(`SELECT 1 FROM app.notification_tb WHERE user_id = $1 AND type = 'low_battery' AND data->>'box_id' = $2`, [
         admin.id,
         b.box_id,
       ]);
-      expect(rows[0]?.data).toMatchObject({ battery_pct: 15 });
+      expect(rows).toHaveLength(0);
+      const detail = await as(admin.cookie).get(`/api/v1/admin/boxes/${b.box_id}`).expect(200);
+      expect(detail.body).not.toHaveProperty('battery');
     });
   });
 

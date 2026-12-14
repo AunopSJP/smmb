@@ -321,7 +321,6 @@ async function seed(c) {
         // ผูกมานาน ~3 สัปดาห์ + มีแบต/ติดต่อล่าสุด → หน้าเจ้าของบ้านในเดโมไม่ว่าง
         await q(
           `UPDATE app.box_tb SET owner_user_id = $2, house_no = '99/9', name = 'ตู้หน้าบ้าน', bound_date = now() - interval '21 days',
-             battery_pct = 87, charging = false, battery_date = now() - interval '35 minutes',
              last_seen_date = now() - interval '4 minutes', last_poll_date = now() - interval '4 minutes'
            WHERE box_id = $1`,
           [id, owner],

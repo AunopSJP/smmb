@@ -172,7 +172,6 @@ export class NotifSettings {
   private readonly all: Option[] = [
     { type: 'inspected', label: { th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer inspection' }, hint: { th: 'ทุกครั้งที่ตรวจผ่านหน้าตู้', en: 'Each time the mailbox is checked' } },
     { type: 'delivered', label: { th: 'มีของมาส่ง', en: 'Parcel delivered' }, hint: { th: 'เมื่อไรเดอร์แจ้งส่งของที่ตู้', en: 'When a rider reports a drop-off' } },
-    { type: 'low_battery', label: { th: 'แบตเตอรี่ตู้ใกล้หมด', en: 'Low mailbox battery' }, hint: { th: 'เตือนก่อนตู้ดับ', en: 'Warning before the box goes dark' } },
     { type: 'sos_taken', label: { th: 'มีเจ้าหน้าที่รับ SOS แล้ว', en: 'SOS taken by another officer' }, hint: { th: 'แจ้งเมื่อเพื่อนร่วมโซนรับเรื่องไปแล้ว', en: 'When a teammate has taken the case' } },
     { type: 'qr_health', label: { th: 'สุขภาพ QR รายวัน', en: 'Daily QR health' }, hint: { th: 'สรุป QR ที่ต้องดูแล', en: 'Summary of QR issues' } },
     { type: 'technician_scheduled', label: { th: 'นัดช่างแล้ว', en: 'Technician scheduled' }, hint: { th: 'วันเวลาที่ช่างจะมา', en: 'When the technician will visit' } },
@@ -187,7 +186,7 @@ export class NotifSettings {
   protected readonly mutable = computed<Option[]>(() => {
     const types = new Set(
       this.role() === 'owner'
-        ? ['inspected', 'delivered', 'low_battery', 'technician_scheduled', 'technician_done', 'plan_expiring', 'box_service_opened', 'box_service_closed']
+        ? ['inspected', 'delivered', 'technician_scheduled', 'technician_done', 'plan_expiring', 'box_service_opened', 'box_service_closed']
         : this.role() === 'officer'
           ? ['sos_taken']
           : this.role() === 'head'

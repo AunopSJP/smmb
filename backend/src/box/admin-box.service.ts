@@ -46,7 +46,6 @@ export interface AdminBoxRow {
   name: string | null;
   bound: boolean;
   status: BoxStatus;
-  battery: { pct: number; charging: boolean | null; reported_at: string | null } | null;
   last_seen_at: string | null;
   last_poll_at: string | null;
   fw: string | null;
@@ -102,9 +101,6 @@ interface BoxRow {
   service_active: boolean;
   service_reason: string | null;
   service_changed_date: Date | null;
-  battery_pct: number | null;
-  charging: boolean | null;
-  battery_date: Date | null;
   last_seen_date: Date | null;
   last_poll_date: Date | null;
   fw: string | null;
@@ -125,7 +121,7 @@ interface BoxRow {
 /** ตู้โหลดไฟล์เฟิร์มแวร์แล้วต้องรายงานเวอร์ชันใหม่ภายในเวลานี้ ไม่งั้นถือว่าติด */
 export const FW_INSTALL_GRACE_MS = 3 * 60_000;
 
-const BOX_COLS = `box_id, house_no, name, owner_user_id, service_active, service_reason, service_changed_date, battery_pct, charging, battery_date,
+const BOX_COLS = `box_id, house_no, name, owner_user_id, service_active, service_reason, service_changed_date,
   last_seen_date, last_poll_date, fw, fw_target, fw_target_fetched_date, wifi_reset_requested_date, wifi_reset_done_date, beep_pattern, beep_requested_date, beep_done_date, standby_requested_date, standby_done_date, config_override, config_ver_seen, created_date`;
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -639,7 +635,6 @@ export class AdminBoxService {
       name: r.name,
       bound: r.owner_user_id !== null,
       status,
-      battery: r.battery_pct === null ? null : { pct: r.battery_pct, charging: r.charging, reported_at: iso(r.battery_date) },
       last_seen_at: iso(r.last_seen_date),
       last_poll_at: iso(r.last_poll_date),
       fw: r.fw,

@@ -23,7 +23,6 @@ const boxDetail = (inSync: boolean): AdminBoxDetail => ({
   name: 'บ้านตัวอย่าง',
   bound: true,
   status: 'sleeping',
-  battery: null,
   last_seen_at: null,
   last_poll_at: null,
   fw: 'test',

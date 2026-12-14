@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 import pg from 'pg';
-import { LOW_BATTERY_PCT } from '../box/box-protocol.service.js';
 import { BoxConfigService } from '../box/box-config.service.js';
 import { type BoxStatus } from '../box/box-config.js';
 import { PG_POOL } from '../db/db.module.js';
@@ -14,7 +13,6 @@ interface OverviewBoxRow {
   box_id: string;
   owner_user_id: string | null;
   service_active: boolean;
-  battery_pct: number | null;
   last_poll_date: Date | null;
   last_seen_date: Date | null;
   config_override: Record<string, unknown>;
@@ -27,7 +25,6 @@ const INITIAL_BOX_COUNTS = {
   sleeping: 0,
   service_closed: 0,
   unbound: 0,
-  low_battery: 0,
 };
 
 @Injectable()
@@ -81,7 +78,7 @@ export class AdminOverviewService {
   async get() {
     const [boxRows, agencyCount, qrIssues, sosCount, technicianCount, planRows, activity] = await Promise.all([
       this.pool.query<OverviewBoxRow>(
-        `SELECT box_id, owner_user_id, service_active, battery_pct, last_poll_date, last_seen_date, config_override
+        `SELECT box_id, owner_user_id, service_active, last_poll_date, last_seen_date, config_override
          FROM app.box_tb`,
       ),
       this.pool.query<{ count: number }>(`SELECT count(*)::int AS count FROM app.agency_tb WHERE status = $1`, [PENDING_AGENCY_STATUS]),
@@ -107,7 +104,6 @@ export class AdminOverviewService {
       const status: BoxStatus | undefined = statusByBox.get(box.box_id);
       boxCounts.total += 1;
       if (status) boxCounts[status] += 1;
-      if (box.owner_user_id && box.battery_pct !== null && box.battery_pct < LOW_BATTERY_PCT) boxCounts.low_battery += 1;
     }
 
     return {

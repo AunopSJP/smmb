@@ -31,7 +31,6 @@ export interface AdminBoxRow {
   name: string | null;
   bound: boolean;
   status: BoxStatus;
-  battery: { pct: number; charging: boolean | null; reported_at: string | null } | null;
   last_seen_at: string | null;
   last_poll_at: string | null;
   fw: string | null;
@@ -63,7 +62,7 @@ export interface FirmwareInfo {
 }
 
 export interface AdminOverview {
-  boxes: { total: number; online: number; offline: number; sleeping: number; service_closed: number; unbound: number; low_battery: number };
+  boxes: { total: number; online: number; offline: number; sleeping: number; service_closed: number; unbound: number };
   agencies_pending: number;
   qr_issues: { total: number; by_health: Record<'damaged' | 'suspicious' | 'maybe_fake' | 'expiring', number> };
   sos_open: number;

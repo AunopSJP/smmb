@@ -69,9 +69,6 @@ export const apName = (boxId: string) => `MAILBOX-${boxId.replace(/\D/g, '').sli
             {{ i18n.t({ th: 'ตู้เชื่อมต่ออินเทอร์เน็ตแล้ว', en: 'Box is online' }) }}
             · {{ i18n.t(seen(b.last_seen_at)) }}
             <span class="easy-hide">
-              @if (b.battery) {
-                · {{ i18n.t({ th: 'แบต ', en: 'battery ' }) }}{{ b.battery.pct }}%{{ b.battery.charging ? i18n.t({ th: ' ชาร์จอยู่', en: ' charging' }) : '' }}
-              }
               @if (rssi() !== null) {
                 · Wi-Fi {{ rssi() }} dBm
               }

@@ -55,7 +55,6 @@ export interface BoxEventDto {
 
 /** api.md §4.2 `BoxDetail` (ฉบับย่อ) */
 export interface BoxDetailDto extends BoxSummary {
-  battery: { pct: number; charging: boolean | null; reported_at: string | null } | null;
   last_seen_at: string | null;
   /** false = "ยังไม่มีเจ้าหน้าที่ดูแล" → SOS ไปทาง 191/1669 ทันที */
   coverage: { has_officer: boolean; agency_names: string[] };
@@ -112,14 +111,11 @@ export class OwnerBoxService {
     if (!box) throw new NotFoundException();
     const [row, cfg, coverage, events, summary, openSos, qrTask] = await Promise.all([
       this.pool.query<{
-        battery_pct: number | null;
-        charging: boolean | null;
-        battery_date: Date | null;
         last_seen_date: Date | null;
         wifi_reset_requested_date: Date | null;
         wifi_reset_done_date: Date | null;
       }>(
-        `SELECT battery_pct, charging, battery_date, last_seen_date, wifi_reset_requested_date, wifi_reset_done_date FROM app.box_tb WHERE box_id = $1`,
+        `SELECT last_seen_date, wifi_reset_requested_date, wifi_reset_done_date FROM app.box_tb WHERE box_id = $1`,
         [boxId],
       ),
       this.configs.forBox(boxId),
@@ -158,7 +154,6 @@ export class OwnerBoxService {
     const r = row.rows[0];
     return {
       ...box,
-      battery: r.battery_pct === null ? null : { pct: r.battery_pct, charging: r.charging, reported_at: r.battery_date?.toISOString() ?? null },
       last_seen_at: r.last_seen_date?.toISOString() ?? null,
       coverage: {
         has_officer: coverage.rows.some((c) => c.officers > 0),

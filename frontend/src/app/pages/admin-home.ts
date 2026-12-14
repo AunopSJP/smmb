@@ -7,7 +7,7 @@ import { I18n, type Tr } from '../core/i18n';
 import { Session } from '../core/session';
 import { fmtMonthDay, fmtTime } from '../core/time';
 import { Toast } from '../core/toast';
-import { LOW_BATTERY_PCT, seenText } from './admin/admin-boxes';
+import { seenText } from './admin/admin-boxes';
 import { screenUrl } from '../screens/registry';
 import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
@@ -359,8 +359,6 @@ export class AdminHome implements OnInit {
   protected readonly online = computed(() => this.overview()?.boxes.online ?? this.boxes().filter((b) => b.status === 'online' || b.status === 'sleeping').length);
   protected readonly totalBoxes = computed(() => this.overview()?.boxes.total ?? this.boxes().length);
   protected readonly offline = computed(() => this.overview()?.boxes.offline ?? this.boxes().filter((b) => b.status === 'offline').length);
-  protected readonly low = computed(() => this.boxes().filter((b) => b.bound && b.battery && b.battery.pct < LOW_BATTERY_PCT));
-  protected readonly lowCount = computed(() => this.overview()?.boxes.low_battery ?? this.low().length);
   protected readonly pendingCount = computed(() => this.overview()?.agencies_pending ?? this.pending().length);
   protected readonly qrTotal = computed(() => this.overview()?.qr_issues.total ?? 0);
   protected readonly plans = computed(() => this.overview()?.owners_by_plan ?? []);
@@ -417,7 +415,6 @@ export class AdminHome implements OnInit {
     return [
       { key: 'online', label: { th: 'ตู้ออนไลน์', en: 'Boxes online' }, text: `${this.online()}/${this.totalBoxes()}`, n: 0, tone: '', hint: { th: 'รวมตู้พัก', en: 'incl. resting' }, path: screenUrl('D03'), query: null as Record<string, string> | null },
       { key: 'offline', label: { th: 'ตู้ไม่ออนไลน์', en: 'Offline' }, text: String(this.offline()), n: this.offline(), tone: 'danger', hint: { th: 'ติดต่อไม่ได้', en: 'not reachable' }, path: screenUrl('D03'), query: { filter: 'offline' } },
-      { key: 'low', label: { th: 'แบตต่ำ', en: 'Low battery' }, text: String(this.lowCount()), n: this.lowCount(), tone: 'warn', hint: { th: `ต่ำกว่า ${LOW_BATTERY_PCT}%`, en: `below ${LOW_BATTERY_PCT}%` }, path: screenUrl('D03'), query: { filter: 'low' } },
       { key: 'qr', label: { th: 'ปัญหา QR', en: 'QR issues' }, text: String(this.qrTotal()), n: this.qrTotal(), tone: 'warn', hint: { th: 'เสีย · น่าสงสัย · ใกล้หมดอายุ', en: 'damaged · suspicious · expiring' }, path: screenUrl('D05'), query: null },
       { key: 'agencies', label: { th: 'หน่วยงานรออนุมัติ', en: 'Agencies waiting' }, text: String(this.pendingCount()), n: this.pendingCount(), tone: 'warn', hint: { th: 'รอแอดมินอนุมัติ', en: 'awaiting approval' }, path: screenUrl('D13'), query: null as Record<string, string> | null },
       { key: 'requests', label: { th: 'คำขอรอจัดการ', en: 'Requests waiting' }, text: String(requests), n: requests, tone: 'warn', hint: { th: 'หน่วยงาน + คำขอช่าง', en: 'agencies + technician' }, path: this.pendingCount() > 0 ? screenUrl('D02') : screenUrl('D15'), query: null },
@@ -540,9 +537,6 @@ export class AdminHome implements OnInit {
     const qr = this.qrTotal();
     if (qr > 0) {
       items.push({ key: 'qr-issues', tone: 'warn', title: { th: `ปัญหา QR ${qr} เรื่อง`, en: `${qr} QR ${qr === 1 ? 'issue' : 'issues'}` }, sub: { th: 'เสีย · น่าสงสัย · ใกล้หมดอายุ', en: 'Damaged · suspicious · expiring' }, path: screenUrl('D05') });
-    }
-    for (const b of this.low()) {
-      items.push({ key: 'low-' + b.id, tone: 'warn', title: { th: 'แบตต่ำ · ' + (b.house_no ?? b.id), en: 'Low battery · ' + (b.house_no ?? b.id) }, sub: { th: 'เหลือ ' + b.battery!.pct + '%', en: b.battery!.pct + '% left' }, path: screenUrl('D04'), query: { id: b.id } });
     }
     for (const a of this.pending()) {
       items.push({ key: a.id, tone: 'warn', title: { th: 'หน่วยงานใหม่ · ' + a.name, en: 'New agency · ' + a.name }, sub: { th: 'รออนุมัติ', en: 'Waiting for approval' }, path: screenUrl('D02') });
