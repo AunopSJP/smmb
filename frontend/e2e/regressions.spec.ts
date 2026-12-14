@@ -70,7 +70,9 @@ test('แท็บล่างหดเมื่อเลื่อน และ�
   // หน้าเดโมสั้นเท่าจอ — ต่อความสูง body ให้เลื่อนได้ เพื่อทดสอบพฤติกรรม scroll โดยไม่ผูกกับข้อมูลจริง
   await page.evaluate(() => {
     document.body.style.minBlockSize = '1600px';
+    window.scrollTo(0, 0);
   });
+  await page.waitForTimeout(50);
 
   await page.evaluate(() => window.scrollTo(0, 600));
   await expect(bar).toHaveClass(/min/);

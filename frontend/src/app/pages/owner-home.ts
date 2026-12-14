@@ -237,6 +237,13 @@ const REFRESH_MS = 10_000;
                 <b><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ statusTitle(b) }}</b>
               </span>
             </div>
+            <div class="hero-main">
+              <h2>{{ i18n.t({ th: 'วันนี้ตรวจแล้ว', en: 'Checked today' }) }} <span class="num">{{ todayChecks(b) }}</span> {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</h2>
+              <div class="meta">
+                <span>{{ i18n.t({ th: 'ล่าสุด', en: 'Last' }) }} {{ lastInspection(b) || '—' }}</span>
+                <span>{{ b.coverage.agency_names.length }} {{ i18n.t({ th: 'หน่วยงาน', en: 'agencies' }) }}</span>
+              </div>
+            </div>
           }
           <div class="kpis easy-hide">
             <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจตู้ล่าสุด', en: 'Last officer visit' }) }}</span>
@@ -435,6 +442,31 @@ const REFRESH_MS = 10_000;
     }
     .hero-row b {
       font-size: var(--fs-lg);
+    }
+    /* โครง hero ตามต้นแบบ: หัวเรื่องตัวเลขใหญ่ + บรรทัด meta */
+    .hero-main {
+      display: grid;
+      gap: 6px;
+      padding: 14px 16px 0;
+    }
+    .hero-main h2 {
+      margin: 0;
+      font-size: var(--fs-lg);
+      font-weight: var(--fw-strong);
+      line-height: 1.4;
+    }
+    .hero-main .num {
+      font-size: var(--fs-2xl);
+      font-weight: 600;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-main .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
     }
     .kpis {
       display: flex;
@@ -832,6 +864,12 @@ export class OwnerHome implements OnDestroy {
   protected lastCheck(b: BoxDetail): string {
     const at = b.last_inspected_at ?? b.latest_events.find((x) => x.type === 'inspected')?.at;
     return at ? fmtWhen(at, this.i18n.lang()) : this.i18n.t({ th: 'ยังไม่มี', en: 'None yet' });
+  }
+
+  /** จำนวนครั้งที่ตรวจวันนี้ (จากเหตุการณ์ล่าสุดที่โหลดมา) */
+  protected todayChecks(b: BoxDetail): number {
+    const today = bkkDay();
+    return b.latest_events.filter((e) => e.type === 'inspected' && bkkDay(new Date(e.at)) === today).length;
   }
 
   protected deliveriesToday(b: BoxDetail): number {
