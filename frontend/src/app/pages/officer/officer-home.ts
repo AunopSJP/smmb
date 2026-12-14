@@ -110,18 +110,18 @@ const REFRESH_MS = 5_000;
               <p class="muted small">{{ i18n.t({ th: 'ตอนนี้ยังไม่มีตู้พร้อมสแกน — ดูเหตุผลของแต่ละตู้ด้านล่าง', en: 'No box is ready to scan right now — see the reason for each below' }) }}</p>
             }
             <span class="chip ok window self-start">{{ i18n.t({ th: 'อยู่ในเวลาตรวจ', en: 'Patrol hours' }) }} {{ windowText() }}</span>
-            <a class="btn big" [routerLink]="url('O02')">
-              <app-icon name="scan" [size]="26" />
-              {{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan mailbox QR' }) }}
-            </a>
             <p class="count flex items-baseline gap-2">
               <strong class="text-2xl leading-none easy:text-3xl">{{ s.houses_checked }}</strong>
               <span class="muted easy:text-md">/ {{ s.houses_total }} {{ i18n.t({ th: 'หลัง · ตรวจแล้ววันนี้', en: 'houses · checked today' }) }}</span>
             </p>
-            <p class="muted easy-only remain text-md">{{ i18n.t({ th: 'เหลืออีก', en: 'Left:' }) }} {{ pending() }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</p>
             <span class="bar easy-hide h-2 rounded-chip bg-line overflow-hidden easy:h-3" role="progressbar" aria-valuemin="0" [attr.aria-label]="i18n.t({ th: 'บ้านที่ตรวจแล้ววันนี้', en: 'Houses checked today' })" [attr.aria-valuenow]="s.houses_checked" [attr.aria-valuemax]="s.houses_total">
               <span class="block h-full bg-success-bg" [style.width.%]="percent()"></span>
             </span>
+            <p class="muted easy-only remain text-md">{{ i18n.t({ th: 'เหลืออีก', en: 'Left:' }) }} {{ pending() }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</p>
+            <a class="btn big" [routerLink]="url('O02')">
+              <app-icon name="scan" [size]="26" />
+              {{ i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scan mailbox QR' }) }}
+            </a>
           </section>
         }
 
