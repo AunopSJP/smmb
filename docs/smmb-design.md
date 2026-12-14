@@ -786,3 +786,11 @@ CREATE TABLE app.technician_request_tb (
 ## 22. เน็ตหลุดระหว่างใช้งาน (2026-12-03)
 
 ซ้อนหน้า "ไม่มีอินเทอร์เน็ต" ใน `<dialog>` ทับหน้าเดิม ไม่ย้าย route และไม่โหลดหน้าใหม่ · เหตุผล: เดิมย้ายไป `/error/offline` แล้วโหลดหน้าเดิมใหม่ ฟอร์มที่กรอกค้างหาย · หน้าข้างใต้ยังทำงานอยู่ การกระทำที่ค้างต้องจัดการเอง · รายละเอียด `HANDOFF.md`
+
+## 22. อัปเดต 2026-12-14 — D-07/D-09/D-11/D-16 + ตัดแบต
+
+- **D-07:** `box_tb.tour_site_id` (nullable FK, `ON DELETE SET NULL`) · admin ผูก/ถอดผ่าน `PUT /admin/boxes/:id/site` · ลบสถานที่ (soft delete) จะเคลียร์คอลัมน์นี้ให้ตู้
+- **D-09:** `zone_box_request_tb.agency_id` + `zone_id` nullable · เจ้าของส่งคำขอจาก H16 (`POST /boxes/:id/agencies/requests`) · หัวหน้าเลือกโซนรับเข้าที่ `POST /agency/agency-requests/:id/decide` · flow เดิม (หัวหน้าเพิ่มบ้าน → เจ้าของยืนยัน) ยังอยู่
+- **D-11:** `tour_guard_invite_tb.group_code` · รับคำชวนยามแล้วเพิ่ม `agency_member_tb` สถานะ pending + แจ้งหัวหน้า · ยามยังต้องรอหัวหน้าอนุมัติก่อนได้บทบาท officer
+- **D-16:** `box_install_request_tb` · `/me/install-requests` สำหรับเจ้าของ/เจ้าของสถานที่ · `/admin/install-requests` คิวแอดมิน · แจ้งเตือน `install_request`/`install_result`
+- **D-12/13:** ไม่มีคอลัมน์แบต · ไม่มี `low_battery` · server รับฟิลด์แบตจากบอร์ดแล้วทิ้ง

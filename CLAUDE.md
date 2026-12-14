@@ -245,3 +245,15 @@ single-context (`GLOSSARY.md` + `docs/adr/` ที่ root). See `docs/agents/do
 - frontend: H13-e `/home/settings/plan` (`pages/owner/owner-plan.ts`) · D14 เพิ่มบัญชีรับโอน + คิวสลิป (`pages/admin/admin-plan-payments.ts`) + แก้ราคา/รอบบิล/self-serve/features
 - เทสต์: `backend/test/plan-switch.e2e-spec.ts` (4) · full e2e Postgres 239/239 · `frontend/e2e/plan.spec.ts` (2 browser)
 - ยังไม่มี payment gateway/ใบเสร็จ · สลิปเก็บ 365 วัน · 1 ใบต่อคำขอ · ราคา/รอบบิลเป็น snapshot ตอนขอ
+
+## อัปเดตรีระบบ 2026-12-14 (R1 + ระลอก 2 บางส่วน)
+
+- migration ล่าสุด `0082_tour_invite_group_code.sql` · ถัดไป `0083`
+- **ตัดแบตเตอรี่ทั้งระบบ** (D-12/13 · migration `0078`): ไม่มี `battery_pct/battery_date/charging` · ไม่มี `low_battery` · server รับค่าจากบอร์ดแล้วทิ้ง · ไม่แตะเฟิร์มแวร์
+- **ตู้ผูกสถานที่** (D-07 · `0079`): `box_tb.tour_site_id` · `PUT /admin/boxes/:id/site` · ลบสถานที่ = ตู้หลุดความเชื่อมโยง
+- **เจ้าของเลือกหน่วยงานเอง** (D-09 · `0080`): `POST /boxes/:id/agencies/requests` · `GET/POST /agency/agency-requests` · H16 + L06
+- **ขอติดตั้งตู้** (D-16 · `0081`): `box_install_request_tb` · `/me/install-requests` · D15 คิวติดตั้ง
+- **รหัสกลุ่มในลิงก์คำชวน tour** (D-11 · `0082`): รับคำชวนแล้วเป็นสมาชิกหน่วยงาน pending + แจ้งหัวหน้า
+- health: Redis/Push ล่ม = 200 `degraded` · Postgres ล่ม = 503 (D-48)
+- session เครื่องกลางตัดเมื่อจบกะ (D-47) · terms tour `2026-12-14-tour`
+- E14a/E14b: โต้แย้งจุดพลาด + รายงานนำร่อง (`/admin/tour/pilot`)
