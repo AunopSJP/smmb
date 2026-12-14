@@ -103,6 +103,7 @@ export interface AdminBoxDetail extends AdminBoxRow {
   can_delete: boolean;
   /** ช่างที่ได้รับมอบหมายและยังไม่หมดอายุ */
   technician: { id: string; display_name: string; expires_at: string } | null;
+  site_id: string | null;
   service_active: boolean;
   /** เหตุผลที่ปิดบริการ (เปิดอยู่ = null) */
   service_reason?: string | null;
@@ -466,6 +467,9 @@ export class AdminApi {
   /** มอบหมายตู้ให้ช่าง (หมดเองใน 7 วัน) · null = ถอน */
   assignTechnician(id: string, userId: string | null): Promise<{ technician: AdminBoxDetail['technician'] }> {
     return firstValueFrom(this.http.put<{ technician: AdminBoxDetail['technician'] }>(`/api/v1/admin/boxes/${encodeURIComponent(id)}/technician`, { user_id: userId }));
+  }
+  assignBoxSite(id: string, siteId: string | null): Promise<{ site_id: string | null }> {
+    return firstValueFrom(this.http.put<{ site_id: string | null }>(`/api/v1/admin/boxes/${encodeURIComponent(id)}/site`, { site_id: siteId }));
   }
 
   // หน่วยงาน §9.2

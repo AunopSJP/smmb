@@ -78,6 +78,8 @@ export interface CameraDiagnostics {
 
 export interface AdminBoxDetail extends AdminBoxRow {
   can_delete: boolean;
+  /** สถานที่ของแพ็กเกจจุดตรวจที่ตู้นี้ผูกอยู่ (D-07) */
+  site_id: string | null;
   /** ช่างที่ได้รับมอบหมายและยังไม่หมดอายุ · ไม่มี = null */
   technician: { id: string; display_name: string; expires_at: string } | null;
   service_active: boolean;
@@ -101,6 +103,7 @@ interface BoxRow {
   service_active: boolean;
   service_reason: string | null;
   service_changed_date: Date | null;
+  tour_site_id: string | null;
   last_seen_date: Date | null;
   last_poll_date: Date | null;
   fw: string | null;
@@ -121,7 +124,7 @@ interface BoxRow {
 /** ตู้โหลดไฟล์เฟิร์มแวร์แล้วต้องรายงานเวอร์ชันใหม่ภายในเวลานี้ ไม่งั้นถือว่าติด */
 export const FW_INSTALL_GRACE_MS = 3 * 60_000;
 
-const BOX_COLS = `box_id, house_no, name, owner_user_id, service_active, service_reason, service_changed_date,
+const BOX_COLS = `box_id, house_no, name, owner_user_id, service_active, service_reason, service_changed_date, tour_site_id,
   last_seen_date, last_poll_date, fw, fw_target, fw_target_fetched_date, wifi_reset_requested_date, wifi_reset_done_date, beep_pattern, beep_requested_date, beep_done_date, standby_requested_date, standby_done_date, config_override, config_ver_seen, created_date`;
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
@@ -229,6 +232,7 @@ export class AdminBoxService {
     return {
       ...this.row(box, status.get(boxId)!),
       can_delete: await this.canDelete(this.pool, boxId),
+      site_id: box.tour_site_id,
       technician: await this.technicianOf(boxId),
       service_active: box.service_active,
       service_reason: box.service_reason,
@@ -585,6 +589,24 @@ export class AdminBoxService {
       ]);
     });
     return { technician: await this.technicianOf(boxId) };
+  }
+
+  /** ผูก/ถอดตู้กับสถานที่ของแพ็กเกจจุดตรวจ (D-07) — admin เท่านั้น */
+  async assignSite(boxId: string, siteId: string | null, adminId: string): Promise<{ site_id: string | null }> {
+    await withTx(this.pool, async (db) => {
+      await this.load(db, boxId);
+      if (siteId !== null) {
+        const site = await db.query(`SELECT 1 FROM app.tour_site_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`, [siteId]);
+        if (!site.rowCount) throw new AppError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'site not found');
+      }
+      await db.query(`UPDATE app.box_tb SET tour_site_id = $2 WHERE box_id = $1`, [boxId, siteId]);
+      await db.query(`INSERT INTO app.data_access_log_tb (actor_user_id, subject_kind, subject_id, fields) VALUES ($1, 'box', $2, $3)`, [
+        adminId,
+        boxId,
+        siteId === null ? ['site_removed'] : ['site_assigned', `site:${siteId}`],
+      ]);
+    });
+    return { site_id: siteId };
   }
 
   /** ตู้ที่ช่างคนนี้ได้รับมอบหมายและยังไม่หมดอายุ (กรองใน SQL) — คืนเฉพาะฟิลด์ที่ช่างเห็นได้ */

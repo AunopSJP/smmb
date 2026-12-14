@@ -224,6 +224,31 @@ describe('Guard tour disputes (e2e)', () => {
     expect(report.body.thresholds.urgent_seconds).toBe(60);
   });
 
+  it('links a box to a tour site and unlinks when the site is deleted (D-07)', async () => {
+    const owner = await siteOwner();
+    const siteId = await createSite(owner);
+    const linked = await http()
+      .put('/api/v1/admin/boxes/BX-00001/site')
+      .set('Cookie', admin.cookie)
+      .send({ site_id: siteId })
+      .expect(200);
+    expect(linked.body.site_id).toBe(siteId);
+
+    const detail = await http().get('/api/v1/admin/boxes/BX-00001').set('Cookie', admin.cookie).expect(200);
+    expect(detail.body.site_id).toBe(siteId);
+
+    const missing = await http()
+      .put('/api/v1/admin/boxes/BX-00001/site')
+      .set('Cookie', admin.cookie)
+      .send({ site_id: '00000000-0000-4000-8000-000000000000' })
+      .expect(404);
+    expect(missing.body.code).toBe('NOT_FOUND');
+
+    await http().delete(`/api/v1/tour/sites/${siteId}`).set('Cookie', owner.cookie).expect(200);
+    const after = await http().get('/api/v1/admin/boxes/BX-00001').set('Cookie', admin.cookie).expect(200);
+    expect(after.body.site_id).toBeNull();
+  });
+
   it('records digest opens once per user per day', async () => {
     const owner = await siteOwner();
     await createSite(owner);
