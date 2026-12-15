@@ -4,11 +4,13 @@ import { apiError } from '../../core/api';
 import { DisplaySettings } from '../../core/display-settings';
 import { HeadApi, type Member } from '../../core/head-api';
 import { I18n, type Tr } from '../../core/i18n';
+import { initialsOf } from '../../core/initials';
 import { Session } from '../../core/session';
 import { fmtWhen } from '../../core/time';
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { Confirm } from '../../shared/confirm-dialog';
+import { Icon } from '../../shared/icon';
 import { PageHeader } from '../../shared/page-header';
 import { LoadError, LoadingRows } from '../../shared/state-view';
 import { liveRefresh } from '../../core/live-refresh';
@@ -33,7 +35,7 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
 
 @Component({
   selector: 'app-head-members',
-  imports: [RouterLink, PageHeader, LoadError],
+  imports: [RouterLink, PageHeader, LoadError, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'สมาชิก', en: 'Members' })" [bell]="url('L09')" />
@@ -41,82 +43,132 @@ const ago = (iso: string | null, lang: 'th' | 'en'): string => {
       @if (failed()) {
         <app-load-error (retry)="reload()" />
       }
-      <div class="segmented easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'มุมมอง' , en: 'View' })">
-        <button type="button" [attr.aria-pressed]="view() === 'pending'" (click)="view.set('pending')">{{ i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) }} {{ pending().length }}</button>
-        <button type="button" [attr.aria-pressed]="view() === 'all'" (click)="view.set('all')">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }} {{ team().length + pending().length }}</button>
+
+      <div class="segfull easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'สถานะสมาชิก', en: 'Member status' })">
+        <button type="button" data-testid="members-tab-active" [attr.aria-pressed]="view() === 'active'" (click)="view.set('active')">{{ i18n.t({ th: 'ใช้งาน ', en: 'Active ' }) }}{{ activeSorted().length }}</button>
+        <button type="button" data-testid="members-tab-pending" [attr.aria-pressed]="view() === 'pending'" (click)="view.set('pending')">{{ i18n.t({ th: 'รออนุมัติ ', en: 'Waiting ' }) }}{{ pending().length }}</button>
+        <button type="button" data-testid="members-tab-disabled" [attr.aria-pressed]="view() === 'disabled'" (click)="view.set('disabled')">{{ i18n.t({ th: 'ปิดสิทธิ์ ', en: 'Disabled ' }) }}{{ disabled().length }}</button>
       </div>
-      @if ((view() === 'pending' || display.easyMode()) && !pending().length) {
-        <p class="card muted easy-hide">{{ i18n.t({ th: 'ไม่มีคนรออนุมัติ', en: 'Nobody is waiting' }) }}</p>
-      }
-      @if (pending().length && (view() === 'pending' || display.easyMode())) {
-        <h2 class="section-title">{{ i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Asking to join' }) }}</h2>
-        <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:items-start">
-        @for (m of pending(); track m.id) {
-          <section class="card">
-            <strong>{{ m.display_name }}</strong>
-            @if (who(m); as w) {
-              <p class="small">{{ w }}</p>
-            }
-            <p class="muted small">{{ i18n.t({ th: 'ขอเมื่อ ', en: 'Asked ' }) }}{{ when(m.joined_at) }}</p>
-            <!-- โทรยืนยันตัวตนก่อนอนุมัติ -->
-            <a class="btn secondary call w-auto! min-h-12! easy:min-h-15! px-[18px]! py-2! no-underline!" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
-            <div class="grid grid-cols-2 gap-3 mt-2">
-              <button type="button" class="btn secondary" [disabled]="busy()" (click)="decide(m, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
-              <button type="button" class="btn" [disabled]="busy()" (click)="decide(m, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+
+      <!-- รออนุมัติ (โหมดปกติ: แท็บรออนุมัติ · โหมดง่าย: แสดงเสมอเมื่อมีคำขอ) -->
+      @if ((view() === 'pending' || display.easyMode()) && pending().length) {
+        <h2 class="m-section">{{ i18n.t({ th: 'รออนุมัติ', en: 'Waiting for approval' }) }}</h2>
+        <div class="ios-group">
+          @for (m of pending(); track m.id) {
+            <div class="pending-card">
+              <div class="row">
+                <span class="avatar" aria-hidden="true">{{ initial(m.display_name) }}</span>
+                <span class="grow">
+                  <strong>{{ m.display_name }}</strong>
+                  <span class="sub">
+                    @if (who(m); as w) { {{ w }} · }
+                    {{ i18n.t({ th: 'สมัคร ', en: 'Asked ' }) }}{{ when(m.joined_at) }}
+                  </span>
+                </span>
+                <button type="button" class="btn sm" data-testid="member-approve" [disabled]="busy()" (click)="decide(m, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+              </div>
+              <div class="pending-actions">
+                <!-- โทรยืนยันตัวตนก่อนอนุมัติ -->
+                <a class="btn sm secondary call" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
+                <button type="button" class="btn sm secondary" data-testid="member-reject" [disabled]="busy()" (click)="decide(m, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
+              </div>
             </div>
-          </section>
-        }
+          }
         </div>
+      } @else if (!display.easyMode() && view() === 'pending') {
+        <p class="empty-note">{{ i18n.t({ th: 'ไม่มีคนรออนุมัติ', en: 'Nobody is waiting' }) }}</p>
       }
 
-      <!-- โหมดง่าย: หลังรายการคำขอ แสดงทีมแบบสั้น + ปุ่มโทร (ตาม HeadMembers_E) -->
+      <!-- โหมดง่าย: ทีมแบบสั้น + ปุ่มโทร -->
       @if (display.easyMode() && team().length) {
-        <h2 class="section-title">{{ i18n.t({ th: 'ทีมตอนนี้', en: 'Your team' }) }} ({{ team().length }})</h2>
-        @for (m of showAllTeam() ? easyTeam() : easyTeam().slice(0, 3); track m.id) {
-          <div class="card easy-member flex items-center gap-[12px]">
-            <span class="flex-1 min-w-0">
-              <strong>{{ m.display_name }}</strong>
-              <span class="muted small block">{{ m.position || zones(m) }}</span>
-              @if (m.status === 'disabled') { <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span> }
-            </span>
-            <a class="btn secondary call w-auto! min-h-12! easy:min-h-15! px-[18px]! py-2! no-underline!" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
-          </div>
-        }
+        <h2 class="m-section">{{ i18n.t({ th: 'ทีมตอนนี้', en: 'Your team' }) }} ({{ team().length }})</h2>
+        <div class="ios-group">
+          @for (m of showAllTeam() ? easyTeam() : easyTeam().slice(0, 3); track m.id) {
+            <div class="row">
+              <span class="avatar" aria-hidden="true">{{ initial(m.display_name) }}</span>
+              <span class="grow">
+                <strong>{{ m.display_name }}</strong>
+                <span class="sub">{{ m.position || zones(m) }}</span>
+                @if (m.status === 'disabled') { <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span> }
+              </span>
+              <a class="btn sm secondary call" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทรหา ', en: 'Call ' }) + m.display_name">{{ i18n.t({ th: 'โทร', en: 'Call' }) }}</a>
+            </div>
+          }
+        </div>
         @if (team().length > 3 && !showAllTeam()) {
           <button type="button" class="btn secondary" (click)="showAllTeam.set(true)">{{ i18n.t({ th: 'ดูทั้งหมด ', en: 'Show all ' }) }}{{ team().length }}{{ i18n.t({ th: ' คน', en: '' }) }}</button>
         }
       }
 
-      @if (view() === 'all' && !display.easyMode()) {
-      <h2 class="section-title">{{ i18n.t({ th: 'ในหน่วยงานแล้ว', en: 'In the agency' }) }} ({{ team().length }})</h2>
-      <nav class="list">
-        <!-- D5: จัดกลุ่มตามสถานะ (หัวหน้า / ใช้งาน / ปิดสิทธิ์) -->
-        @for (g of teamGroups(); track g.key) {
-          <p class="group-head m-0! border-t border-line text-sm! font-strong! flex justify-between p-[12px_16px] bg-icon-bg text-text-muted">{{ g.label }} <span class="n">{{ g.items.length }}</span></p>
-        @for (m of g.items; track m.id) {
-          <a class="row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
-            <span class="flex-1 min-w-0">
-              <strong>{{ m.display_name }}@if (m.id === meId()) { <span class="muted small"> ({{ i18n.t({ th: 'คุณ', en: 'you' }) }})</span> }</strong>
-              @if (m.zones.length) { <span class="muted small block">{{ zones(m) }}</span> }
-            </span>
-            <span class="muted small desk-only">{{ m.phone }}</span>
-            <!-- หัวกลุ่มบอกหัวหน้า/ใช้งานอยู่แล้ว · ชิปเหลือเฉพาะสถานะผิดปกติ -->
-            @if (m.status === 'disabled') {
-              <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span>
+      @if (!display.easyMode() && view() === 'active') {
+        <h2 class="m-section">{{ i18n.t({ th: 'ใช้งาน', en: 'Active' }) }} ({{ activeSorted().length }})</h2>
+        <div class="ios-group">
+          @for (m of activeSorted(); track m.id) {
+            @if (m.id === meId()) {
+              <div class="row">
+                <span class="avatar" aria-hidden="true">{{ initial(m.display_name) }}</span>
+                <span class="grow">
+                  <strong>{{ m.display_name }} <span class="muted small">({{ i18n.t({ th: 'คุณ', en: 'you' }) }})</span></strong>
+                  <span class="sub">{{ rowSub(m) }}</span>
+                </span>
+              </div>
+            } @else {
+              <a class="row" data-testid="member-row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
+                <span class="avatar" aria-hidden="true">{{ initial(m.display_name) }}</span>
+                <span class="grow">
+                  <strong>{{ m.display_name }}</strong>
+                  <span class="sub">{{ rowSub(m) }}</span>
+                </span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
             }
-          </a>
-        } @empty {
-          <p class="row muted">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
+          } @empty {
+            <div class="row muted">{{ i18n.t({ th: 'ยังไม่มีสมาชิกที่ใช้งาน', en: 'No active members yet' }) }}</div>
+          }
+        </div>
+      }
+
+      @if (!display.easyMode() && view() === 'disabled') {
+        <h2 class="m-section">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }} ({{ disabled().length }})</h2>
+        @if (disabled().length) {
+          <div class="ios-group">
+            @for (m of disabled(); track m.id) {
+              <a class="row" [routerLink]="url('L05-b')" [queryParams]="{ id: m.id }">
+                <span class="avatar" aria-hidden="true">{{ initial(m.display_name) }}</span>
+                <span class="grow">
+                  <strong>{{ m.display_name }}</strong>
+                  <span class="sub">{{ rowSub(m) }}</span>
+                </span>
+                <span class="chip">{{ i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}</span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="empty-note">{{ i18n.t({ th: 'ไม่มีสมาชิกที่ถูกปิดสิทธิ์', en: 'No disabled members' }) }}</p>
         }
-        }
-      </nav>
-      <section class="card">
-        <span class="muted small">{{ i18n.t({ th: 'รหัสกลุ่ม (ให้ลูกทีมใช้สมัคร)', en: 'Group code (for your team to sign up)' }) }}</span>
-        <p class="code text-xl! font-strong! tracking-[0.06em]!">{{ code() }}</p>
-        <a class="small tap text-brand-text! font-strong!" [routerLink]="url('L03')">{{ i18n.t({ th: 'แชร์ / แก้ช่องทางติดต่อ', en: 'Share / edit contact' }) }}</a>
-      </section>
       }
     </div>
+  `,
+  styles: `
+    .pending-card {
+      display: grid;
+    }
+    .pending-card + .pending-card {
+      border-block-start: 1px solid var(--ui-edge-soft);
+    }
+    .pending-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 14px 14px 62px;
+    }
+    .pending-actions .btn {
+      inline-size: auto;
+    }
+    .row .chip {
+      flex: none;
+    }
   `,
 })
 export class HeadMembers implements OnInit {
@@ -126,40 +178,31 @@ export class HeadMembers implements OnInit {
   private readonly toast = inject(Toast);
   private readonly confirm = inject(Confirm);
   protected readonly url = screenUrl;
+  protected readonly initial = initialsOf;
   private readonly session = inject(Session);
   protected readonly meId = computed(() => this.session.me()?.id ?? null);
   protected readonly all = signal<Member[]>([]);
   protected readonly failed = signal(false);
   protected readonly pending = computed(() => this.all().filter((m) => m.status === 'pending'));
-  /** รออนุมัติ / ทั้งหมด (ตามแคนวาสดีไซน์) */
-  protected readonly view = signal<'pending' | 'all'>('pending');
+  /** ใช้งาน / รออนุมัติ / ปิดสิทธิ์ (ตามต้นแบบ) */
+  protected readonly view = signal<'active' | 'pending' | 'disabled'>('active');
   /** โหมดง่ายแสดงทีม 3 คนแรก — กดดูทั้งหมดได้ (ไม่ให้ทีมใหญ่เป็นทางตัน) */
   protected readonly showAllTeam = signal(false);
   private initialViewSet = false;
   protected readonly team = computed(() => this.all().filter((m) => m.status !== 'pending'));
+  protected readonly activeSorted = computed(() => {
+    const list = this.team().filter((m) => m.status === 'active');
+    return [...list].sort((a, b) => Number(b.is_head) - Number(a.is_head));
+  });
+  protected readonly disabled = computed(() => this.team().filter((m) => m.status === 'disabled'));
   /** โหมดง่าย: คนที่ปิดสิทธิ์ไว้ท้ายสุด ไม่ให้โทรหาผิดคน */
   protected readonly easyTeam = computed(() => [...this.team()].sort((a, b) => Number(a.status === 'disabled') - Number(b.status === 'disabled')));
-  /** D5: กลุ่มของทีมตามสถานะ — หัวหน้า / ใช้งาน / ปิดสิทธิ์ */
-  protected readonly teamGroups = computed(() => {
-    const list = this.team();
-    const groups = [
-      { key: 'head', label: this.i18n.t({ th: 'หัวหน้า', en: 'Heads' }), items: list.filter((m) => m.is_head && m.status !== 'disabled') },
-      { key: 'active', label: this.i18n.t({ th: 'ใช้งาน', en: 'Active' }), items: list.filter((m) => !m.is_head && m.status !== 'disabled') },
-      { key: 'disabled', label: this.i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }), items: list.filter((m) => m.status === 'disabled') },
-    ];
-    return groups.filter((g) => g.items.length);
-  });
   protected readonly busy = signal(false);
-  protected readonly code = computed(() => {
-    const c = this.api.agency()?.group_code ?? '';
-    return c.length === 8 ? `${c.slice(0, 4)}-${c.slice(4)}` : c;
-  });
 
   /** คำขอเข้าทีมใหม่ขึ้นเองโดยไม่ต้องรีเฟรช */
   private readonly _live = liveRefresh(() => this.load(), 15_000);
 
   async ngOnInit(): Promise<void> {
-    void this.api.loadAgency().catch(() => undefined);
     await this.load();
   }
 
@@ -176,7 +219,7 @@ export class HeadMembers implements OnInit {
     }
     if (!this.initialViewSet) {
       this.initialViewSet = true;
-      this.view.set(this.pending().length ? 'pending' : 'all');
+      this.view.set(this.pending().length ? 'pending' : 'active');
     }
   }
 
@@ -191,6 +234,15 @@ export class HeadMembers implements OnInit {
   /** ตำแหน่ง · รหัสเจ้าหน้าที่ (เฉพาะที่กรอกไว้) */
   protected who(m: Member): string {
     return [m.position, m.staff_no].filter(Boolean).join(' · ');
+  }
+
+  /** บรรทัดรองของแถวสมาชิก: หัวหน้า · โซน · ตรวจล่าสุด (ข้อมูลจริงเท่านั้น) */
+  protected rowSub(m: Member): string {
+    const parts: string[] = [];
+    if (m.is_head) parts.push(this.i18n.t({ th: 'หัวหน้า', en: 'Head' }));
+    if (m.zones.length) parts.push(m.zones.map((z) => z.name).join(', '));
+    if (m.last_inspection_at) parts.push(this.i18n.t({ th: 'ตรวจล่าสุด ', en: 'Last check ' }) + this.when(m.last_inspection_at));
+    return parts.join(' · ') || m.position || this.i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No details yet' });
   }
 
   /** POST /agency/members/:id/approve|reject → ได้บทบาท officer + แจ้งเตือน */
@@ -221,62 +273,97 @@ export class HeadMembers implements OnInit {
 
 @Component({
   selector: 'app-head-member',
-  imports: [PageHeader, LoadingRows, RouterLink],
+  imports: [PageHeader, LoadingRows, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (member(); as m) {
       <app-page-header [caption]="i18n.t({ th: 'สมาชิก', en: 'Member' })" [title]="m.display_name" [back]="url('L05')" />
       <div class="stack flex-1 min-w-0">
-        <!-- โหมดง่าย: สรุปใหญ่ + ปุ่มโทร (ตาม HeadMember_E) -->
-        <section class="card easy-only">
-          <strong class="block text-xl">{{ m.display_name }}</strong>
-          <p class="muted">{{ m.position || '—' }} · {{ zones(m) }}</p>
-          <p>{{ i18n.t({ th: 'ตรวจล่าสุด ', en: 'Last inspection ' }) }}{{ when(m.last_inspection_at) }}</p>
-          <a class="btn secondary mt-2.5 no-underline!" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
-        </section>
-        <section class="card easy-hide">
-          <dl class="kv [&_dd_a[href^='tel:']]:inline-flex [&_dd_a[href^='tel:']]:items-center [&_dd_a[href^='tel:']]:min-h-11 [&_dd_a[href^='tel:']]:py-1">
-            <dt>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</dt><dd>{{ m.name }}</dd>
-            <dt>{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</dt><dd>{{ m.phone }}</dd>
-            <dt>{{ i18n.t({ th: 'ตำแหน่ง / ยศ', en: 'Position' }) }}</dt><dd>{{ m.position || '—' }}</dd>
-            <dt>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</dt>
-            <dd>{{ m.status === 'active' ? i18n.t({ th: 'ใช้งาน', en: 'Active' }) : m.status === 'pending' ? i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) : i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}{{ m.is_head ? ' · ' + i18n.t({ th: 'หัวหน้า', en: 'Head' }) : '' }}</dd>
-            <dt>{{ i18n.t({ th: 'โซน', en: 'Zones' }) }}</dt>
-            <dd>@for (z of m.zones; track z.id) { <a class="inline-flex items-center min-h-11 ms-2 text-brand-text font-strong" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">{{ z.name }}</a> } @empty { — }</dd>
-            <dt>{{ i18n.t({ th: 'ตรวจล่าสุด', en: 'Last inspection' }) }}</dt><dd>{{ when(m.last_inspection_at) }}</dd>
-          </dl>
-        </section>
+        <div class="member-head">
+          <span class="avatar lg" aria-hidden="true">{{ initial(m.display_name) }}</span>
+          <strong>{{ m.display_name }}</strong>
+          @if (who(m); as w) {
+            <span class="member-sub">{{ w }}</span>
+          }
+        </div>
+
+        <div class="ios-group">
+          <div class="row">
+            <span class="grow">{{ i18n.t({ th: 'เบอร์', en: 'Phone' }) }}</span>
+            <a class="tel" [href]="'tel:' + m.phone" [attr.aria-label]="i18n.t({ th: 'โทร ', en: 'Call ' }) + m.phone">{{ m.phone }}</a>
+          </div>
+          <div class="row">
+            <span class="grow">{{ i18n.t({ th: 'โซน', en: 'Zones' }) }}</span>
+            <span class="val zones-val">
+              @for (z of m.zones; track z.id) {
+                <a class="zone-link" [routerLink]="url('L07')" [queryParams]="{ zone: z.id }">{{ z.name }}</a>
+              } @empty {
+                —
+              }
+            </span>
+          </div>
+          <div class="row">
+            <span class="grow">{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
+            <span class="val">
+              {{ m.status === 'active' ? i18n.t({ th: 'ใช้งาน', en: 'Active' }) : m.status === 'pending' ? i18n.t({ th: 'รออนุมัติ', en: 'Waiting' }) : i18n.t({ th: 'ปิดสิทธิ์', en: 'Disabled' }) }}
+            </span>
+          </div>
+          <div class="row">
+            <span class="grow">{{ i18n.t({ th: 'ตรวจล่าสุด', en: 'Last inspection' }) }}</span>
+            <span class="val">{{ when(m.last_inspection_at) }}</span>
+          </div>
+          <div class="row">
+            <span class="grow">{{ i18n.t({ th: 'เป็นหัวหน้า', en: 'Head' }) }}</span>
+            <button
+              type="button"
+              class="toggle"
+              data-testid="member-head-toggle"
+              role="switch"
+              [attr.aria-checked]="m.is_head"
+              [attr.aria-label]="i18n.t({ th: 'เป็นหัวหน้า', en: 'Head' })"
+              [disabled]="busy() || self() || m.status !== 'active'"
+              (click)="run(m.is_head ? 'unhead' : 'head')"
+            ></button>
+          </div>
+        </div>
+
         @if (m.status === 'active' && !m.zones.length) {
           <p class="info-box small" role="status">
             {{ i18n.t({ th: 'ยังไม่ได้ใส่เข้าโซน', en: 'Not in any zone yet' }) }}
-            <a class="inline-flex items-center min-h-11 ms-2 text-brand-text font-strong" [routerLink]="url('L06')">{{ i18n.t({ th: 'ไปที่โซน', en: 'Go to zones' }) }}</a>
+            <a class="inline-flex items-center min-h-11 text-brand-text font-strong" [routerLink]="url('L06')">{{ i18n.t({ th: 'ไปที่โซน', en: 'Go to zones' }) }}</a>
           </p>
         }
-        <a class="btn secondary mt-2.5 no-underline! easy-hide" [href]="'tel:' + m.phone">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ m.phone }}</a>
+
         @if (self()) {
-          <p class="muted small">{{ i18n.t({ th: 'นี่คือบัญชีของคุณ — เปลี่ยนรหัสที่ "บัญชีของฉัน"', en: 'This is you — change your password in “My account”' }) }}</p>
+          <p class="m-foot">{{ i18n.t({ th: 'นี่คือบัญชีของคุณ — เปลี่ยนรหัสที่ "บัญชีของฉัน"', en: 'This is you — change your password in “My account”' }) }}</p>
         } @else {
-          <div class="stack">
-            @if (m.status === 'pending') {
-              <div class="grid grid-cols-2 gap-3">
-                <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('reject')">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</button>
-                <button type="button" class="btn" [disabled]="busy()" (click)="run('approve')">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
-              </div>
-            } @else if (m.status === 'active') {
-              @if (m.is_head) {
-                <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('unhead')">{{ i18n.t({ th: 'ถอดจากหัวหน้า', en: 'Remove as head' }) }}</button>
-              } @else {
-                <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('head')">{{ i18n.t({ th: 'ตั้งเป็นหัวหน้า', en: 'Make head' }) }}</button>
-              }
-              <button type="button" class="btn secondary" [disabled]="busy()" (click)="run('reset')">{{ i18n.t({ th: 'รีเซ็ตรหัสผ่าน', en: 'Reset password' }) }}</button>
-              <!-- การกระทำเสี่ยงแยกกลุ่ม มีหัวข้อ ไม่ปนกับปุ่มปกติ -->
-              <h2 class="mt-2 mb-0 text-text-muted text-sm font-strong">{{ i18n.t({ th: 'ต้องระวัง', en: 'Be careful' }) }}</h2>
-              <button type="button" class="btn secondary danger-outline text-ib-warn-fg!" [disabled]="busy()" (click)="run('disable')">{{ i18n.t({ th: 'ปิดสิทธิ์ (ถอดออกจากทุกโซน)', en: 'Disable (removes from all zones)' }) }}</button>
-            } @else {
-              <button type="button" class="btn" [disabled]="busy()" (click)="run('enable')">{{ i18n.t({ th: 'เปิดสิทธิ์อีกครั้ง', en: 'Re-enable' }) }}</button>
-            }
-          </div>
+          @if (m.status === 'pending') {
+            <div class="ios-group">
+              <button type="button" class="row danger" [disabled]="busy()" (click)="run('reject')">
+                <span class="grow text-center">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Decline' }) }}</span>
+              </button>
+              <button type="button" class="row" [disabled]="busy()" (click)="run('approve')">
+                <span class="ico"><app-icon name="check" [size]="18" /></span>
+                <span class="grow">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</span>
+              </button>
+            </div>
+          } @else if (m.status === 'active') {
+            <div class="ios-group">
+              <button type="button" class="row" data-testid="member-reset" [disabled]="busy()" (click)="run('reset')">
+                <span class="ico"><app-icon name="key" [size]="18" /></span>
+                <span class="grow">{{ i18n.t({ th: 'รีเซ็ตรหัสผ่าน', en: 'Reset password' }) }}</span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </button>
+              <button type="button" class="row danger-text" data-testid="member-disable" [disabled]="busy()" (click)="run('disable')">
+                <span class="ico danger"><app-icon name="lock" [size]="18" /></span>
+                <span class="grow">{{ i18n.t({ th: 'ปิดสิทธิ์ในหน่วยงาน', en: 'Disable in this agency' }) }}</span>
+              </button>
+            </div>
+          } @else {
+            <button type="button" class="btn" [disabled]="busy()" (click)="run('enable')">{{ i18n.t({ th: 'เปิดสิทธิ์อีกครั้ง', en: 'Re-enable' }) }}</button>
+          }
         }
+
         @if (temp(); as t) {
           <div class="info-box">
             <span class="small">{{ i18n.t({ th: 'รหัสชั่วคราว (แสดงครั้งเดียว — ให้ลูกทีมเปลี่ยนตอนเข้าสู่ระบบ)', en: 'Temporary password (shown once — they change it at sign-in)' }) }}</span>
@@ -290,6 +377,48 @@ export class HeadMembers implements OnInit {
       <app-loading-rows [rows]="3" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
     }
   `,
+  styles: `
+    .member-head {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      margin: 4px 0 4px;
+      text-align: center;
+    }
+    .member-head strong {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .member-sub {
+      color: var(--text-muted);
+      font-size: var(--fs-sm);
+    }
+    .tel {
+      color: var(--text);
+      text-decoration: none;
+      min-block-size: 44px;
+      display: inline-flex;
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .zones-val {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px 10px;
+    }
+    .zone-link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+      color: var(--brand-text);
+      font-weight: 600;
+    }
+    .row.danger-text .grow {
+      color: var(--ui-bad);
+    }
+  `,
 })
 export class HeadMember {
   protected readonly i18n = inject(I18n);
@@ -299,6 +428,7 @@ export class HeadMember {
   private readonly session = inject(Session);
   private readonly confirm = inject(Confirm);
   protected readonly url = screenUrl;
+  protected readonly initial = initialsOf;
   readonly id = input<string>();
   protected readonly member = signal<Member | null>(null);
   protected readonly temp = signal<string | null>(null);
@@ -328,6 +458,10 @@ export class HeadMember {
 
   protected zones(m: Member): string {
     return m.zones.map((z) => z.name).join(', ') || '—';
+  }
+
+  protected who(m: Member): string {
+    return [m.position, m.staff_no].filter(Boolean).join(' · ');
   }
 
   /** รหัสชั่วคราวแสดงครั้งเดียว — คัดลอกได้ ไม่ต้องพิมพ์ตาม */

@@ -296,6 +296,15 @@ async function seed(c) {
       officer,
       head,
     ]);
+    // บัญชีตัวอย่างหน้าสมาชิก (L05): คำขอรออนุมัติ + สมาชิกที่ถูกปิดสิทธิ์
+    const pendingOfficer = await user('0834567891', 'ส.ต.ท. รออนุมัติ', null, 'officer');
+    const disabledOfficer = await user('0834567892', 'ด.ต. ปิดสิทธิ์', null, 'officer');
+    await q(`INSERT INTO app.agency_member_tb (agency_id, user_id, status) VALUES ($1, $2, 'pending')`, [agency, pendingOfficer]);
+    await q(`INSERT INTO app.agency_member_tb (agency_id, user_id, status, decided_by, decided_date) VALUES ($1, $2, 'disabled', $3, now())`, [
+      agency,
+      disabledOfficer,
+      head,
+    ]);
     // โซนตรวจทั้งวัน → บอร์ดถือ long-poll ได้ตลอดเวลาที่ทดสอบ
     const zone = (await q(`INSERT INTO app.zone_tb (agency_id, name) VALUES ($1, 'สาย 1 (ทั้งวัน)') RETURNING zone_id`, [agency])).rows[0].zone_id;
     await q(`INSERT INTO app.zone_window_tb (zone_id, start_time, end_time) VALUES ($1, '00:00', '23:59')`, [zone]);

@@ -148,4 +148,72 @@ test.describe('a11y — หน้าหลักแต่ละบทบาท',
     await page.goto('/admin/plans');
     expect(await scan(page, 'D14')).toEqual([]);
   });
+
+  // R2 head: หน้าหลัก/สมาชิก/โซน/Log/แจ้งเตือน/ข้อมูลหน่วยงาน/ตั้งค่า + L05-b/L07-b/L07-c
+  test('หัวหน้า: หน้าหลักและหน้าย่อยไม่มีปัญหาร้ายแรง', async ({ page }) => {
+    await signIn(page, DEMO.head, DEMO.password, /\/agency$/);
+    expect(await scan(page, 'L04')).toEqual([]);
+    for (const [path, label] of [
+      ['/agency/members', 'L05'],
+      ['/agency/zones', 'L06'],
+      ['/agency/history', 'L08'],
+      ['/agency/notifications', 'L09'],
+      ['/agency/profile', 'L10'],
+      ['/agency/settings', 'L11'],
+    ] as const) {
+      await page.goto(path);
+      expect(await scan(page, label)).toEqual([]);
+    }
+    // รายละเอียดสมาชิก (L05-b) — เริ่มที่แท็บใช้งาน (seed มีคำขอรออนุมัติจึงเริ่มที่แท็บรออนุมัติ)
+    await page.goto('/agency/members');
+    await page.getByTestId('members-tab-active').click();
+    await page.getByTestId('member-row').first().click();
+    await page.waitForURL(/\/agency\/members\/manage/);
+    expect(await scan(page, 'L05-b')).toEqual([]);
+    // แก้โซน (L07) — เปิดโซนแรก
+    await page.goto('/agency/zones');
+    await page.getByTestId('zone-row').first().click();
+    await page.waitForURL(/\/agency\/zones\/edit/);
+    expect(await scan(page, 'L07')).toEqual([]);
+    await page.getByRole('tab', { name: /บ้าน/ }).click();
+    expect(await scan(page, 'L07-b')).toEqual([]);
+    await page.getByRole('tab', { name: /เจ้าหน้าที่/ }).click();
+    expect(await scan(page, 'L07-c')).toEqual([]);
+  });
+
+  // R2 officer: หน้าหลัก/หน้าย่อย/ธีมมืด ตามต้นแบบใหม่ ui-direction-v1
+  test('เจ้าหน้าที่: หน้าหลักและหน้าย่อยไม่มีปัญหาร้ายแรง', async ({ page }) => {
+    await signIn(page, DEMO.officer, DEMO.password, /\/officer/);
+    expect(await scan(page, 'O01')).toEqual([]);
+    const house = page.locator('[data-testid^="officer-house-"]').first();
+    if (await house.count()) {
+      await house.click();
+      await page.waitForURL(/\/officer\/box\//);
+      expect(await scan(page, 'O16')).toEqual([]);
+    }
+    for (const [path, label] of [
+      ['/officer/scan/code', 'O02-b'],
+      ['/officer/history', 'O15'],
+      ['/officer/sos', 'O12'],
+      ['/officer/notifications', 'O14'],
+      ['/officer/account', 'O13'],
+      ['/officer/account/display', 'O13-b'],
+    ] as const) {
+      await page.goto(path);
+      expect(await scan(page, label)).toEqual([]);
+    }
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await page.goto('/officer');
+    expect(await scan(page, 'เจ้าหน้าที่ ธีมมืด O01')).toEqual([]);
+  });
+
+  // R2 head: ธีมมืดของหน้าหลักหัวหน้า (โทเคน --ui-* ต้องไม่มีตัวหนังสือจม)
+  test('หัวหน้า ธีมมืด: หน้าหลักไม่มีข้อความ contrast ต่ำ', async ({ page }) => {
+    await signIn(page, DEMO.head, DEMO.password, /\/agency$/);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    expect(await scan(page, 'หัวหน้า ธีมมืด L04')).toEqual([]);
+    await page.goto('/agency/settings');
+    expect(await scan(page, 'หัวหน้า ธีมมืด L11')).toEqual([]);
+  });
 });

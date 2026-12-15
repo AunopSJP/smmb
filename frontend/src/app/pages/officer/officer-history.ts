@@ -50,14 +50,14 @@ class HistoryCache {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="session.me()?.agency?.name ?? ''" [title]="i18n.t({ th: 'ประวัติ', en: 'History' })" />
-    <div class="stack flex-1 min-w-0">
+    <div class="stack o-page flex-1 min-w-0">
       @if (logs().length) {
-      <div class="segmented chips easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'กรองผล', en: 'Filter' })">
-        <button type="button" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
-        <button type="button" [attr.aria-pressed]="filter() === 'problems'" (click)="filter.set('problems')">
-          {{ i18n.t({ th: 'มีปัญหา', en: 'Problems' }) }}{{ problemCount() ? ' ' + problemCount() : '' }}
-        </button>
-      </div>
+        <div class="segfull easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'กรองผล', en: 'Filter' })">
+          <button type="button" [class.on]="filter() === 'all'" [attr.aria-pressed]="filter() === 'all'" (click)="filter.set('all')">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
+          <button type="button" [class.on]="filter() === 'problems'" [attr.aria-pressed]="filter() === 'problems'" (click)="filter.set('problems')">
+            {{ i18n.t({ th: 'มีปัญหา', en: 'Problems' }) }}{{ problemCount() ? ' ' + problemCount() : '' }}
+          </button>
+        </div>
       }
       @if (!rows().length) {
         @if (loading()) {
@@ -70,38 +70,41 @@ class HistoryCache {
           <app-empty-state kind="first" [title]="i18n.t({ th: 'ยังไม่มีประวัติการสแกน', en: 'No scans yet' })" [hint]="i18n.t({ th: 'ตรวจตู้ครั้งแรกแล้วจะแสดงที่นี่', en: 'Your first inspection will show up here' })" />
         }
       } @else {
-      @for (g of groups(); track g.key) {
-        <h2 class="section-title day mt-3! mb-0! first-of-type:mt-0!">{{ g.label }}</h2>
-        <ul class="list">
-          @for (l of g.rows; track l.id) {
-            <li>
-              @if (l.box_id) {
-                <a class="row" [routerLink]="['/officer/box', l.box_id]"><ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: l }" /></a>
-              } @else {
-                <div class="row"><ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: l }" /></div>
-              }
-            </li>
-          }
-        </ul>
-      }
-      <ng-template #body let-l>
-        <span class="icon-bubble" [class.danger]="chipTone(l) === 'danger'" [class.ok]="chipTone(l) === 'ok'"><app-icon [name]="icon(l)" [size]="20" /></span>
-        <span class="flex-1 min-w-0">
-          <strong>{{ title(l) }}</strong>
-          <span class="muted small block">{{ time(l.at) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
-        </span>
-        <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
-      </ng-template>
+        @for (g of groups(); track g.key) {
+          <h2 class="m-section">{{ g.label }}</h2>
+          <ul class="list ios-group">
+            @for (l of g.rows; track l.id) {
+              <li>
+                @if (l.box_id) {
+                  <a class="row" [routerLink]="['/officer/box', l.box_id]"><ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: l }" /></a>
+                } @else {
+                  <div class="row"><ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ $implicit: l }" /></div>
+                }
+              </li>
+            }
+          </ul>
+        }
+        <ng-template #body let-l>
+          <span class="status-ico" [class.done]="chipTone(l) === 'ok'" [class.miss]="chipTone(l) === 'danger'" [class.warn]="chipTone(l) === 'warn'" [class.todo]="chipTone(l) === ''" aria-hidden="true">
+            <app-icon [name]="icon(l)" [size]="13" />
+          </span>
+          <span class="grow">
+            <strong>{{ title(l) }}</strong>
+            <span class="sub">{{ i18n.t(resultText(l)) }}<span class="easy-hide"> · {{ i18n.t(how(l)) }}</span></span>
+          </span>
+          <span class="val num">{{ time(l.at) }}</span>
+        </ng-template>
       }
       @if (!more() && cache.page > 1 && !loading()) {
-        <p class="muted small end text-center m-0" role="status">{{ i18n.t({ th: 'แสดงครบ ' + logs().length + ' รายการ', en: 'All ' + logs().length + ' entries shown' }) }}</p>
+        <p class="m-foot text-center" role="status">{{ i18n.t({ th: 'แสดงครบ ' + logs().length + ' รายการ', en: 'All ' + logs().length + ' entries shown' }) }}</p>
       }
       @if (more()) {
-        <button type="button" class="btn secondary" [disabled]="loading()" (click)="loadMore()">{{ i18n.t({ th: 'ดูเพิ่ม', en: 'Show more' }) }}</button>
+        <button type="button" class="btn secondary" data-testid="officer-history-more" [disabled]="loading()" (click)="loadMore()">{{ i18n.t({ th: 'ดูเพิ่ม', en: 'Show more' }) }}</button>
       }
       @if (error() && rows().length) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดหน้าถัดไปไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วกด “ดูเพิ่ม” อีกครั้ง', en: 'Couldn’t load more — check your connection and tap “Show more” again' }) }}</p>
       }
+      <p class="m-foot">{{ i18n.t({ th: 'เห็นเฉพาะประวัติของคุณเอง', en: 'You only see your own history' }) }}</p>
     </div>
   `,
 })

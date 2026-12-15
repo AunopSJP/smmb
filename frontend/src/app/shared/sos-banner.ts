@@ -44,6 +44,8 @@ export class SosBanner {
     const only = open.length === 1 ? open[0] : null;
     const url = this.router.parseUrl(this.location() ?? '/');
     const path = '/' + (url.root.children['primary']?.segments.map((s) => s.path).join('/') ?? '');
+    // O01 มีการ์ด SOS ในหน้าเองตามต้นแบบใหม่ (2026-12-15) — ไม่ให้แถบแดงซ้อนกัน
+    if (path === screenUrl('O01')) return null;
     // หน้ารับ/ดูแล/ปิดเรื่องนั้นเอง — รวม O10/O11 เพราะรายการ "ยังไม่มีคนรับ" ตามหลังการกดรับได้หนึ่งรอบถาม
     if (only && ['O09', 'O10', 'O11'].some((c) => path === screenUrl(c)) && url.queryParams['id'] === only.id) return null;
     const oldest = Math.min(...open.map((c) => Date.parse(c.returned_at ?? c.created_at)));

@@ -16,9 +16,10 @@ export const TICKET_TTL_S = 600;
 /** ไรเดอร์พิมพ์รหัสแทนสแกนกี่ครั้งใน 7 วัน = QR น่าสงสัย (✅ api.md §0) */
 export const RIDER_TYPED_LIMIT = 3;
 
-/** api.md §5 คำตอบตอนสแกน/พิมพ์รหัส — ไรเดอร์เห็นแค่บ้านเลขที่ (ไม่เห็นชื่อ/เบอร์เจ้าของบ้าน) */
+/** api.md §5 คำตอบตอนสแกน/พิมพ์รหัส — ไรเดอร์เห็นแค่บ้านเลขที่ + รหัสตู้ (ไม่เห็นชื่อ/เบอร์เจ้าของบ้าน) */
 export interface RiderBoxDto {
   house_no: string;
+  box_code: string;
   box_status: 'active' | 'service_closed';
   delivery_ticket: string;
 }
@@ -64,8 +65,9 @@ export class RiderService {
     }
   }
 
-  /** กดแจ้งส่งของ — ต้องมี ticket จากการสแกน · ตู้ปิดบริการ → 403 · เกินเพดานต่อตู้ → 429 · ticket ใช้แล้ว/หมดอายุ → 410 */
-  async deliver(ticket: string): Promise<{ ok: true }> {
+  /** กดแจ้งส่งของ — ต้องมี ticket จากการสแกน · ตู้ปิดบริการ → 403 · เกินเพดานต่อตู้ → 429 (มี retry_at) · ticket ใช้แล้ว/หมดอายุ → 410 */
+  async deliver(ticket: string, message?: string): Promise<{ ok: true }> {
+    const note = message ? message.replace(/\0/g, '').trim().slice(0, 200) || null : null;
     const t = readTicket(this.config.get('QR_SIGNING_KEY', { infer: true }), ticket);
     if (!t || t.e * 1000 < Date.now()) throw new AppError(HttpStatus.GONE, 'TICKET_EXPIRED', 'scan the QR again');
     const { rows } = await this.pool.query<{ box_id: string; status: string; service_active: boolean; owner_user_id: string | null; name: string | null }>(
@@ -83,17 +85,20 @@ export class RiderService {
     try {
       await client.query('BEGIN');
       await client.query(`SELECT 1 FROM app.box_tb WHERE box_id = $1 FOR UPDATE`, [box.box_id]);
-      const count = await client.query<{ n: number }>(
-        `SELECT count(*)::int AS n FROM app.delivery_tb WHERE box_id = $1 AND created_date > now() - interval '1 hour'`,
+      const count = await client.query<{ n: number; oldest: Date | null }>(
+        `SELECT count(*)::int AS n, min(created_date) AS oldest
+         FROM app.delivery_tb WHERE box_id = $1 AND created_date > now() - interval '1 hour'`,
         [box.box_id],
       );
       if (count.rows[0].n >= DELIVERY_LIMIT_PER_HOUR) {
         await client.query('ROLLBACK');
-        throw new AppError(HttpStatus.TOO_MANY_REQUESTS, 'DELIVERY_LIMIT', 'too many deliveries for this mailbox, try later');
+        const oldest = count.rows[0].oldest;
+        const retryAt = oldest ? new Date(oldest.getTime() + 3600_000).toISOString() : null;
+        throw new AppError(HttpStatus.TOO_MANY_REQUESTS, 'DELIVERY_LIMIT', 'too many deliveries for this mailbox, try later', retryAt ? { retry_at: retryAt } : {});
       }
       const ins = await client.query<{ delivery_id: string }>(
-        `INSERT INTO app.delivery_tb (box_id, box_qr_code_id, method, ticket_id) VALUES ($1, $2, $3, $4) RETURNING delivery_id`,
-        [box.box_id, t.q, t.m, t.n],
+        `INSERT INTO app.delivery_tb (box_id, box_qr_code_id, method, ticket_id, message) VALUES ($1, $2, $3, $4, $5) RETURNING delivery_id`,
+        [box.box_id, t.q, t.m, t.n, note],
       );
       deliveryId = ins.rows[0].delivery_id;
       await client.query('COMMIT');
@@ -157,6 +162,7 @@ export class RiderService {
     if (method === 'code') await this.flagTypedOften(qr.box_qr_code_id);
     return {
       house_no: qr.house_no ?? '',
+      box_code: qr.box_id,
       box_status: open ? 'active' : 'service_closed',
       delivery_ticket: deliveryTicket(this.config.get('QR_SIGNING_KEY', { infer: true }), {
         q: qr.box_qr_code_id,

@@ -4343,3 +4343,1042 @@ select:not([multiple]) {
 .admin-payments .slip-row strong {
   font-size: var(--fs-body);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   P0 · ชิ้นส่วนจากต้นแบบ ui-direction-v1 (หมวดเจ้าของบ้าน)
+   ที่มา: docs/prototypes/kit/base.css + extra.css · สเปก REBUILD_PLAN §3.3
+   ใช้โทเคน --ui-* เท่านั้น · ไม่ทับ .card/.list/.menu-row เดิมและไม่แตะ Marlow
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* หัวข้อกลุ่มแบบ iOS (ต้นแบบ .m-section) — 13px เทา เว้นบน 24 */
+.m-section {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 24px 4px 8px;
+}
+.m-section:first-child {
+  margin-block-start: 8px;
+}
+/* หมายเหตุท้ายกลุ่ม (ต้นแบบ .m-foot) */
+.m-foot {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 8px 4px 0;
+}
+
+/* แถบความคืบหน้าช่วงตรวจ (ต้นแบบ .segbar) */
+.segbar {
+  display: flex;
+  gap: 4px;
+}
+.segbar i {
+  flex: 1;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+}
+.segbar i.done {
+  background: var(--text-muted);
+}
+.segbar i.now {
+  background: var(--ui-accent);
+}
+
+/* 2 ช่องข้อมูลใต้การ์ด (ต้นแบบ .tiles2) */
+.tiles2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tiles2 > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--ui-b300);
+  min-inline-size: 0;
+}
+.tiles2 span {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.tiles2 b {
+  font-size: var(--fs-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* การ์ด hero แบบมีชิป + ตัวเลขใหญ่ (ต้นแบบ .hero-m) */
+.hero-m {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.hero-m .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.hero-m h2 {
+  margin: 0;
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.hero-m h2 .num {
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+}
+.hero-m .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* ตัวกรองเต็มความกว้างแบบเซกเมนต์ (ต้นแบบ .segfull) */
+.segfull {
+  display: flex;
+  gap: 2px;
+  block-size: 40px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+}
+.segfull button {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.segfull button.on {
+  background: var(--ui-b100);
+  color: var(--text);
+  box-shadow: var(--ui-ring);
+}
+
+/* แถวในกลุ่ม iOS — ตามต้นแบบ .row (ไอคอนบับเบิล · บรรทัดรอง · ค่าขวา · chevron) */
+.ios-group .row {
+  min-block-size: 52px;
+  padding: 10px 16px;
+  font-size: var(--fs-base);
+}
+.ios-group > .row + .row {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+.row .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+.row .sub {
+  display: block;
+  margin-block-start: 1px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.row .val {
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.row > .chev,
+.row .chev {
+  color: var(--ui-placeholder);
+}
+.row .ico {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+.row.danger {
+  justify-content: center;
+  color: var(--sos);
+  font-weight: 500;
+}
+/* จุดสถานะในแถว (ต้นแบบ .status-ico) */
+.status-ico {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.status-ico.todo {
+  box-shadow: inset 0 0 0 2px var(--ui-placeholder);
+}
+.status-ico.done {
+  background: var(--ui-ok);
+  color: #ffffff;
+}
+.status-ico.miss {
+  background: var(--ui-bad);
+  color: #ffffff;
+}
+
+/* ไอคอนใหญ่กลางจอ (หน้าแจ้งผล) */
+.big-ico {
+  inline-size: 88px;
+  block-size: 88px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+.big-ico.ok {
+  background: color-mix(in srgb, var(--ui-ok) 14%, var(--surface));
+  color: var(--ui-ok);
+}
+.big-ico.warn {
+  background: color-mix(in srgb, var(--ui-warn) 14%, var(--surface));
+  color: var(--ui-warn);
+}
+.big-ico.bad {
+  background: color-mix(in srgb, var(--ui-bad) 14%, var(--surface));
+  color: var(--ui-bad);
+}
+
+/* แผ่นยืนยันแบบ iOS (ต้นแบบ .alert + .dim) */
+.alert-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 35%);
+}
+.alert-sheet .sheet {
+  inline-size: min(320px, 100%);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--ui-float);
+  overflow: hidden;
+}
+.alert-sheet .a-body {
+  display: grid;
+  gap: 6px;
+  padding: 22px 20px 18px;
+  text-align: center;
+}
+.alert-sheet b {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.alert-sheet p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.alert-sheet .a-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block-start: 1px solid var(--ui-edge);
+}
+.alert-sheet .a-btns button {
+  min-block-size: 50px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+.alert-sheet .a-btns button + button {
+  border-inline-start: 1px solid var(--ui-edge);
+}
+.alert-sheet .a-btns .bad {
+  color: var(--sos);
+  font-weight: 600;
+}
+
+/* ปฏิทินเลือกช่วงวันที่ (ต้นแบบ .cal) */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: var(--fs-sm);
+}
+.cal > span,
+.cal > button {
+  block-size: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.cal > button {
+  cursor: pointer;
+}
+.cal > .h {
+  block-size: 24px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.cal > .mute {
+  color: var(--ui-placeholder);
+}
+.cal > .in {
+  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
+  border-radius: 0;
+}
+.cal > .edge {
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+}
+
+/* ปุ่ม SOS ลอยเหนือแท็บล่าง (ต้นแบบ .sos-dock + .sos-hold · D-25) */
+.sos-dock {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(96px + env(safe-area-inset-bottom));
+  z-index: 11;
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--edge, 20px);
+  pointer-events: none;
+}
+.sos-dock > * {
+  pointer-events: auto;
+}
+.sos-hold {
+  position: relative;
+  inline-size: min(100%, var(--col, 640px));
+  block-size: 64px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--sos-bg);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  touch-action: manipulation;
+}
+.sos-hold .fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  background: #6f1f25;
+}
+.sos-hold.holding .fill {
+  inline-size: 100%;
+  transition: inline-size 3s linear;
+}
+.sos-hold .lbl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 16px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.sos-hold.sent {
+  background: #6f1f25;
+}
+.sos-hold[disabled] {
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sos-hold.holding .fill {
+    transition: none;
+  }
+}
+
+/* แถบปุ่มล่างจอของหน้าย่อย (ต้นแบบ .bottom-actions) */
+.bottom-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg) 60%, transparent);
+}
+
+/* หน้าจอ SOS เต็มจอ: วงแหวน + กลุ่มแจ้งขาวบนพื้นแดง (ต้นแบบ .rings/.w-group) */
+.rings {
+  position: relative;
+  align-self: center;
+  inline-size: 168px;
+  block-size: 168px;
+  display: grid;
+  place-items: center;
+}
+.rings::before,
+.rings::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 55%);
+}
+.rings::before {
+  inset: 0;
+}
+.rings::after {
+  inset: 20px;
+  border-color: rgb(255 255 255 / 40%);
+}
+.rings .core {
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #9e2227;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.w-group {
+  border-radius: 20px;
+  background: rgb(255 255 255 / 12%);
+  overflow: hidden;
+}
+.w-group .row {
+  color: #ffffff;
+}
+.w-group .row + .row {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
+}
+.w-group .row .sub {
+  color: #ffffff;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Auth flow · ตามต้นแบบ ui-direction-v1-all.html หมวด a-auth (2026-12-15)
+   - scope ใต้ .auth-flow (class บน host ของทุกหน้า auth) → ใช้ได้ทั้งกรอบ auth
+     และกรอบบทบาท (A14–A16 ที่เปิดจากหน้าตั้งค่า) · ไม่ทับ Marlow หรือหน้าอื่น
+   - ใช้โทเคน --ui-* เท่านั้น: ปุ่มหลักสีหมึก · การ์ด 20 · ฟิลด์ 14 · ring 1px
+   ═══════════════════════════════════════════════════════════════════════ */
+.auth-layout,
+.frame.auth-layout.auth-layout {
+  background: var(--ui-b200);
+}
+.auth-layout main {
+  padding-block-start: clamp(16px, 3vw, 32px);
+}
+.auth-flow {
+  --bg: var(--ui-b200);
+  --surface: var(--ui-b100);
+  --text: var(--ui-ink);
+  --text-muted: var(--ui-muted);
+  --line: var(--ui-edge);
+  --line-strong: var(--ui-edge);
+  --shadow: var(--ui-ring);
+  --action-bg: var(--ui-primary);
+  --action-fg: var(--ui-primary-ink);
+  --icon-bg: var(--ui-b300);
+  --brand: var(--ui-accent);
+  --brand-text: var(--ui-accent);
+  --ok: var(--ui-ok);
+  --warn: var(--ui-warn);
+  --sos: var(--ui-sos);
+  --danger-bg: color-mix(in srgb, var(--ui-bad) 10%, var(--ui-b100));
+  --ok-bg: color-mix(in srgb, var(--ui-ok) 12%, var(--ui-b100));
+  --track: var(--ui-b300);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  min-inline-size: 0;
+  margin-inline: auto;
+  color: var(--text);
+  gap: var(--gap, 16px);
+}
+.auth-flow > form {
+  flex: 1;
+}
+.auth-flow .auth-title {
+  margin: 0;
+  font-size: clamp(26px, 7vw, 30px);
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--text);
+}
+.auth-flow .auth-lead {
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+/* โลโก้หน้า auth: รูป 56 มุม 16 ตามต้นแบบ A04 (ปุ่มสลับภาษายังอยู่มุมขวา) */
+.auth-flow app-brand {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-block: 4px 2px;
+  font-size: var(--fs-base);
+}
+.auth-flow app-brand img {
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: 16px;
+}
+.auth-flow app-brand strong {
+  font-weight: 600;
+}
+.auth-flow app-brand small {
+  display: none;
+}
+.auth-flow .auth-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 88px;
+  block-size: 88px;
+  border-radius: 50%;
+  background: var(--ui-b300);
+  color: var(--ui-ink);
+  box-shadow: none;
+}
+.auth-flow .auth-mark.warn {
+  background: color-mix(in srgb, var(--ui-warn) 14%, transparent);
+  color: var(--ui-warn);
+}
+.auth-flow .auth-mark app-icon svg {
+  inline-size: 40px;
+  block-size: 40px;
+}
+
+/* ── การ์ด · กลุ่มรายการ · notice ── */
+.auth-flow .card,
+.auth-flow .list,
+.auth-flow .menu {
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+}
+.auth-flow .card {
+  padding: 20px;
+}
+.auth-flow .menu-row {
+  min-block-size: 56px;
+  padding: 14px 16px;
+}
+.auth-flow .menu-row .mi {
+  flex: none;
+  color: var(--ui-muted);
+}
+.auth-flow .menu-row strong {
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+.auth-flow .menu-row .sub {
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+}
+.auth-flow .row {
+  min-block-size: 52px;
+  padding: 12px 16px;
+}
+.auth-flow .notice {
+  border-radius: 16px;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+.auth-flow .notice.bad {
+  background: color-mix(in srgb, var(--ui-bad) 8%, var(--ui-b100));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-bad) 32%, transparent);
+}
+.auth-flow .notice.warn {
+  background: color-mix(in srgb, var(--ui-warn) 10%, var(--ui-b100));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-warn) 32%, transparent);
+}
+.auth-flow .info-box {
+  inline-size: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  color: var(--text);
+}
+.auth-flow .card.err {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ui-bad) 8%, var(--ui-b100));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-bad) 32%, transparent);
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ── ฟอร์ม: ช่องกรอกตามต้นแบบ (.fld/.inp) ── */
+.auth-flow .field {
+  gap: 6px;
+}
+.auth-flow .field > span:first-child {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
+}
+.auth-flow .field input:not([type='checkbox']):not([type='radio']),
+.auth-flow .field select,
+.auth-flow .field textarea {
+  inline-size: 100%;
+  min-block-size: 50px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: inset 0 0 0 1px var(--ui-edge);
+  font-size: var(--fs-base);
+}
+.auth-flow .field input::placeholder,
+.auth-flow .field textarea::placeholder {
+  color: var(--ui-placeholder);
+  opacity: 1;
+}
+.auth-flow .field input:focus-visible,
+.auth-flow .field select:focus-visible,
+.auth-flow .field textarea:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow:
+    inset 0 0 0 1.5px var(--ui-ink),
+    0 0 0 3px color-mix(in srgb, var(--ui-ink) 16%, transparent);
+}
+.auth-flow .field.invalid input:not([type='checkbox']):not([type='radio']),
+.auth-flow .field.invalid select,
+.auth-flow .field.invalid textarea {
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--ui-bad);
+}
+.auth-flow .field.invalid > span:first-child {
+  color: var(--ui-bad);
+}
+.auth-flow .field small {
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+/* ช่องรหัสผ่าน: ปุ่มแสดง/ซ่อนเป็น suffix ในช่องเดียวกับ input (.inp .sfx) */
+.auth-flow .field .with-unit {
+  position: relative;
+  display: block;
+}
+.auth-flow .field .with-unit input {
+  padding-inline-end: 4.75rem;
+}
+.auth-flow .field .with-unit .toggle {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 5px;
+  transform: translateY(-50%);
+  min-block-size: 36px;
+  block-size: 36px;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-accent);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+}
+.auth-flow .field .with-unit .toggle:active {
+  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
+}
+/* กลุ่มช่องในฟอร์มยาว: เรียบตามต้นแบบ .form (ไม่ซ้อนการ์ด) */
+.auth-flow .form-section {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  min-inline-size: 0;
+}
+.auth-flow section.form-section + section.form-section {
+  margin-block-start: 0;
+}
+.auth-flow .form-section.review {
+  padding: 16px;
+  gap: 12px;
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+}
+.auth-flow .form-title {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+.auth-flow .form-section.review .form-title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text);
+}
+.auth-flow .form-hint {
+  margin: 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.auth-flow .auth-form {
+  display: grid;
+  gap: 16px;
+  min-inline-size: 0;
+}
+/* กลุ่มพับได้ (ไม่บังคับ) ยังเป็นการ์ดขาว ring เดียวเพื่อแยกจากช่องบังคับ */
+.auth-flow details.opt.form-section,
+.auth-flow details.group.form-section {
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+}
+.auth-flow details.opt > summary::after {
+  color: var(--ui-ink) !important;
+}
+.auth-flow .opt-tag {
+  color: var(--ui-muted);
+}
+
+/* ── ปุ่ม: หลักสีหมึก · รองขอบ · แคปซูล 56 ── */
+.auth-flow .btn {
+  min-block-size: 56px !important;
+  border-radius: 999px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  gap: 8px;
+}
+.auth-flow .btn.secondary {
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: inset 0 0 0 1px var(--ui-edge);
+}
+.auth-flow .btn.secondary:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-ink) 8%, var(--ui-b100));
+}
+.auth-flow .btn.on-color {
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+}
+.auth-flow .btn[disabled],
+.auth-flow .btn.disabled {
+  background: var(--ui-b300);
+  color: var(--ui-muted);
+  box-shadow: none;
+}
+.auth-flow .push-end {
+  margin-block-start: auto;
+}
+@media (min-width: 701px) {
+  .auth-layout .auth-flow .push-end {
+    margin-block-start: auto;
+  }
+}
+
+/* ── หน้าย่อย: navbar + แถบขั้นแบบ segbar ── */
+.auth-flow app-page-header .page-head {
+  padding-block: 8px 4px;
+}
+.auth-flow app-page-header .circle {
+  inline-size: 40px;
+  block-size: 40px;
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-ring);
+}
+.auth-flow app-page-header .page-context {
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+}
+.auth-flow app-page-header .page-title {
+  font-size: clamp(24px, 6.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.auth-flow app-step-progress {
+  display: block;
+  margin-block: 0 4px;
+}
+.auth-flow app-step-progress ol {
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+}
+.auth-flow app-step-progress li,
+.auth-flow app-step-progress li:last-child {
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.auth-flow app-step-progress li > span[aria-hidden='true'] {
+  display: none;
+}
+.auth-flow app-step-progress li::before {
+  content: '';
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+}
+.auth-flow app-step-progress li:not([aria-current='step']):has(> span.text-on-dark)::before {
+  background: var(--ui-muted);
+}
+.auth-flow app-step-progress li[aria-current='step']::before {
+  background: var(--ui-accent);
+}
+
+/* ── หน้าแจ้งผล / รออนุมัติ / ต้องเปิดแจ้งเตือน: ไอคอนใหญ่ 88 + กึ่งกลาง ── */
+.auth-flow .result {
+  gap: 12px;
+  padding-block-start: 8px;
+}
+.auth-flow .result h1,
+.auth-flow app-result-view h1 {
+  margin: 0;
+  font-size: clamp(26px, 7vw, 30px);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.auth-flow .result p,
+.auth-flow app-result-view p {
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+.auth-flow .big-icon,
+.auth-flow app-result-view section > span:first-child {
+  inline-size: 88px;
+  block-size: 88px;
+  background: var(--ui-b300);
+  color: var(--ui-ink);
+  box-shadow: none;
+  font-size: var(--fs-2xl);
+}
+.auth-flow .big-icon.warn,
+.auth-flow .big-icon.info {
+  background: color-mix(in srgb, var(--ui-warn) 14%, transparent);
+  color: var(--ui-warn);
+  box-shadow: none;
+}
+.auth-flow .big-icon.info {
+  background: var(--ui-b300);
+  color: var(--ui-ink);
+}
+.auth-flow .big-icon.danger {
+  background: color-mix(in srgb, var(--ui-bad) 12%, transparent);
+  color: var(--ui-bad);
+  box-shadow: none;
+}
+.auth-flow .big-icon.ok,
+.auth-flow .big-icon.white {
+  background: color-mix(in srgb, var(--ui-ok) 14%, transparent);
+  color: var(--ui-ok);
+  box-shadow: none;
+}
+.auth-flow .auth-done .big-icon.white {
+  background: rgb(255 255 255 / 16%);
+  color: var(--success-fg);
+}
+.auth-flow app-result-view section > span.bg-icon-bg {
+  background: var(--ui-b300);
+  color: var(--ui-ink);
+}
+.auth-flow app-result-view section > span.bg-ib-warn-bg {
+  background: color-mix(in srgb, var(--ui-warn) 14%, transparent);
+  color: var(--ui-warn);
+}
+.auth-flow app-result-view section > span.bg-danger-bg {
+  background: color-mix(in srgb, var(--ui-bad) 12%, transparent);
+  color: var(--ui-bad);
+}
+.auth-flow app-result-view section > span.bg-ok-bg {
+  background: color-mix(in srgb, var(--ui-ok) 14%, transparent);
+  color: var(--ui-ok);
+}
+.auth-flow .big-icon app-icon svg,
+.auth-flow app-result-view section > span:first-child app-icon svg {
+  inline-size: 40px;
+  block-size: 40px;
+}
+.auth-flow .big-icon ng-icon,
+.auth-flow app-result-view section > span:first-child ng-icon {
+  font-size: 40px !important;
+}
+.auth-flow app-result-view section {
+  gap: 12px;
+}
+.auth-flow app-result-view .actions {
+  gap: 10px;
+  margin-block-start: 4px;
+}
+.auth-flow app-result-view .actions .btn {
+  inline-size: 100%;
+}
+
+/* ── รายการตัวเลือก (A05) ── */
+.auth-flow .auth-choices .menu-row {
+  min-block-size: 72px;
+  gap: 12px;
+}
+.auth-flow .auth-choices .menu-row .mi {
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--ui-b300);
+  color: var(--ui-ink);
+}
+.auth-flow .auth-choices .menu-row strong {
+  font-weight: 500;
+}
+.auth-flow .auth-choices .menu-row .chev {
+  color: var(--ui-placeholder);
+}
+
+/* ── A01–A03: ประโยชน์ / steps ── */
+.auth-flow .auth-benefits {
+  border-radius: 20px;
+}
+.auth-flow .auth-benefits .row {
+  min-block-size: 52px;
+  padding-block: 10px;
+}
+.auth-flow .auth-benefits .icon-bubble {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: var(--ui-ok);
+  color: var(--ui-b100);
+}
+.auth-flow .auth-steps {
+  padding: 16px;
+}
+.auth-flow .timeline .dot {
+  color: var(--ui-ink);
+}
+.auth-flow .timeline .tt {
+  font-weight: 500;
+}
+
+/* ── A13 ข้อตกลง ── */
+.auth-flow .auth-inline-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--ui-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-flow .auth-forgot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.auth-flow .auth-forgot > button {
+  min-block-size: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.auth-flow .auth-forgot .info-box {
+  text-align: start;
+}
+
+.auth-flow .auth-terms-meta {
+  display: flex;
+}
+.auth-flow .chip.now {
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  color: var(--ui-accent);
+  font-weight: 500;
+}
+.auth-flow .auth-term-card h2 {
+  margin: 0 0 6px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ── A09 หน้าสำเร็จพื้นเขียวเต็มจอ ── */
+.auth-flow:has(> .auth-done) {
+  max-inline-size: none;
+}
+.auth-flow .auth-done {
+  margin-inline: 0;
+  padding-inline: 16px;
+  border-radius: 0;
+}
+.auth-flow .auth-done > * {
+  inline-size: 100%;
+  max-inline-size: 440px;
+  margin-inline: auto;
+}
+.auth-flow .auth-done .result h1 {
+  color: var(--success-fg);
+}
+.auth-flow .auth-done .result p {
+  color: color-mix(in srgb, var(--success-fg) 88%, transparent);
+}
+
+/* ── A17 ช่องติ๊ก/แถวยอมรับข้อตกลง ── */
+.auth-flow .row:has(> input[type='checkbox']) {
+  align-items: flex-start;
+  min-block-size: 44px;
+  padding: 8px 0;
+  gap: 12px;
+  background: transparent;
+}
+.auth-flow .row:has(> input[type='checkbox']) input[type='checkbox'] {
+  inline-size: 22px;
+  block-size: 22px;
+  margin-block-start: 2px;
+  accent-color: var(--ui-primary);
+}

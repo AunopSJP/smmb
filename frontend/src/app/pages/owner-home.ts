@@ -6,7 +6,7 @@ import { apiError } from '../core/api';
 import { DisplaySettings } from '../core/display-settings';
 import { I18n, type Tr } from '../core/i18n';
 import { type BoxDetail, type BoxSummary, minutesAgo, OwnerApi, type Sos, type ZoneRequest } from '../core/owner-api';
-import { bkkDay, fmtDay, fmtTime, fmtWhen } from '../core/time';
+import { bkkDateTime, bkkDay, fmtDay, fmtTime, fmtWhen } from '../core/time';
 import { screenUrl } from '../screens/registry';
 import { BoxPicker } from '../shared/box-picker';
 import { Confirm } from '../shared/confirm-dialog';
@@ -101,7 +101,7 @@ const REFRESH_MS = 10_000;
     } @else if (b(); as b) {
       <app-page-header
         [caption]="i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) + b.house_no + (b.name ? ' · ' + b.name : '')"
-        [title]="i18n.t({ th: 'หน้าหลัก', en: 'Home' })"
+        [title]="i18n.t({ th: 'ตู้หน้าบ้าน', en: 'Your mailbox' })"
         [bell]="url('H14')"
       />
 
@@ -120,18 +120,25 @@ const REFRESH_MS = 10_000;
           </a>
         </ng-template>
         <ng-template #tOffline let-b>
-          <section class="card offline stack" role="status">
-            <strong class="off-head"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'ตู้ไม่ออนไลน์', en: 'Mailbox offline' }) }}</strong>
-            <!-- C5: โหมดง่ายเหลือหัวข้อ + 1 ประโยค + ปุ่มเดียว · รายละเอียด/ปุ่ม Wi-Fi/ช่าง ไปอยู่ H12-d -->
-            <!-- ใช้แบบสั้น (จอแรกต้องเห็นสถานะอื่นด้วย) · เช็กลิสต์/ปุ่ม Wi-Fi/ช่าง เต็ม ๆ อยู่ H12-d -->
-              <span class="small">{{ i18n.t({ th: 'เจ้าหน้าที่จะตรวจตู้ไม่ได้จนกว่าตู้จะกลับมาออนไลน์', en: 'Officers cannot check the mailbox until it is back online' }) }}</span>
-              <a class="btn secondary" [routerLink]="url('H12-d')" [queryParams]="{ box: b.id }">{{ i18n.t({ th: 'ดูวิธีแก้', en: 'See how to fix it' }) }}</a>
-            
+          <section class="card hero-m" role="status">
+            <div class="top"><span class="chip danger"><span class="dot" aria-hidden="true"></span>{{ i18n.t({ th: 'ตู้ไม่ออนไลน์', en: 'Mailbox offline' }) }}</span></div>
+            <h2>{{ i18n.t({ th: 'ตู้ขาดการติดต่อ', en: 'The mailbox is not responding' }) }}</h2>
+            <span class="small text-text-muted">{{ i18n.t({ th: 'ช่วงนี้เจ้าหน้าที่ตรวจตู้ไม่ได้ ลองดูว่าไฟบ้านหรือ Wi-Fi ปกติไหม', en: 'Officers cannot check the mailbox right now — check the power and Wi-Fi' }) }}</span>
+            <div class="two">
+              <a class="btn secondary" [routerLink]="url('H13-b')" [queryParams]="{ box: b.id }">
+                <app-icon name="wifi" [size]="20" />{{ i18n.t({ th: 'เปลี่ยน Wi-Fi', en: 'Change Wi-Fi' }) }}
+              </a>
+              <a class="btn secondary" [routerLink]="url('H13-c')" [queryParams]="{ box: b.id }">
+                <app-icon name="wrench" [size]="20" />{{ i18n.t({ th: 'แจ้งช่าง', en: 'Request a technician' }) }}
+              </a>
+            </div>
+            <a class="link-row" [routerLink]="url('H12-d')" [queryParams]="{ box: b.id }">{{ i18n.t({ th: 'ดูวิธีแก้ที่พบบ่อย', en: 'See the common fixes' }) }}<app-icon name="chevronRight" [size]="16" /></a>
           </section>
         </ng-template>
         <ng-template #tQr let-b>
           <section class="card warn-card bg-warn-bg! text-warn stack">
-            <strong>{{ i18n.t({ th: 'QR หน้าตู้ชำรุด', en: 'Front QR is damaged' }) }}</strong>
+            <span class="todo-kicker">{{ i18n.t({ th: 'ต้องทำ 1 อย่าง', en: '1 thing to do' }) }}</span>
+            <strong>{{ i18n.t({ th: 'QR หน้าตู้ชำรุด · สลับเป็นใบสำรอง', en: 'Front QR is damaged · swap in the backup' }) }}</strong>
             <span class="small">{{ i18n.t({ th: 'นำ QR สำรองที่เก็บด้านในมาติดหน้าตู้ แล้วกดยืนยัน ระบบจะปิด QR ใบเก่าและออกใบสำรองใหม่ให้ผู้ดูแลระบบจัดส่ง', en: 'Move the backup QR inside the box to the front, then confirm. The old QR will be disabled and a replacement backup issued.' }) }}</span>
             <button type="button" class="btn secondary" [disabled]="confirmingQr()" (click)="confirmBackup(b.id)">
               {{ confirmingQr() ? i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) : i18n.t({ th: 'ติด QR สำรองแล้ว', en: 'Backup QR is in place' }) }}
@@ -204,112 +211,137 @@ const REFRESH_MS = 10_000;
         }
 
         @if (easy()) {
-          <!-- H03-L โหมดง่าย: สถานะใหญ่ + เวลาตรวจล่าสุด + ปุ่มใหญ่ 2 ปุ่ม (ตาม HomeEasy)
-               ตู้ offline มีการ์ดแดงด้านบนแล้ว — ไม่ต้องพูดซ้ำอีกใบ -->
+          <!-- H03-L โหมดง่ายตามต้นแบบ: การ์ดสถานะใหญ่ + แถวใหญ่ 2 แถว (ดูประวัติ / แจ้งเตือน)
+               ตู้ offline มีการ์ดแดงด้านบนแล้ว — ไม่พูดซ้ำ แต่ยังแสดงแถวไปหน้าอื่น -->
           @if (b.status !== 'offline') {
             <section class="card easy-hero" role="status">
-              <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'lg' }" />
-              <strong><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ easyHeadline(b) }}</strong>
-              <span class="easy-sub text-md leading-[1.45] text-text-muted">{{ easySubtitle(b) }}</span>
+              <span class="status-ico xl" [class.done]="b.status === 'online' || b.status === 'sleeping'" [class.miss]="b.status === 'service_closed'" aria-hidden="true">
+                <app-icon name="check" [size]="34" />
+              </span>
+              <strong>{{ easyBigTitle(b) }}</strong>
+              <span class="easy-sub">
+                {{ i18n.t({ th: 'วันนี้ตรวจแล้ว ', en: 'Checked today ' }) }}{{ todayChecks(b) }} {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}
+              </span>
+              <span class="easy-last-line">
+                {{ i18n.t({ th: 'ล่าสุด ', en: 'Last ' }) }}{{ lastCheck(b) }}
+              </span>
             </section>
           }
-          <section class="card easy-last">
-            <span class="label">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจล่าสุด', en: 'Last officer check' }) }}</span>
-            <strong>{{ lastCheck(b) }}</strong>
-          </section>
-          <div class="easy-two">
-            <a class="btn secondary easy-big" [routerLink]="url('H12')">
-              <app-icon name="list" [size]="26" />
-              <span>{{ i18n.t({ th: 'ดูประวัติ', en: 'See history' }) }}</span>
-            </a>
-            <a class="btn secondary easy-big" [routerLink]="url('H12')" [queryParams]="{ type: 'delivered' }">
-              <app-icon name="box" [size]="26" />
-              <span>{{ i18n.t({ th: 'ดูประวัติส่งของ', en: 'See deliveries' }) }}<small>{{ i18n.t({ th: 'วันนี้ ', en: 'Today: ' }) }}{{ deliveriesToday(b) }} {{ i18n.t({ th: 'ครั้ง', en: '' }) }}</small></span>
-            </a>
-          </div>
+          <ul class="ios-group easy-rows list-none m-0 p-0">
+            <li>
+              <a class="row" [routerLink]="url('H12')">
+                <span class="ico" aria-hidden="true"><app-icon name="list" [size]="22" /></span>
+                <span class="grow">{{ i18n.t({ th: 'ดูประวัติ', en: 'See history' }) }}</span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
+            </li>
+            <li>
+              <a class="row" [routerLink]="url('H14')">
+                <span class="ico" aria-hidden="true"><app-icon name="bell" [size]="22" /></span>
+                <span class="grow">{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</span>
+                <app-icon class="chev" name="chevronRight" [size]="18" />
+              </a>
+            </li>
+          </ul>
         } @else {
-        <section class="card stack status-card" [class.off]="b.status === 'offline'">
-          @if (b.status !== 'offline') {
-            <div class="hero-row">
-              <ng-container *ngTemplateOutlet="tUnit; context: { $implicit: b, size: 'sm' }" />
-              <span class="hero-txt flex flex-col gap-[2px] flex-1 [min-inline-size:0]">
-                <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'ตู้ของคุณ', en: 'Your mailbox' }) }}</span>
-                <b><span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ statusTitle(b) }}</b>
+        <!-- H03 hero ตามต้นแบบ: ชิปสถานะ + จำนวนหน่วยงาน → "วันนี้ตรวจแล้ว N/M ช่วง" → segbar → meta -->
+        @if (b.status !== 'offline') {
+          <section class="card hero-m">
+            <div class="top">
+              <span class="chip" [class.ok]="b.status === 'online' || b.status === 'sleeping'" [class.warn]="b.status === 'service_closed'">
+                <span class="dot" [class.warn]="b.status === 'service_closed'" aria-hidden="true"></span>{{ statusTitle(b) }}
               </span>
+              @if (b.coverage.agency_names.length) {
+                <span class="chip">{{ b.coverage.agency_names.length }} {{ i18n.t({ th: 'หน่วยงาน', en: 'agencies' }) }}</span>
+              }
             </div>
-            <div class="hero-main">
-              <h2>{{ i18n.t({ th: 'วันนี้ตรวจแล้ว', en: 'Checked today' }) }} <span class="num">{{ todayChecks(b) }}</span> {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</h2>
-              <div class="meta">
-                <span>{{ i18n.t({ th: 'ล่าสุด', en: 'Last' }) }} {{ lastInspection(b) || '—' }}</span>
-                <span>{{ b.coverage.agency_names.length }} {{ i18n.t({ th: 'หน่วยงาน', en: 'agencies' }) }}</span>
-              </div>
-            </div>
-          }
-          <div class="kpis easy-hide">
-            <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจตู้ล่าสุด', en: 'Last officer visit' }) }}</span>
-            @if (lastInspection(b); as li) {
-              <strong>{{ li }}</strong>
-            } @else {
-              <strong class="muted">{{ i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่มาตรวจ', en: 'No officer visit yet' }) }}</strong>
-            }
-            @if (b.status !== 'sleeping' && b.last_seen_at) {
-              <span class="k inline-flex items-center gap-[4px] text-text-muted foot">{{ i18n.t({ th: 'ตู้ส่งสัญญาณล่าสุด ', en: 'Mailbox last signal ' }) }}{{ lastSeenText(b.last_seen_at) }}</span>
-            }
-          </div>
-          <div class="cover easy-hide">
-            <span class="k inline-flex items-center gap-[4px] text-text-muted">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้านนี้', en: 'Agencies covering this house' }) }}</span>
-            @if (b.coverage.agency_names.length) {
-              <span class="agency-chips flex flex-wrap gap-[8px]">
-                @for (n of b.coverage.agency_names; track n) {
-                  <span class="agency-chip [border:1px_solid_var(--line)]! p-[4px_12px] rounded-[var(--radius-sm)] text-text">{{ n }}</span>
+            @if (windowStates(b).length) {
+              <h2>
+                {{ i18n.t({ th: 'วันนี้ตรวจแล้ว', en: 'Checked today' }) }}
+                <span class="num">{{ windowsDone(b) }}</span>/{{ windowStates(b).length }}
+                {{ i18n.t({ th: 'ช่วง', en: 'windows' }) }}
+              </h2>
+              <div class="segbar" aria-hidden="true">
+                @for (w of windowStates(b); track w.start) {
+                  <i [class.done]="w.state === 'done'" [class.now]="w.state === 'now'"></i>
                 }
-              </span>
+              </div>
+              <div class="meta">
+                <span>{{ i18n.t({ th: 'ล่าสุด ', en: 'Last ' }) }}{{ lastInspection(b) || '—' }}</span>
+                @if (nextWindow(b); as nw) {
+                  <span>{{ i18n.t({ th: 'ช่วงถัดไป ', en: 'Next ' }) }}{{ nw }}</span>
+                }
+              </div>
+              <span class="sr-only">{{ windowSummary(b) }}</span>
             } @else {
-              <a class="see-all find" [routerLink]="url('H16')">{{ i18n.t({ th: 'ยังไม่มี · ดูหน่วยงานใกล้บ้าน', en: 'None yet · find an agency' }) }}<app-icon name="chevronRight" [size]="18" /></a>
+              <h2>{{ i18n.t({ th: 'วันนี้ตรวจแล้ว', en: 'Checked today' }) }} <span class="num">{{ todayChecks(b) }}</span> {{ i18n.t({ th: 'ครั้ง', en: 'times' }) }}</h2>
+              <div class="meta"><span>{{ i18n.t({ th: 'ล่าสุด ', en: 'Last ' }) }}{{ lastInspection(b) || '—' }}</span></div>
             }
+          </section>
+        }
+        }
+
+        <!-- tile สรุปแสดงทุกสถานะ (รวมตู้ออฟไลน์ ตามต้นแบบ H03-c) -->
+        @if (!easy()) {
+          <div class="tiles2">
+            <div>
+              <span>{{ i18n.t({ th: 'ติดต่อล่าสุด', en: 'Last contact' }) }}</span>
+              <b>{{ b.last_seen_at ? lastSeenText(b.last_seen_at) : i18n.t({ th: 'รอข้อมูล', en: 'No data yet' }) }}</b>
+            </div>
+            <div>
+              <span>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</span>
+              <b>
+                @if (b.coverage.agency_names.length) {
+                  {{ b.coverage.agency_names.length }} {{ i18n.t({ th: 'หน่วยงาน', en: 'agencies' }) }}
+                } @else {
+                  <a class="text-brand-text! underline" [routerLink]="url('H16')">{{ i18n.t({ th: 'ยังไม่มี · หาหน่วยงาน', en: 'None · find one' }) }}</a>
+                }
+              </b>
+            </div>
           </div>
-        </section>
+          @if (b.status === 'offline') {
+            <p class="m-foot">{{ i18n.t({ th: 'SOS ยังใช้ได้ตามปกติ เพราะส่งจากโทรศัพท์ ไม่ผ่านตู้', en: 'SOS still works — it is sent from your phone, not the mailbox' }) }}</p>
+          }
         }
 
         @if (!easy()) {
-        <div class="hist flex flex-col gap-[var(--gap)]">
-        <div class="title-row flex items-baseline justify-between">
-          <h2 class="section-title">{{ i18n.t({ th: 'ล่าสุดที่ตู้หน้าบ้าน', en: 'Latest at your mailbox' }) }}</h2>
-          <a class="see-all" [routerLink]="url('H12')">{{ i18n.t({ th: 'ดูทั้งหมด', en: 'See all' }) }}</a>
-        </div>
-        @if (!b.latest_events.length) {
-          <section class="empty flex flex-col items-center gap-0.5 px-4 py-5 border-[1.5px] border-dashed border-line rounded-card text-center">
-            <strong>{{ i18n.t({ th: 'ยังไม่มีเหตุการณ์', en: 'No activity yet' }) }}</strong>
-            <span class="muted small">{{ i18n.t({ th: 'การตรวจและการส่งของจะขึ้นที่นี่', en: 'Inspections and deliveries will show here' }) }}</span>
-          </section>
-        } @else {
-          @for (g of eventGroups(b); track g.key) {
-          <h3 class="day">{{ g.label }}</h3>
-          <ul class="list">
-            @for (e of g.items; track e.id) {
+        <!-- H03 "วันนี้" — กลุ่มรายการแบบ iOS ตามต้นแบบ + แถวไปหน้าประวัติ -->
+        <div class="m-section">{{ i18n.t({ th: 'วันนี้', en: 'Today' }) }}</div>
+        <ul class="ios-group list-none m-0 p-0">
+          @if (!todayEvents(b).length) {
+            <li class="row">
+              <span class="ico" aria-hidden="true"><app-icon name="list" [size]="18" /></span>
+              <span class="grow">{{ i18n.t({ th: 'ยังไม่มีเหตุการณ์วันนี้', en: 'No activity today yet' }) }}<span class="sub">{{ i18n.t({ th: 'เมื่อมีคนมาตรวจหรือมีของมาส่ง จะขึ้นที่นี่', en: 'Checks and deliveries will show here' }) }}</span></span>
+            </li>
+          } @else {
+            @for (e of todayEvents(b); track e.id) {
               <li>
-               <a class="row log" [routerLink]="url(e.type === 'inspected' ? 'H12-b' : 'H12-c')" [queryParams]="{ id: e.id, box: b.id }">
-                <span class="when whitespace-nowrap text-text-muted">{{ time(e.at) }}</span>
-                <span class="rail" [class.ok]="e.type === 'inspected'" aria-hidden="true"></span>
-                @if (e.type === 'inspected') {
-                  <span class="grow">
-                    <strong>{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' }) }}</strong>
-                    <span class="muted small block block!">{{ e.officer?.agency_name }} · {{ e.officer?.display_name }}</span>
-                  </span>
-                } @else {
-                  <span class="grow">
-                    <strong>{{ i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' }) }}</strong>
-                    <span class="muted small block block!">{{ e.method === 'code' ? i18n.t({ th: 'ไรเดอร์พิมพ์รหัส', en: 'Rider typed the code' }) : i18n.t({ th: 'ไรเดอร์สแกน QR', en: 'Rider scanned the QR' }) }}</span>
-                  </span>
-                }
-                <app-icon class="chev" name="chevronRight" [size]="16" />
-               </a>
+                <a class="row" [routerLink]="url(e.type === 'inspected' ? 'H12-b' : 'H12-c')" [queryParams]="{ id: e.id, box: b.id }">
+                  @if (e.type === 'inspected') {
+                    <span class="status-ico done" aria-hidden="true"><app-icon name="check" [size]="13" /></span>
+                    <span class="grow">
+                      <b class="font-strong!">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked in' }) }}</b>
+                      <span class="sub">{{ e.officer?.agency_name }} · {{ time(e.at) }}</span>
+                    </span>
+                  } @else {
+                    <span class="ico" aria-hidden="true"><app-icon name="box" [size]="18" /></span>
+                    <span class="grow">
+                      <b class="font-strong!">{{ i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' }) }}</b>
+                      <span class="sub">{{ time(e.at) }}</span>
+                    </span>
+                  }
+                  <app-icon class="chev" name="chevronRight" [size]="16" />
+                </a>
               </li>
             }
-          </ul>
           }
-        }
-        </div>
+          <li>
+            <a class="row" [routerLink]="url('H12')">
+              <span class="grow text-text-muted">{{ i18n.t({ th: 'ดูประวัติทั้งหมด', en: 'See all history' }) }}</span>
+              <app-icon class="chev" name="chevronRight" [size]="16" />
+            </a>
+          </li>
+        </ul>
         }
         @if (error()) {
           <p class="muted small center">{{ i18n.t({ th: 'อัปเดตไม่สำเร็จ · กำลังลองอีกครั้ง', en: 'Couldn’t refresh · retrying' }) }}</p>
@@ -323,17 +355,21 @@ const REFRESH_MS = 10_000;
         }
       </div>
 
-      <div class="sos-bar" [class.holding]="holding()">
+      <!-- D-25: ปุ่ม SOS ลอยในระยะนิ้วโป้งเหนือแท็บล่าง · กดค้าง 3 วิ + แถบเติม (ต้นแบบ H03) -->
+      <div class="sos-dock">
         <p class="sos-hint" role="status">
           @if (tooShort()) {
             <span>{{ i18n.t({ th: 'ยังไม่ได้ส่ง SOS · กดค้างไว้ 3 วินาที', en: 'SOS not sent · hold for 3 seconds' }) }}</span>
+          } @else if (holding()) {
+            <span>{{ i18n.t({ th: 'ปล่อยนิ้วเพื่อยกเลิก · อีก ', en: 'Let go to cancel · ' }) }}{{ remaining() }}{{ i18n.t({ th: ' วินาที', en: ' s' }) }}</span>
           }
         </p>
         <button
           type="button"
-          class="btn big sos"
+          class="sos-hold"
           data-testid="sos-hold"
-          [class.simple-sos]="easy()"
+          [class.holding]="holding()"
+          [class.sent]="sending()"
           [disabled]="sending()"
           (click)="assistiveClick($event)"
           (pointerdown)="startHold($event)"
@@ -346,33 +382,23 @@ const REFRESH_MS = 10_000;
           (keyup.space)="releaseHold()"
           (contextmenu)="$event.preventDefault()"
         >
-          <span class="sos-ic" aria-hidden="true"><app-icon name="alert" [size]="28" /></span>
-          <span class="sos-text">
-            {{ sending() ? i18n.t({ th: 'กำลังส่ง SOS…', en: 'Sending SOS…' }) : i18n.t({ th: 'SOS ขอความช่วยเหลือ', en: 'SOS — Get help' }) }}
-            <small>
-              {{ easy() ? i18n.t({ th: 'แตะ แล้วยืนยันอีกครั้ง', en: 'Tap, then confirm' }) : (b.coverage.agency_names.length ? i18n.t({ th: 'กดค้าง 3 วินาที · แจ้งเจ้าหน้าที่ทันที', en: 'Hold 3 seconds · alerts officers at once' }) : i18n.t({ th: 'กดค้าง 3 วินาที · ระบบบอกเบอร์ฉุกเฉิน', en: 'Hold 3 seconds · shows emergency numbers' })) }}
-              @if (b.status === 'offline') {
-                <br />{{ i18n.t({ th: 'ใช้ได้แม้ตู้ไม่ออนไลน์', en: 'Works even if the mailbox is offline' }) }}
+          <span class="fill" aria-hidden="true"></span>
+          <span class="lbl">
+            <app-icon name="alert" [size]="22" />
+            <span>
+              @if (sending()) {
+                {{ i18n.t({ th: 'กำลังส่ง SOS…', en: 'Sending SOS…' }) }}
+              } @else if (easy()) {
+                {{ i18n.t({ th: 'SOS ขอความช่วยเหลือ', en: 'SOS — Get help' }) }}
+              } @else if (holding()) {
+                {{ i18n.t({ th: 'กดค้างต่อ… ', en: 'Keep holding… ' }) }}{{ remaining() }}{{ i18n.t({ th: ' วินาที', en: ' s' }) }}
+              } @else {
+                {{ i18n.t({ th: 'กดค้างไว้ 3 วินาที เพื่อส่ง SOS', en: 'Hold 3 seconds to send SOS' }) }}
               }
-            </small>
+            </span>
           </span>
         </button>
       </div>
-      @if (holding()) {
-        <!-- H03-e: นับถอยหลังระหว่างกดค้าง · ปล่อยก่อน = ยกเลิก -->
-        <div class="hold" role="alert" aria-live="assertive">
-          <p>{{ i18n.t({ th: 'กดค้างไว้ อย่าเพิ่งปล่อย', en: 'Keep holding' }) }}</p>
-          <div class="ring" [style.--p]="progress()">
-            <span>SOS</span>
-            <strong>{{ remaining() }}</strong>
-            <small>{{ i18n.t({ th: 'วินาที', en: 'sec' }) }}</small>
-          </div>
-          <p class="small">
-            {{ i18n.t({ th: 'ครบ 3 วินาที ระบบจะส่ง SOS ทันที', en: 'At 3 seconds the SOS is sent' }) }}<br />
-            {{ i18n.t({ th: 'ปล่อยนิ้วก่อน = ยกเลิก ไม่ส่ง', en: 'Let go before that = cancelled' }) }}
-          </p>
-        </div>
-      }
 
       @if (confirmSos()) {
         <!-- โหมดง่าย: แตะ 1 ครั้ง → ยืนยันอีกครั้ง (ไม่ต้องกดค้าง เหมาะกับผู้ที่มือไม่มั่นคง) -->
@@ -414,6 +440,11 @@ const REFRESH_MS = 10_000;
     }
     .warn-card {
       box-shadow: none;
+    }
+    .todo-kicker {
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      opacity: 0.85;
     }
     .err {
       background: var(--danger-bg);
@@ -795,6 +826,13 @@ export class OwnerHome implements OnDestroy {
     return this.i18n.t({ th: 'ตู้ออนไลน์ ปกติดี', en: 'Online · all good' });
   }
 
+  /** HomeEasy ตามต้นแบบ: ประโยคสั้น ๆ บอกว่าบ้านปลอดภัยหรือไม่ */
+  protected easyBigTitle(b: BoxDetail): string {
+    if (b.status === 'service_closed') return this.i18n.t({ th: 'ตู้ปิดบริการอยู่', en: 'The mailbox is not in service' });
+    if (b.status === 'sleeping') return this.i18n.t({ th: 'ปลอดภัย', en: 'All safe' });
+    return this.i18n.t({ th: 'ปลอดภัย', en: 'All safe' });
+  }
+
   /** HomeEasy: ประโยคใหญ่ที่บอกว่าบ้านปลอดภัยหรือไม่ */
   protected easyHeadline(b: BoxDetail): string {
     if (b.status === 'offline') return this.i18n.t({ th: 'ตู้ติดต่อไม่ได้', en: 'The mailbox is offline' });
@@ -870,6 +908,55 @@ export class OwnerHome implements OnDestroy {
   protected todayChecks(b: BoxDetail): number {
     const today = bkkDay();
     return b.latest_events.filter((e) => e.type === 'inspected' && bkkDay(new Date(e.at)) === today).length;
+  }
+
+  /** เหตุการณ์ของวันนี้ (เวลาไทย) — กลุ่ม "วันนี้" ตามต้นแบบ H03 */
+  protected todayEvents(b: BoxDetail): BoxDetail['latest_events'] {
+    const t = bkkDay();
+    return b.latest_events.filter((e) => bkkDay(new Date(e.at)) === t);
+  }
+
+  /**
+   * ช่วงตรวจของวันนี้ + สถานะแต่ละช่วง (done = มีการตรวจในช่วงนั้น · now = กำลังอยู่ในช่วง)
+   * คำนวณจากเวลาจริงฝั่งเว็บ · ไม่มีช่วง = คืน [] เพื่อซ่อน segbar (ไม่ใส่เลขปลอม)
+   */
+  protected windowStates(b: BoxDetail): { start: string; end: string; state: 'done' | 'now' | 'todo' }[] {
+    const today = bkkDay();
+    const now = Date.now();
+    const checks = this.todayEvents(b)
+      .filter((e) => e.type === 'inspected')
+      .map((e) => new Date(e.at).getTime());
+    return (b.patrol?.windows ?? []).map(([start, end]) => {
+      const from = bkkDateTime(today, start).getTime();
+      const to = bkkDateTime(today, end).getTime();
+      const done = checks.some((t) => t >= from && t <= to);
+      const state: 'done' | 'now' | 'todo' = done ? 'done' : now >= from && now <= to ? 'now' : 'todo';
+      return { start, end, state };
+    });
+  }
+
+  protected windowsDone(b: BoxDetail): number {
+    return this.windowStates(b).filter((w) => w.state === 'done').length;
+  }
+
+  /** ช่วงตรวจถัดไปของวันนี้ (ว่าง = ไม่มีแล้ว) */
+  protected nextWindow(b: BoxDetail): string {
+    const today = bkkDay();
+    const now = Date.now();
+    const next = (b.patrol?.windows ?? []).find(([start]) => bkkDateTime(today, start).getTime() > now);
+    return next?.[0] ?? '';
+  }
+
+  /** สรุปให้โปรแกรมอ่านหน้าจอ (segbar เป็นภาพ) */
+  protected windowSummary(b: BoxDetail): string {
+    const list = this.windowStates(b);
+    if (!list.length) return '';
+    const done = this.windowsDone(b);
+    const current = list.find((w) => w.state === 'now');
+    return this.i18n.t({
+      th: `วันนี้ตรวจแล้ว ${done} จาก ${list.length} ช่วง${current ? ` · กำลังอยู่ในช่วง ${current.start}–${current.end}` : ''}`,
+      en: `Checked ${done} of ${list.length} windows today${current ? ` · current window ${current.start}–${current.end}` : ''}`,
+    });
   }
 
   protected deliveriesToday(b: BoxDetail): number {

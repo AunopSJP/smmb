@@ -13,7 +13,7 @@ import { PageHeader } from '../../shared/page-header';
   template: `
     <app-page-header
       [caption]="session.me()?.agency?.name ?? ''"
-      [title]="i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' })"
+      [title]="i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' })"
       [back]="url('O01')"
     />
     <div class="stack">

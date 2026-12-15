@@ -1,8 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/** พอร์ต e2e แยกจากงาน dev: backend 3211 · web 4211 · PGlite 54339 (ไม่ชน 3000/3100/3111/4200/4201) */
-export const E2E_WEB = 'http://localhost:4211';
-export const E2E_API = 'http://localhost:3211';
+/** พอร์ต e2e แยกจากงาน dev: backend 3211 · web 4211 · PGlite 54339 (ไม่ชน 3000/3100/3111/4200/4201)
+ *  override ได้ด้วย env (E2E_WEB_PORT/E2E_API_PORT/E2E_WEB_URL/E2E_API_URL/E2E_PROXY_CONFIG) เมื่อพอร์ตเริ่มต้นถูกใช้ */
+const WEB_PORT = process.env['E2E_WEB_PORT'] ?? '4211';
+const API_PORT = process.env['E2E_API_PORT'] ?? '3211';
+export const E2E_WEB = process.env['E2E_WEB_URL'] ?? `http://localhost:${WEB_PORT}`;
+export const E2E_API = process.env['E2E_API_URL'] ?? `http://localhost:${API_PORT}`;
+const proxyConfig = process.env['E2E_PROXY_CONFIG'] ?? 'e2e/proxy.e2e.json';
 const reuse = process.env['E2E_REUSE'] === '1'; // dev: ใช้ server ที่เปิดค้างไว้ (ไม่ล้างฐาน)
 
 export default defineConfig({
@@ -31,7 +35,7 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: 'node node_modules/@angular/cli/bin/ng.js serve --port 4211 --proxy-config e2e/proxy.e2e.json',
+      command: `node node_modules/@angular/cli/bin/ng.js serve --port ${WEB_PORT} --proxy-config ${proxyConfig}`,
       url: `${E2E_WEB}/`,
       timeout: 240_000,
       reuseExistingServer: reuse,

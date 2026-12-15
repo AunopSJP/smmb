@@ -16,59 +16,45 @@
      เพื่อให้เลื่อนแถวสุดท้ายพ้นปุ่ม SOS ได้ โดยปุ่มยังลอยเห็นตลอด */
   padding-block-end: calc(224px + env(safe-area-inset-bottom));
 }
-/* ── HomeEasy: สถานะใหญ่ + ปุ่มใหญ่ 2 ปุ่ม ── */
+/* ── H03-L โหมดใช้งานง่ายตามต้นแบบ: การ์ดสถานะใหญ่ + แถวใหญ่ 2 แถว ── */
 .easy-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  text-align: center;
-  padding: 24px 20px;
-  strong {
-    font-size: var(--fs-xl);
-    line-height: 1.4;
-  }
-  .dot {
-    inline-size: 16px;
-    block-size: 16px;
-  }
-}
-.easy-last {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  strong {
-    font-size: var(--fs-xl);
-    line-height: 1.4;
-  }
-}
-.easy-two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-.easy-big {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-block-size: 124px;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px;
   text-align: center;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-strong);
-  span {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    /* ไทยไม่มีเว้นวรรค — balance กันตัดกลางคำ เช่น "ส่ง/ของ" */
+  strong {
+    font-size: clamp(24px, 7vw, 28px);
+    font-weight: 600;
+    line-height: 1.3;
     text-wrap: balance;
   }
-  small {
-    font-size: var(--fs-base);
-    font-weight: 400;
+  .easy-sub {
+    font-size: var(--fs-lg);
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .easy-last-line {
+    font-size: var(--fs-lg);
     color: var(--text-muted);
   }
+}
+.status-ico.xl {
+  inline-size: 64px;
+  block-size: 64px;
+}
+.easy-rows {
+  margin-block-start: 16px;
+}
+.easy-rows .row {
+  min-block-size: 68px;
+  font-size: var(--fs-lg);
+  font-weight: 500;
+}
+.easy-rows .ico {
+  inline-size: 38px;
+  block-size: 38px;
+  border-radius: 11px;
 }
 
 .label {
@@ -92,56 +78,27 @@
   display: block;
 }
 
-.sos-bar {
-  /* ลอยเหนือแถบเมนูล่างเสมอ — ใช้ fixed + เว้นที่ให้เนื้อหาด้านล่าง (.page padding) กันเนื้อหาถูกทับ */
-  position: fixed;
+/* ปุ่ม SOS: ใช้ .sos-dock/.sos-hold จาก styles.css (ต้นแบบ P0) — ที่นี่เหลือเฉพาะข้อความเหนือปุ่ม */
+.sos-dock > .sos-hint {
+  position: absolute;
   inset-inline: 0;
-  inset-block-end: calc(84px + env(safe-area-inset-bottom));
-  z-index: 1;
-  inline-size: min(100%, calc(var(--col) + 2 * var(--edge)));
-  margin-inline: auto;
-  padding-inline: var(--edge);
-  /* ฉากจาง ๆ หลังปุ่ม: รายการที่เลื่อนผ่านไม่ชนขอบปุ่ม และปุ่มไม่ดูติดแถบเมนูล่าง */
-  pointer-events: none;
-}
-.sos-bar > * {
-  pointer-events: auto;
-}
-.sos-bar::before {
-  content: '';
-  /* ฉากกว้างเต็มจอ (ไม่ใช่เท่าปุ่ม) ไม่งั้นจอกว้างจะเห็นเป็นแผ่นสี่เหลี่ยมตัดการ์ดข้างหลัง */
-  position: absolute;
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  inline-size: 100vw;
-  inset-block: -16px -24px;
-  z-index: -1;
-  /* พื้นทึบ + เส้นบน (เดิมไล่สีโปร่ง → ทึบ) */
-  background: var(--bg);
-  border-block-start: 1px solid var(--line);
-  pointer-events: none;
-}
-/* ระหว่างนับถอยหลัง ซ่อนปุ่มด้วย opacity (ไม่ใช้ visibility/display เพื่อไม่ให้ pointer capture หลุด) */
-.sos-bar.holding {
-  opacity: 0;
-}
-/* ข้อความ "ยังไม่ได้ส่ง" ลอยเหนือปุ่ม ไม่ดันเนื้อหา · กล่องอยู่ใน DOM ตลอดให้โปรแกรมอ่านหน้าจอประกาศได้ */
-.sos-bar > .sos-hint {
-  position: absolute;
-  inset-inline: var(--edge);
-  inset-block-end: calc(100% + 8px);
+  inset-block-end: calc(100% + 10px);
   margin: 0;
   text-align: center;
   pointer-events: none;
-  span {
-    display: block;
-    padding: 12px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--tip-bg);
-    color: var(--tip-fg);
-    font-weight: var(--fw-strong);
-    box-shadow: var(--shadow-float);
-  }
+}
+.sos-dock > .sos-hint:empty {
+  display: none;
+}
+.sos-dock > .sos-hint span {
+  display: inline-block;
+  max-inline-size: calc(100% - 2 * var(--edge));
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 72%);
+  color: #ffffff;
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
 .sos {
   display: flex;
@@ -370,26 +327,14 @@
   }
 }
 
-/* จอมือถือ: ย่อโหมดง่ายให้ปุ่มประวัติทั้งสองพ้นปุ่ม SOS ในจอแรก */
+/* จอมือถือ: ย่อโหมดง่ายให้แถวทั้งสองพ้นปุ่ม SOS ในจอแรก */
 @media (max-height: 900px) {
   .easy-hero {
-    gap: 4px;
-    padding: 12px 16px;
+    gap: 8px;
+    padding: 16px;
   }
-  .art.unit.lg {
-    inline-size: 80px;
-  }
-  .easy-last {
-    padding-block: 12px;
-    gap: 0;
-  }
-  .easy-two {
-    gap: 12px;
-  }
-  .easy-big {
-    min-block-size: 88px;
-    gap: 4px;
-    padding-block: 8px;
+  .easy-rows .row {
+    min-block-size: 58px;
   }
 }
 /* จอเตี้ย (เช่น 360×640): ตัดภาพตู้ เหลือข้อความสถานะ */
@@ -436,15 +381,17 @@
       text-wrap: balance;
       font-size: var(--fs-md);
     }
-    .easy-last {
-      order: 1;
+    .easy-hero {
+      padding: 14px;
+      gap: 6px;
     }
-    .easy-big {
-      min-block-size: 64px;
+    .easy-rows .row {
+      min-block-size: 52px;
+      font-size: var(--fs-base);
     }
-    .easy-big app-icon,
-    .art.unit.lg {
-      display: none;
+    .easy-rows .ico {
+      inline-size: 30px;
+      block-size: 30px;
     }
   }
 }

@@ -100,45 +100,36 @@ const ZONE_ERROR: Record<string, Tr> = {
           }
         </section>
       }
-      <div class="filter-row flex gap-[12px] items-center">
-        <div class="segmented grow-seg flex-1 easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
-          <button type="button" [attr.aria-pressed]="scope() === 'mine'" (click)="scope.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
-          <button type="button" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</button>
-        </div>
-        <a class="btn add w-auto! min-h-11! py-2! px-4! text-sm! easy:min-h-15! easy:text-md!" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้างโซน', en: 'New zone' }) }}</a>
+
+      <div class="segfull easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'ขอบเขตโซน', en: 'Zone scope' })">
+        <button type="button" data-testid="zones-scope-mine" [attr.aria-pressed]="scope() === 'mine'" (click)="scope.set('mine')">{{ i18n.t({ th: 'โซนของฉัน', en: 'My zones' }) }}</button>
+        <button type="button" data-testid="zones-scope-all" [attr.aria-pressed]="scope() === 'all'" (click)="scope.set('all')">{{ i18n.t({ th: 'ทุกโซน', en: 'All zones' }) }}</button>
       </div>
+
       @if (shown().length) {
-        <!-- แถวเดียวกับ L04: จุดสถานะ + ชื่อ + จำนวนบ้าน · ข้อความบอกเหตุเสมอ ไม่พึ่งสีอย่างเดียว -->
-        <nav class="list zones" [attr.aria-label]="i18n.t({ th: 'โซนทั้งหมด', en: 'All zones' })">
+        <div class="ios-group" role="navigation" [attr.aria-label]="i18n.t({ th: 'โซนทั้งหมด', en: 'All zones' })">
           @for (z of shown(); track z.id) {
             @let miss = missing(z);
-            <a class="row zone items-stretch! [&>app-icon]:self-center [&>app-icon]:text-text-muted" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
-              <span class="flex-1 min-w-0">
-                <span class="zt flex justify-between items-baseline gap-[12px]">
-                  <span class="zn flex flex-wrap items-center gap-2 min-w-0 [&_strong]:text-md [&_strong]:[overflow-wrap:anywhere]">
-                    <span class="dot" [attr.data-s]="miss.length ? 'warn' : z.officers_count ? 'run' : 'idle'" aria-hidden="true"></span>
-                    <strong>{{ z.name }}</strong>
-                    @if (z.is_mine) {
-                      <span class="chip">{{ i18n.t({ th: 'โซนที่ฉันอยู่', en: 'My zone' }) }}</span>
-                    }
-                  </span>
-                  <span class="zc tabular-nums flex-none text-text-muted">{{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }}</span>
+            <a class="row zone" data-testid="zone-row" [routerLink]="url('L07')" [queryParams]="miss.length ? { zone: z.id, tab: miss[0].tab } : { zone: z.id }">
+              <span class="grow">
+                <strong>{{ z.name }}@if (areaText(z); as a) { · {{ a }} }</strong>
+                <span class="sub">
+                  {{ z.houses_count }} {{ i18n.t({ th: 'หลัง', en: 'houses' }) }} · {{ z.officers_count }} {{ i18n.t({ th: 'คน', en: 'people' }) }}@if (windowStarts(z); as ws) { · {{ ws }} }
                 </span>
-                @if (miss.length) {
-                  <span class="muted small block">{{ i18n.t({ th: 'ยังตรวจไม่ได้ · ', en: 'Not inspectable · ' }) }}{{ missingText(miss) }}</span>
+                @if (z.pending_count) {
+                  <span class="sub warn">{{ i18n.t({ th: 'รอเจ้าของยืนยัน ' + z.pending_count, en: z.pending_count + ' awaiting owners' }) }}</span>
                 }
-                <span class="zm flex flex-wrap gap-[2px_12px] text-text-muted small">
-                  @if (z.windows.length) { <span>{{ i18n.t({ th: 'เวลาตรวจ ', en: 'Patrol ' }) }}{{ windows(z) }}</span> }
-                  @if (z.officers_count) { <span>{{ z.officers_count }}{{ i18n.t({ th: ' เจ้าหน้าที่', en: ' officers' }) }}</span> }
-                  @if (!z.area) {
-                    <span>{{ i18n.t({ th: 'ยังไม่ได้ตั้งพื้นที่', en: 'No area set yet' }) }}</span>
-                  }
-                </span>
+                @if (miss.length) {
+                  <span class="sub warn">{{ i18n.t({ th: 'ยังตรวจไม่ได้ · ', en: 'Not inspectable · ' }) }}{{ missingText(miss) }}</span>
+                }
+                @if (z.is_mine) {
+                  <span class="chip now mine-chip">{{ i18n.t({ th: 'โซนที่ฉันอยู่', en: 'My zone' }) }}</span>
+                }
               </span>
-              <app-icon name="chevronRight" [size]="18" />
+              <app-icon class="chev" name="chevronRight" [size]="18" />
             </a>
           }
-        </nav>
+        </div>
       } @else {
         @if (zonesFailed()) {
           <app-empty-state kind="error" [title]="i18n.t({ th: 'โหลดรายการโซนไม่สำเร็จ', en: 'Couldn’t load zones' })" (retry)="ngOnInit()" />
@@ -149,6 +140,12 @@ const ZONE_ERROR: Record<string, Tr> = {
             <a class="btn" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }">{{ i18n.t({ th: 'สร้างโซน', en: 'Create a zone' }) }}</a>
           </app-empty-state>
         }
+      }
+
+      @if (shown().length) {
+        <a class="btn ghost create-zone" data-testid="zones-create" [routerLink]="url('L07')" [queryParams]="{ zone: 'new' }">
+          <app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'สร้างโซน', en: 'New zone' }) }}
+        </a>
       }
     </div>
   `,
@@ -221,6 +218,18 @@ export class HeadZones implements OnInit {
     return z.windows.map((w) => w.join('–')).join(' · ') || '—';
   }
 
+  /** พื้นที่โซนแบบบรรทัดเดียว: แขวง · เขต · จังหวัด */
+  protected areaText(z: Zone): string | null {
+    const a = z.area;
+    if (!a) return null;
+    return [a.subdistrict, a.district, a.province].filter(Boolean).join(' · ') || null;
+  }
+
+  /** เวลาเริ่มของแต่ละช่วง (แบบย่อตามต้นแบบ): 13:00, 21:00, 23:00 */
+  protected windowStarts(z: Zone): string | null {
+    return z.windows.length ? z.windows.map((w) => w[0]).join(', ') : null;
+  }
+
   protected when(iso: string): string {
     return fmtWhen(iso, this.i18n.lang());
   }
@@ -253,38 +262,42 @@ export class HeadZones implements OnInit {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './head-zone-edit.css',
   template: `
-    <app-page-header [caption]="isNew() ? i18n.t({ th: 'สร้างโซน', en: 'New zone' }) : i18n.t({ th: 'แก้ไขโซน', en: 'Edit zone' })" [title]="name() || i18n.t({ th: 'โซนใหม่', en: 'New zone' })" [back]="url('L06')" />
+    <app-page-header
+      [caption]="isNew() ? i18n.t({ th: 'สร้างโซน', en: 'New zone' }) : i18n.t({ th: 'แก้ไขโซน', en: 'Edit zone' })"
+      [title]="name() || i18n.t({ th: 'โซนใหม่', en: 'New zone' })"
+      [back]="url('L06')"
+      [action]="isNew() || tab() === 'settings' ? (isNew() ? i18n.t({ th: 'สร้างโซน', en: 'Create zone' }) : i18n.t({ th: 'บันทึก', en: 'Save' })) : i18n.t({ th: 'เสร็จ', en: 'Done' })"
+      [actionDisabled]="(isNew() || tab() === 'settings') ? (busy() || !name().trim() || (!isNew() && !dirty())) : (!isNew() && !zone())"
+      (actionClick)="onHeaderAction()"
+    />
     <div class="stack flex-1">
       @if (zone(); as z) {
-        <div class="tabs" role="tablist" [attr.aria-label]="i18n.t({ th: 'แท็บของโซน', en: 'Zone tabs' })">
-          <button type="button" role="tab" [attr.aria-selected]="tab() === 'settings'" [class.active]="tab() === 'settings'" (click)="tab.set('settings')">{{ i18n.t({ th: 'ตั้งค่า', en: 'Settings' }) }}</button>
-          <button type="button" role="tab" [attr.aria-selected]="tab() === 'houses'" [class.active]="tab() === 'houses'" (click)="tab.set('houses')">{{ i18n.t({ th: 'บ้าน', en: 'Houses' }) }} ({{ activeCount(z.houses) }})</button>
-          <button type="button" role="tab" [attr.aria-selected]="tab() === 'officers'" [class.active]="tab() === 'officers'" (click)="tab.set('officers')">{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }} ({{ z.officers.length }})</button>
+        <div class="segfull" role="tablist" [attr.aria-label]="i18n.t({ th: 'แท็บของโซน', en: 'Zone tabs' })">
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'settings'" (click)="tab.set('settings')">{{ i18n.t({ th: 'ตั้งค่า', en: 'Settings' }) }}</button>
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'houses'" (click)="tab.set('houses')">{{ i18n.t({ th: 'บ้าน', en: 'Houses' }) }} ({{ activeCount(z.houses) }})</button>
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'officers'" (click)="tab.set('officers')">{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }} ({{ z.officers.length }})</button>
         </div>
       }
       @if (!isNew() && !zone()) {
         <!-- ระหว่างโหลดโซนเดิม ห้ามโชว์ฟอร์มว่าง (ดูเหมือนโซนใหม่ แล้วกดบันทึกทับได้) -->
         <app-loading-rows [rows]="3" [label]="i18n.t({ th: 'กำลังโหลดโซน…', en: 'Loading zone…' })" />
       } @else if (tab() === 'settings' || isNew()) {
-      <section class="card stack">
+      <div class="form stack">
         <label class="field">
           <span>{{ i18n.t({ th: 'ชื่อโซน', en: 'Zone name' }) }}</span>
-          <input maxlength="50" [value]="name()" (input)="name.set($any($event.target).value)" />
+          <input maxlength="50" data-testid="zone-name" [value]="name()" (input)="name.set($any($event.target).value)" />
         </label>
         <fieldset class="stack area" id="zone-area">
           <legend><strong>{{ i18n.t({ th: 'พื้นที่ที่โซนนี้ดูแล', en: 'Area this zone covers' }) }}</strong></legend>
           <span class="muted small easy-hide">{{ i18n.t({ th: 'ตอนเพิ่มบ้าน จะเห็นเฉพาะบ้านที่อยู่ในพื้นที่นี้', en: 'When adding houses you will only see houses inside this area' }) }}</span>
           <app-place-picker [province]="province()" [district]="district()" [subdistrict]="subdistrict()" [subdistrictRequired]="false" (changed)="setArea($event)" />
-          @if (zone()?.area; as a) {
-          }
         </fieldset>
-        <fieldset class="stack hours border-0 p-0 m-0 min-w-0 [&>legend]:w-full [&>legend]:p-0 [&>legend]:mb-2">
-          <legend class="head flex items-center justify-between">
-            <strong>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</strong>
-            <span class="muted small">{{ i18n.t({ th: 'เวลาไทย · 24 ชม.', en: 'Thai time · 24 h' }) }}</span>
-          </legend>
-          <!-- แก้ช่วงเวลาตรงในแถวได้เลย (เดิมต้องเลือกเวลาแล้วกด "เพิ่มช่วง" อีกปุ่มก่อนบันทึก — ลืมกดแล้วเวลาหาย) -->
-          <div class="flex flex-col gap-2" aria-live="polite">
+        <div class="hours-head">
+          <h2 class="m-section">{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</h2>
+          <span class="hours-hint">{{ i18n.t({ th: 'ช่วงละไม่เกิน 30 นาที · สูงสุด ', en: 'Up to 30 min each · max ' }) }}{{ maxWindows }} {{ i18n.t({ th: 'ช่วง', en: 'windows' }) }}</span>
+        </div>
+        <fieldset class="stack hours border-0 p-0 m-0 min-w-0">
+          <div class="ios-group window-list" aria-live="polite">
             @for (w of windows(); track $index; let i = $index) {
               @let bad = rowProblem(i);
               <div class="win-row" [class.bad]="bad">
@@ -293,23 +306,23 @@ export class HeadZones implements OnInit {
                 <app-time-select [value]="w[0]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' เริ่ม', en: 'Window ' + (i + 1) + ' from' })" (changed)="setWindow(i, 0, $event)" />
                 <span class="win-to">{{ i18n.t({ th: 'ถึง', en: 'to' }) }}</span>
                 <app-time-select [value]="w[1]" [label]="i18n.t({ th: 'ช่วงที่ ' + (i + 1) + ' ถึง', en: 'Window ' + (i + 1) + ' to' })" (changed)="setWindow(i, 1, $event)" />
-                <button type="button" class="icon-btn grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
-                  <app-icon name="close" [size]="18" />
+                <button type="button" class="icon-btn del-win grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="removeWindow(i)" [attr.aria-label]="i18n.t({ th: 'ลบช่วงที่ ', en: 'Remove window ' }) + (i + 1)">
+                  <app-icon name="trash" [size]="18" />
                 </button>
                 @if (bad) {
                   <span class="win-err small">{{ i18n.t(bad) }}</span>
                 }
               </div>
             } @empty {
-              <p class="warn-text small">{{ i18n.t({ th: 'ยังไม่มีเวลาตรวจ — ตู้จะไม่รับงานตรวจ', en: 'No patrol hours — boxes won’t take inspections' }) }}</p>
+              <p class="win-empty">{{ i18n.t({ th: 'ยังไม่มีเวลาตรวจ — ตู้จะไม่รับงานตรวจ', en: 'No patrol hours — boxes won’t take inspections' }) }}</p>
             }
           </div>
           @if (windows().length < maxWindows) {
-            <button type="button" class="btn secondary inline-flex! items-center! justify-center! gap-1.5!" (click)="addWindow()">
+            <button type="button" class="btn secondary add-window" data-testid="zone-add-window" (click)="addWindow()">
               <app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'เพิ่มช่วงเวลา', en: 'Add a window' }) }}
             </button>
           }
-          <p class="muted small">
+          <p class="m-foot">
             @if (windows().length) {
               <span [class.warn-text]="overLimit()">{{ i18n.t({ th: 'รวม ', en: 'Total ' }) }}{{ durationText() }}{{ i18n.t({ th: '/วัน', en: '/day' }) }}@if (zone()?.patrol_limit_hours; as lim) { {{ i18n.t({ th: '(เพดาน ', en: '(limit ' }) }}{{ lim }} {{ i18n.t({ th: 'ชม.)', en: 'h)' }) }} }</span> ·
             }
@@ -322,16 +335,13 @@ export class HeadZones implements OnInit {
         @if (dirty() && !isNew()) {
           <p class="small m-0 text-orange font-strong" role="status">{{ i18n.t({ th: 'มีการแก้ไขที่ยังไม่บันทึก', en: 'You have unsaved changes' }) }}</p>
         }
-        <button type="button" class="btn" [disabled]="busy() || !name().trim() || (!isNew() && !dirty())" (click)="saveBasics()">
-          {{ busy() ? i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) : isNew() ? i18n.t({ th: 'สร้างโซน', en: 'Create zone' }) : i18n.t({ th: 'บันทึกการตั้งค่า', en: 'Save settings' }) }}
-        </button>
-      </section>
+      </div>
 
       @if (isNew()) {
-        <p class="muted small">{{ i18n.t({ th: 'กด "สร้างโซน" ก่อน แล้วจะเพิ่มบ้านและเจ้าหน้าที่ได้ในหน้านี้', en: 'Press “Create zone” first — then you can add houses and officers here' }) }}</p>
+        <p class="m-foot">{{ i18n.t({ th: 'กด "สร้างโซน" ก่อน แล้วจะเพิ่มบ้านและเจ้าหน้าที่ได้ในหน้านี้', en: 'Press “Create zone” first — then you can add houses and officers here' }) }}</p>
       }
       @if (zone()) {
-        <button type="button" class="btn secondary danger-outline easy-hide" (click)="remove()">{{ i18n.t({ th: 'ลบโซนนี้', en: 'Delete this zone' }) }}</button>
+        <button type="button" class="btn secondary danger-soft easy-hide" (click)="remove()">{{ i18n.t({ th: 'ลบโซนนี้', en: 'Delete this zone' }) }}</button>
       }
       }
       @if (zone(); as z) {
@@ -356,15 +366,15 @@ export class HeadZones implements OnInit {
               <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีบ้านที่ปักหมุด — แผนที่จะแสดงเมื่อเจ้าของบ้านปักหมุดแล้ว', en: 'No pinned houses yet — the map shows them once owners pin their house' }) }}</p>
             }
           }
-          <div class="flex flex-col">
+          <div class="ios-group">
             @for (h of z.houses; track h.box_id) {
-              <div class="house-row flex items-center gap-2.5 py-2.5 not-first:border-t not-first:border-line easy:min-h-16" [class.pending]="h.pending">
-                <span class="flex-1">
-                  <strong>{{ h.house_no ?? h.box_id }}</strong>
-                  @if (h.area) { <span class="muted small block">{{ h.area }}</span> }
-                  <span class="muted small block whitespace-nowrap">{{ h.box_id }}</span>
+              <div class="house-row row" [class.pending]="h.pending">
+                <span class="house-badge">{{ h.house_no ?? h.box_id }}</span>
+                <span class="grow">
+                  @if (h.area) { <span class="sub">{{ h.area }}</span> }
+                  <span class="sub mono">{{ h.box_id }}</span>
                   @if (h.pending) {
-                    <span class="chip warn mt-1">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
+                    <span class="chip warn">{{ i18n.t({ th: 'รอเจ้าของบ้านยืนยัน', en: 'Awaiting owner' }) }}</span>
                   }
                 </span>
                 <button type="button" class="icon-btn grid place-items-center flex-none size-11 border border-line rounded-control bg-surface text-text-muted cursor-pointer hover:text-sos hover:border-sos" (click)="askRemoveHouse(h)" [attr.aria-label]="(h.pending ? i18n.t({ th: 'ถอนคำขอ ', en: 'Withdraw request ' }) : i18n.t({ th: 'นำออก ', en: 'Remove ' })) + (h.house_no ?? h.box_id) + (h.box_name ? ' ' + h.box_name : '')">
@@ -372,7 +382,9 @@ export class HeadZones implements OnInit {
                 </button>
               </div>
             } @empty {
-              <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีบ้านในโซน', en: 'No houses in this zone yet' })" [hint]="areaReady() ? i18n.t({ th: 'เลือกบ้านจากรายการด้านล่าง แล้วกดส่งคำขอ', en: 'Pick houses from the list below, then send requests' }) : ''" />
+              <div class="row">
+                <span class="grow muted small">{{ i18n.t({ th: 'ยังไม่มีบ้านในโซน', en: 'No houses in this zone yet' }) }} — {{ areaReady() ? i18n.t({ th: 'เลือกบ้านจากรายการด้านล่าง แล้วกดส่งคำขอ', en: 'pick houses from the list below, then send requests' }) : i18n.t({ th: 'ตั้งพื้นที่ในแท็บตั้งค่าก่อน', en: 'set the area in the settings tab first' }) }}</span>
+              </div>
             }
           </div>
         </section>
@@ -760,6 +772,15 @@ export class HeadZoneEdit {
     const lim = this.zone()?.patrol_limit_hours;
     return !!lim && this.totalMinutes() > lim * 60;
   });
+
+  /** ปุ่มด้านขวาบน: แท็บตั้งค่า = บันทึก · แท็บบ้าน/เจ้าหน้าที่ = เสร็จ (กลับรายการโซน) */
+  protected onHeaderAction(): void {
+    if (this.isNew() || this.tab() === 'settings') {
+      void this.saveBasics();
+      return;
+    }
+    void this.router.navigateByUrl(screenUrl('L06'));
+  }
 
   /** POST /agency/zones (สร้าง) · PATCH /agency/zones/:id (ชื่อ + เวลาตรวจ) */
   protected async saveBasics(): Promise<void> {

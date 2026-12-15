@@ -53,7 +53,7 @@ export class OwnerHistoryStore {
   readonly customFrom = signal('');
   readonly customTo = signal('');
   /** ชนิดเหตุการณ์ที่กรองอยู่ — เก็บที่นี่เพื่อให้ย้อนกลับจากหน้ารายละเอียดแล้วตัวกรองยังอยู่ */
-  readonly typeFilter = signal<'all' | BoxEvent['type'] | 'photo'>('all');
+  readonly typeFilter = signal<'all' | BoxEvent['type'] | 'photo' | 'mailbox'>('all');
   private page = 1;
 
   constructor() {
@@ -144,54 +144,43 @@ const clockSec = bkkClock;
       @if (store.boxes().length > 1) {
         <app-box-picker [boxes]="store.boxes()" [value]="store.boxId()" (pick)="store.load($event)" />
       }
-      <!-- โหมดง่ายซ่อนตัวกรอง แต่ถ้ามีตัวกรองใช้อยู่ (เช่นมาจากปุ่ม "ดูประวัติส่งของ") ต้องเห็นและล้างได้ -->
-      <div class="segmented chips" [class.easy-hide]="typeFilter() === 'all'" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
+      <!-- แท็บประเภทตามต้นแบบ H12: ทั้งหมด / การตรวจ / ส่งของ / ตู้ -->
+      <div class="segfull" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
         @for (t of types; track t.v) {
-          <button type="button" [attr.aria-pressed]="typeFilter() === t.v" (click)="typeFilter.set(t.v)">{{ i18n.t(t.label) }}</button>
+          <button type="button" [class.on]="typeFilter() === t.v" [attr.aria-pressed]="typeFilter() === t.v" (click)="typeFilter.set(t.v)">
+            {{ i18n.t(t.label) }}
+          </button>
         }
       </div>
-      <div class="meta flex items-center justify-between gap-[12px] easy-hide">
-        <p class="sum text-text-muted" role="status">{{ items().length ? summary() : '' }}</p>
-        <select class="period" [attr.aria-label]="i18n.t({ th: 'ช่วงเวลา', en: 'Period' })" (change)="pick($any($event.target).value)">
-          @for (r of ranges; track r.v) {
-            <option [value]="r.v" [selected]="range() === r.v">{{ i18n.t(r.label) }}</option>
-          }
-        </select>
-      </div>
-      @if (range() === 'custom') {
-        <form class="dates flex flex-col gap-[12px] card easy-hide" (submit)="$event.preventDefault(); applyCustom()">
-          <label class="field">
-            <span>{{ i18n.t({ th: 'ตั้งแต่วันที่', en: 'From' }) }}</span>
-            <input type="date" [max]="today" [value]="from()" (input)="from.set($any($event.target).value)" />
-          </label>
-          <label class="field">
-            <span>{{ i18n.t({ th: 'ถึงวันที่', en: 'To' }) }}</span>
-            <input type="date" [max]="today" [value]="to()" (input)="to.set($any($event.target).value)" />
-          </label>
-          @if (rangeError()) {
-            <p class="danger-text small" role="alert">{{ i18n.t(rangeError()!) }}</p>
-          }
-          <button type="submit" class="btn" [disabled]="!from() && !to()">{{ i18n.t({ th: 'ดูช่วงนี้', en: 'Show' }) }}</button>
-        </form>
-      }
+      <button type="button" class="range-row" (click)="openRange()">
+        <app-icon name="sliders" [size]="18" />
+        <span class="grow">{{ rangeLabel() }}</span>
+        <app-icon class="chev" name="chevronRight" [size]="16" />
+      </button>
+      <span class="sr-only" role="status">{{ items().length ? summary() : '' }}</span>
 
-      <!-- สมุดบันทึกรายวัน: เวลา · จุดบนเส้น · เรื่อง — ใช้ร่วมทั้งโหมดง่ายและปกติ (โหมดง่ายขยายตัวอักษร/แถว) -->
       @for (g of groups(); track g.key) {
-        <h2 class="day m-[6px_4px_-4px]! text-text-muted">{{ g.label }}</h2>
-        <nav class="list log" [class.easy]="display.easyMode()">
+        <div class="m-section">{{ g.label }}</div>
+        <ul class="ios-group loglist list-none m-0 p-0">
           @for (h of g.items; track h.id) {
             @let k = kind[h.type];
-            <a class="ev" [routerLink]="url(k.detail)" [queryParams]="{ id: h.id, box: store.boxId() }">
-              <time class="when" [attr.datetime]="h.at">{{ time(h.at) }}</time>
-              <span class="pin" [class.plain]="k.tone === 'plain'" aria-hidden="true"></span>
-              <span class="grow">
-                <strong>{{ i18n.t(k.title) }}</strong>
-                <span class="muted small block easy-hide">{{ sub(h) }}</span>
-              </span>
-              <app-icon class="chev" name="chevronRight" [size]="16" />
-            </a>
+            <li>
+              <a class="row" [routerLink]="url(k.detail)" [queryParams]="{ id: h.id, box: store.boxId() }">
+                @if (h.type === 'inspected') {
+                  <span class="status-ico done" aria-hidden="true"><app-icon name="check" [size]="13" /></span>
+                } @else {
+                  <span class="ico" aria-hidden="true"><app-icon name="box" [size]="18" /></span>
+                }
+                <span class="grow">
+                  <b class="font-strong!">{{ i18n.t(k.title) }}</b>
+                  <span class="sub">{{ sub(h) }}</span>
+                </span>
+                <time class="val" [attr.datetime]="h.at">{{ time(h.at) }}</time>
+                <app-icon class="chev" name="chevronRight" [size]="16" />
+              </a>
+            </li>
           }
-        </nav>
+        </ul>
       } @empty {
         @if (store.loading()) {
           <app-loading-rows [rows]="5" [label]="i18n.t({ th: 'กำลังโหลดประวัติ', en: 'Loading history' })" />
@@ -208,6 +197,7 @@ const clockSec = bkkClock;
       @if (store.more()) {
         <button type="button" class="btn secondary" (click)="store.loadMore()">{{ i18n.t({ th: 'ดูเก่ากว่านี้', en: 'Older' }) }}</button>
       }
+      <p class="m-foot">{{ i18n.t({ th: 'แพ็กฟรีเก็บประวัติ 30 วัน', en: 'Free plan keeps 30 days of history' }) }}</p>
     </div>
   `,
   styles: `
@@ -215,128 +205,61 @@ const clockSec = bkkClock;
       flex: 1;
       min-inline-size: 0;
     }
-    .segmented {
-      flex-wrap: wrap;
-    }
-    .day {
-      font-size: var(--fs-sm);
-      font-weight: var(--fw-strong);
-    }
-    .when {
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-      font-weight: var(--fw-strong);
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      inline-size: 100%;
+      min-block-size: 48px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--surface);
       color: var(--text);
+      font: inherit;
+      font-size: var(--fs-sm);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      text-align: start;
+    }
+    .range-row:active {
+      transform: scale(0.99);
+    }
+    .range-row .chev {
+      color: var(--ui-placeholder, var(--text-muted));
     }
     .chev {
       flex: none;
       color: var(--text-muted);
     }
-    /* ปุ่มประเภทอยู่แถวเดียวเสมอ — จอแคบเลื่อนแนวนอน ไม่ตกบรรทัด */
-    .segmented.chips {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      min-inline-size: 0;
-    }
-    .segmented.chips button {
-      min-block-size: 44px;
-    }
-    .period {
-      flex: 0 0 auto;
-      min-block-size: 44px;
-      padding-inline: 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      background: var(--surface);
-      color: var(--text);
-      font: inherit;
-      font-size: var(--fs-sm);
-    }
-    .sum {
-      margin: 0 4px;
-      font-size: var(--fs-sm);
-      font-variant-numeric: tabular-nums;
-    }
-    /* สมุดบันทึกรายวัน — เส้นเวลาเป็นพื้นของแถว ไม่ใช่ขอบกล่อง */
-    .log {
-      --tc: 48px;
-      --dot: 10px;
-      --gx: 12px;
-      --px: 16px;
-    }
-    .log.easy {
-      --tc: 64px;
-      --dot: 14px;
-      --gx: 18px;
-    }
-    .log > * + * {
-      border-block-start: 0;
-    }
-    .ev {
-      position: relative;
-      display: grid;
-      grid-template-columns: var(--tc) var(--dot) minmax(0, 1fr) auto;
+    .loglist .row {
+      display: flex;
       align-items: center;
-      column-gap: var(--gx);
-      padding: 14px var(--px);
+      gap: 12px;
       min-block-size: 56px;
+      padding: 10px 16px;
       color: inherit;
       text-decoration: none;
     }
-    .ev:active {
-      background: var(--brand-lighter);
+    .loglist .row .grow {
+      flex: 1;
+      min-inline-size: 0;
     }
-    .ev::before {
-      content: '';
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: calc(var(--px) + var(--tc) + var(--gx) + var(--dot) / 2 - 1px);
-      inline-size: 2px;
-      background: var(--line);
+    .loglist .row .sub {
+      display: block;
+      margin-block-start: 1px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
     }
-    .ev:first-child::before {
-      inset-block-start: 50%;
+    .loglist .row .val {
+      flex: none;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
-    .ev:last-child::before {
-      inset-block-end: 50%;
-    }
-    .ev:only-child::before {
-      display: none;
-    }
-    .pin {
-      position: relative;
-      inline-size: var(--dot);
-      block-size: var(--dot);
-      border-radius: 50%;
-      background: var(--ok);
-      box-shadow: 0 0 0 3px var(--surface);
-    }
-    .ev:active .pin {
-      box-shadow: 0 0 0 3px var(--brand-lighter);
-    }
-    .pin.plain {
-      background: var(--text-muted);
-    }
-    .log.easy .ev {
-      padding-block: 20px;
-      min-block-size: 72px;
-    }
-    .log.easy strong {
-      font-size: var(--fs-lg);
-    }
-    .log.easy .when {
-      font-size: var(--fs-md);
-    }
-    @media (min-width: 768px) {
-      .log {
-        --tc: 56px;
-        --px: 20px;
-        --gx: 16px;
-      }
-      .log.easy {
-        --tc: 72px;
-      }
+    .loglist li + li {
+      border-block-start: 1px solid var(--ui-edge-soft, var(--line));
     }
   `,
 })
@@ -354,19 +277,21 @@ export class OwnerHistory {
   /** รายการที่เซิร์ฟเวอร์กรองตามช่วงมาให้แล้ว */
   protected readonly display = inject(DisplaySettings);
   protected readonly typeFilter = this.store.typeFilter;
-  protected readonly types: { v: 'all' | BoxEvent['type'] | 'photo'; label: Tr }[] = [
+  protected readonly types: { v: 'all' | BoxEvent['type'] | 'mailbox'; label: Tr }[] = [
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
-    { v: 'inspected', label: { th: 'เจ้าหน้าที่ตรวจ', en: 'Officer checks' } },
-    { v: 'delivered', label: { th: 'ของมาส่ง', en: 'Parcels' } },
+    { v: 'inspected', label: { th: 'การตรวจ', en: 'Checks' } },
+    { v: 'delivered', label: { th: 'ส่งของ', en: 'Deliveries' } },
+    { v: 'mailbox', label: { th: 'ตู้', en: 'Mailbox' } },
   ];
   protected readonly items = computed(() =>
-    this.store.events().filter((e) =>
-      this.typeFilter() === 'all'
-        ? true
-        : this.typeFilter() === 'photo'
-          ? e.has_photo === true
-          : e.type === this.typeFilter(),
-    ),
+    this.store.events().filter((e) => {
+      const f = this.typeFilter();
+      if (f === 'all') return true;
+      // "ตู้" = เหตุการณ์ของตู้ (ออฟไลน์/เปิด-ปิดบริการ) — API ยังไม่มีข้อมูลชนิดนี้ → แสดงว่างไว้ก่อน
+      if (f === 'mailbox') return false;
+      if (f === 'photo') return e.has_photo === true;
+      return e.type === f;
+    }),
   );
   protected readonly count = computed(() => {
     const ev = this.items();
@@ -397,29 +322,30 @@ export class OwnerHistory {
   /** เวลา 24 ชม. (รูปแบบกลาง A8) */
   protected readonly time = fmtTime;
   protected readonly today = bkkDay(new Date());
-  protected readonly from = this.store.customFrom;
-  protected readonly to = this.store.customTo;
-  protected readonly rangeError = signal<Tr | null>(null);
 
-  /** เลือกปุ่มช่วงเวลา — ปุ่มสำเร็จรูปโหลดใหม่ทันที · "เลือกวันที่" รอให้กรอกก่อน */
-  protected pick(v: Range): void {
-    this.store.selection.set(v);
-    this.rangeError.set(null);
-    if (v === 'custom') return;
-    const days = RANGES.find((r) => r.v === v)!.days;
-    void this.store.load(undefined, rangeOf(days));
+  /** เปิดหน้า H12-e เลือกช่วงวันที่ */
+  protected openRange(): void {
+    void this.router.navigateByUrl(screenUrl('H12-e'));
   }
 
-  protected applyCustom(): void {
-    const from = this.from();
-    const to = this.to();
-    if (from && to && from > to) {
-      this.rangeError.set({ th: 'วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด', en: '“From” must not be after “To”' });
-      return;
+  /** ข้อความช่วงวันที่ปัจจุบันบนแถบเลือกช่วง */
+  protected rangeLabel(): string {
+    const sel = this.range();
+    const r = RANGES.find((x) => x.v === sel);
+    if (sel === 'custom') {
+      const from = this.store.range().from;
+      const to = this.store.range().to;
+      if (from && to) return `${fmtDay(from, this.i18n.lang())} – ${fmtDay(to, this.i18n.lang())}`;
+      if (from) return `${this.i18n.t({ th: 'ตั้งแต่ ', en: 'From ' })}${fmtDay(from, this.i18n.lang())}`;
+      if (to) return `${this.i18n.t({ th: 'ถึง ', en: 'To ' })}${fmtDay(to, this.i18n.lang())}`;
+      return this.i18n.t({ th: 'เลือกช่วงวันที่', en: 'Pick a date range' });
     }
-    this.rangeError.set(null);
-    void this.store.load(undefined, { ...(from ? { from } : {}), ...(to ? { to } : {}) });
+    if (sel === '7d') return this.i18n.t({ th: '7 วันล่าสุด', en: 'Last 7 days' });
+    if (sel === '30d') return this.i18n.t({ th: '30 วันล่าสุด', en: 'Last 30 days' });
+    return this.i18n.t(r?.label ?? { th: 'ทั้งหมด', en: 'All time' });
   }
+
+  private readonly router = inject(Router);
 
   constructor() {
     // Keep the selected mailbox and date range when returning from an event detail.
@@ -480,32 +406,43 @@ function useEvent(type: BoxEvent['type']) {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
-          <section class="card result-card">
-            <div class="result-head">
-              <span class="okc compact"><app-icon name="check" [size]="20" /></span>
-              <div class="grow">
-                <strong>{{ i18n.t({ th: 'ตรวจผ่านเรียบร้อย', en: 'Checked and passed' }) }}</strong>
-                <span class="muted small block">{{ when(h.at) }}</span>
-                @if (h.officer?.display_name; as n) { <span class="small block easy-only">{{ n }}</span> }
-              </div>
+        <section class="card result-card">
+          <div class="result-head">
+            <span class="okc"><app-icon name="check" [size]="24" /></span>
+            <div class="grow">
+              <strong>{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked' }) }}</strong>
+              <span class="muted small block">{{ when(h.at) }}</span>
             </div>
-            <dl class="kv easy-hide">
-              <dt>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}</dt><dd>{{ h.officer?.display_name || '—' }}</dd>
-              <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ h.officer?.agency_name || '—' }}</dd>
-            </dl>
-          </section>
+            <span class="chip ok">{{ i18n.t({ th: 'ผ่าน', en: 'Passed' }) }}</span>
+          </div>
+          <ul class="ios-group detail-list list-none m-0 p-0">
+            <li class="row">
+              <span class="grow">{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }) }}<span class="sub">{{ h.officer?.display_name || '—' }}</span></span>
+            </li>
+            <li class="row">
+              <span class="grow">{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}<span class="sub">{{ h.officer?.agency_name || '—' }}</span></span>
+            </li>
+            <li class="row">
+              <span class="grow">{{ i18n.t({ th: 'เวลาที่ตรวจ', en: 'Checked at' }) }}<span class="sub">{{ when(h.at) }}</span></span>
+            </li>
+          </ul>
+        </section>
+        <div class="m-section">{{ i18n.t({ th: 'ขั้นตอน', en: 'Steps' }) }}</div>
+        <ul class="ios-group detail-list list-none m-0 p-0">
+          <li class="row">
+            <span class="status-ico done" aria-hidden="true"><app-icon name="check" [size]="13" /></span>
+            <span class="grow">{{ i18n.t({ th: 'ตู้อ่าน QR ประจำตัวผ่าน', en: 'Box read the badge QR' }) }}<span class="sub">{{ when(h.at) }}</span></span>
+          </li>
+        </ul>
+        <div class="m-section">{{ i18n.t({ th: 'ภาพจากกล้องตู้', en: 'Photo from the mailbox' }) }}</div>
         @if (h.has_photo) {
           <section class="card stack photo-card">
             <app-private-photo [src]="'/api/v1/me/inspection-photos/' + h.id" [alt]="i18n.t({ th: 'รูปเจ้าหน้าที่ที่มาตรวจ', en: 'Photo of the inspecting officer' })" />
-            <span class="muted small">{{ i18n.t({ th: 'รูปยืนยันตัวเจ้าหน้าที่ · ', en: 'Officer confirmation photo · ' }) }}{{ when(h.at) }}</span>
+            <span class="muted small">{{ i18n.t({ th: 'ภาพหน้าตู้หลังตรวจ · เห็นเฉพาะคุณและผู้ดูแลระบบ · เก็บ 30 วัน', en: 'Photo after the check · visible only to you and the admin · kept 30 days' }) }}</span>
           </section>
-        }
-        @if (!h.has_photo) {
+        } @else {
           <p class="muted small">{{ i18n.t({ th: 'ไม่มีรูปยืนยันสำหรับการตรวจนี้ ผลตรวจยังใช้ได้ตามปกติ', en: 'No photo for this check. The result is still valid.' }) }}</p>
         }
-        <p class="muted small">
-          <span class="easy-hide">{{ i18n.t({ th: 'ตู้อ่าน QR ประจำตัวเจ้าหน้าที่ได้ → ตรวจผ่าน · เห็นเฉพาะคุณและผู้ดูแลระบบ · ', en: 'Box read the officer’s personal QR → passed · Visible only to you and the admin · ' }) }}</span>{{ i18n.t({ th: 'รูปลบเองใน 30 วัน', en: 'Photos are deleted after 30 days' }) }}
-        </p>
       </div>
     } @else if (ev.missing()) {
       <p class="card muted" role="status">{{ i18n.t({ th: 'ไม่พบรายการนี้ อาจถูกลบหรือเก่ากว่าที่เก็บไว้ — กลับไปที่ประวัติได้เลย', en: 'This entry was not found. It may be older than what we keep — go back to History.' }) }}</p>
@@ -555,6 +492,26 @@ function useEvent(type: BoxEvent['type']) {
       flex: 1;
       min-inline-size: 0;
     }
+    .detail-list .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-block-size: 52px;
+      padding: 10px 16px;
+    }
+    .detail-list li + li {
+      border-block-start: 1px solid var(--ui-edge-soft, var(--line));
+    }
+    .detail-list .row .grow {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .detail-list .row .sub {
+      display: block;
+      margin-block-start: 2px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
   `,
 })
 export class OwnerInspection {
@@ -591,20 +548,29 @@ export class OwnerInspection {
     <app-page-header [caption]="i18n.t({ th: 'ประวัติ', en: 'History' })" [title]="i18n.t({ th: 'มีของมาส่ง', en: 'Parcel delivered' })" [back]="url('H12')" />
     @if (ev.event(); as h) {
       <div class="stack">
-          <section class="card result-card">
-            <div class="result-head">
-              <span class="okc compact"><app-icon name="box" [size]="20" /></span>
-              <div class="grow">
-                <strong>{{ i18n.t({ th: 'มีของมาส่งที่ตู้', en: 'A parcel arrived' }) }}</strong>
-                <span class="muted small block">{{ when(h.at) }}</span>
-              </div>
-              <span class="chip easy-hide">{{ i18n.t({ th: 'แจ้งแล้ว', en: 'Delivered' }) }}</span>
+        <section class="card result-card">
+          <div class="result-head">
+            <span class="okc"><app-icon name="box" [size]="22" /></span>
+            <div class="grow">
+              <strong>{{ i18n.t({ th: 'ไรเดอร์แจ้งส่งของ', en: 'Delivery notice' }) }}</strong>
+              <span class="muted small block">{{ when(h.at) }}</span>
             </div>
-            <dl class="kv easy-hide">
-              <dt>{{ i18n.t({ th: 'แจ้งโดย', en: 'Reported by' }) }}</dt><dd>{{ i18n.t({ th: 'ไรเดอร์', en: 'Rider' }) }}</dd>
-            </dl>
-          </section>
-        <p class="muted small">{{ i18n.t({ th: 'ไม่เก็บข้อมูลตัวตนไรเดอร์ · ไม่ได้สั่งของหรือไม่มีของในตู้ แจ้งผู้ดูแลได้ บันทึกนี้แก้ไม่ได้', en: 'No rider identity is stored. Not expecting a parcel, or the box is empty? Tell the admin; this log cannot be edited.' }) }}</p>
+          </div>
+          <ul class="ios-group detail-list list-none m-0 p-0">
+            <li class="row">
+              <span class="grow">{{ i18n.t({ th: 'แจ้งผ่าน', en: 'Reported via' }) }}<span class="sub">{{ h.method === 'code' ? i18n.t({ th: 'พิมพ์รหัสใต้ QR หน้าตู้', en: 'Typed the code below the QR' }) : i18n.t({ th: 'สแกน QR หน้าตู้', en: 'Scanned the mailbox QR' }) }}</span></span>
+            </li>
+            @if (h.message) {
+              <li class="row">
+                <span class="grow">{{ i18n.t({ th: 'ข้อความถึงเจ้าของ', en: 'Message to the owner' }) }}<span class="sub msg-text" data-testid="delivery-message">{{ h.message }}</span></span>
+              </li>
+            }
+            <li class="row">
+              <span class="grow">{{ i18n.t({ th: 'ผู้แจ้ง', en: 'Reported by' }) }}<span class="sub">{{ i18n.t({ th: 'ไรเดอร์ · ไม่เก็บข้อมูลตัวตนไรเดอร์', en: 'Rider · no rider identity is stored' }) }}</span></span>
+            </li>
+          </ul>
+        </section>
+        <p class="m-foot">{{ i18n.t({ th: 'ระบบแค่แจ้งว่ามีคนบอกว่าส่งของ ไม่ได้ยืนยันว่าของอยู่ในตู้ · ไม่ได้สั่งของหรือไม่มีของในตู้ แจ้งผู้ดูแลได้ บันทึกนี้แก้ไม่ได้', en: 'This only records that a rider said they delivered — it does not confirm a parcel is in the box. Not expecting one? Tell the admin; this log cannot be edited.' }) }}</p>
       </div>
     } @else if (ev.missing()) {
       <p class="card muted" role="status">{{ i18n.t({ th: 'ไม่พบรายการนี้ อาจถูกลบหรือเก่ากว่าที่เก็บไว้ — กลับไปที่ประวัติได้เลย', en: 'This entry was not found. It may be older than what we keep — go back to History.' }) }}</p>
@@ -642,6 +608,33 @@ export class OwnerInspection {
     .grow {
       flex: 1;
       min-inline-size: 0;
+    }
+    .detail-list .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-block-size: 52px;
+      padding: 10px 16px;
+    }
+    .detail-list li + li {
+      border-block-start: 1px solid var(--ui-edge-soft, var(--line));
+    }
+    .detail-list .row .grow {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .detail-list .row .sub {
+      display: block;
+      margin-block-start: 2px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .detail-list .row .msg-text {
+      margin-block-start: 4px;
+      font-size: var(--fs-base);
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
   `,
 })
@@ -883,15 +876,345 @@ export class OwnerOffline {
   }
 }
 
-// ── H12-e · เลือกช่วงวันที่ — ใช้ปุ่มช่วงเวลาในหน้า H12 แทน ──────────
+// ── H12-e · เลือกช่วงวันที่ (ปฏิทินเต็มจอ ตามต้นแบบ) ─────────────
+
+type Preset = 'today' | '7d' | '30d';
+
+const DAY_MS = 86_400_000;
+
+/** YYYY-MM-DD → Date (เที่ยงวัน UTC = วันเดียวกันตามเวลาไทย) */
+const utcDay = (ymd: string): Date => {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y || 1970, (m || 1) - 1, d || 1, 12));
+};
+const addDays = (ymd: string, days: number): string => bkkDay(new Date(utcDay(ymd).getTime() + days * DAY_MS));
+const ymdOf = (d: Date): string => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 
 @Component({
   selector: 'app-owner-range',
-  template: '',
+  imports: [Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="rangepage">
+      <header class="topbar">
+        <button type="button" class="tbtn" (click)="close()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+        <h1>{{ i18n.t({ th: 'เลือกช่วงวันที่', en: 'Pick a date range' }) }}</h1>
+        <button type="button" class="tbtn strong" [disabled]="!canApply()" (click)="apply()">{{ i18n.t({ th: 'ตกลง', en: 'Done' }) }}</button>
+      </header>
+      <div class="presets">
+        @for (p of presets; track p.v) {
+          <button type="button" class="chip-btn" [class.on]="preset() === p.v" (click)="pickPreset(p.v)">{{ i18n.t(p.label) }}</button>
+        }
+      </div>
+      <section class="card cal-card">
+        <div class="month-row">
+          <button type="button" class="nav" [attr.aria-label]="i18n.t({ th: 'เดือนก่อน', en: 'Previous month' })" (click)="moveMonth(-1)">
+            <app-icon name="chevronLeft" [size]="20" />
+          </button>
+          <strong>{{ monthLabel() }}</strong>
+          <button type="button" class="nav" [disabled]="!canNext()" [attr.aria-label]="i18n.t({ th: 'เดือนถัดไป', en: 'Next month' })" (click)="moveMonth(1)">
+            <app-icon name="chevronRight" [size]="20" />
+          </button>
+        </div>
+        <div class="cal">
+          @for (h of heads; track h) {
+            <span class="h">{{ i18n.t(h) }}</span>
+          }
+          @for (b of blanks(); track $index) {
+            <span></span>
+          }
+          @for (d of cells(); track d.date) {
+            <button
+              type="button"
+              [class]="d.cls"
+              [disabled]="d.disabled"
+              [attr.aria-label]="d.date"
+              [attr.aria-pressed]="d.date === from() || d.date === to()"
+              (click)="tap(d.date)"
+            >{{ d.n }}</button>
+          }
+        </div>
+      </section>
+      <p class="m-foot">{{ i18n.t({ th: 'ย้อนได้ไม่เกิน 30 วันตามแพ็กฟรี', en: 'Free plan keeps 30 days of history' }) }}</p>
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+      background: var(--bg);
+      min-block-size: 100dvh;
+    }
+    .rangepage {
+      max-inline-size: 560px;
+      margin-inline: auto;
+      padding: calc(16px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .topbar {
+      display: grid;
+      grid-template-columns: 72px 1fr 72px;
+      align-items: center;
+      gap: 8px;
+    }
+    .topbar h1 {
+      margin: 0;
+      text-align: center;
+      font-size: var(--fs-md);
+      font-weight: 600;
+    }
+    .tbtn {
+      min-block-size: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: var(--fs-base);
+      cursor: pointer;
+      text-align: start;
+    }
+    .tbtn.strong {
+      font-weight: 600;
+      text-align: end;
+    }
+    .tbtn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    .presets {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .chip-btn {
+      min-block-size: 40px;
+      padding-inline: 16px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--ui-b300);
+      color: var(--text);
+      font: inherit;
+      font-size: var(--fs-sm);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip-btn.on {
+      background: var(--ui-primary);
+      color: var(--ui-primary-ink);
+    }
+    .cal-card {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .month-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .month-row strong {
+      font-size: var(--fs-base);
+      font-weight: 600;
+    }
+    .nav {
+      inline-size: 40px;
+      block-size: 40px;
+      border: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .nav:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+    .cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: var(--fs-sm);
+    }
+    .cal > span,
+    .cal > button {
+      block-size: 40px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal > button {
+      cursor: pointer;
+    }
+    .cal > button:disabled {
+      color: var(--ui-placeholder, var(--text-muted));
+      cursor: default;
+      opacity: 0.55;
+    }
+    .cal > .h {
+      block-size: 24px;
+      font-size: var(--fs-xs);
+      color: var(--text-muted);
+    }
+    .cal > .in {
+      background: color-mix(in srgb, var(--ui-ink, var(--text)) 8%, transparent);
+      border-radius: 0;
+    }
+    .cal > .edge {
+      background: var(--ui-primary);
+      color: var(--ui-primary-ink);
+    }
+  `,
 })
 export class OwnerRange {
-  constructor() {
-    void inject(Router).navigateByUrl(screenUrl('H12'), { replaceUrl: true });
+  protected readonly i18n = inject(I18n);
+  private readonly store = inject(OwnerHistoryStore);
+  private readonly router = inject(Router);
+  protected readonly heads: Tr[] = [
+    { th: 'จ', en: 'Mo' },
+    { th: 'อ', en: 'Tu' },
+    { th: 'พ', en: 'We' },
+    { th: 'พฤ', en: 'Th' },
+    { th: 'ศ', en: 'Fr' },
+    { th: 'ส', en: 'Sa' },
+    { th: 'อา', en: 'Su' },
+  ];
+  protected readonly presets: { v: Preset; label: Tr }[] = [
+    { v: 'today', label: { th: 'วันนี้', en: 'Today' } },
+    { v: '7d', label: { th: '7 วัน', en: '7 days' } },
+    { v: '30d', label: { th: '30 วัน', en: '30 days' } },
+  ];
+  protected readonly today = bkkDay();
+  protected readonly minDay = addDays(this.today, -30);
+  protected readonly from = signal(this.initialFrom());
+  protected readonly to = signal(this.initialTo());
+  protected readonly preset = signal<Preset | null>(this.initialPreset());
+  private readonly cursor = signal(this.initialCursor());
+
+  private initialFrom(): string {
+    const r = this.store.range();
+    if (r.from) return r.from;
+    const sel = this.store.selection();
+    if (sel === 'today') return this.today;
+    if (sel === '7d') return addDays(this.today, -6);
+    if (sel === '30d') return addDays(this.today, -29);
+    return '';
+  }
+
+  private initialTo(): string {
+    const r = this.store.range();
+    if (r.to) return r.to;
+    const sel = this.store.selection();
+    return sel === 'today' || sel === '7d' || sel === '30d' ? this.today : '';
+  }
+
+  private initialPreset(): Preset | null {
+    const sel = this.store.selection();
+    return sel === 'today' || sel === '7d' || sel === '30d' ? sel : null;
+  }
+
+  private initialCursor(): { y: number; m: number } {
+    const seed = this.initialFrom() || this.today;
+    const d = utcDay(seed);
+    return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
+  }
+
+  protected monthLabel(): string {
+    const c = this.cursor();
+    return new Intl.DateTimeFormat(this.i18n.lang() === 'th' ? 'th-TH' : 'en-GB', {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(Date.UTC(c.y, c.m, 15)));
+  }
+
+  protected canNext(): boolean {
+    const c = this.cursor();
+    const t = utcDay(this.today);
+    return c.y < t.getUTCFullYear() || (c.y === t.getUTCFullYear() && c.m < t.getUTCMonth());
+  }
+
+  protected moveMonth(delta: number): void {
+    if (delta > 0 && !this.canNext()) return;
+    this.cursor.update((c) => {
+      const d = new Date(Date.UTC(c.y, c.m + delta, 1));
+      return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
+    });
+  }
+
+  protected blanks(): number[] {
+    const c = this.cursor();
+    const firstDow = new Date(Date.UTC(c.y, c.m, 1)).getUTCDay(); // 0 = Sun
+    const lead = (firstDow + 6) % 7; // Monday first
+    return Array.from({ length: lead }, (_, i) => i);
+  }
+
+  protected cells(): { date: string; n: number; cls: string; disabled: boolean }[] {
+    const c = this.cursor();
+    const total = new Date(Date.UTC(c.y, c.m + 1, 0)).getUTCDate();
+    const from = this.from();
+    const to = this.to();
+    return Array.from({ length: total }, (_, i) => {
+      const n = i + 1;
+      const date = ymdOf(new Date(Date.UTC(c.y, c.m, n, 12)));
+      const disabled = date > this.today || date < this.minDay;
+      const edge = date === from || date === to;
+      const inside = !!from && !!to && date > from && date < to;
+      return { date, n, cls: disabled ? 'mute' : edge ? 'edge' : inside ? 'in' : '', disabled };
+    });
+  }
+
+  protected pickPreset(v: Preset): void {
+    this.preset.set(v);
+    const back = v === 'today' ? 0 : v === '7d' ? 6 : 29;
+    const from = addDays(this.today, -back);
+    this.from.set(from);
+    this.to.set(this.today);
+    const [y, m] = from.split('-').map(Number);
+    this.cursor.set({ y, m: m - 1 });
+  }
+
+  protected tap(date: string): void {
+    if (!date || date > this.today || date < this.minDay) return;
+    this.preset.set(null);
+    const from = this.from();
+    const to = this.to();
+    if (!from || (from && to) || date < from) {
+      this.from.set(date);
+      this.to.set('');
+    } else if (date === from) {
+      this.to.set(date);
+    } else {
+      this.to.set(date);
+    }
+  }
+
+  protected canApply(): boolean {
+    return !!this.from();
+  }
+
+  protected close(): void {
+    void this.router.navigateByUrl(screenUrl('H12'));
+  }
+
+  protected apply(): void {
+    const from = this.from();
+    const to = this.to();
+    if (!from || (to && from > to)) return;
+    this.store.selection.set('custom');
+    this.store.customFrom.set(from);
+    this.store.customTo.set(to);
+    this.store.range.set({ from, ...(to ? { to } : {}) });
+    void this.router.navigateByUrl(screenUrl('H12'));
   }
 }
 

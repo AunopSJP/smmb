@@ -15,26 +15,57 @@ import { chromium } from '@playwright/test';
 const FRONTEND = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = resolve(FRONTEND, '..');
 const DIST = resolve(FRONTEND, 'dist/smmb-web/browser');
-const WEB = 'http://localhost:4212';
-const API = 'http://localhost:3211';
+const WEB_PORT = Number(process.env.UI_AUDIT_WEB_PORT ?? '4212');
+const API_PORT = Number(process.env.UI_AUDIT_API_PORT ?? '3211');
+const MOCK_DIR = process.env.UI_AUDIT_MOCK_DIR ?? '.mockdb-ui-audit';
+const WEB = `http://localhost:${WEB_PORT}`;
+const API = `http://localhost:${API_PORT}`;
 const PASSWORD = 'demo1234';
 const PAGES = [
   { path: '/auth/signin', name: 'A04 เข้าสู่ระบบ', auth: null },
+  { path: '/auth/line', name: 'A01 เปิดใน LINE', auth: null },
+  { path: '/auth/install', name: 'A02 ติดตั้งเป็นแอป', auth: null },
+  { path: '/auth/notifications', name: 'A03 เปิดแจ้งเตือน', auth: null },
+  { path: '/auth/choose', name: 'A05 เลือกประเภทผู้ใช้', auth: null },
+  { path: '/auth/signup/owner', name: 'A06 สมัครเจ้าของบ้าน', auth: null },
+  { path: '/auth/activate', name: 'A07 ผูกตู้', auth: null },
+  { path: '/auth/activate?state=invalid', name: 'A07-b QR ไม่ถูกต้อง', auth: null },
+  { path: '/auth/activate?state=taken', name: 'A07-c ตู้มีเจ้าของ', auth: null },
+  { path: '/auth/activate/name?box=BX-00001', name: 'A08 ตั้งชื่อตู้', auth: null },
+  { path: '/auth/activate/done?box=BX-00001', name: 'A09 พร้อมใช้งาน', auth: null },
+  { path: '/auth/signup/officer', name: 'A10 สมัครเจ้าหน้าที่', auth: null },
+  { path: '/auth/push-required', name: 'A12 ต้องเปิดแจ้งเตือน', auth: null },
+  { path: '/auth/terms', name: 'A13 ข้อตกลง', auth: null },
+  { path: '/auth/password', name: 'A14 เปลี่ยนรหัสผ่าน', auth: null },
+  { path: '/auth/add/owner', name: 'A15 เพิ่มบทบาทเจ้าของบ้าน', auth: null },
+  { path: '/auth/add/agency', name: 'A16 ขอเข้าหน่วยงาน', auth: null },
+  { path: '/auth/signup/site-owner', name: 'A17 สมัครเจ้าของสถานที่', auth: null },
+  { path: '/auth/signup/agency', name: 'L01 สมัครหน่วยงาน', auth: null },
   { path: '/home', name: 'H03 เจ้าของบ้าน', auth: '0812345678' },
   { path: '/home/history', name: 'H12 ประวัติเจ้าของบ้าน', auth: '0812345678' },
   { path: '/officer', name: 'O01 เจ้าหน้าที่', auth: '0834567890' },
+  { path: '/officer/scan/code', name: 'O02-b พิมพ์รหัส', auth: '0834567890' },
+  { path: '/officer/history', name: 'O15 ประวัติเจ้าหน้าที่', auth: '0834567890' },
+  { path: '/officer/sos', name: 'O12 รายการ SOS', auth: '0834567890' },
+  { path: '/officer/notifications', name: 'O14 แจ้งเตือนเจ้าหน้าที่', auth: '0834567890' },
+  { path: '/officer/account', name: 'O13 ตั้งค่าเจ้าหน้าที่', auth: '0834567890' },
   { path: '/agency', name: 'L01 หัวหน้า', auth: '0823456789' },
   { path: '/admin', name: 'D01 แอดมิน', auth: '0800000001', loose: true },
+  { path: '/r', name: 'R01 ไรเดอร์', auth: null },
+  { path: '/r/invalid', name: 'R03 ไรเดอร์', auth: null },
+  { path: '/r/closed', name: 'R03-b ไรเดอร์', auth: null },
+  { path: '/r/limited', name: 'R03-c ไรเดอร์', auth: null },
+  { path: '/r/done?house=77/7&at=16:02', name: 'R04 ไรเดอร์', auth: null },
   { path: '/demo/kit', name: 'UI kit', auth: null },
 ];
-const DARK = new Set(['/home', '/demo/kit']);
+const DARK = new Set(['/auth/signin', '/auth/signup/owner', '/auth/choose', '/home', '/officer', '/officer/account', '/officer/scan/code', '/demo/kit', '/r', '/r/invalid', '/r/closed', '/r/limited', '/r/done?house=77/7&at=16:02']);
 
 if (!existsSync(resolve(DIST, 'index.html'))) {
   console.error('✗ ยังไม่มี frontend/dist — รัน `npm --prefix frontend run build` ก่อน');
   process.exit(2);
 }
 
-rmSync(resolve(ROOT, 'backend/.mockdb-ui-audit'), { recursive: true, force: true });
+rmSync(resolve(ROOT, 'backend', MOCK_DIR), { recursive: true, force: true });
 // เปิด devTools ใน runtime config ชั่วคราว เพื่อให้ตรวจ /demo/kit ได้ (คืนค่าเดิมตอนจบ)
 const configPath = resolve(DIST, 'config.json');
 const originalConfig = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null;
@@ -44,9 +75,9 @@ const backend = spawn(process.execPath, ['scripts/dev-mock.mjs'], {
   stdio: ['ignore', 'pipe', 'pipe'],
   env: {
     ...process.env,
-    PORT: '3211',
+    PORT: String(API_PORT),
     MOCK_DB_PORT: process.env.UI_AUDIT_DB_PORT ?? '54340',
-    SMMB_MOCK_DATA_DIR: '.mockdb-ui-audit',
+    SMMB_MOCK_DATA_DIR: MOCK_DIR,
     SMMB_DEMO_HOST: 'localhost',
     PUBLIC_BASE_URL: WEB,
     QR_ALLOWED_HOSTS: 'localhost',
@@ -56,7 +87,7 @@ const backend = spawn(process.execPath, ['scripts/dev-mock.mjs'], {
     PASSKEY_ENFORCE: '0',
   },
 });
-const web = spawn(process.execPath, ['visual/serve.mjs', 'dist/smmb-web/browser', '4212'], {
+const web = spawn(process.execPath, ['visual/serve.mjs', 'dist/smmb-web/browser', String(WEB_PORT), String(API_PORT)], {
   cwd: FRONTEND,
   stdio: 'ignore',
 });
@@ -189,7 +220,8 @@ try {
       try {
         await tab.goto(`${WEB}${page.path}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
         const landed = new URL(tab.url()).pathname;
-        if (landed !== page.path) throw new Error(`ถูกพาไป ${landed} (คาด ${page.path})`);
+        const expectedPath = page.path.split('?')[0];
+        if (landed !== expectedPath) throw new Error(`ถูกพาไป ${landed} (คาด ${expectedPath})`);
         if (mode === 'dark') {
           await tab.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
         }

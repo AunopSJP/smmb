@@ -1,0 +1,707 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Head area (หัวหน้าหน่วยงาน) — หน้าตาตามต้นแบบ ui-direction-v1 (หมวดหัวหน้า)
+   ใช้โทเคน --ui-* / --fs-* กลาง · จำกัดขอบเขต [data-area='head']
+   ไม่แตะ Marlow (.admin-layout) และไม่ทับชิ้นส่วนของบทบาทอื่น
+   ═══════════════════════════════════════════════════════════════════════ */
+
+[data-area='head'] .btn {
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+  box-shadow: none;
+  min-block-size: 52px;
+  font-weight: 600;
+}
+[data-area='head'] .btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-primary) 86%, #000);
+}
+[data-area='head'] .btn.secondary,
+[data-area='head'] .btn.ghost {
+  background: var(--ui-b100);
+  color: var(--text);
+  box-shadow: var(--ui-ring);
+}
+[data-area='head'] .btn.big-btn {
+  min-block-size: 56px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  border-radius: 999px;
+}
+[data-area='head'] .btn.sm {
+  inline-size: auto;
+  min-block-size: 44px;
+  padding: 0 16px;
+  font-size: var(--fs-sm);
+  border-radius: 999px;
+}
+[data-area='head'] .btn.danger-soft {
+  background: color-mix(in srgb, var(--ui-bad) 10%, transparent);
+  color: var(--ui-bad);
+  box-shadow: none;
+}
+[data-area='head'] .btn.link-btn {
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+  min-block-size: 44px;
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+[data-area='head'] .btn[disabled],
+[data-area='head'] .btn.disabled {
+  background: var(--ui-b300);
+  color: var(--text-muted);
+  box-shadow: none;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+[data-area='head'] .card {
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+}
+
+[data-area='head'] .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--ui-b300);
+  color: var(--text-muted);
+}
+[data-area='head'] .chip .dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+[data-area='head'] .chip.ok {
+  background: color-mix(in srgb, var(--ui-ok) 12%, transparent);
+  color: var(--ui-ok);
+}
+[data-area='head'] .chip.warn {
+  background: color-mix(in srgb, var(--ui-warn) 12%, transparent);
+  color: var(--ui-warn);
+}
+[data-area='head'] .chip.danger,
+[data-area='head'] .chip.bad {
+  background: color-mix(in srgb, var(--ui-bad) 12%, transparent);
+  color: var(--ui-bad);
+}
+[data-area='head'] .chip.now {
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  color: var(--ui-accent);
+}
+/* ธีมมืด: แดงอ่อน --ui-accent บนพื้นชิปมืดยังต่ำกว่า AA → ผสมขาวให้สว่างขึ้น */
+:root[data-theme='dark'] [data-area='head'] .chip.now {
+  color: color-mix(in srgb, var(--ui-accent) 65%, #fff);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-area='head'] .chip.now {
+    color: color-mix(in srgb, var(--ui-accent) 65%, #fff);
+  }
+}
+[data-area='head'] .chip app-icon svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* ตัวกรองเต็มความกว้างแบบเซกเมนต์ (ต้นแบบ .segfull) — 44px touch target */
+[data-area='head'] .segfull {
+  display: flex;
+  gap: 2px;
+  block-size: auto;
+  min-block-size: 50px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+}
+[data-area='head'] .segfull button {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-area='head'] .segfull button[aria-pressed='true'],
+[data-area='head'] .segfull button[aria-selected='true'],
+[data-area='head'] .segfull button.on {
+  background: var(--ui-b100);
+  color: var(--text);
+  box-shadow: var(--ui-ring);
+}
+[data-area='head'] .segfull button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* การ์ด hero มือถือ */
+[data-area='head'] .hero-m {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+}
+[data-area='head'] .hero-m .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+[data-area='head'] .hero-m h2 {
+  margin: 0;
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+[data-area='head'] .hero-m h2 .num {
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+}
+[data-area='head'] .hero-m .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+/* แถบความคืบหน้าใน hero — จำกัดเฉพาะ .hero-m ไม่ให้ชน .bar ของแถบแจ้งเตือน (push-status) */
+[data-area='head'] .hero-m .bar {
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+  overflow: hidden;
+}
+[data-area='head'] .hero-m .bar > span,
+[data-area='head'] .hero-m .bar > i {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--ui-primary);
+}
+[data-area='head'] .hero-m .bar.acc > span,
+[data-area='head'] .hero-m .bar.acc > i {
+  background: var(--ui-accent);
+}
+
+/* แถบ KPI (ต้นแบบ .kpi-strip) */
+[data-area='head'] .kpi-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--ui-edge);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--ui-ring);
+}
+[data-area='head'] .kpi-strip > * {
+  background: var(--ui-b100);
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  min-inline-size: 0;
+}
+[data-area='head'] .kpi-strip .k-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+[data-area='head'] .kpi-strip .k-val {
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+[data-area='head'] .kpi-strip .k-val.bad {
+  color: var(--ui-bad);
+}
+
+/* กลุ่มรายการแบบ iOS */
+[data-area='head'] .ios-group {
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+  overflow: hidden;
+}
+[data-area='head'] .ios-group > * + * {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+[data-area='head'] .ios-group .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  min-inline-size: 0;
+  padding: 10px 14px;
+  font-size: var(--fs-base);
+  text-decoration: none;
+  color: inherit;
+}
+[data-area='head'] .ios-group > .row + .row {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+[data-area='head'] .ios-group a.row:active,
+[data-area='head'] .ios-group button.row:active {
+  background: var(--ui-b300);
+}
+/* ปุ่มที่ใช้คลาส .row (L05-b / L11) — ล้างสไตล์ปุ่มเบราว์เซอร์ให้เป็นแถวเหมือน original */
+[data-area='head'] .ios-group button.row,
+[data-area='head'] .pending-card button.row {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+[data-area='head'] .ios-group button.row:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+[data-area='head'] .ios-group button.row.danger {
+  justify-content: center;
+  color: var(--ui-bad);
+}
+[data-area='head'] .ios-group > .menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  min-inline-size: 0;
+  padding: 10px 14px;
+  font-size: var(--fs-base);
+  color: inherit;
+  text-decoration: none;
+}
+[data-area='head'] .ios-group > .menu-row + .menu-row,
+[data-area='head'] .ios-group > .row + .menu-row,
+[data-area='head'] .ios-group > .menu-row + .row {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+[data-area='head'] .ios-group > .menu-row .mi {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+[data-area='head'] .ios-group > .menu-row .chev {
+  flex: none;
+  color: var(--ui-placeholder);
+}
+[data-area='head'] .ios-group > .menu-row strong {
+  display: block;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+[data-area='head'] .row .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+[data-area='head'] .row .sub {
+  display: block;
+  margin-block-start: 1px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+[data-area='head'] .row .val {
+  font-size: var(--fs-base);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+[data-area='head'] .row .chev {
+  flex: none;
+  color: var(--ui-placeholder);
+}
+[data-area='head'] .row .ico {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+[data-area='head'] .row .ico.danger {
+  background: color-mix(in srgb, var(--ui-bad) 10%, transparent);
+  color: var(--ui-bad);
+}
+[data-area='head'] .row.danger {
+  justify-content: center;
+  color: var(--ui-bad);
+  font-weight: 500;
+}
+[data-area='head'] .row.danger .ico {
+  background: color-mix(in srgb, var(--ui-bad) 10%, transparent);
+  color: var(--ui-bad);
+}
+[data-area='head'] .row:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+[data-area='head'] .row .warn,
+[data-area='head'] .row.warn .sub {
+  color: var(--ui-warn);
+}
+[data-area='head'] .ios-group .row .chip.mine-chip {
+  margin-block-start: 6px;
+}
+[data-area='head'] .btn.create-zone {
+  inline-size: 100%;
+  min-block-size: 50px;
+  border-radius: 999px;
+}
+
+/* จุดสถานะในแถว (ต้นแบบ .status-ico) */
+[data-area='head'] .status-ico {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+[data-area='head'] .status-ico.todo {
+  box-shadow: inset 0 0 0 2px var(--ui-placeholder);
+}
+[data-area='head'] .status-ico.done {
+  background: var(--ui-ok);
+  color: #ffffff;
+}
+[data-area='head'] .status-ico.miss {
+  background: var(--ui-bad);
+  color: #ffffff;
+}
+[data-area='head'] .status-ico.warn {
+  background: var(--ui-warn);
+  color: #ffffff;
+}
+
+/* หัวข้อกลุ่ม / หมายเหตุท้ายกลุ่ม */
+[data-area='head'] .m-section {
+  margin: 24px 4px 8px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+[data-area='head'] .m-section:first-child {
+  margin-block-start: 8px;
+}
+[data-area='head'] .m-foot {
+  margin: 8px 4px 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* avatar ตัวย่อ */
+[data-area='head'] .avatar {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+[data-area='head'] .avatar.lg {
+  inline-size: 72px;
+  block-size: 72px;
+  font-size: var(--fs-lg);
+}
+
+/* ป้ายบ้านเลขที่ */
+[data-area='head'] .house-badge {
+  min-inline-size: 52px;
+  block-size: 34px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: var(--ui-b300);
+  font-weight: 600;
+  font-size: var(--fs-base);
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+/* สวิตช์ (ต้นแบบ .toggle) */
+[data-area='head'] .toggle {
+  position: relative;
+  flex: none;
+  inline-size: 51px;
+  block-size: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-ink) 16%, transparent);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+[data-area='head'] .toggle::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 27px;
+  block-size: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.15s ease-out;
+}
+[data-area='head'] .toggle[aria-checked='true'] {
+  background: var(--ui-primary);
+}
+[data-area='head'] .toggle[aria-checked='true']::after {
+  transform: translateX(20px);
+}
+:root[data-theme='dark'] [data-area='head'] .toggle[aria-checked='true']::after {
+  background: var(--ui-primary-ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) [data-area='head'] .toggle[aria-checked='true']::after {
+    background: var(--ui-primary-ink);
+  }
+}
+[data-area='head'] .toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ไอคอนใหญ่กลางจอ (หน้าแจ้งผล) */
+[data-area='head'] .big-ico {
+  inline-size: 88px;
+  block-size: 88px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-inline: auto;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+[data-area='head'] .big-ico.ok {
+  background: color-mix(in srgb, var(--ui-ok) 14%, var(--ui-b100));
+  color: var(--ui-ok);
+}
+[data-area='head'] .big-ico.warn {
+  background: color-mix(in srgb, var(--ui-warn) 14%, var(--ui-b100));
+  color: var(--ui-warn);
+}
+[data-area='head'] .big-ico.bad {
+  background: color-mix(in srgb, var(--ui-bad) 14%, var(--ui-b100));
+  color: var(--ui-bad);
+}
+
+/* หน้าแจ้งผลเต็มจอกึ่งกลาง (L02 / L02-b / L03) */
+[data-area='head'] .result-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-block-start: 12px;
+  min-block-size: 100%;
+}
+[data-area='head'] .result-page .grow {
+  flex: 1;
+}
+[data-area='head'] .result-page h1,
+[data-area='head'] .result-page h2 {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+[data-area='head'] .result-page .lead {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  color: var(--text-muted);
+  text-wrap: balance;
+}
+[data-area='head'] .result-page .ios-group .row {
+  text-align: start;
+}
+[data-area='head'] .result-page .big-btn {
+  inline-size: 100%;
+}
+[data-area='head'] .result-page .code-card {
+  padding: 20px;
+  text-align: center;
+}
+[data-area='head'] .result-page .code-card .mono {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: clamp(26px, 8vw, 32px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+[data-area='head'] .two-btn-row {
+  display: flex;
+  gap: 8px;
+}
+[data-area='head'] .two-btn-row > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+[data-area='head'] .contact-edit {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+[data-area='head'] .contact-edit input {
+  min-block-size: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--ui-edge);
+  background: var(--ui-b100);
+  color: var(--text);
+  font: inherit;
+}
+[data-area='head'] .alert-sheet .a-btns:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+[data-area='head'] .code-big {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: clamp(26px, 8vw, 32px);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+[data-area='head'] .code-sheet .btn {
+  gap: 6px;
+  padding-inline: 8px;
+  font-size: var(--fs-sm);
+}
+
+/* ฟอร์ม (L07 / L10) */
+[data-area='head'] .field > span {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+[data-area='head'] .field input:not([type='checkbox']):not([type='radio']),
+[data-area='head'] .field select,
+[data-area='head'] .field textarea {
+  min-block-size: 50px;
+  border-radius: 14px;
+  border: 1px solid var(--ui-edge);
+  background: var(--ui-b100);
+}
+
+/* หน้าแก้โซน: กลุ่มเวลา & รายการบ้านแบบต้นแบบ */
+[data-area='head'] .hours-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-block-start: 8px;
+}
+[data-area='head'] .hours-head .m-section {
+  margin: 0 4px;
+}
+[data-area='head'] .hours-hint {
+  padding-inline: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+[data-area='head'] .ios-group.window-list .win-row {
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-b100);
+  padding: 10px 14px;
+}
+[data-area='head'] .ios-group.window-list .win-row.bad {
+  background: color-mix(in srgb, var(--ui-bad) 6%, var(--ui-b100));
+}
+[data-area='head'] .win-empty {
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+[data-area='head'] .btn.add-window {
+  inline-size: 100%;
+  min-block-size: 48px;
+  border-radius: 999px;
+}
+[data-area='head'] .zone-head-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+}
+[data-area='head'] .inline-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+[data-area='head'] .empty-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+[data-area='head'] .sticky-actions {
+  position: sticky;
+  inset-block-end: 12px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-float);
+}
+[data-area='head'] .sticky-actions .btn {
+  margin-inline-start: auto;
+  inline-size: auto;
+  min-block-size: 44px;
+  padding-inline: 18px;
+}

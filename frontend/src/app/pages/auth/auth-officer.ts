@@ -29,6 +29,7 @@ import { TERMS, TERMS_VERSION, type TermsPart } from '../../core/terms';
 
 @Component({
   selector: 'app-auth-signup-officer',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, StepProgress, PasswordField, TermsCheck, RouterLink, ProfileExtras],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -214,6 +215,7 @@ export class AuthSignupOfficer {
 
 @Component({
   selector: 'app-auth-waiting-head',
+  host: { class: 'auth-flow' },
   imports: [ContactCard, EnablePush, ResultView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -358,6 +360,7 @@ export class AuthWaitingHead implements OnInit {
 
 @Component({
   selector: 'app-auth-push-required',
+  host: { class: 'auth-flow' },
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -427,15 +430,19 @@ export class AuthPushRequired {
 
 @Component({
   selector: 'app-auth-terms',
+  host: { class: 'auth-flow' },
   imports: [PageHeader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header caption="Smart Mailbox" [title]="view().title" [back]="update() ? undefined : backUrl()" />
     <div class="stack flex-1">
+      <div class="auth-terms-meta">
+        <span class="chip now">{{ i18n.t({ th: 'ฉบับ ', en: 'Version ' }) }}<span class="mono">{{ shownVersion() }}</span></span>
+      </div>
       <p class="muted small easy-hide">{{ view().intro }}</p>
-      @for (sec of view().sections; track sec.title; let first = $first; let i = $index) {
-        <section class="card {{ first ? 'shadow-[inset_0_0_0_2px_var(--sos)]!' : '' }}" [class.easy-hide]="i > 1">
-          <h2 class="text-base! mb-1.5! {{ first ? 'text-sos!' : '' }}">{{ sec.title }}</h2>
+      @for (sec of view().sections; track sec.title; let i = $index) {
+        <section class="card auth-term-card" [class.easy-hide]="i > 1">
+          <h2>{{ sec.title }}</h2>
           <ul class="m-0! ps-5 flex flex-col gap-1 text-base">
             @for (item of sec.items; track $index) {
               <li>{{ item }}</li>
@@ -443,7 +450,6 @@ export class AuthPushRequired {
           </ul>
         </section>
       }
-      <p class="muted small">{{ i18n.t({ th: 'ฉบับ ', en: 'Version ' }) }}<span class="mono">{{ shownVersion() }}</span></p>
       
       @if (failed()) {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'ยอมรับไม่สำเร็จ — ลองอีกครั้ง หรือออกจากระบบ', en: 'Could not accept — try again, or sign out' }) }}</p>

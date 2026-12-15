@@ -38,7 +38,7 @@ const km = (a: LatLng, b: LatLng): number => {
   template: `
     <app-page-header [title]="i18n.t({ th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' })" [back]="url('H13')" />
     <div class="stack">
-      <p class="muted">{{ i18n.t({ th: 'โทรหาหน่วยงานที่ต้องการ แล้วกดยอมรับคำขอดูแลบ้านที่หน้าหลัก', en: 'Call the agency you want, then accept its request on your home page' }) }}</p>
+      <p class="m-foot">{{ i18n.t({ th: 'เลือกหน่วยงานใกล้บ้านเพื่อให้มาตรวจตามเวลา และรับเรื่องเมื่อกด SOS', en: 'Pick an agency near you to check on schedule and receive your SOS' }) }}</p>
       @if (!home() && agencies().length) {
         <p class="info-box small easy-hide" role="status">
           {{ i18n.t({ th: 'ปักหมุดบ้านของคุณ จะเห็นระยะห่างจากแต่ละหน่วยงาน', en: 'Pin your house to see the distance to each agency' }) }}
@@ -73,8 +73,8 @@ const km = (a: LatLng, b: LatLng): number => {
       }
       <div class="list-col">
       @if (sorted().length) {
-        <h2 class="list-title m-[4px_4px_0]! text-text">
-          {{ i18n.t({ th: 'พบ ' + sorted().length + ' หน่วยงาน', en: sorted().length + ' agencies' }) }}
+        <h2 class="list-title m-section m-[8px_4px_4px]!">
+          {{ i18n.t({ th: 'ใกล้บ้าน ' + sorted().length + ' หน่วยงาน', en: sorted().length + ' agencies near you' }) }}
           @if (home()) { <span class="muted"> · {{ i18n.t({ th: 'เรียงตามระยะจากบ้านคุณ', en: 'nearest first' }) }}</span> }
         </h2>
       }

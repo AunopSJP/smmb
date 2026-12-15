@@ -40,6 +40,7 @@ export interface BoxAddress {
 }
 
 export interface BoxEvent {
+  message?: string;
   id: string;
   type: 'inspected' | 'delivered';
   at: string;

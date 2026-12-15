@@ -22,13 +22,14 @@ import { PasswordField } from './auth-parts';
 
 @Component({
   selector: 'app-auth-line',
+  host: { class: 'auth-flow' },
   imports: [Brand, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-brand />
     <div class="stack flex-1">
       <div class="result">
-        <span class="auth-mark" aria-hidden="true"><app-icon name="info" [size]="30" /></span>
+        <span class="auth-mark warn" aria-hidden="true"><app-icon name="info" [size]="30" /></span>
         <h1 class="auth-title">{{ i18n.t({ th: 'โปรดเปิดในเบราว์เซอร์', en: 'Please open this in your browser' }) }}</h1>
         <p class="auth-lead">
           {{ i18n.t({ th: 'ถ้าเปิดใน LINE จะไม่ได้รับแจ้งเตือน', en: 'Inside LINE you will not get notifications' }) }}<br />
@@ -71,6 +72,7 @@ export class AuthLine {
 
 @Component({
   selector: 'app-auth-install',
+  host: { class: 'auth-flow' },
   imports: [Brand, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -193,6 +195,7 @@ export class AuthInstall {
 
 @Component({
   selector: 'app-auth-notifications',
+  host: { class: 'auth-flow' },
   imports: [Icon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -275,6 +278,7 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
 
 @Component({
   selector: 'app-auth-signin',
+  host: { class: 'auth-flow' },
   imports: [Brand, Icon, RouterLink, PasswordField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -336,9 +340,12 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
         }
         
         @if (error(); as e) {
-          <p class="card bg-danger-bg! text-sos! shadow-none!" id="signin-error" role="alert" data-testid="signin-error">
-            <strong>{{ i18n.t(e.title) }}</strong><br />
-            <span class="small">{{ i18n.t(e.sub) }}</span>
+          <p class="notice bad" id="signin-error" role="alert" data-testid="signin-error">
+            <app-icon name="alert" [size]="18" />
+            <span>
+              <strong>{{ i18n.t(e.title) }}</strong><br />
+              <span class="small">{{ i18n.t(e.sub) }}</span>
+            </span>
           </p>
         }
 
@@ -386,34 +393,6 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
           <input type="tel" data-testid="signin-phone" inputmode="numeric" autocomplete="tel" enterkeyhint="next" placeholder="0__-___-____" [attr.aria-describedby]="error() ? 'signin-error' : null" [value]="phone()" (input)="phone.set(bindPhone($any($event.target))); phoneMissing.set(false)" />
         </label>
         <app-password-field [value]="password()" (valueChange)="password.set($event); passwordMissing.set(false)" [invalid]="passwordMissing() || (!!error() && !!errorInfo())" />
-        <!-- B2: ปุ่มข้อความกดได้จริง เปิดคำอธิบายทุกโหมด (เดิมเป็นตัวแดงที่กดไม่ได้และถูกซ่อนในโหมดง่าย) -->
-        <button type="button" class="self-start min-h-11! py-1! px-0! border-0! bg-transparent! text-brand-text! [font-family:inherit]! [font-size:inherit]! [line-height:inherit]! font-strong! underline underline-offset-[3px] cursor-pointer" [attr.aria-expanded]="forgotOpen()" (click)="forgotOpen.set(!forgotOpen())">
-          {{ i18n.t({ th: 'ลืมรหัสผ่าน?', en: 'Forgot your password?' }) }}
-        </button>
-        @if (forgotOpen()) {
-          <div class="info-box flex! flex-col! gap-3!" role="status">
-            @if (showOfficerHelp()) {
-              <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }}</strong> — {{ i18n.t({ th: 'ขอให้หัวหน้าหน่วยงานรีเซ็ตรหัสให้', en: 'ask your agency head to reset it' }) }}</p>
-            }
-            @if (showAdminHelp()) {
-              <p class="m-0! leading-[1.5]!">
-                <strong>{{ i18n.t({ th: 'เจ้าของบ้าน / หัวหน้า / ช่าง / แอดมิน', en: 'Homeowners / heads / installers / admins' }) }}</strong> — {{ i18n.t({ th: 'ติดต่อผู้ดูแลระบบ', en: 'contact the system admin' }) }}
-              </p>
-              @if (support(); as contact) {
-                @if (phoneHref(contact); as tel) {
-                  <a class="btn secondary" [href]="tel">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ contact }}</a>
-                } @else {
-                  <p class="m-0! leading-[1.5]!"><strong>{{ contact }}</strong></p>
-                }
-              }
-            }
-            <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'ยาม', en: 'Guards' }) }}</strong> — {{ i18n.t({ th: 'กรอกเบอร์ด้านบนแล้วส่งคำขอให้แอดมินรีเซ็ต (โทรยืนยันก่อนออก รหัสชั่วคราว)', en: 'Enter your phone above and send a reset request (the admin verifies by phone)' }) }}</p>
-            <button type="button" class="btn secondary" [disabled]="!phone() || resetBusy()" (click)="guardReset()">{{ resetSent() ? i18n.t({ th: 'ส่งคำขอแล้ว', en: 'Request sent' }) : i18n.t({ th: 'ส่งคำขอลืมรหัส', en: 'Send reset request' }) }}</button>
-            <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'เข้าระบบไม่ได้ตอนกลางคืน', en: 'Cannot sign in at night' }) }}</strong> — {{ i18n.t({ th: 'แอดมินรับเรื่อง 08:00–20:00 · นอกเวลา กดแจ้งไว้ได้เลย (ไม่ต้องล็อกอิน)', en: 'Admins answer 08:00–20:00 · outside those hours, report here without signing in' }) }}</p>
-            <button type="button" class="btn secondary" [disabled]="!phone() || loginHelpBusy() || loginHelpSent()" (click)="sendLoginHelp()">{{ loginHelpSent() ? i18n.t({ th: 'แจ้งแล้ว — รอแอดมินติดต่อกลับ', en: 'Reported — the admin will call you back' }) : i18n.t({ th: 'แจ้งว่าเข้าระบบไม่ได้', en: 'Report that I cannot sign in' }) }}</button>
-            <p class="muted small m-0! leading-[1.5]!">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
-          </div>
-        }
 
         <div class="stack mt-auto min-[700px]:mt-6">
           <button type="submit" class="btn" data-testid="signin-submit" [disabled]="busy()">{{ errorInfo() ? i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) : i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</button>
@@ -421,9 +400,40 @@ const ROLE_CHOICE: Record<DemoAccountRole, { label: Tr; icon: IconName }> = {
         }
         <div class="stack">
           <p class="center text-base">
-            {{ i18n.t({ th: 'ยังไม่มีบัญชี? ', en: 'No account? ' }) }}<a class="inline-flex! items-center! min-h-11! text-brand-text! font-strong!" [routerLink]="url('A05')">{{ i18n.t({ th: 'สมัครสมาชิก', en: 'Sign up' }) }}</a>
+            {{ i18n.t({ th: 'ยังไม่มีบัญชี? ', en: 'No account? ' }) }}<a class="auth-inline-link" [routerLink]="url('A05')">{{ i18n.t({ th: 'สมัครสมาชิก', en: 'Sign up' }) }}</a>
           </p>
         </div>
+        @if (!passkey() && !setupOpen()) {
+          <div class="auth-forgot">
+            <button type="button" [attr.aria-expanded]="forgotOpen()" (click)="forgotOpen.set(!forgotOpen())">
+              {{ i18n.t({ th: 'ลืมรหัสผ่าน?', en: 'Forgot your password?' }) }}
+            </button>
+            @if (forgotOpen()) {
+              <div class="info-box flex! flex-col! gap-3!" role="status">
+                @if (showOfficerHelp()) {
+                  <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'เจ้าหน้าที่', en: 'Officers' }) }}</strong> — {{ i18n.t({ th: 'ขอให้หัวหน้าหน่วยงานรีเซ็ตรหัสให้', en: 'ask your agency head to reset it' }) }}</p>
+                }
+                @if (showAdminHelp()) {
+                  <p class="m-0! leading-[1.5]!">
+                    <strong>{{ i18n.t({ th: 'เจ้าของบ้าน / หัวหน้า / ช่าง / แอดมิน', en: 'Homeowners / heads / installers / admins' }) }}</strong> — {{ i18n.t({ th: 'ติดต่อผู้ดูแลระบบ', en: 'contact the system admin' }) }}
+                  </p>
+                  @if (support(); as contact) {
+                    @if (phoneHref(contact); as tel) {
+                      <a class="btn secondary" [href]="tel">{{ i18n.t({ th: 'โทร ', en: 'Call ' }) }}{{ contact }}</a>
+                    } @else {
+                      <p class="m-0! leading-[1.5]!"><strong>{{ contact }}</strong></p>
+                    }
+                  }
+                }
+                <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'ยาม', en: 'Guards' }) }}</strong> — {{ i18n.t({ th: 'กรอกเบอร์ด้านบนแล้วส่งคำขอให้แอดมินรีเซ็ต (โทรยืนยันก่อนออก รหัสชั่วคราว)', en: 'Enter your phone above and send a reset request (the admin verifies by phone)' }) }}</p>
+                <button type="button" class="btn secondary" [disabled]="!phone() || resetBusy()" (click)="guardReset()">{{ resetSent() ? i18n.t({ th: 'ส่งคำขอแล้ว', en: 'Request sent' }) : i18n.t({ th: 'ส่งคำขอลืมรหัส', en: 'Send reset request' }) }}</button>
+                <p class="m-0! leading-[1.5]!"><strong>{{ i18n.t({ th: 'เข้าระบบไม่ได้ตอนกลางคืน', en: 'Cannot sign in at night' }) }}</strong> — {{ i18n.t({ th: 'แอดมินรับเรื่อง 08:00–20:00 · นอกเวลา กดแจ้งไว้ได้เลย (ไม่ต้องล็อกอิน)', en: 'Admins answer 08:00–20:00 · outside those hours, report here without signing in' }) }}</p>
+                <button type="button" class="btn secondary" [disabled]="!phone() || loginHelpBusy() || loginHelpSent()" (click)="sendLoginHelp()">{{ loginHelpSent() ? i18n.t({ th: 'แจ้งแล้ว — รอแอดมินติดต่อกลับ', en: 'Reported — the admin will call you back' }) : i18n.t({ th: 'แจ้งว่าเข้าระบบไม่ได้', en: 'Report that I cannot sign in' }) }}</button>
+                <p class="muted small m-0! leading-[1.5]!">{{ i18n.t({ th: 'ระบบไม่มี OTP และผู้ใช้รีเซ็ตรหัสเองไม่ได้', en: 'There is no OTP, and users cannot reset the password themselves.' }) }}</p>
+              </div>
+            }
+          </div>
+        }
       </form>
     }
   `,
@@ -767,6 +777,7 @@ export class AuthSignin implements OnInit {
 
 @Component({
   selector: 'app-auth-choose',
+  host: { class: 'auth-flow' },
   imports: [RouterLink, Icon, Brand],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -790,7 +801,7 @@ export class AuthSignin implements OnInit {
         }
       </nav>
       <p class="center push-end text-base">
-        {{ i18n.t({ th: 'มีบัญชีแล้ว? ', en: 'Have an account? ' }) }}<a class="inline-flex! items-center! min-h-11! text-brand-text! font-strong!" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
+        {{ i18n.t({ th: 'มีบัญชีแล้ว? ', en: 'Have an account? ' }) }}<a class="auth-inline-link" [routerLink]="url('A04')">{{ i18n.t({ th: 'เข้าสู่ระบบ', en: 'Sign in' }) }}</a>
       </p>
       
     </div>

@@ -7,7 +7,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 
 const root = resolve(process.argv[2] ?? 'dist/smmb-web/browser');
 const port = Number(process.argv[3] ?? 4212);
-const api = { host: '127.0.0.1', port: 3211 };
+const api = { host: '127.0.0.1', port: Number(process.argv[4] ?? process.env.API_PORT ?? 3211) };
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',

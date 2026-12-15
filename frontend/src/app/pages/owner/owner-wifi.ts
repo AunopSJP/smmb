@@ -14,7 +14,7 @@ import { EmptyState, LoadingRows } from '../../shared/state-view';
   imports: [RouterLink, PageHeader, EmptyState, LoadingRows],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="box() ? i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) + (box()!.house_no ?? '') + (multi() ? ' · ' + box()!.name : '') : i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'เปลี่ยน Wi-Fi บ้าน', en: 'Change home Wi-Fi' })" [back]="url('H13')" />
+    <app-page-header [caption]="box() ? i18n.t({ th: 'บ้านเลขที่ ', en: 'House ' }) + (box()!.house_no ?? '') + (multi() ? ' · ' + box()!.name : '') : i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'เปลี่ยน Wi-Fi', en: 'Change Wi-Fi' })" [back]="url('H13')" />
     <div class="stack flex-1">
       @if (!loaded()) {
         <app-loading-rows [rows]="2" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
@@ -86,7 +86,7 @@ import { EmptyState, LoadingRows } from '../../shared/state-view';
           } @else {
             <button type="button" class="btn" (click)="confirming.set(true)">{{ i18n.t({ th: 'เปลี่ยน Wi-Fi ตอนนี้', en: 'Change Wi-Fi now' }) }}</button>
           }
-          <a class="btn secondary" [routerLink]="url('H13-c')" [queryParams]="box() ? { box: box()!.id } : null">{{ i18n.t({ th: 'แจ้งช่างแทน', en: 'Ask a technician instead' }) }}</a>
+          <a class="btn secondary" [routerLink]="url('H13-c')" [queryParams]="box() ? { box: box()!.id } : null">{{ i18n.t({ th: 'ทำไม่ได้ · ขอให้ช่างมาดู', en: 'Can’t do it · ask a technician' }) }}</a>
         </div>
       }
     </div>

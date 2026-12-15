@@ -199,7 +199,7 @@ export const SCREENS: ScreenDef[] = [
   s('O14', 'officer', 'notifications', 'แจ้งเตือน', 'Notifications', { noTabs: true }),
 
   // ── หัวหน้าหน่วยงาน ────────────────────────────────────────
-  s('L04', 'head', '', 'ภาพรวมทีมวันนี้', 'Team today', { next: ['L09', 'O02'] }),
+  s('L04', 'head', '', 'ภาพรวมวันนี้', "Today's overview", { next: ['L09', 'O02'] }),
   s('L05', 'head', 'members', 'สมาชิก', 'Members', { next: ['L05-b'] }),
   s('L05-b', 'head', 'members/manage', 'จัดการสมาชิก', 'Manage member', { noTabs: true }),
   s('L06', 'head', 'zones', 'โซน', 'Zones', { next: ['L07'] }),

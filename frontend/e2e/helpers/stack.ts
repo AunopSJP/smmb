@@ -12,8 +12,8 @@ export async function pickPlace(page: Page, label: string, name: string): Promis
   await input.press('Tab');
 }
 
-export const WEB = 'http://localhost:4211';
-export const API = 'http://localhost:3211';
+export const WEB = process.env['E2E_WEB_URL'] ?? `http://localhost:${process.env['E2E_WEB_PORT'] ?? '4211'}`;
+export const API = process.env['E2E_API_URL'] ?? `http://localhost:${process.env['E2E_API_PORT'] ?? '3211'}`;
 const SIM = resolve(process.cwd(), '../backend/scripts/box-sim.mjs'); // สูตรเซ็น HMAC อยู่ที่ไฟล์นี้ที่เดียว
 const run = promisify(execFile);
 

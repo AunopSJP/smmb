@@ -6,6 +6,7 @@ import { PlanApi, type PaymentInfo, type PlanOption, type PlanRequest, type Plan
 import { Session } from '../../core/session';
 import { fmtWhen } from '../../core/time';
 import { PageHeader } from '../../shared/page-header';
+import { Icon } from '../../shared/icon';
 const STATUS: Record<PlanRequest['status'], Tr> = {
   pending_payment: { th: 'รอชำระเงิน/แนบสลิป', en: 'Waiting for payment/slip' },
   pending_review: { th: 'รอแอดมินตรวจสลิป', en: 'Waiting for slip review' },
@@ -17,65 +18,146 @@ const STATUS: Record<PlanRequest['status'], Tr> = {
 /** H13-e · เปลี่ยนแพ็กเกจ (เจ้าของบ้าน) */
 @Component({
   selector: 'app-owner-plan',
-  imports: [PageHeader],
+  imports: [PageHeader, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .plan-page {
+      padding-block-end: 24px;
+    }
+    .plan-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .plan-current strong {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+    }
+    .plan-name {
+      display: block;
+      font-size: var(--fs-lg);
+      font-weight: 600;
+    }
+    .plan-price {
+      margin-block-start: 2px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .plan-price .num {
+      font-size: var(--fs-xl);
+      color: var(--text);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .plan-features {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .plan-features li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .plan-features app-icon {
+      color: var(--ok);
+      flex: none;
+    }
+    .plan-cta {
+      inline-size: 100%;
+      margin-block-start: 2px;
+    }
+    .pay-box {
+      display: grid;
+      gap: 10px;
+    }
+    .pay-amount {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--ui-b300, var(--icon-bg));
+    }
+    .pay-amount strong {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  `,
   template: `
     <app-page-header [title]="i18n.t({ th: 'แพ็กเกจ', en: 'Plan' })" back="/home/settings" />
-    <div class="stack">
+    <div class="stack plan-page">
       @if (options(); as o) {
-        <section class="card">
-          <p class="muted small">{{ i18n.t({ th: 'แพ็กที่ใช้อยู่', en: 'Current plan' }) }}</p>
-          <strong class="text-lg">{{ o.current.name || '—' }}</strong>
-          <p class="muted small">
-            @if (o.current.price_amount) { {{ o.current.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} / {{ periodLabel(o.current.billing_period) }} }
-            @else { {{ i18n.t({ th: 'ฟรี', en: 'Free' }) }} }
-          </p>
-          @if (o.current.ends_at) { <p class="muted small">{{ i18n.t({ th: 'ใช้ได้ถึง', en: 'Valid until' }) }} {{ when(o.current.ends_at) }}</p> }
-          <p class="muted small easy-hide">{{ i18n.t({ th: 'SOS และการตรวจตู้ใช้ได้เสมอ ไม่ขึ้นกับแพ็กเกจ', en: 'SOS and inspections always work, whatever the plan' }) }}</p>
+        <div class="m-section">{{ i18n.t({ th: 'แพ็กที่ใช้อยู่', en: 'Current plan' }) }}</div>
+        <section class="card plan-current">
+          <div class="plan-head">
+            <div class="min-w-0">
+              <strong>{{ o.current.name || '—' }}</strong>
+              <p class="muted small m-0!">
+                @if (o.current.price_amount) { {{ o.current.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} / {{ periodLabel(o.current.billing_period) }} }
+                @else { {{ i18n.t({ th: 'ฟรี', en: 'Free' }) }} }
+              </p>
+            </div>
+            <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'Current' }) }}</span>
+          </div>
+          @if (o.current.ends_at) { <p class="muted small m-0!">{{ i18n.t({ th: 'ใช้ได้ถึง', en: 'Valid until' }) }} {{ when(o.current.ends_at) }}</p> }
+          <p class="muted small m-0! easy-hide">{{ i18n.t({ th: 'SOS และการตรวจตู้ใช้ได้เสมอ ไม่ขึ้นกับแพ็กเกจ', en: 'SOS and inspections always work, whatever the plan' }) }}</p>
         </section>
 
-        <h2 class="text-base">{{ i18n.t({ th: 'เปลี่ยนแพ็กเกจ', en: 'Change plan' }) }}</h2>
+        <div class="m-section">{{ i18n.t({ th: 'เปลี่ยนแพ็กเกจ', en: 'Change plan' }) }}</div>
         @for (p of o.data; track p.code) {
-          <section class="card">
-            <div class="flex items-start justify-between gap-2">
+          <section class="card plan-card" [class.current]="p.is_current">
+            <div class="plan-head">
               <div class="min-w-0">
-                <strong>{{ p.name }}</strong>
-                <p class="muted small">
-                  @if (p.price_amount) { {{ p.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} / {{ periodLabel(p.billing_period) }} }
-                  @else { {{ i18n.t({ th: 'ฟรี', en: 'Free' }) }} }
+                <strong class="plan-name">{{ p.name }}</strong>
+                <p class="plan-price m-0!">
+                  @if (p.price_amount) {
+                    <b class="num">{{ p.price_amount }}</b> {{ i18n.t({ th: 'บาท', en: 'THB' }) }} / {{ periodLabel(p.billing_period) }}
+                  } @else { {{ i18n.t({ th: 'ฟรี', en: 'Free' }) }} }
                 </p>
-                @if (p.price_note) { <p class="muted small">{{ p.price_note }}</p> }
-                <ul class="m-0 ps-5 small">
-                  @for (f of featureList(p); track f.key) { <li>{{ f.text }}</li> }
-                </ul>
               </div>
               @if (p.is_current) { <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'Current' }) }}</span> }
             </div>
+            @if (p.price_note) { <p class="muted small m-0!">{{ p.price_note }}</p> }
+            <ul class="plan-features">
+              @for (f of featureList(p); track f.key) { <li><app-icon name="check" [size]="15" />{{ f.text }}</li> }
+            </ul>
             @if (!p.is_current) {
               @if (p.price_amount > 0) {
-                <button class="btn mt-2" [disabled]="busy()" (click)="request(p)">{{ i18n.t({ th: 'ขอเปลี่ยนแพ็กนี้', en: 'Request this plan' }) }}</button>
+                <button class="btn plan-cta" [disabled]="busy()" (click)="request(p)">{{ i18n.t({ th: 'ขอเปลี่ยนแพ็กนี้', en: 'Request this plan' }) }}</button>
               } @else {
-                <button class="btn secondary mt-2" [disabled]="busy()" (click)="switchFree(p)">{{ i18n.t({ th: 'ใช้แพ็กนี้', en: 'Use this plan' }) }}</button>
+                <button class="btn secondary plan-cta" [disabled]="busy()" (click)="switchFree(p)">{{ i18n.t({ th: 'ใช้แพ็กนี้', en: 'Use this plan' }) }}</button>
               }
             }
           </section>
         }
 
         @if (payment(); as pay) {
-          <section class="card">
-            <h2 class="text-base">{{ i18n.t({ th: 'วิธีชำระเงิน', en: 'How to pay' }) }}</h2>
+          <section class="card pay-box">
+            <h2 class="text-base m-0!">{{ i18n.t({ th: 'ชำระโดยโอนเงิน', en: 'Pay by bank transfer' }) }}</h2>
             @if (pay.bank) { <p class="small">{{ i18n.t({ th: 'ธนาคาร', en: 'Bank' }) }}: {{ pay.bank }}</p> }
             @if (pay.account_no) { <p class="small">{{ i18n.t({ th: 'เลขบัญชี', en: 'Account no.' }) }}: <span class="mono">{{ pay.account_no }}</span></p> }
             @if (pay.account_name) { <p class="small">{{ i18n.t({ th: 'ชื่อบัญชี', en: 'Account name' }) }}: {{ pay.account_name }}</p> }
             @if (pay.promptpay) { <p class="small">PromptPay: <span class="mono">{{ pay.promptpay }}</span></p> }
             @if (pay.note) { <p class="muted small">{{ pay.note }}</p> }
             @if (activeRequest(); as r) {
-              <p class="small">{{ i18n.t({ th: 'ยอดที่ต้องโอน', en: 'Amount' }) }}: <strong>{{ r.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }}</strong></p>
+              <div class="pay-amount">
+                <span>{{ i18n.t({ th: 'ยอดที่ต้องโอน', en: 'Amount' }) }}</span>
+                <strong>{{ r.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }}</strong>
+              </div>
               <label class="field">
                 <span>{{ i18n.t({ th: 'แนบสลิป (JPG/PNG/WebP ไม่เกิน 2 MB)', en: 'Attach slip (JPG/PNG/WebP up to 2 MB)' }) }}</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pickSlip($event)" />
               </label>
               @if (r.has_slip) { <p class="ok-text small">{{ i18n.t({ th: 'แนบสลิปแล้ว — รอแอดมินตรวจ', en: 'Slip attached — waiting for review' }) }}</p> }
+              <p class="m-foot">{{ i18n.t({ th: 'ผู้ดูแลระบบตรวจสลิปแล้วเปิดใช้ให้ ระหว่างรอยังใช้แพ็กเดิม', en: 'An admin checks the slip and enables the plan — your current plan stays active meanwhile' }) }}</p>
               <button class="btn secondary small mt-1" (click)="cancel(r)">{{ i18n.t({ th: 'ยกเลิกคำขอ', en: 'Cancel request' }) }}</button>
             }
           </section>

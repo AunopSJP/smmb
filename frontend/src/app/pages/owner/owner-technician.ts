@@ -73,20 +73,21 @@ import { bkkClock, fmtWhen } from '../../core/time';
           <span class="chip ok">{{ i18n.t({ th: 'ฟรีช่วงทดลอง', en: 'Free during the trial' }) }}</span>
           <span class="muted small">{{ i18n.t({ th: 'ทีมงานจะโทรกลับเพื่อนัดวันมาหา', en: 'The team will call you back to book a visit' }) }}@if (phone) { · {{ phone }} }</span>
         </section>
-        <h2 class="section-title">{{ i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' }) }}</h2>
-        <div class="reasons flex flex-col gap-[12px]" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'ต้องการให้ช่างทำอะไร', en: 'What do you need?' })">
+        <h2 class="m-section m-[8px_4px_0]!">{{ i18n.t({ th: 'ปัญหาที่พบ', en: 'What do you need?' }) }}</h2>
+        <div class="problem-chips" role="radiogroup" [attr.aria-label]="i18n.t({ th: 'ปัญหาที่พบ', en: 'What do you need?' })">
           @for (option of reasons; track option.value) {
-            <label class="rcard" [class.on]="reason() === option.value">
+            <label class="problem-chip" [class.on]="reason() === option.value">
               <input type="radio" name="reason" class="sr" [value]="option.value" [checked]="reason() === option.value" (change)="reason.set(option.value)" />
-              <span class="ric [display:grid] [place-items:center] flex-none [inline-size:44px] [block-size:44px] rounded-[50%] bg-icon-bg text-brand-text"><app-icon [name]="option.icon" [size]="22" /></span>
-              <span class="grow">
-                <strong>{{ i18n.t(option.title) }}</strong>
-                <span class="muted small block">{{ i18n.t(option.hint) }}</span>
-              </span>
-              <span class="radio" aria-hidden="true"></span>
+              <app-icon [name]="option.icon" [size]="18" />
+              <span>{{ i18n.t(option.title) }}</span>
             </label>
           }
         </div>
+        @for (option of reasons; track option.value) {
+          @if (reason() === option.value) {
+            <p class="muted small m-0! px-1">{{ i18n.t(option.hint) }}</p>
+          }
+        }
         <label class="field card">
           <span>{{ i18n.t({ th: 'รายละเอียดเพิ่มเติม (ถ้ามี)', en: 'Details (optional)' }) }}</span>
           <textarea maxlength="1000" rows="3" [placeholder]="i18n.t({ th: 'เช่น เกิดขึ้นตั้งแต่เมื่อไร หรือช่วงเวลาที่สะดวก', en: 'e.g. when it started, or a convenient time' })" [value]="note()" (input)="setNote($event)"></textarea>
@@ -175,39 +176,33 @@ import { bkkClock, fmtWhen } from '../../core/time';
         color: var(--text);
       }
     }
-    .rcard {
+    .problem-chips {
       display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .problem-chip {
+      display: inline-flex;
       align-items: center;
-      gap: 16px;
-      min-block-size: 72px;
-      padding: 16px 16px;
-      border: 2px solid transparent;
-      border-radius: var(--radius);
+      gap: 6px;
+      min-block-size: 42px;
+      padding: 8px 14px;
+      border-radius: 999px;
       background: var(--surface);
-      box-shadow: var(--shadow);
+      color: var(--text);
+      box-shadow: var(--ui-ring, inset 0 0 0 1px var(--line));
+      font-size: var(--fs-sm);
+      font-weight: 500;
       cursor: pointer;
     }
-    .rcard.on {
-      border-color: var(--brand-text);
-      background: color-mix(in srgb, var(--surface) 94%, var(--brand) 6%);
+    .problem-chip.on {
+      background: var(--ui-primary, var(--action-bg));
+      color: var(--ui-primary-ink, var(--action-fg));
+      box-shadow: none;
     }
-    .rcard:has(.sr:focus-visible) {
+    .problem-chip:has(.sr:focus-visible) {
       outline: 3px solid var(--brand-text);
       outline-offset: 2px;
-    }
-    .rcard .grow {
-      flex: 1;
-      min-inline-size: 0;
-    }
-    .radio {
-      flex: none;
-      inline-size: 22px;
-      block-size: 22px;
-      border: 2px solid var(--line);
-      border-radius: 50%;
-    }
-    .rcard.on .radio {
-      border: 7px solid var(--brand-text);
     }
     .sr {
       position: absolute;

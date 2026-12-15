@@ -11,11 +11,11 @@ import { AuthDemo, normalizePhone, PASSWORD_MIN, type SignupForm } from '../../c
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { PageHeader } from '../../shared/page-header';
+import { Icon } from '../../shared/icon';
 import { StepProgress } from '../../shared/step-progress';
 import { PushStatus } from '../../shared/push-status';
 import { Steps, type Step } from '../../shared/steps';
 import { SIGNUP_ERROR } from '../auth/auth-owner';
-import { ResultView } from '../../shared/result-view';
 import { ContactCard } from '../../shared/contact-card';
 import { PasswordField, TermsCheck } from '../auth/auth-parts';
 import { AgencyFields, agencyDetailPayload, agencyDetailValid, emptyAgencyDetail } from '../../shared/agency-fields';
@@ -35,6 +35,7 @@ const typeLabel = (v: SignupForm['agency_type']) => AGENCY_TYPES.find((t) => t.v
 
 @Component({
   selector: 'app-head-signup',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, StepProgress, PasswordField, TermsCheck, RouterLink, AgencyFields, ProfileExtras],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -244,53 +245,47 @@ export class HeadSignup {
 
 @Component({
   selector: 'app-head-pending',
-  imports: [ContactCard, PushStatus, ResultView],
+  imports: [ContactCard, PushStatus, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="stack flex-1">
+    <div class="result-page">
       @if (state() === 'rejected') {
-        <app-result-view
-          icon="close"
-          tone="danger"
-          [title]="i18n.t({ th: 'ไม่อนุมัติ', en: 'Not approved' })"
-          [body]="i18n.t({ th: 'ผู้ดูแลระบบไม่อนุมัติหน่วยงานนี้', en: 'The admin did not approve this agency' })"
-          [secondaryLabel]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
-          (secondary)="signout()"
-        >
-        <section class="card w-full text-start">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'เหตุผล', en: 'Reason' }) }}</dt>
-            <dd>{{ req()?.reject_reason || i18n.t({ th: 'ผู้ดูแลระบบไม่ได้ระบุเหตุผล', en: 'The admin did not give a reason' }) }}</dd>
-          </dl>
-        </section>
-        <app-contact-card [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
-        @if (!support()) {
-          <p class="muted small">{{ i18n.t({ th: 'ถ้าสงสัยเรื่องเหตุผลหรืออยากให้ตรวจใหม่ ให้ติดต่อผู้ดูแลระบบทางช่องทางที่ได้รับตอนสมัคร — ออกจากระบบแล้วกลับมาดูใหม่ได้ภายหลัง', en: 'If you have questions or want a second look, contact the admin through the channel you were given when you applied. You can sign out and check again later.' }) }}</p>
+        <span class="big-ico bad" aria-hidden="true"><app-icon name="close" [size]="44" /></span>
+        <h1>{{ i18n.t({ th: 'คำขอไม่ผ่านการอนุมัติ', en: 'Request not approved' }) }}</h1>
+        <div class="notice">
+          <app-icon name="info" [size]="18" />
+          <span><b>{{ i18n.t({ th: 'เหตุผล: ', en: 'Reason: ' }) }}</b>{{ req()?.reject_reason || i18n.t({ th: 'ผู้ดูแลระบบไม่ได้ระบุเหตุผล', en: 'The admin did not give a reason' }) }}</span>
+        </div>
+        @if (support()) {
+          <app-contact-card [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
+        } @else {
+          <p class="m-foot text-center">{{ i18n.t({ th: 'ถ้าสงสัยเรื่องเหตุผลหรืออยากให้ตรวจใหม่ ให้ติดต่อผู้ดูแลระบบทางช่องทางที่ได้รับตอนสมัคร — ออกจากระบบแล้วกลับมาดูใหม่ได้ภายหลัง', en: 'If you have questions or want a second look, contact the admin through the channel you were given when you applied. You can sign out and check again later.' }) }}</p>
         }
-        </app-result-view>
+        <div class="grow"></div>
+        <button type="button" class="btn secondary big-btn" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
       } @else {
-        <app-result-view
-          icon="info"
-          [title]="i18n.t({ th: 'รอผู้ดูแลระบบตรวจ', en: 'Waiting for the admin' })"
-          [body]="i18n.t({ th: 'ส่งคำขอแล้ว ปกติใช้ไม่เกิน 1 วันทำการ', en: 'Request sent — usually within 1 working day' })"
-          [primaryLabel]="i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' })"
-          (primary)="check()"
-          [secondaryLabel]="i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' })"
-          (secondary)="signout()"
-        >
-        <section class="card easy-hide w-full text-start">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</dt><dd>{{ req()?.name }}</dd>
-            @if (req(); as r) {
-              <dt>{{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}</dt><dd>{{ i18n.t(type(r.type)) }}</dd>
-            }
-          </dl>
-        </section>
-        <!-- โหมดละเอียด: สถานะจริงจาก /agency + /me (ตาม AuthPending_A) -->
+        <span class="big-ico" aria-hidden="true"><app-icon name="clock" [size]="44" /></span>
+        <h1>{{ i18n.t({ th: 'ส่งคำขอสมัครหน่วยงานแล้ว', en: 'Agency request sent' }) }}</h1>
+        <p class="lead">{{ i18n.t({ th: 'ผู้ดูแลระบบจะตรวจและโทรยืนยันภายใน 1–2 วันทำการ', en: 'The admin will review and call to confirm within 1–2 working days' }) }}</p>
+        <div class="ios-group easy-hide">
+          <div class="row">
+            <span class="grow">{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}<span class="sub">{{ req()?.name || '—' }}</span></span>
+          </div>
+          @if (req(); as r) {
+            <div class="row">
+              <span class="grow">{{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}<span class="sub">{{ i18n.t(type(r.type)) }}</span></span>
+            </div>
+          }
+        </div>
         <div class="easy-only w-full text-start">
           <app-push-status [compact]="true" />
         </div>
-        </app-result-view>
+        @if (support()) {
+          <app-contact-card [label]="{ th: 'ติดต่อผู้ดูแลระบบ', en: 'Contact the admin' }" [contact]="support()" />
+        }
+        <div class="grow"></div>
+        <button type="button" class="btn big-btn" (click)="check()">{{ i18n.t({ th: 'ตรวจสถานะอีกครั้ง', en: 'Check again' }) }}</button>
+        <button type="button" class="btn link-btn" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
       }
     </div>
   `,
@@ -349,38 +344,51 @@ const NEXT_STEPS: Step[] = [
 
 @Component({
   selector: 'app-head-approved',
-  imports: [PageHeader, Steps],
+  imports: [Steps, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="agency() + ' · ' + i18n.t({ th: 'หัวหน้าหน่วยงาน', en: 'Agency head' })" [title]="i18n.t({ th: 'อนุมัติแล้ว', en: 'Approved' })" [bell]="url('L09')" />
-    <div class="stack">
-      <section class="text-center px-4 py-[18px] rounded-card bg-ok-bg text-ok">
-        <p class="small font-strong">{{ i18n.t({ th: 'รหัสกลุ่มของหน่วยงาน', en: 'Your agency’s group code' }) }}</p>
-        <p class="text-2xl font-strong tracking-[0.06em] tabular-nums">{{ code() }}</p>
-        <p class="small">{{ i18n.t({ th: 'ส่งให้ลูกทีมใช้ตอนสมัคร', en: 'Your team uses it to sign up' }) }}</p>
+    <div class="result-page">
+      <span class="big-ico ok" aria-hidden="true"><app-icon name="check" [size]="44" /></span>
+      <h1>{{ i18n.t({ th: 'หน่วยงานพร้อมใช้งาน', en: 'Your agency is ready' }) }}</h1>
+      <p class="lead">{{ i18n.t({ th: 'ส่งรหัสกลุ่มให้ลูกทีมใช้สมัคร', en: 'Share the group code so your team can sign up' }) }}</p>
+      <section class="card code-card">
+        <span class="mono" data-testid="group-code">{{ code() || '—' }}</span>
       </section>
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" class="btn secondary" (click)="copy()">{{ i18n.t({ th: 'คัดลอกรหัสกลุ่ม', en: 'Copy code' }) }}</button>
-        <button type="button" class="btn" (click)="share()">{{ i18n.t({ th: 'แชร์ให้ลูกทีม', en: 'Share with team' }) }}</button>
+      <div class="two-btn-row">
+        <button type="button" class="btn secondary big-btn" data-testid="group-code-copy" (click)="copy()"><app-icon name="copy" [size]="20" />{{ i18n.t({ th: 'คัดลอก', en: 'Copy' }) }}</button>
+        <button type="button" class="btn secondary big-btn" data-testid="group-code-share" (click)="share()"><app-icon name="share" [size]="20" />{{ i18n.t({ th: 'แชร์', en: 'Share' }) }}</button>
       </div>
-      <section class="card flex flex-col gap-2">
-        <span class="muted small">{{ i18n.t({ th: 'ช่องทางติดต่อหน่วยงาน (แสดงให้คนที่ขอเข้าเห็น)', en: 'Agency contact (shown to people asking to join)' }) }}</span>
-        @if (editingContact()) {
-          <input class="min-h-12 px-3 py-2 rounded-control border-[1.5px] border-line bg-surface text-text [font:inherit]" maxlength="200" [value]="draft()" (input)="draft.set($any($event.target).value)" />
-          @if (draft().trim().length < 3) {
-            <span class="danger-text small">{{ i18n.t({ th: 'อย่างน้อย 3 ตัวอักษร', en: 'At least 3 characters' }) }}</span>
+
+      <div class="ios-group easy-hide">
+        <div class="row">
+          <span class="grow">
+            {{ i18n.t({ th: 'ช่องทางติดต่อหน่วยงาน', en: 'Agency contact' }) }}
+            <span class="sub">{{ api.agency()?.contact || '—' }}</span>
+          </span>
+          @if (!editingContact()) {
+            <button type="button" class="btn sm secondary" (click)="editContact()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
           }
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" class="btn secondary" (click)="editingContact.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-            <button type="button" class="btn" [disabled]="draft().trim().length < 3" (click)="saveContact()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+        </div>
+        @if (editingContact()) {
+          <div class="contact-edit">
+            <input maxlength="200" [attr.aria-label]="i18n.t({ th: 'ช่องทางติดต่อหน่วยงาน', en: 'Agency contact' })" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+            @if (draft().trim().length < 3) {
+              <span class="danger-text small">{{ i18n.t({ th: 'อย่างน้อย 3 ตัวอักษร', en: 'At least 3 characters' }) }}</span>
+            }
+            <div class="two-btn-row">
+              <button type="button" class="btn secondary" (click)="editingContact.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+              <button type="button" class="btn" [disabled]="draft().trim().length < 3" (click)="saveContact()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+            </div>
           </div>
-        } @else {
-          <strong>{{ api.agency()?.contact }}</strong>
-          <button type="button" class="btn secondary" (click)="editContact()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
         }
-      </section>
-      <h2 class="section-title easy-hide">{{ i18n.t({ th: 'ต่อไปต้องทำ', en: 'Next steps' }) }}</h2>
-      <div class="easy-hide"><app-steps [steps]="steps" [current]="0" /></div>
+      </div>
+
+      <div class="easy-hide">
+        <h2 class="m-section">{{ i18n.t({ th: 'ต่อไปต้องทำ', en: 'Next steps' }) }}</h2>
+        <app-steps [steps]="steps" [current]="0" />
+      </div>
+      <div class="grow"></div>
+      <a class="btn big-btn" [routerLink]="url('L04')">{{ i18n.t({ th: 'ไปหน้าภาพรวม', en: 'Go to overview' }) }}</a>
     </div>
   `,
 })

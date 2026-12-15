@@ -1,54 +1,69 @@
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { HeadApi, showGroupCode } from '../../core/head-api';
+import { AGENCY_TYPE_LABEL, HeadApi } from '../../core/head-api';
 import { I18n } from '../../core/i18n';
 import { Toast } from '../../core/toast';
-import { Confirm } from '../../shared/confirm-dialog';
 import { LoadError } from '../../shared/state-view';
 import { screenUrl } from '../../screens/registry';
 import { AgencyFields, agencyDetailPayload, agencyDetailValid, emptyAgencyDetail, type AgencyDetailForm } from '../../shared/agency-fields';
 import { PageHeader } from '../../shared/page-header';
 
 /**
- * L10 · ข้อมูลหน่วยงาน (✅ 2026-11-06) — หัวหน้าแก้ที่อยู่ ช่องทางติดต่อ และปักหมุดหน่วยงาน
+ * L10 · ข้อมูลหน่วยงาน — หัวหน้าแก้ที่อยู่ ช่องทางติดต่อ และปักหมุดหน่วยงาน
  * หมุดแสดงบนแผนที่ให้เจ้าของบ้านเห็น (เฉพาะหน่วยงานที่แอดมินอนุมัติแล้ว)
+ * หน้าตาตามต้นแบบ ui-direction-v1: ฟอร์ม + ปุ่ม "บันทึก" ด้านขวาบน · รหัสกลุ่มย้ายไปหน้าตั้งค่า (L11)
  */
 @Component({
   selector: 'app-head-agency-profile',
   imports: [PageHeader, AgencyFields, LoadError],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="api.agency()?.name ?? ''" [title]="i18n.t({ th: 'ข้อมูลหน่วยงาน', en: 'Agency details' })" [back]="url('L04')" />
+    <app-page-header
+      [caption]="api.agency()?.name ?? ''"
+      [title]="i18n.t({ th: 'ข้อมูลหน่วยงาน', en: 'Agency details' })"
+      [back]="url('L11')"
+      [action]="i18n.t({ th: 'บันทึก', en: 'Save' })"
+      [actionDisabled]="busy() || failed()"
+      (actionClick)="save()"
+    />
     <div class="stack">
       @if (failed()) {
         <app-load-error (retry)="retry()" />
       }
-      <!-- รหัสกลุ่ม (ตามแคนวาส HeadProfile ทุกโหมด) -->
-      <section class="card group flex flex-col gap-[6px] text-center">
-        <span class="muted small">{{ i18n.t({ th: 'รหัสกลุ่ม (ให้เจ้าหน้าที่ใช้ขอเข้า)', en: 'Group code (your team uses it to join)' }) }}</span>
-        <p class="code mono text-xl! font-strong tracking-[0.08em] text-brand-text">{{ code() || '—' }}</p>
-        <div class="two grid grid-cols-[1fr_1fr] gap-[10px]">
-          <button type="button" class="btn secondary" (click)="copy()">{{ i18n.t({ th: 'คัดลอก', en: 'Copy' }) }}</button>
-          <button type="button" class="btn secondary" [disabled]="busyCode()" (click)="rotate()">{{ i18n.t({ th: 'สร้างรหัสใหม่', en: 'New code' }) }}</button>
+
+      <div class="ios-group">
+        <div class="row">
+          <span class="grow">
+            {{ i18n.t({ th: 'ชื่อหน่วยงาน', en: 'Agency name' }) }}
+            <span class="sub">{{ api.agency()?.name || '—' }}</span>
+          </span>
         </div>
-        <p class="muted small easy-hide">{{ i18n.t({ th: 'สร้างรหัสใหม่แล้วรหัสเก่าใช้ไม่ได้ทันที · สมาชิกเดิมไม่กระทบ', en: 'A new code immediately stops the old one · existing members are unaffected' }) }}</p>
-      </section>
-      <label class="field" [class.invalid]="tried() && contact().trim().length < 3">
-        <span>{{ i18n.t({ th: 'ช่องทางติดต่อ (แสดงให้คนที่ขอเข้าหน่วยงานเห็น)', en: 'Contact (shown to people asking to join)' }) }}</span>
-        <input maxlength="200" [value]="contact()" (input)="contact.set($any($event.target).value)" />
-      </label>
-      <h2 class="section-title mx-0!">{{ i18n.t({ th: 'ที่ตั้งและพื้นที่ดูแล', en: 'Location and coverage' }) }}</h2>
-      <label class="field">
-        <span>{{ i18n.t({ th: 'ที่ตั้งหน่วยงาน', en: 'Agency address' }) }}</span>
-        <input maxlength="300" autocomplete="street-address" [value]="address()" (input)="address.set($any($event.target).value)" />
-      </label>
-      <app-agency-fields [(value)]="detail" [tried]="tried()" />
-      @if (api.agency()?.status !== 'approved') {
-        <p class="muted small">{{ i18n.t({ th: 'หมุดจะขึ้นบนแผนที่ของเจ้าของบ้านหลังแอดมินอนุมัติหน่วยงาน', en: 'The pin appears on the owners’ map after the admin approves your agency' }) }}</p>
-      }
-      <div class="savebar">
-        <button type="button" class="btn" [disabled]="busy() || failed()" (click)="save()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+        <div class="row">
+          <span class="grow">
+            {{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}
+            <span class="sub">{{ typeLabel() }}</span>
+          </span>
+        </div>
+      </div>
+      <p class="m-foot">{{ i18n.t({ th: 'ชื่อหน่วยงานและประเภทแก้ไขได้โดยผู้ดูแลระบบเท่านั้น', en: 'Only the admin can change the agency name and type' }) }}</p>
+
+      <div class="form stack">
+        <label class="field" [class.invalid]="tried() && contact().trim().length < 3">
+          <span>{{ i18n.t({ th: 'ช่องทางติดต่อ', en: 'Contact' }) }}</span>
+          <input maxlength="200" [value]="contact()" (input)="contact.set($any($event.target).value)" />
+          <small>{{ i18n.t({ th: 'แสดงให้คนที่ขอเข้าหน่วยงานเห็น', en: 'Shown to people asking to join' }) }}</small>
+        </label>
+
+        <h2 class="m-section">{{ i18n.t({ th: 'ที่ตั้งและพื้นที่ดูแล', en: 'Location and coverage' }) }}</h2>
+        <label class="field">
+          <span>{{ i18n.t({ th: 'ที่ตั้งหน่วยงาน', en: 'Agency address' }) }}</span>
+          <input maxlength="300" autocomplete="street-address" [value]="address()" (input)="address.set($any($event.target).value)" />
+        </label>
+        <app-agency-fields [(value)]="detail" [tried]="tried()" />
+        @if (api.agency()?.status !== 'approved') {
+          <p class="m-foot">{{ i18n.t({ th: 'หมุดจะขึ้นบนแผนที่ของเจ้าของบ้านหลังแอดมินอนุมัติหน่วยงาน', en: 'The pin appears on the owners’ map after the admin approves your agency' }) }}</p>
+        }
       </div>
     </div>
   `,
@@ -58,16 +73,17 @@ export class HeadAgencyProfile {
   protected readonly api = inject(HeadApi);
   private readonly http = inject(HttpClient);
   private readonly toast = inject(Toast);
-  private readonly confirm = inject(Confirm);
   protected readonly url = screenUrl;
   protected readonly contact = signal('');
   protected readonly address = signal('');
   protected readonly detail = signal<AgencyDetailForm>(emptyAgencyDetail());
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);
-  protected readonly busyCode = signal(false);
   protected readonly failed = signal(false);
-  protected readonly code = computed(() => showGroupCode(this.api.agency()?.group_code ?? null));
+  protected readonly typeLabel = computed(() => {
+    const a = this.api.agency();
+    return a ? this.i18n.t(AGENCY_TYPE_LABEL[a.type] ?? { th: a.type, en: a.type }) : '—';
+  });
 
   constructor() {
     void this.load();
@@ -97,35 +113,6 @@ export class HeadAgencyProfile {
       });
     } catch {
       this.failed.set(true);
-    }
-  }
-
-  protected copy(): void {
-    void navigator.clipboard?.writeText(this.code()).catch(() => undefined);
-    this.toast.show({ th: 'คัดลอกรหัสกลุ่มแล้ว', en: 'Group code copied' });
-  }
-
-  /** POST /agency/group-code/rotate — รหัสเก่าใช้ไม่ได้ทันที */
-  protected async rotate(): Promise<void> {
-    if (this.busyCode()) return;
-    if (
-      !(await this.confirm.ask({
-        title: { th: 'สร้างรหัสกลุ่มใหม่?', en: 'Create a new group code?' },
-        body: { th: 'รหัสเดิมจะใช้ไม่ได้ทันที', en: 'The old one stops working immediately.' },
-        confirm: { th: 'สร้างรหัสใหม่', en: 'Create a new code' },
-        danger: true,
-      }))
-    )
-      return;
-    this.busyCode.set(true);
-    try {
-      await this.api.rotateCode();
-      await this.api.loadAgency();
-      this.toast.show({ th: 'สร้างรหัสกลุ่มใหม่แล้ว', en: 'New group code created' });
-    } catch {
-      this.toast.show({ th: 'สร้างรหัสไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', en: 'Could not create a new code — check your connection and try again' });
-    } finally {
-      this.busyCode.set(false);
     }
   }
 

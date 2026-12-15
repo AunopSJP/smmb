@@ -42,6 +42,8 @@
               "node_modules/@fontsource/jetbrains-mono/400.css",
               "node_modules/@fontsource/jetbrains-mono/500.css",
               "src/styles.css",
+              "src/officer-ui.css",
+              "src/head-ui.css",
               "src/tailwind.css"
             ],
             "allowedCommonJsDependencies": [

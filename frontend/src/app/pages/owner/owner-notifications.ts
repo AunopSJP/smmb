@@ -12,7 +12,7 @@ import { PushStatus } from '../../shared/push-status';
   imports: [PageHeader, NotificationList, PushStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' })" [back]="url('H03')" />
+    <app-page-header [title]="i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' })" [back]="url('H03')" />
     <div class="stack">
       @if (easy()) {
         <p class="muted small easy-only">{{ i18n.t({ th: 'รายการล่าสุด · แตะเพื่อดูรายละเอียด', en: 'Latest items · tap to open' }) }}</p>

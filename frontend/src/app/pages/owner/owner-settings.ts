@@ -35,6 +35,14 @@ import { fmtDate } from '../../core/time';
       [bell]="url('H14')"
     />
     <div class="stack flex-1 min-w-0">
+      <!-- การ์ดโปรไฟล์ตามต้นแบบ H13 -->
+      <section class="card profile-card">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="profile-text">
+          <strong>{{ me()?.display_name || me()?.name || '—' }}</strong>
+          <span class="sub">{{ me()?.phone || '' }}</span>
+        </span>
+      </section>
       @if (failed()) {
         <app-load-error (retry)="retry()" />
       }
@@ -63,132 +71,33 @@ import { fmtDate } from '../../core/time';
         <app-box-picker [boxes]="boxes()" [value]="box()?.id ?? null" (pick)="switchBox($event)" />
       }
 
-      <!-- 2) ตู้ของฉัน -->
+      <!-- 2) ตู้ของฉัน: แถวแบบ iOS ตามต้นแบบ H13 · ฟอร์มยาวเปิดในหน้าจอย่อย -->
       @if (box(); as b) {
-        <!-- 2) ตู้และบ้าน (พับเก็บ แตะเพื่อดู/แก้) -->
-        <h2 class="m-[12px_4px_0]! text-sm! font-strong! tracking-[0.02em] text-text-muted!">{{ i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</h2>
-        <div class="folds flex flex-col rounded-[var(--radius)] bg-surface [box-shadow:var(--shadow)] overflow-hidden">
-          <details class="group not-first:border-t not-first:border-line easy-hide">
-            <summary class="flex items-center gap-3 px-4 py-3.5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <span class="icon-bubble"><app-icon name="box" [size]="20" /></span>
-              <span class="flex-1 min-w-0">
-                <strong>{{ b.name || i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}</strong>
-                <span class="muted small block">{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</span>
-              </span>
-              <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
-            </summary>
-            <div class="fold-body p-[4px_16px_16px] stack">
-              <dl class="kv">
-                <dt>{{ i18n.t({ th: 'ชื่อตู้', en: 'Name' }) }}</dt>
-                <dd>
-                  @if (renaming()) {
-                    <input class="w-full! min-h-11! py-1.5! px-2.5! rounded-control! border-[1.5px]! border-line! bg-surface! [font:inherit]! text-text" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
-                    <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
-                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
-                    </span>
-                  } @else {
-                    {{ b.name }} <button type="button" class="link inline-flex! items-center! min-h-11! border-0! bg-transparent! p-1.5! -m-1.5! [font:inherit]! text-brand-text! cursor-pointer" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
-                  }
-                </dd>
-                <dt>{{ i18n.t({ th: 'หมู่บ้าน / ย่าน', en: 'Village / area' }) }}</dt>
-                <dd>
-                  @if (editingArea()) {
-                    <input class="w-full! min-h-11! py-1.5! px-2.5! rounded-control! border-[1.5px]! border-line! bg-surface! [font:inherit]! text-text" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
-                    <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
-                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                      <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
-                    </span>
-                  } @else {
-                    {{ b.area || '—' }} <button type="button" class="link inline-flex! items-center! min-h-11! border-0! bg-transparent! p-1.5! -m-1.5! [font:inherit]! text-brand-text! cursor-pointer" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
-                  }
-                </dd>
-                <dt>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</dt>
-                <dd>{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</dd>
-                <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
-                <dd>{{ windows(b) }}</dd>
-                <dt class="easy-hide">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</dt>
-                <dd class="easy-hide">
-                  @if (plan(); as p) {
-                    {{ p.name || '—' }}
-                    <span class="muted small block [display:block]" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
-                    <a class="btn secondary small mt-1" routerLink="/home/settings/plan">{{ i18n.t({ th: 'เปลี่ยนแพ็กเกจ', en: 'Change plan' }) }}</a>
-                  } @else {
-                    —
-                  }
-                </dd>
-              </dl>
-              <a class="btn secondary" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'ผูกตู้เพิ่ม', en: 'Link another mailbox' }) }}</a>
-            </div>
-          </details>
-
-          <details class="group not-first:border-t not-first:border-line" [open]="showAddr()" (toggle)="showAddr.set($any($event.target).open)">
-            <summary class="flex items-center gap-3 px-4 py-3.5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <span class="icon-bubble"><app-icon name="pin" [size]="20" /></span>
-              <span class="flex-1 min-w-0">
-                <strong>{{ i18n.t({ th: 'ที่อยู่บ้าน', en: 'Home address' }) }}</strong>
-                <span class="muted small block">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
-              </span>
-              <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
-            </summary>
-            <div class="fold-body p-[4px_16px_16px] stack">
-              @if (editingAddr()) {
-                @if (copySources().length) {
-                  <label class="field">
-                    <span>{{ i18n.t({ th: 'ใช้ที่อยู่เดียวกับตู้อื่น', en: 'Use the same address as another mailbox' }) }}</span>
-                    <select (change)="copyAddrFrom($any($event.target).value)">
-                      <option value="">{{ i18n.t({ th: '— เลือกตู้ที่จะคัดลอก —', en: '— Pick a mailbox to copy from —' }) }}</option>
-                      @for (o of copySources(); track o.id) {
-                        <option [value]="o.id">{{ o.house_no }} · {{ o.name || o.id }}</option>
-                      }
-                    </select>
-                    <small>{{ i18n.t({ th: 'คัดลอกที่อยู่และหมุดบ้านมาให้ ตรวจแล้วกดบันทึก', en: 'Copies the address and house pin — review, then save' }) }}</small>
-                  </label>
-                }
-                @if (copiedFrom(); as c) {
-                  <p class="copied m-0! font-strong! flex items-center gap-[6px] text-ok small" role="status">
-                    <app-icon name="check" [size]="16" />
-                    {{ i18n.t({ th: 'คัดลอกจากบ้านเลขที่ ', en: 'Copied from house ' }) }}{{ c }}
-                  </p>
-                }
-                <label class="field"><span>{{ i18n.t({ th: 'ที่อยู่ (ซอย / ถนน / หมู่)', en: 'Address (soi / road / moo)' }) }}</span>
-                  <input maxlength="200" [value]="addr().line" (input)="setAddr('line', $any($event.target).value)" /></label>
-                <app-place-picker [province]="addr().province" [district]="addr().district" [subdistrict]="addr().subdistrict" (changed)="setPlace($event)" />
-                <app-map-pin [editable]="true" [(value)]="pin" />
-                <div class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
-                  <button type="button" class="btn secondary" (click)="editingAddr.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                  <button type="button" class="btn" [disabled]="savingAddr()" (click)="saveAddr()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
-                </div>
-              } @else {
-                @if (b.location) {
-                  <app-map-pin [value]="b.location" [height]="180" />
-                } @else {
-                  <p class="muted small">{{ i18n.t({ th: 'ยังไม่ได้ปักหมุด — ปักไว้ช่วยให้เจ้าหน้าที่มาถึงเร็วขึ้นตอน SOS', en: 'No pin yet — a pin helps officers reach you faster during an SOS' }) }}</p>
-                }
-                @if (suggestSource(); as s) {
-                  <p class="muted small">
-                    {{ i18n.t({ th: 'มีที่อยู่ของบ้านเลขที่ ', en: 'House ' }) }}{{ s.house_no || s.name }}{{ i18n.t({ th: ' อยู่แล้ว — กดแก้ไข ระบบจะเติมที่อยู่และหมุดเดียวกันให้', en: ' already has an address — tap edit to fill in the same address and pin' }) }}
-                  </p>
-                }
-                <button type="button" class="btn secondary" (click)="startAddr()">{{ i18n.t({ th: 'แก้ไขที่อยู่และหมุด', en: 'Edit address and pin' }) }}</button>
-              }
-            </div>
-          </details>
-
-          <details class="group not-first:border-t not-first:border-line" [open]="showExtras()" (toggle)="showExtras.set($any($event.target).open)">
-            <summary class="flex items-center gap-3 px-4 py-3.5 min-h-14 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <span class="icon-bubble"><app-icon name="user" [size]="20" /></span>
-              <span class="flex-1 min-w-0">
-                <strong>{{ i18n.t({ th: 'ข้อมูลผู้อยู่อาศัย', en: 'Resident details' }) }}</strong>
-                <span class="muted small block">{{ extrasSummary() }}</span>
-              </span>
-              <app-icon name="chevronRight" [size]="18" class="chev transition-transform duration-150 group-open:rotate-90" />
-            </summary>
-            <div class="fold-body p-[4px_16px_16px] stack">
-              <app-profile-extras kind="owner" [(value)]="extras" [tried]="triedExtras()" />
-              <button type="button" class="btn" [disabled]="savingExtras()" (click)="saveExtras()">{{ i18n.t({ th: 'บันทึกข้อมูล', en: 'Save details' }) }}</button>
-            </div>
-          </details>
+        <div class="ios-group sub-pages">
+          <button type="button" class="rowbtn" (click)="openSheet('box')">
+            <span class="ico" aria-hidden="true"><app-icon name="box" [size]="18" /></span>
+            <span class="grow">
+              {{ i18n.t({ th: 'ตู้ ', en: 'Mailbox ' }) }}{{ b.house_no }}
+              <span class="sub">{{ b.name || i18n.t({ th: 'ตู้ของฉัน', en: 'My mailbox' }) }}@if (b.coverage.agency_names.length) { · {{ b.coverage.agency_names.length }} {{ i18n.t({ th: 'หน่วยงาน', en: 'agencies' }) }} }</span>
+            </span>
+            <app-icon class="chev" name="chevronRight" [size]="18" />
+          </button>
+          <button type="button" class="rowbtn" (click)="openSheet('address')">
+            <span class="ico" aria-hidden="true"><app-icon name="pin" [size]="18" /></span>
+            <span class="grow">
+              {{ i18n.t({ th: 'ข้อมูลบ้านและหมุด', en: 'Home address and pin' }) }}
+              <span class="sub">{{ addressText(b) || i18n.t({ th: 'ยังไม่ได้กรอกที่อยู่', en: 'No address yet' }) }}</span>
+            </span>
+            <app-icon class="chev" name="chevronRight" [size]="18" />
+          </button>
+          <button type="button" class="rowbtn" (click)="openSheet('extras')">
+            <span class="ico" aria-hidden="true"><app-icon name="user" [size]="18" /></span>
+            <span class="grow">
+              {{ i18n.t({ th: 'ข้อมูลผู้อยู่อาศัย', en: 'Resident details' }) }}
+              <span class="sub">{{ extrasSummary() }}</span>
+            </span>
+            <app-icon class="chev" name="chevronRight" [size]="18" />
+          </button>
         </div>
       }
 
@@ -202,7 +111,7 @@ import { fmtDate } from '../../core/time';
       }
 
       <!-- คนที่ดูแลบ้าน: ถอนความยินยอมได้เอง (ทุกโหมด) -->
-      <h2 class="m-[12px_4px_0]! text-sm! font-strong! tracking-[0.02em] text-text-muted!">{{ i18n.t({ th: 'หน่วยงานที่ดูแลบ้าน', en: 'Agencies covering your home' }) }}</h2>
+      <div class="m-section">{{ i18n.t({ th: 'หน่วยงานที่ดูแล', en: 'Agencies covering your home' }) }}</div>
       @if (box(); as b) {
         @if (!agencies().length) {
           <p class="muted small">{{ i18n.t({ th: 'ยังไม่มีหน่วยงานดูแลบ้านนี้', en: 'No agency covers this house yet' }) }}</p>
@@ -236,9 +145,17 @@ import { fmtDate } from '../../core/time';
         }
       </nav>
 
-      <!-- แอป -->
-      <h2 class="m-[12px_4px_0]! text-sm! font-strong! tracking-[0.02em] text-text-muted!">{{ i18n.t({ th: 'แอป', en: 'App' }) }}</h2>
+      <!-- แอป (ส่วนบัญชีมีหัวข้อของตัวเองใน app-account-actions) -->
+      <div class="m-section">{{ i18n.t({ th: 'แอป', en: 'App' }) }}</div>
       <nav class="menu">
+        <a class="menu-row" routerLink="/home/settings/plan">
+          <app-icon class="mi" name="layers" [size]="20" />
+          <span class="flex-1 min-w-0">
+            <strong>{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</strong>
+          </span>
+          <span class="val">{{ plan()?.name || '—' }}</span>
+          <app-icon class="chev" name="chevronRight" [size]="18" />
+        </a>
         <a class="menu-row" [class.priority]="!pushOn()" routerLink="/settings/notifications">
           <app-icon class="mi" name="bell" [size]="20" />
           <span class="flex-1 min-w-0">
@@ -256,7 +173,6 @@ import { fmtDate } from '../../core/time';
         <app-my-data-link />
       </nav>
 
-      <!-- บัญชี -->
       <app-account-actions current="owner" from="H13" />
 
       <!-- C2: การกระทำที่ย้อนกลับไม่ได้อยู่ท้ายหน้า แยกกลุ่มชัดเจน + ยังมีขั้นยืนยัน -->
@@ -277,6 +193,116 @@ import { fmtDate } from '../../core/time';
         </button>
       </div>
     </div>
+
+    <!-- หน้าจอย่อยสำหรับฟอร์มยาว (ข้อมูลตู้ / ที่อยู่และหมุด / ผู้อยู่อาศัย) -->
+    @if (sheet(); as sh) {
+      <div class="sheet-page" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <header class="sheet-top">
+          <button type="button" class="sheet-back" (click)="closeSheet()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+            <app-icon name="chevronLeft" [size]="22" />
+          </button>
+          <h2 id="sheet-title">
+            @switch (sh) {
+              @case ('box') { {{ i18n.t({ th: 'ข้อมูลตู้', en: 'Mailbox details' }) }} }
+              @case ('address') { {{ i18n.t({ th: 'ข้อมูลบ้านและหมุด', en: 'Home address and pin' }) }} }
+              @case ('extras') { {{ i18n.t({ th: 'ข้อมูลผู้อยู่อาศัย', en: 'Resident details' }) }} }
+            }
+          </h2>
+        </header>
+        <div class="sheet-body stack">
+          @if (box(); as b) {
+            @switch (sh) {
+              @case ('box') {
+                <dl class="kv">
+                  <dt>{{ i18n.t({ th: 'ชื่อตู้', en: 'Name' }) }}</dt>
+                  <dd>
+                    @if (renaming()) {
+                      <input class="w-full! min-h-11! py-1.5! px-2.5! rounded-control! border-[1.5px]! border-line! bg-surface! [font:inherit]! text-text" maxlength="50" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+                      <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
+                        <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer" (click)="renaming.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                        <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer" [disabled]="!draft().trim()" (click)="rename()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                      </span>
+                    } @else {
+                      {{ b.name }} <button type="button" class="link inline-flex! items-center! min-h-11! border-0! bg-transparent! p-1.5! -m-1.5! [font:inherit]! text-brand-text! cursor-pointer" (click)="startRename()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                    }
+                  </dd>
+                  <dt>{{ i18n.t({ th: 'หมู่บ้าน / ย่าน', en: 'Village / area' }) }}</dt>
+                  <dd>
+                    @if (editingArea()) {
+                      <input class="w-full! min-h-11! py-1.5! px-2.5! rounded-control! border-[1.5px]! border-line! bg-surface! [font:inherit]! text-text" maxlength="100" [value]="areaDraft()" (input)="areaDraft.set($any($event.target).value)" />
+                      <span class="rename-actions flex gap-[12px] [margin-block-start:4px]">
+                        <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer" (click)="editingArea.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                        <button type="button" class="flex-none min-h-11 py-0 px-4 border border-line rounded-control bg-surface text-text [font-family:inherit] [line-height:inherit] text-sm font-strong cursor-pointer" (click)="saveArea()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                      </span>
+                    } @else {
+                      {{ b.area || '—' }} <button type="button" class="link inline-flex! items-center! min-h-11! border-0! bg-transparent! p-1.5! -m-1.5! [font:inherit]! text-brand-text! cursor-pointer" (click)="startArea()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                    }
+                  </dd>
+                  <dt>{{ i18n.t({ th: 'ผู้ดูแล', en: 'Covered by' }) }}</dt>
+                  <dd>{{ b.coverage.agency_names.join(', ') || i18n.t({ th: 'ยังไม่มีเจ้าหน้าที่ดูแล', en: 'No agency yet' }) }}</dd>
+                  <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
+                  <dd>{{ windows(b) }}</dd>
+                  <dt class="easy-hide">{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plan' }) }}</dt>
+                  <dd class="easy-hide">
+                    @if (plan(); as p) {
+                      {{ p.name || '—' }}
+                      <span class="muted small block [display:block]" [class.warn-text]="p.status === 'expiring' || p.status === 'expired'">{{ planNote(p) }}</span>
+                    } @else { — }
+                  </dd>
+                </dl>
+                <a class="btn secondary" [routerLink]="url('A07')" [queryParams]="{ from: 'H13' }"><app-icon name="plus" [size]="18" />{{ i18n.t({ th: 'ผูกตู้เพิ่ม', en: 'Link another mailbox' }) }}</a>
+              }
+              @case ('address') {
+                @if (editingAddr()) {
+                  @if (copySources().length) {
+                    <label class="field">
+                      <span>{{ i18n.t({ th: 'ใช้ที่อยู่เดียวกับตู้อื่น', en: 'Use the same address as another mailbox' }) }}</span>
+                      <select (change)="copyAddrFrom($any($event.target).value)">
+                        <option value="">{{ i18n.t({ th: '— เลือกตู้ที่จะคัดลอก —', en: '— Pick a mailbox to copy from —' }) }}</option>
+                        @for (o of copySources(); track o.id) {
+                          <option [value]="o.id">{{ o.house_no }} · {{ o.name || o.id }}</option>
+                        }
+                      </select>
+                      <small>{{ i18n.t({ th: 'คัดลอกที่อยู่และหมุดบ้านมาให้ ตรวจแล้วกดบันทึก', en: 'Copies the address and house pin — review, then save' }) }}</small>
+                    </label>
+                  }
+                  @if (copiedFrom(); as c) {
+                    <p class="copied m-0! font-strong! flex items-center gap-[6px] text-ok small" role="status">
+                      <app-icon name="check" [size]="16" />
+                      {{ i18n.t({ th: 'คัดลอกจากบ้านเลขที่ ', en: 'Copied from house ' }) }}{{ c }}
+                    </p>
+                  }
+                  <label class="field"><span>{{ i18n.t({ th: 'ที่อยู่ (ซอย / ถนน / หมู่)', en: 'Address (soi / road / moo)' }) }}</span>
+                    <input maxlength="200" [value]="addr().line" (input)="setAddr('line', $any($event.target).value)" /></label>
+                  <app-place-picker [province]="addr().province" [district]="addr().district" [subdistrict]="addr().subdistrict" (changed)="setPlace($event)" />
+                  <app-map-pin [editable]="true" [(value)]="pin" />
+                  <div class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
+                    <button type="button" class="btn secondary" (click)="editingAddr.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                    <button type="button" class="btn" [disabled]="savingAddr()" (click)="saveAddr()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+                  </div>
+                } @else {
+                  @if (b.location) {
+                    <app-map-pin [value]="b.location" [height]="180" />
+                  } @else {
+                    <p class="muted small">{{ i18n.t({ th: 'ยังไม่ได้ปักหมุด — ปักไว้ช่วยให้เจ้าหน้าที่มาถึงเร็วขึ้นตอน SOS', en: 'No pin yet — a pin helps officers reach you faster during an SOS' }) }}</p>
+                  }
+                  @if (suggestSource(); as s) {
+                    <p class="muted small">
+                      {{ i18n.t({ th: 'มีที่อยู่ของบ้านเลขที่ ', en: 'House ' }) }}{{ s.house_no || s.name }}{{ i18n.t({ th: ' อยู่แล้ว — กดแก้ไข ระบบจะเติมที่อยู่และหมุดเดียวกันให้', en: ' already has an address — tap edit to fill in the same address and pin' }) }}
+                    </p>
+                  }
+                  <button type="button" class="btn secondary" (click)="startAddr()">{{ i18n.t({ th: 'แก้ไขที่อยู่และหมุด', en: 'Edit address and pin' }) }}</button>
+                }
+              }
+              @case ('extras') {
+                <app-profile-extras kind="owner" [(value)]="extras" [tried]="triedExtras()" />
+                <button type="button" class="btn" [disabled]="savingExtras()" (click)="saveExtras()">{{ i18n.t({ th: 'บันทึกข้อมูล', en: 'Save details' }) }}</button>
+              }
+            }
+          }
+        </div>
+      </div>
+    }
 
     <!-- แถวเมนูเดียวใช้ทุกกลุ่ม ทั้งโหมดง่ายและปกติ -->
     <ng-template #row let-m>
@@ -302,11 +328,143 @@ import { fmtDate } from '../../core/time';
       }
     </ng-template>
   `,
+  styles: `
+    .profile-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+    }
+    .profile-card .avatar {
+      inline-size: 52px;
+      block-size: 52px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: var(--ui-b300);
+      color: var(--text);
+      font-size: var(--fs-lg);
+      font-weight: 600;
+    }
+    .profile-card .profile-text {
+      display: grid;
+      gap: 2px;
+      min-inline-size: 0;
+    }
+    .profile-card strong {
+      font-size: var(--fs-lg);
+      font-weight: 600;
+    }
+    .profile-card .sub {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .sub-pages .rowbtn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      inline-size: 100%;
+      min-block-size: 56px;
+      padding: 10px 16px;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: var(--fs-base);
+      text-align: start;
+      cursor: pointer;
+    }
+    .sub-pages .rowbtn + .rowbtn {
+      border-block-start: 1px solid var(--ui-edge-soft, var(--line));
+    }
+    .sub-pages .rowbtn:active {
+      background: var(--ui-b300);
+    }
+    .sub-pages .rowbtn .grow {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .sub-pages .rowbtn .sub {
+      display: block;
+      margin-block-start: 1px;
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .sub-pages .rowbtn .ico {
+      inline-size: 30px;
+      block-size: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: var(--ui-b300);
+      color: var(--ui-subtle, var(--text-muted));
+    }
+    .sub-pages .rowbtn .chev {
+      color: var(--ui-placeholder, var(--text-muted));
+      flex: none;
+    }
+    /* หน้าจอย่อยของฟอร์มยาว — เต็มจอแบบ subpage */
+    .sheet-page {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      overflow-y: auto;
+      background: var(--bg);
+      padding: calc(12px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+    }
+    .sheet-top {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-block: 6px 12px;
+      background: var(--bg);
+      max-inline-size: 640px;
+      margin-inline: auto;
+    }
+    .sheet-top h2 {
+      margin: 0;
+      font-size: var(--fs-md);
+      font-weight: 600;
+    }
+    .sheet-back {
+      inline-size: 44px;
+      block-size: 44px;
+      border: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+    .sheet-body {
+      max-inline-size: 640px;
+      margin-inline: auto;
+      padding-block-end: 24px;
+    }
+    .val {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+  `,
 })
 export class OwnerSettings {
   protected readonly i18n = inject(I18n);
   protected readonly url = screenUrl;
   protected readonly display = inject(DisplaySettings);
+  protected readonly me = inject(Session).me;
+  protected initials(): string {
+    const name = (this.me()?.display_name || this.me()?.name || '').trim();
+    return name.slice(0, 2) || '—';
+  }
   /** สรุปค่าการแสดงผลปัจจุบัน (โหมด · ขนาดตัวอักษร) อ่านจาก DisplaySettings จริง */
   protected readonly displaySummary = computed<Tr>(() => {
     const mode: Record<UiMode, Tr> = { easy: { th: 'ง่าย', en: 'easy' }, default: { th: 'ปกติ', en: 'default' } };
@@ -346,8 +504,17 @@ export class OwnerSettings {
   private readonly http = inject(HttpClient);
   protected readonly extras = signal(extrasFromProfile(inject(Session).me()?.profile));
   protected readonly savingExtras = signal(false);
-  protected readonly showExtras = signal(false);
-  protected readonly showAddr = signal(false);
+  /** หน้าจอย่อยที่เปิดอยู่ (ฟอร์มยาวถูกย้ายไปหน้าจอย่อยตามต้นแบบ H13) */
+  protected readonly sheet = signal<'box' | 'address' | 'extras' | null>(null);
+  protected openSheet(kind: 'box' | 'address' | 'extras'): void {
+    this.sheet.set(kind);
+  }
+  protected closeSheet(): void {
+    this.sheet.set(null);
+    this.renaming.set(false);
+    this.editingArea.set(false);
+    this.editingAddr.set(false);
+  }
   /** คัดลอกที่อยู่จากตู้ใบอื่นแล้ว — บอกว่ามาจากบ้านไหน */
   protected readonly copiedFrom = signal<string | null>(null);
   /** ตู้ใบอื่นที่มีที่อยู่/หมุดแล้ว (ใช้เป็นต้นแบบคัดลอก) */
@@ -424,7 +591,7 @@ export class OwnerSettings {
   protected async switchBox(id: string): Promise<void> {
     this.copiedFrom.set(null);
     this.editingAddr.set(false);
-    this.showAddr.set(false);
+    this.sheet.set(null);
     this.renaming.set(false);
     this.editingArea.set(false);
     await this.open(id);
@@ -543,7 +710,7 @@ export class OwnerSettings {
       await firstValueFrom(this.http.patch('/api/v1/me', { profile: extrasPayload(this.extras(), 'owner') }));
       await this.session.refresh();
       this.toast.show({ th: 'บันทึกข้อมูลแล้ว', en: 'Saved' });
-      this.showExtras.set(false);
+      this.sheet.set(null);
     } catch {
       this.toast.show({ th: 'บันทึกไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', en: 'Couldn’t save — check your connection and try again' });
     } finally {
@@ -685,8 +852,8 @@ export class OwnerSettings {
    * sub แสดงเฉพาะเมื่อชื่อเมนูยังไม่บอกสิ่งที่ได้ (เช่นค่าปัจจุบันของการแสดงผล)
    */
   protected readonly menu = computed<{ code: string; group: 'box' | 'care' | 'app'; icon: IconName; title: Tr; sub?: Tr; needsBox?: boolean; easyHide?: boolean }[]>(() => [
-    { code: 'H13-b', group: 'box', icon: 'wifi', title: { th: 'เปลี่ยน Wi-Fi บ้าน', en: 'Change home Wi-Fi' }, needsBox: true },
-    { code: 'H13-c', group: 'care', icon: 'wrench', title: { th: 'ขอให้ช่างมาดู', en: 'Ask a technician' }, needsBox: true },
+    { code: 'H13-b', group: 'box', icon: 'wifi', title: { th: 'เปลี่ยน Wi-Fi', en: 'Change Wi-Fi' }, needsBox: true },
+    { code: 'H13-c', group: 'box', icon: 'wrench', title: { th: 'แจ้งช่าง', en: 'Request a technician' }, needsBox: true },
     { code: 'H16', group: 'care', icon: 'pin', title: { th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' }, easyHide: true },
     { code: 'H13-d', group: 'app', icon: 'monitor', title: { th: 'แบบการใช้งาน', en: 'Display mode' }, sub: this.displaySummary() },
     { code: 'H14', group: 'app', icon: 'list', title: { th: 'แจ้งเตือนย้อนหลัง', en: 'Notification history' }, easyHide: true },

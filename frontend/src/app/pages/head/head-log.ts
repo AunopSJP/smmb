@@ -75,7 +75,7 @@ const RESULT_TEXT: Record<string, Tr> = {
   template: `
     <app-page-header
       [caption]="api.agency()?.name ?? i18n.t({ th: 'หัวหน้าหน่วยงาน', en: 'Agency head' })"
-      [title]="i18n.t({ th: 'ประวัติการสแกน', en: 'Scan log' })"
+      [title]="i18n.t({ th: 'Log การตรวจ', en: 'Inspection log' })"
       [bell]="url('L09')"
     />
     <div class="stack">
@@ -89,8 +89,8 @@ const RESULT_TEXT: Record<string, Tr> = {
         <button type="button" [attr.aria-pressed]="showFilters()" (click)="showFilters.set(!showFilters())">{{ i18n.t({ th: 'ตัวกรองเพิ่มเติม', en: 'More filters' }) }}</button>
       </div>
       @if (showFilters()) {
-      <section class="flex flex-col gap-2.5 px-4 py-3 border border-line rounded-card bg-surface easy-hide" [attr.aria-label]="i18n.t({ th: 'ตัวกรองเพิ่มเติม', en: 'More filters' })">
-        <form class="flex flex-col gap-3 mt-3" (submit)="$event.preventDefault(); apply()">
+      <section class="card flex flex-col gap-2.5 easy-hide" [attr.aria-label]="i18n.t({ th: 'ตัวกรองเพิ่มเติม', en: 'More filters' })">
+        <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); apply()">
           <label class="field">
             <span>{{ i18n.t({ th: 'โซน', en: 'Zone' }) }}</span>
             <select [value]="fZone()" (change)="fZone.set($any($event.target).value)">
@@ -137,31 +137,39 @@ const RESULT_TEXT: Record<string, Tr> = {
         </form>
       </section>
       }
-      <ul class="list list-none m-0! p-0! min-[1280px]:grid! min-[1280px]:grid-cols-[repeat(2,minmax(0,1fr))]! min-[1280px]:gap-x-4 min-[1280px]:[&>.row.muted]:col-span-full">
+      <div class="log-list">
         @for (g of dayGroups(); track g.key) {
           @if (g.label) {
-            <li class="px-4 py-2.5 border-t border-line bg-icon-bg text-text-muted text-sm font-strong list-none min-[1280px]:col-span-full">{{ g.label }}</li>
+            <h2 class="m-section">{{ g.label }}</h2>
           }
-        @for (l of g.items; track l.id) {
-          @let ok = isOk(l);
-          <li class="row">
-            <span class="icon-bubble" [class.danger]="!ok"><app-icon [name]="icon(l)" [size]="20" /></span>
-            <span class="flex-1 min-w-0">
-              <strong>{{ l.house_no ?? l.box_id ?? '—' }} · {{ time(l.at) }}</strong>
-              <span class="muted small block easy-hide">{{ sub(l) }}</span>
-              <span class="muted small block easy-only">{{ l.officer?.display_name ?? '—' }}</span>
-            </span>
-            @if (chipTone(l)) {
-              <span class="chip" [class.ok]="chipTone(l) === 'ok'" [class.warn]="chipTone(l) === 'warn'" [class.danger]="chipTone(l) === 'danger'">{{ i18n.t(resultText(l)) }}</span>
+          <div class="ios-group">
+            @for (l of g.items; track l.id) {
+              @let ok = isOk(l);
+              @let tone = chipTone(l);
+              <div class="row log-row" [attr.data-testid]="'log-row'">
+                <span class="status-ico" [class.done]="ok" [class.miss]="!ok && tone === 'danger'" [class.warn]="tone === 'warn'" aria-hidden="true">
+                  <app-icon [name]="ok ? 'check' : 'close'" [size]="13" />
+                </span>
+                <span class="grow">
+                  <strong>{{ l.house_no ?? l.box_id ?? '—' }} · {{ l.officer?.display_name ?? '—' }}</strong>
+                  <span class="sub">
+                    {{ i18n.t(resultText(l)) }}
+                    @if (!display.easyMode()) { · {{ logDetail(l) }} }
+                  </span>
+                </span>
+                <span class="val num">{{ time(l.at) }}</span>
+              </div>
+            } @empty {
+              @if (!loadFailed() && !loading()) {
+                <div class="row muted">{{ i18n.t({ th: 'ไม่มีรายการ', en: 'Nothing here' }) }}</div>
+              }
             }
-          </li>
-        } @empty {
-          @if (!loadFailed()) {
-            <li class="row muted">{{ loading() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'ไม่มีรายการ', en: 'Nothing here' }) }}</li>
-          }
+          </div>
         }
-        }
-      </ul>
+      </div>
+      @if (loading()) {
+        <p class="m-foot">{{ i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
+      }
       @if (loadFailed()) {
         <p class="row danger-text" role="alert">
           <span class="flex-1 min-w-0">{{ i18n.t({ th: 'โหลดประวัติไม่สำเร็จ', en: 'Could not load the log' }) }}</span>
@@ -397,9 +405,17 @@ export class HeadLog implements OnInit {
   protected sub(l: LogRow): string {
     const t = (th: string, en: string) => this.i18n.t({ th, en });
     const who = l.officer?.display_name ?? '—';
-    const qr = l.qr_kind === 'badge' ? t('QR ประจำตัว (ตู้อ่าน)', 'Badge QR (box read)') : l.qr_slot === 2 ? t('QR สำรอง', 'Backup QR') : t('QR หน้าตู้', 'Front QR');
+    const qr = l.qr_kind === 'badge' ? t('QR ประจำตัว (ตู่อ่าน)', 'Badge QR (box read)') : l.qr_slot === 2 ? t('QR สำรอง', 'Backup QR') : t('QR หน้าตู้', 'Front QR');
     const how = l.method === 'scan' ? t('สแกน', 'scan') : t('พิมพ์รหัส', 'typed code');
     return `${who} · ${qr} · ${how}`;
+  }
+
+  /** รายละเอียดใต้ชื่อแถว: ชนิด QR + วิธีอ่าน (ไม่ซ้ำชื่อเจ้าหน้าที่ที่อยู่หัวแถวแล้ว) */
+  protected logDetail(l: LogRow): string {
+    const t = (th: string, en: string) => this.i18n.t({ th, en });
+    const qr = l.qr_kind === 'badge' ? t('QR ประจำตัว (ตู่อ่าน)', 'Badge QR (box read)') : l.qr_slot === 2 ? t('QR สำรอง', 'Backup QR') : t('QR หน้าตู้', 'Front QR');
+    const how = l.method === 'scan' ? t('สแกน', 'scan') : t('พิมพ์รหัส', 'typed code');
+    return `${qr} · ${how}`;
   }
 }
 
@@ -412,21 +428,21 @@ export class HeadLog implements OnInit {
   template: `
     <app-page-header
       [caption]="api.agency()?.name ?? i18n.t({ th: 'หัวหน้าหน่วยงาน', en: 'Agency head' })"
-      [title]="i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' })"
+      [title]="i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' })"
       [back]="url('L04')"
     />
     <div class="stack">
       <!-- A4: หน้าย่อยเดียวรวมประวัติ + ตั้งค่าชนิดที่รับ (เดิมมี 3 แถวกระดิ่งในหน้าตั้งค่า) -->
-      <nav class="menu">
-        <a class="menu-row" routerLink="/settings/notifications">
-          <app-icon class="mi" name="bell" [size]="20" />
-          <span class="flex-1 min-w-0">
+      <div class="ios-group">
+        <a class="row" routerLink="/settings/notifications">
+          <span class="ico"><app-icon name="bell" [size]="18" /></span>
+          <span class="grow">
             <strong>{{ i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' }) }}</strong>
             <span class="sub">{{ i18n.t({ th: 'ชนิดที่รับ · ส่งทดสอบ · วิธีแก้ถ้าไม่เด้ง', en: 'What to receive · send a test · fixes if nothing arrives' }) }}</span>
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>
-      </nav>
+      </div>
       <app-notification-list />
     </div>
   `,

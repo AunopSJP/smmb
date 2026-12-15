@@ -123,15 +123,18 @@ describe('Rider + SOS + owner home (e2e)', () => {
     it('scan → deliver → owner notified and sees it in history; a ticket works once', async () => {
       const { b, owner: o } = await boundBox('12/7');
       const scan = await http().get(`/api/v1/public/qr/${token(b)}`).expect(200);
-      expect(scan.body).toMatchObject({ house_no: '12/7', box_status: 'active', delivery_ticket: expect.stringMatching(/^SMMB-T1\./) });
+      expect(scan.body).toMatchObject({ house_no: '12/7', box_code: b.box_id, box_status: 'active', delivery_ticket: expect.stringMatching(/^SMMB-T1\./) });
       expect(JSON.stringify(scan.body)).not.toMatch(/สมศรี|phone|owner/);
 
-      await http().post('/api/v1/public/deliveries').send({ delivery_ticket: scan.body.delivery_ticket }).expect(201);
+      await http()
+        .post('/api/v1/public/deliveries')
+        .send({ delivery_ticket: scan.body.delivery_ticket, message: '  วางไว้ในตู้แล้วครับ  ' })
+        .expect(201);
       expect((await http().post('/api/v1/public/deliveries').send({ delivery_ticket: scan.body.delivery_ticket }).expect(410)).body.code).toBe('TICKET_EXPIRED');
       expect(await notified(o.id, 'delivered')).toHaveLength(1);
 
       const home = (await as(o.cookie).get(`/api/v1/boxes/${b.box_id}`).expect(200)).body;
-      expect(home.latest_events[0]).toMatchObject({ type: 'delivered', method: 'scan', qr_slot: 1 });
+      expect(home.latest_events[0]).toMatchObject({ type: 'delivered', method: 'scan', qr_slot: 1, message: 'วางไว้ในตู้แล้วครับ' });
       expect(home.coverage).toEqual({ has_officer: false, agency_names: [] });
       const other = await owner();
       await as(other.cookie).get(`/api/v1/boxes/${b.box_id}`).expect(404);
@@ -155,7 +158,13 @@ describe('Rider + SOS + owner home (e2e)', () => {
         await http().post('/api/v1/public/deliveries').send({ delivery_ticket: t }).expect(201);
       }
       const t = (await http().get(`/api/v1/public/qr/${token(b)}`).expect(200)).body.delivery_ticket;
-      expect((await http().post('/api/v1/public/deliveries').send({ delivery_ticket: t }).expect(429)).body.code).toBe('DELIVERY_LIMIT');
+      const limited = await http().post('/api/v1/public/deliveries').send({ delivery_ticket: t }).expect(429);
+      expect(limited.body.code).toBe('DELIVERY_LIMIT');
+      expect(typeof limited.body.retry_at).toBe('string');
+      expect(new Date(limited.body.retry_at as string).getTime()).toBeGreaterThan(Date.now());
+      // ข้อความถึงเจ้าของยาวเกินเพดานถูกปฏิเสธ
+      const tooLong = await http().post('/api/v1/public/deliveries').send({ delivery_ticket: t, message: 'x'.repeat(201) }).expect(400);
+      expect(tooLong.status).toBe(400);
     });
 
     it('a mailbox with no owner is shown as not in service', async () => {

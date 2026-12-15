@@ -135,6 +135,7 @@ export class AccountActions {
 
 @Component({
   selector: 'app-auth-change-password',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, PasswordField, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -143,25 +144,31 @@ export class AccountActions {
     } @else {
       <app-page-header [caption]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' })" [back]="backUrl()" />
     }
-    <form class="stack" (submit)="$event.preventDefault(); submit()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); submit()">
       @if (forced()) {
-        <p class="info-box">
-          <strong>{{ i18n.t({ th: 'หัวหน้าหรือผู้ดูแลระบบรีเซ็ตรหัสให้คุณ', en: 'Your head or the admin reset your password' }) }}</strong><br />
-          <span class="muted small easy-hide">{{ i18n.t({ th: 'ใส่รหัสชั่วคราวที่ได้รับ แล้วตั้งรหัสใหม่ที่จำได้ — ยังใช้หน้าอื่นไม่ได้จนกว่าจะเปลี่ยน', en: 'Enter the temporary password you were given, then choose one you will remember — nothing else works until you do' }) }}</span>
+        <p class="notice warn">
+          <app-icon name="alert" [size]="18" />
+          <span>
+            <strong>{{ i18n.t({ th: 'หัวหน้าหรือผู้ดูแลระบบรีเซ็ตรหัสให้คุณ', en: 'Your head or the admin reset your password' }) }}</strong><br />
+            <span class="muted small easy-hide">{{ i18n.t({ th: 'ใส่รหัสชั่วคราวที่ได้รับ แล้วตั้งรหัสใหม่ที่จำได้ — ยังใช้หน้าอื่นไม่ได้จนกว่าจะเปลี่ยน', en: 'Enter the temporary password you were given, then choose one you will remember — nothing else works until you do' }) }}</span>
+          </span>
         </p>
       }
       
       @if (error(); as e) {
-        <p class="card bg-danger-bg! text-sos! shadow-none! font-strong!" role="alert">{{ i18n.t(e) }}</p>
+        <p class="notice bad" role="alert">
+          <app-icon name="alert" [size]="18" />
+          <span>{{ i18n.t(e) }}</span>
+        </p>
       }
-      <section class="card stack">
+      <section class="auth-form">
         <app-password-field
           [label]="forced() ? { th: 'รหัสชั่วคราว', en: 'Temporary password' } : { th: 'รหัสผ่านปัจจุบัน', en: 'Current password' }"
           [(value)]="current"
           [invalid]="tried() && !current()"
         />
       </section>
-      <section class="card stack">
+      <section class="auth-form">
         <app-password-field [label]="{ th: 'รหัสผ่านใหม่', en: 'New password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="next" [invalid]="tried() && !nextOk()" />
         <app-password-field [label]="{ th: 'ยืนยันรหัสผ่านใหม่', en: 'Repeat new password' }" [isNew]="true" [hint]="false" [showHint]="false" [(value)]="confirm" [invalid]="tried() && !match()" />
         <ul class="flex flex-col gap-2 m-0 p-0 list-none text-text-muted text-sm" aria-live="polite">
@@ -179,7 +186,7 @@ export class AccountActions {
         <p class="danger-text small" role="alert">{{ i18n.t({ th: 'ใช้รหัสเดิมไม่ได้ ตั้งรหัสใหม่', en: 'Choose a different password' }) }}</p>
       }
       <p class="muted small">{{ i18n.t({ th: 'เปลี่ยนแล้ว ทุกเครื่องจะออกจากระบบ ต้องเข้าสู่ระบบใหม่ด้วยรหัสใหม่', en: 'After changing, every device is signed out — sign in again with the new password' }) }}</p>
-      <div class="stack">
+      <div class="stack push-end">
         <button type="submit" class="btn" [disabled]="busy()">{{ i18n.t({ th: 'บันทึกรหัสใหม่', en: 'Save new password' }) }}</button>
         @if (forced()) {
           <button type="button" class="btn secondary" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
@@ -253,14 +260,18 @@ export class AuthChangePassword {
 
 @Component({
   selector: 'app-auth-add-owner',
-  imports: [PageHeader, StepProgress, TermsCheck, SignupAddressStep, SignupDetailsStep, SignupHouseReview],
+  host: { class: 'auth-flow' },
+  imports: [PageHeader, StepProgress, TermsCheck, Icon, SignupAddressStep, SignupDetailsStep, SignupHouseReview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ขั้น ' + step() + ' จาก 3 · ', en: 'Step ' + step() + ' of 3 · ' }) + i18n.t(stepNames[step() - 1])" [title]="i18n.t({ th: 'เพิ่มบทบาทเจ้าของบ้าน', en: 'Add homeowner role' })" [back]="step() === 1 ? backUrl() : undefined" />
     <app-step-progress [count]="3" [current]="step()" [label]="{ th: 'ขั้นตอนการเพิ่มบทบาท', en: 'Add-role progress' }" />
     <form class="stack flex-1" (submit)="$event.preventDefault(); step() < 3 ? next() : submit()">
       @if (stepError(); as e) {
-        <p class="card bg-danger-bg! text-sos! shadow-none! font-strong!" role="alert" id="addrole-error">{{ i18n.t(e) }}</p>
+        <p class="notice bad" role="alert" id="addrole-error">
+          <app-icon name="alert" [size]="18" />
+          <span>{{ i18n.t(e) }}</span>
+        </p>
       }
       @if (step() === 1) {
         <p class="info-box muted small easy-hide">{{ i18n.t({ th: 'ใช้บัญชีนี้ต่อ ไม่ต้องสมัครใหม่ · ได้แพ็กฟรีอัตโนมัติ · ขั้นต่อไปสแกน QR เปิดใช้ตู้', en: 'Keep using this account — no new sign-up · you get the Free plan · next you scan the activation QR' }) }}</p>
@@ -387,13 +398,14 @@ export class AuthAddOwner {
 
 @Component({
   selector: 'app-auth-join-agency',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, TermsCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" [title]="i18n.t({ th: 'ขอเข้าหน่วยงาน', en: 'Join an agency' })" [back]="backUrl()" />
-    <form class="stack" (submit)="$event.preventDefault(); submit()">
+    <form class="stack flex-1" (submit)="$event.preventDefault(); submit()">
       <p class="small muted">{{ i18n.t({ th: 'ใช้บัญชีเดิม · หัวหน้าต้องอนุมัติก่อน · ระหว่างรอใช้งานแบบเดิมได้', en: 'Same account · your head must approve first · everything else still works while you wait' }) }}</p>
-      <section class="card stack">
+      <section class="auth-form">
         <label class="field" [class.invalid]="(joinTried() && !f().group_code.trim()) || errorCode() === 'GROUP_CODE_INVALID'">
           <span>{{ i18n.t({ th: 'รหัสกลุ่มจากหัวหน้า', en: 'Group code from your head' }) }}</span>
           <input class="[font-family:var(--font-mono,ui-monospace,monospace)]! tracking-[0.08em]! uppercase!" autocomplete="off" autocapitalize="characters" spellcheck="false" [placeholder]="i18n.t({ th: 'เช่น PX7K-2MQ9', en: 'e.g. PX7K-2MQ9' })" [value]="f().group_code" (input)="set('group_code', $any($event.target).value)" />
@@ -413,7 +425,7 @@ export class AuthAddOwner {
       @if (errorCode(); as e) {
         <p class="danger-text small" role="alert">{{ i18n.t(errors[e]) }}</p>
       }
-      <button type="submit" class="btn" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
+      <button type="submit" class="btn push-end" [disabled]="busy()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
     </form>
   `,
 })

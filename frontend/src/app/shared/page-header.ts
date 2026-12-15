@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DisplaySettings } from '../core/display-settings';
 import { I18n } from '../core/i18n';
@@ -32,6 +32,9 @@ import { Icon } from './icon';
         <p class="page-context min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word in-[.admin-layout]:text-meta in-[.admin-layout]:leading-5">{{ context() }}</p>
         <h1 class="page-title text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:text-md in-[.admin-layout]:font-semibold in-[.admin-layout]:leading-6 in-[.admin-layout]:lg:text-md in-[.admin-layout]:lg:tracking-normal">{{ title() }}</h1>
       </div>
+      @if (action()) {
+        <button type="button" class="page-action" [disabled]="actionDisabled()" (click)="actionClick.emit()">{{ action() }}</button>
+      }
       @if (bell()) {
         <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
         <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:hidden relative" [routerLink]="bell()">
@@ -85,6 +88,30 @@ import { Icon } from './icon';
     a.circle {
       min-inline-size: 44px;
       min-block-size: 44px;
+    }
+    /* ปุ่มกระทำด้านขวาบน (ต้นแบบ navbar action เช่น "บันทึก" / "เสร็จ") */
+    .page-action {
+      flex: none;
+      min-block-size: 44px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: var(--fs-base);
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .page-action:disabled {
+      color: var(--text-muted);
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    @media (hover: hover) {
+      .page-action:not(:disabled):hover {
+        background: var(--icon-bg);
+      }
     }
     @media (prefers-reduced-transparency: reduce) {
       .page-head.scrolled {
@@ -157,4 +184,8 @@ export class PageHeader {
   readonly bell = input<string>();
   /** URL ย้อนกลับ — ใส่สำหรับหน้าย่อย */
   readonly back = input<string>();
+  /** ป้ายปุ่มกระทำด้านขวาบน (เช่น "บันทึก" / "เสร็จ") — ไม่ใส่ = ไม่มีปุ่ม */
+  readonly action = input<string>();
+  readonly actionDisabled = input(false);
+  readonly actionClick = output<void>();
 }

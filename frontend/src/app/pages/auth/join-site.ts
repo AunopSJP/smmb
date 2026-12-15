@@ -9,21 +9,22 @@ import { PageHeader } from '../../shared/page-header';
 /** A17 · สมัครเจ้าของสถานที่ (สมัครเอง → รอแอดมินอนุมัติ) */
 @Component({
   selector: 'app-join-site',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [title]="i18n.t({ th: 'สมัครเจ้าของสถานที่', en: 'Sign up as a site owner' })" back="/auth/signin" />
-    <div class="stack">
+    <div class="stack flex-1">
       @if (session.me()?.roles?.includes('site_owner')) {
         <div class="card"><p>{{ i18n.t({ th: 'บัญชีนี้เป็นเจ้าของสถานที่อยู่แล้ว', en: 'This account is already a site owner' }) }}</p><a class="btn mt-2" routerLink="/site">{{ i18n.t({ th: 'ไปหน้าสถานที่', en: 'Go to sites' }) }}</a></div>
       } @else if (session.me()) {
         <p class="muted small">{{ i18n.t({ th: 'บัญชีนี้ยังไม่มีแพ็กเกจ — ส่งคำขอเพื่อให้แอดมินอนุมัติ', en: 'This account does not have the package yet — send a request for admin approval' }) }}</p>
         <label class="field"><span>{{ i18n.t({ th: 'ชื่อสถานที่ (ไม่บังคับ)', en: 'Site name (optional)' }) }}</span><input maxlength="80" [value]="siteName()" (input)="siteName.set($any($event.target).value)" /></label>
         <label class="row"><input type="checkbox" [checked]="accepted()" (change)="accepted.set($any($event.target).checked)" /> <span>{{ i18n.t({ th: 'ยอมรับข้อตกลงแพ็กเกจ', en: 'I accept the guard-tour terms' }) }}</span></label>
-        <button class="btn" [disabled]="!accepted() || busy()" (click)="requestRole()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
+        <button class="btn push-end" [disabled]="!accepted() || busy()" (click)="requestRole()">{{ i18n.t({ th: 'ส่งคำขอ', en: 'Send request' }) }}</button>
         @if (error(); as e) { <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p> }
       } @else {
-        <form class="stack" (submit)="$event.preventDefault(); submit()">
+        <form class="stack flex-1" (submit)="$event.preventDefault(); submit()">
           <label class="field"><span>{{ i18n.t({ th: 'ชื่อ - นามสกุล', en: 'Full name' }) }}</span><input maxlength="80" [value]="name()" (input)="name.set($any($event.target).value)" /></label>
           <label class="field"><span>{{ i18n.t({ th: 'เบอร์โทร', en: 'Phone' }) }}</span><input type="tel" inputmode="tel" maxlength="20" [value]="phone()" (input)="phone.set($any($event.target).value)" /></label>
           <label class="field"><span>{{ i18n.t({ th: 'รหัสผ่าน (อย่างน้อย 8 ตัว)', en: 'Password (at least 8 characters)' }) }}</span><input type="password" autocomplete="new-password" [value]="password()" (input)="password.set($any($event.target).value)" /></label>
@@ -35,10 +36,10 @@ import { PageHeader } from '../../shared/page-header';
             <a class="small easy-hide" [routerLink]="['/auth/terms']" [queryParams]="{ scope: 'tour' }">{{ i18n.t({ th: 'อ่านข้อตกลง', en: 'Read the terms' }) }}</a>
           }
           @if (error(); as e) { <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p> }
-          <button class="btn" type="submit" [disabled]="busy() || !accepted() || !name().trim() || !phone().trim() || password().length < 8">
+          <button class="btn push-end" type="submit" [disabled]="busy() || !accepted() || !name().trim() || !phone().trim() || password().length < 8">
             {{ busy() ? '…' : i18n.t({ th: 'สมัคร', en: 'Sign up' }) }}
           </button>
-          <a class="small" routerLink="/auth/signin">{{ i18n.t({ th: 'มีบัญชีแล้ว — เข้าสู่ระบบ', en: 'Already have an account — sign in' }) }}</a>
+          <a class="auth-inline-link small" routerLink="/auth/signin">{{ i18n.t({ th: 'มีบัญชีแล้ว — เข้าสู่ระบบ', en: 'Already have an account — sign in' }) }}</a>
         </form>
       }
     </div>

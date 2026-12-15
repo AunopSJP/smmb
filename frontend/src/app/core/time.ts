@@ -90,6 +90,16 @@ export function fmtWhenSec(input: string | Date, lang: Lang): string {
   return `${fmtDay(d, lang)} ${fmtTime(d, true)}`;
 }
 
+/**
+ * เวลาของวันตามเวลาไทย (YYYY-MM-DD + "HH:mm") → Date จริง
+ * ไทย = UTC+7 คงที่ทั้งปี จึงคำนวณตรงได้โดยไม่ต้องพึ่ง Intl ของเครื่อง
+ */
+export function bkkDateTime(day: string, hm: string): Date {
+  const [y, m, d] = day.split('-').map(Number);
+  const [hh, mm] = hm.split(':').map(Number);
+  return new Date(Date.UTC(y || 1970, (m || 1) - 1, d || 1, (hh || 0) - 7, mm || 0));
+}
+
 /** วันที่เต็ม + เวลา — ใช้ในตาราง log ที่ต้องอ้างอิงย้อนหลังข้ามปี */
 export function fmtDateTime(input: string | Date, lang: Lang): string {
   const d = valid(input);

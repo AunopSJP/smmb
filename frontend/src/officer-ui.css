@@ -1,0 +1,885 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   O1 · ชั้นหน้าจอเจ้าหน้าที่ (ตามต้นแบบ ui-direction-v1 · หมวดเจ้าหน้าที่)
+   ใช้โทเคน --ui-* / --fs-* กลาง · เฉพาะ [data-area='officer'] + fullscreen
+   ไม่แตะ Marlow (.admin-layout) และไม่ทับชิ้นส่วนเดิมของเจ้าของบ้าน
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── ปุ่ม/ชิป/แถวในพื้นที่เจ้าหน้าที่: ปุ่มหลักสีหมึกตามต้นแบบ (§3.3) ── */
+[data-area='officer'] .btn {
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+}
+[data-area='officer'] .btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-primary) 86%, #000);
+}
+[data-area='officer'] .btn.big {
+  min-block-size: 56px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+[data-area='officer'] .btn.secondary {
+  background: var(--ui-b100);
+  color: var(--text);
+  box-shadow: var(--ui-ring);
+}
+[data-area='officer'] .btn.ghost {
+  min-block-size: 36px;
+  min-inline-size: 0;
+  inline-size: auto;
+  padding-inline: 14px;
+  border-radius: 999px;
+  background: var(--ui-b100);
+  color: var(--text);
+  box-shadow: var(--ui-ring);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+[data-area='officer'] .btn.green {
+  background: #157347;
+  color: #fff;
+}
+[data-area='officer'] .btn.on-color {
+  background: #fff;
+  color: #9e2227;
+}
+[data-area='officer'] .btn.outline-light {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 70%);
+}
+[data-area='officer'] .btn.orange {
+  background: #a84f00;
+  color: #fff;
+}
+[data-area='officer'] .btn[disabled],
+[data-area='officer'] .btn.disabled {
+  background: var(--ui-b300);
+  color: var(--text-muted);
+  box-shadow: none;
+  pointer-events: none;
+  opacity: 0.6;
+}
+[data-area='officer'] .btn.link {
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+  min-block-size: 44px;
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+[data-area='officer'] .chip {
+  block-size: 24px;
+  gap: 6px;
+  padding-inline: 10px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  background: var(--ui-b300);
+  color: var(--text-muted);
+}
+[data-area='officer'] .chip .dot {
+  inline-size: 6px;
+  block-size: 6px;
+  background: currentColor;
+}
+[data-area='officer'] .chip.now {
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  color: var(--ui-accent);
+}
+[data-area='officer'] .chip.ok {
+  background: color-mix(in srgb, var(--ui-ok) 12%, transparent);
+  color: var(--ui-ok);
+}
+[data-area='officer'] .chip.warn {
+  background: color-mix(in srgb, var(--ui-warn) 12%, transparent);
+  color: var(--ui-warn);
+}
+[data-area='officer'] .chip.danger {
+  background: color-mix(in srgb, var(--ui-bad) 12%, transparent);
+  color: var(--ui-bad);
+}
+[data-area='officer'] .chip svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* แถบความคืบหน้าใน hero (จำกัดเฉพาะ .hero-m — ไม่ทับ .bar ของแถบแจ้งเตือน) */
+[data-area='officer'] .hero-m .bar {
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+  overflow: hidden;
+}
+[data-area='officer'] .hero-m .bar > i {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--ui-ink);
+}
+[data-area='officer'] .hero-m .bar.acc > i {
+  background: var(--ui-accent);
+}
+[data-area='officer'] .mono {
+  font-family: var(--font-mono);
+}
+
+/* ── หน้าจอเต็มจอ (fullscreen routes) ── */
+.o-full {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  inline-size: 100%;
+  min-block-size: 100%;
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
+  color: var(--text);
+  background: var(--bg);
+}
+.o-full .grow {
+  flex: 1;
+}
+.o-full h1,
+.o-full h2 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.o-full h2 {
+  font-size: clamp(24px, 7vw, 30px);
+}
+.o-full p {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+.o-full .muted {
+  color: var(--text-muted);
+}
+.o-full.cam {
+  background: #0b0b0b;
+  color: #fff;
+}
+.o-full.plain {
+  background: var(--ui-b200);
+  color: var(--ui-ink);
+}
+.o-full.ok {
+  background: #157347;
+  color: #fff;
+}
+.o-full.sos {
+  background: #9e2227;
+  color: #fff;
+}
+/* หน้าจอ QR ประจำตัวขาวเสมอ (كامตู้อ่านง่าย) — ตั้งโทเคนเฉพาะหน้าให้เป็นธีมสว่าง */
+.o-full.qr {
+  --text: #1f1f1f;
+  --text-muted: #5c5c5c;
+  --ui-ink: #1f1f1f;
+  --ui-muted: #5c5c5c;
+  --ui-subtle: #5c5c5c;
+  --ui-b100: #fff;
+  --ui-b200: #f4f4f4;
+  --ui-b300: #ededed;
+  --ui-edge: rgb(0 0 0 / 12%);
+  --surface: #fff;
+  background: #ffffff;
+  color: #1f1f1f;
+}
+.o-full.ok,
+.o-full.sos {
+  text-align: center;
+}
+.o-full.ok .big-ico,
+.o-full.sos .big-ico {
+  background: rgb(255 255 255 / 18%);
+  color: #fff;
+}
+.o-full .big-ico {
+  flex: none;
+}
+.o-full > .big-ico {
+  margin-block-start: 8px;
+}
+.o-full.o-center {
+  text-align: center;
+}
+.o-full.o-center .notice,
+.o-full.o-center .card,
+.o-full.o-center .o-radio-rows,
+.o-full.o-center .o-choice-grid {
+  text-align: left;
+}
+.o-full .meta-w {
+  font-size: var(--fs-sm);
+  opacity: 0.85;
+}
+.o-full .o-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: auto;
+}
+.o-full .o-foot {
+  font-size: var(--fs-sm);
+  color: inherit;
+  opacity: 0.8;
+  text-align: center;
+  line-height: 1.5;
+}
+.o-full.ok .o-actions .btn,
+.o-full.sos .o-actions .btn {
+  background: #fff;
+  color: #157347;
+}
+.o-full.sos .o-actions .btn {
+  color: #9e2227;
+}
+.o-full.ok .o-actions .btn.o-link,
+.o-full.sos .o-actions .btn.o-link,
+.o-full.ok .o-actions .btn.link,
+.o-full.sos .o-actions .btn.link {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+.o-full.ok > .btn[disabled] {
+  background: rgb(255 255 255 / 20%);
+  color: #fff;
+  opacity: 0.7;
+}
+.o-w-details .kv dt {
+  color: #646464;
+}
+.o-w-details .kv dd {
+  color: #1f1f1f;
+}
+.o-w-details .kv .care {
+  color: #9e2227;
+}
+.o-full.ok .notice,
+.o-full.sos .notice {
+  background: rgb(255 255 255 / 14%);
+  color: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 24%);
+}
+
+/* แถบบนแบบ navbar ของหน้าย่อย */
+.o-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 44px;
+}
+.o-topbar > b {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.o-iconbtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.o-iconbtn:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.o-topbar .o-iconbtn:first-child {
+  margin-inline-start: -10px;
+}
+.o-topbar .o-iconbtn:last-child {
+  margin-inline-end: -10px;
+}
+
+/* หัวเรื่องหน้าแบบ داشบอร์ดมือถือ */
+.o-eyebrow {
+  margin: 4px 4px 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.o-large-title {
+  margin: 2px 4px 14px;
+  font-size: clamp(26px, 7.2vw, 32px);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.o-push-title {
+  margin: 4px 4px 4px;
+  font-size: clamp(22px, 6.4vw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.o-push-desc {
+  margin: 0 4px 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+.o-house-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: 52px;
+  block-size: 34px;
+  padding-inline: 8px;
+  border-radius: 12px;
+  background: var(--ui-b300);
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.o-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* การ์ด SOS หน้าแรก (O01-b) + แถบเปิดเสียง */
+.o-sos-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #9e2227;
+  color: #fff;
+}
+.o-sos-card .o-sos-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.o-sos-card .sub {
+  font-size: var(--fs-sm);
+  color: rgb(255 255 255 / 85%);
+}
+.o-sos-card .btn.on-color {
+  min-block-size: 44px;
+  background: #fff;
+  color: #9e2227;
+}
+.o-sos-handling {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px #9e2227;
+}
+.o-sos-handling .top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.o-sos-handling .actions {
+  display: flex;
+  gap: 8px;
+}
+.o-sos-handling .actions > * {
+  flex: 1;
+}
+.o-sos-handling .btn {
+  min-block-size: 40px;
+  font-size: var(--fs-sm);
+}
+.o-sound-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: fit-content;
+  margin-inline: auto;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-b100);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-sm);
+  box-shadow: var(--ui-float);
+  cursor: pointer;
+}
+
+/* หน้าสแกนกล้อง (O02) */
+.o-cam-view {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-block-size: 300px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #2b2b2b, #111 70%);
+}
+.o-cam-frame {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: 46%;
+  inline-size: min(230px, 64vw);
+  block-size: min(230px, 64vw);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.o-cam-frame::before,
+.o-cam-frame::after,
+.o-cam-frame i::before,
+.o-cam-frame i::after {
+  content: '';
+  position: absolute;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 4px solid #fff;
+}
+.o-cam-frame::before {
+  left: 0;
+  top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-radius: 18px 0 0 0;
+}
+.o-cam-frame::after {
+  right: 0;
+  top: 0;
+  border-left: 0;
+  border-bottom: 0;
+  border-radius: 0 18px 0 0;
+}
+.o-cam-frame i::before {
+  left: 0;
+  bottom: 0;
+  border-right: 0;
+  border-top: 0;
+  border-radius: 0 0 0 18px;
+}
+.o-cam-frame i::after {
+  right: 0;
+  bottom: 0;
+  border-left: 0;
+  border-top: 0;
+  border-radius: 0 0 18px 0;
+}
+.o-cam-hint {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 20px;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: rgb(255 255 255 / 85%);
+  pointer-events: none;
+}
+.o-full.cam app-qr-scanner {
+  position: relative;
+  z-index: 1;
+  inline-size: min(80vw, 300px);
+}
+
+/* จอพิมพ์รหัส (O02-b) */
+.o-code-display {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 18px;
+}
+.o-code-display span {
+  inline-size: clamp(28px, 8vw, 38px);
+  block-size: 50px;
+  border-radius: 12px;
+  background: var(--ui-b100);
+  box-shadow: inset 0 0 0 1px var(--ui-edge);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: 500;
+}
+.o-code-display span.cur {
+  box-shadow: inset 0 0 0 1.5px var(--ui-accent);
+}
+.o-code-display i {
+  align-self: center;
+  color: var(--ui-placeholder);
+  font-style: normal;
+}
+
+/* QR ประจำตัว (O06) */
+.o-qr-wrap {
+  align-self: center;
+  padding: 18px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
+  inline-size: min(100%, 292px);
+}
+.o-qr-wrap app-qr-image {
+  display: block;
+  inline-size: 100%;
+}
+.o-qr-wrap app-qr-image canvas,
+.o-qr-wrap app-qr-image img,
+.o-qr-wrap app-qr-image svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.o-qr-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: var(--fs-sm);
+  color: #5c5c5c;
+}
+.o-qr-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 34px;
+  block-size: 34px;
+}
+.o-qr-ring svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  transform: rotate(-90deg);
+}
+.o-qr-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.o-qr-ring .track {
+  stroke: #e5e5e5;
+}
+.o-qr-ring .fill {
+  stroke: #1f1f1f;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s linear;
+}
+.o-qr-ring b {
+  position: relative;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #1f1f1f;
+}
+.o-full.qr .notice {
+  background: #fff;
+  color: #1f1f1f;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
+}
+
+[data-area='officer'] .segfull button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+[data-area='officer'] .ios-group button.row {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+[data-area='officer'] .switch {
+  accent-color: var(--ui-primary);
+}
+
+/* กลุ่มเมนูแบบ iOS ของหน้าตั้งค่า/บัญชีเจ้าหน้าที่ */
+[data-area='officer'] .menu {
+  border-radius: 20px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  overflow: hidden;
+}
+[data-area='officer'] .menu > * + * {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+[data-area='officer'] .menu-row {
+  gap: 12px;
+  min-block-size: 52px;
+  padding: 10px 16px;
+  font-size: var(--fs-base);
+}
+[data-area='officer'] .menu-row .mi {
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+[data-area='officer'] .menu-row .chev {
+  color: var(--ui-placeholder);
+}
+[data-area='officer'] app-account-actions .section-title {
+  margin: 24px 4px 8px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.o-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--ui-b300);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+[data-area='officer'] .row .mono {
+  font-family: var(--font-mono);
+}
+
+/* หน้ารายการ/รายละเอียด: ระยะห่างกลุ่ม */
+.o-page {
+  padding-block-end: 8px;
+}
+.o-page .m-section:first-child {
+  margin-block-start: 4px;
+}
+.o-hero-scan {
+  margin-block-start: 4px;
+}
+
+/* kpi strip (O15) */
+.o-kpi-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ui-edge);
+  box-shadow: var(--ui-ring);
+}
+.o-kpi-strip > div {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--ui-b100);
+}
+.o-kpi-strip .k-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.o-kpi-strip .k-val {
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.o-kpi-strip .k-val small {
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.o-mapbox {
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--ui-ring);
+  background: var(--ui-map-bg);
+}
+.o-mapbox > * {
+  display: block;
+  inline-size: 100%;
+}
+.o-split {
+  display: flex;
+  gap: 8px;
+}
+.o-split > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+.o-split .btn {
+  inline-size: 100%;
+  padding-inline: 10px;
+}
+
+/* ตัวเลือกแบบแถว (O03/O11) — ยังเป็น radio จริงเพื่อ a11y */
+.o-radio-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  overflow: hidden;
+}
+.o-radio-rows > legend {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.o-radio-rows label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 52px;
+  padding: 10px 16px;
+  font-size: var(--fs-base);
+  cursor: pointer;
+}
+.o-radio-rows label + label {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+.o-radio-rows input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.o-radio-rows label .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+.o-radio-rows label .tick {
+  color: var(--ui-accent);
+  visibility: hidden;
+}
+.o-radio-rows label:has(input:checked) .tick {
+  visibility: visible;
+}
+.o-radio-rows label:has(input:focus-visible) {
+  outline: 2px solid var(--ui-ink);
+  outline-offset: -2px;
+}
+
+/* กลุ่มแถวเลือกแบบการ์ด (O03) */
+.o-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.o-choice-grid button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 56px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.o-choice-grid button[aria-checked='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--ui-ink);
+}
+.o-choice-grid button[aria-checked='true']::after {
+  content: '✓';
+  color: var(--ui-accent);
+  font-weight: 700;
+}
+.o-choice-grid .wide {
+  grid-column: 1 / -1;
+}
+
+/* กล่อง spinner หน้า O05 */
+.o-spinner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 112px;
+  block-size: 112px;
+  margin: 12px auto;
+  border-radius: 50%;
+  border: 4px solid var(--ui-b300);
+  border-block-start-color: var(--text);
+  animation: o-spin 1s linear infinite;
+}
+.o-spinner span {
+  animation: o-spin 1s linear infinite reverse;
+}
+@keyframes o-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .o-spinner,
+  .o-spinner span {
+    animation-duration: 3s;
+  }
+}
+
+/* หน้าจอ QR/กล้อง/ผลเต็มจอ: ให้ปุ่มอยู่ระยะนิ้วโป้ง */
+.o-full .push-end {
+  margin-block-start: auto;
+}
+
+/* ปุ่มนำทาง/โทรในแถว */
+[data-area='officer'] .row .btn.ghost,
+[data-area='officer'] .row .btn.secondary {
+  min-block-size: 36px;
+  inline-size: auto;
+}
+[data-area='officer'] .row .btn {
+  flex: none;
+}
+
+/* โหมดง่าย: ตัวใหญ่ขึ้นโดยไม่ล้น */
+[data-mode='easy'] .o-large-title {
+  font-size: clamp(28px, 8vw, 34px);
+}
+
+@media (max-width: 390px) {
+  .o-full {
+    padding-inline: 16px;
+  }
+  .o-full h2 {
+    font-size: 24px;
+  }
+  .o-code-display {
+    gap: 4px;
+  }
+}
+
+.status-ico.warn { background: var(--ui-warn); color: #fff; }

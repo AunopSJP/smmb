@@ -49,6 +49,8 @@ export interface BoxEventDto {
   officer?: { agency_type: string; agency_name: string; display_name: string };
   qr_slot?: 1 | 2;
   method?: 'scan' | 'code';
+  /** ข้อความถึงเจ้าของจากไรเดอร์ (R02) — มีเฉพาะ delivered ที่ไรเดอร์ฝากข้อความไว้ */
+  message?: string;
   /** ✅ 2026-11-04 มีรูปยืนยันตัวเจ้าหน้าที่ (ดูที่ GET /me/inspection-photos/:id · เก็บ 30 วัน) */
   has_photo?: boolean;
 }
@@ -262,11 +264,13 @@ export class OwnerBoxService {
       slot: string;
       method: 'scan' | 'code';
       has_photo: boolean;
+      message: string | null;
     }>(
       `SELECT * FROM (
          SELECT i.inspection_id::text AS id, 'inspected' AS type, i.checked_date AS at, a.type AS agency_type, a.name AS agency_name,
                 u.display_name, q.slot, i.method,
-                EXISTS (SELECT 1 FROM app.inspection_photo_tb p WHERE p.inspection_id = i.inspection_id AND p.created_date > now() - interval '30 days') AS has_photo
+                EXISTS (SELECT 1 FROM app.inspection_photo_tb p WHERE p.inspection_id = i.inspection_id AND p.created_date > now() - interval '30 days') AS has_photo,
+                NULL::text AS message
          FROM app.inspection_tb i
          JOIN app.agency_tb a ON a.agency_id = i.agency_id
          JOIN app.user_tb u ON u.user_id = i.officer_user_id
@@ -274,7 +278,7 @@ export class OwnerBoxService {
          WHERE i.box_id = $1 AND i.status = 'passed'
            AND i.checked_date >= coalesce((SELECT bound_date FROM app.box_tb WHERE box_id = $1), '-infinity')
          UNION ALL
-         SELECT d.delivery_id::text, 'delivered', d.created_date, NULL, NULL, NULL, q.slot, d.method, false
+         SELECT d.delivery_id::text, 'delivered', d.created_date, NULL, NULL, NULL, q.slot, d.method, false, d.message
          FROM app.delivery_tb d JOIN app.box_qr_code_tb q ON q.box_qr_code_id = d.box_qr_code_id
          WHERE d.box_id = $1
            AND d.created_date >= coalesce((SELECT bound_date FROM app.box_tb WHERE box_id = $1), '-infinity')
@@ -294,6 +298,7 @@ export class OwnerBoxService {
       qr_slot: Number(e.slot) as 1 | 2,
       method: e.method,
       ...(e.type === 'inspected' ? { has_photo: e.has_photo } : {}),
+      ...(e.type === 'delivered' && e.message ? { message: e.message } : {}),
     }));
   }
 

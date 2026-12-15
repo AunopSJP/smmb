@@ -42,6 +42,7 @@ export const SIGNUP_ERROR: Record<string, Tr> = {
 
 @Component({
   selector: 'app-auth-signup-owner',
+  host: { class: 'auth-flow' },
   imports: [RouterLink, PageHeader, StepProgress, PasswordField, TermsCheck, SignupAddressStep, SignupDetailsStep, SignupHouseReview],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -234,6 +235,7 @@ const ACTIVATE_STEPS: Step[] = [
 
 @Component({
   selector: 'app-auth-activate',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, Steps, Icon, ContactCard, RouterLink, QrScanner],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -415,6 +417,7 @@ export class AuthActivate implements OnInit {
 
 @Component({
   selector: 'app-auth-name-box',
+  host: { class: 'auth-flow' },
   imports: [PageHeader, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -481,10 +484,11 @@ export class AuthNameBox {
 
 @Component({
   selector: 'app-auth-owner-done',
+  host: { class: 'auth-flow' },
   imports: [Icon, RouterLink, EnablePush, ContactCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="pad bg-success-bg! text-success-fg!" role="status">
+    <div class="pad auth-done bg-success-bg! text-success-fg!" role="status">
       <div class="result">
         <span class="big-icon white"><app-icon name="check" [size]="36" /></span>
         <h1 class="text-xl!">{{ i18n.t({ th: 'ตู้เป็นของคุณแล้ว', en: 'The mailbox is yours' }) }}</h1>

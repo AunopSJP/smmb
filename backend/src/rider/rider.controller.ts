@@ -1,11 +1,13 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Ip, Param, Post } from '@nestjs/common';
-import { IsString, MaxLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { Public } from '../auth/auth.decorators.js';
 import { RateLimit } from '../rate-limit/rate-limit.guard.js';
 import { RiderService } from './rider.service.js';
 
 class DeliverDto {
   @IsString() @MaxLength(400) delivery_ticket!: string;
+  /** ข้อความถึงเจ้าของ (R02) — ไม่บังคับ · สูงสุด 200 ตัวอักษร */
+  @IsOptional() @IsString() @MaxLength(200) message?: string;
 }
 
 /** ไรเดอร์ (api.md §5) — public ไม่มีบัญชี · เพดานต่อ IP กันไล่เดารหัส (เพดานต่อตู้อยู่ใน service) */
@@ -30,6 +32,6 @@ export class RiderController {
   @HttpCode(HttpStatus.CREATED)
   @Post('deliveries')
   deliver(@Body() body: DeliverDto) {
-    return this.rider.deliver(body.delivery_ticket);
+    return this.rider.deliver(body.delivery_ticket, body.message);
   }
 }

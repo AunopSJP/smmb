@@ -18,24 +18,34 @@ import { Confirm } from '../../shared/confirm-dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })" />
-    <div class="stack flex-1 min-w-0">
+    <div class="stack o-page flex-1 min-w-0">
       <app-push-status [required]="true" deviceLabel="officer" />
 
-      <section class="card who flex flex-col gap-[4px] easy-hide">
-        <strong>{{ me()?.name ?? '—' }}</strong>
-        <span class="muted small">{{ rank() ? rank() + ' · ' : '' }}{{ me()?.phone ?? '—' }}</span>
-        @if (loading()) {
-          <span class="muted small">{{ i18n.t({ th: 'กำลังโหลดข้อมูลโซน…', en: 'Loading patrol assignment…' }) }}</span>
-        } @else if (error()) {
-          <span class="danger-text small" role="alert">{{ i18n.t({ th: 'โหลดข้อมูลโซนไม่สำเร็จ', en: 'Could not load patrol assignment' }) }}</span>
-        } @else if (summary()?.window; as w) {
-          <span class="zone font-strong">{{ w.zone_name }} · {{ w.start }}–{{ w.end }}</span>
-        } @else {
-          <span class="zone font-strong">{{ summary()?.houses_total ? i18n.t({ th: 'ไม่มีรอบตรวจถัดไปวันนี้', en: 'No more patrol windows today' }) : i18n.t({ th: 'ยังไม่ถูกจัดเข้าโซน', en: 'Not assigned to a zone' }) }}</span>
-        }
-      </section>
+      <ul class="list ios-group">
+        <li class="row">
+          <span class="o-avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="grow">
+            <strong>{{ me()?.name ?? '—' }}</strong>
+            <span class="sub">{{ rank() ? rank() + ' · ' : '' }}{{ me()?.phone ?? '—' }}</span>
+          </span>
+        </li>
+        <li class="row easy-hide">
+          <span class="ico" aria-hidden="true"><app-icon name="clock" [size]="16" /></span>
+          <span class="grow">
+            @if (loading()) {
+              <span class="muted">{{ i18n.t({ th: 'กำลังโหลดข้อมูลโซน…', en: 'Loading patrol assignment…' }) }}</span>
+            } @else if (error()) {
+              <span class="danger-text" role="alert">{{ i18n.t({ th: 'โหลดข้อมูลโซนไม่สำเร็จ', en: 'Could not load patrol assignment' }) }}</span>
+            } @else if (summary()?.window; as w) {
+              {{ w.zone_name }} · {{ w.start }}–{{ w.end }}
+            } @else {
+              {{ summary()?.houses_total ? i18n.t({ th: 'ไม่มีรอบตรวจถัดไปวันนี้', en: 'No more patrol windows today' }) : i18n.t({ th: 'ยังไม่ถูกจัดเข้าโซน', en: 'Not assigned to a zone' }) }}
+            }
+          </span>
+        </li>
+      </ul>
 
-      <h2 class="section-title">{{ i18n.t({ th: 'การใช้งาน', en: 'Usage' }) }}</h2>
+      <h2 class="m-section">{{ i18n.t({ th: 'การใช้งาน', en: 'Usage' }) }}</h2>
       <!-- A3/A4: แถวเมนูธรรมดา · ไอคอนไม่ซ้ำความหมาย (ประแจ/กุญแจ/จอ) -->
       <nav class="menu">
         <a class="menu-row" [class.priority]="!pushOn()" routerLink="/settings/notifications">
@@ -67,8 +77,12 @@ import { Confirm } from '../../shared/confirm-dialog';
         </a>
       </nav>
       <nav class="menu mydata [&:not(:has(.menu-row))]:hidden"><app-my-data-link /></nav>
-      <p class="muted small">{{ i18n.t({ th: 'ลืมรหัสผ่าน ติดต่อหัวหน้าให้รีเซ็ต', en: 'Forgot your password? Ask your head to reset it' }) }}</p>
-      <button type="button" class="btn secondary signout push-end [box-shadow:inset_0_0_0_1.5px_var(--line)]!" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
+      <p class="m-foot">{{ i18n.t({ th: 'ลืมรหัสผ่าน ติดต่อหัวหน้าให้รีเซ็ต', en: 'Forgot your password? Ask your head to reset it' }) }}</p>
+      <ul class="list ios-group">
+        <li>
+          <button type="button" class="row danger signout w-full border-0 bg-transparent [font:inherit] cursor-pointer" data-testid="officer-signout" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
+        </li>
+      </ul>
     </div>
   `,
 })
@@ -87,6 +101,11 @@ export class OfficerAccount {
   protected readonly caption = computed(() => this.me()?.agency?.name ?? this.i18n.t({ th: 'เจ้าหน้าที่', en: 'Officer' }));
   /** ใช้ตัดสินแถวเด่น "แจ้งเตือนยังไม่เปิด" */
   protected readonly pushOn = computed(() => this.me()?.push.subscribed === true);
+  /** ตัวอักษรย่อสำหรับ avatar (คำท้ายของชื่อ เช่น "ธนา" → "ธน") */
+  protected readonly initials = computed(() => {
+    const parts = (this.me()?.display_name ?? '').trim().split(/\s+/).filter(Boolean);
+    return (parts.at(-1) ?? '?').slice(0, 2);
+  });
   /** รายละเอียดที่ผู้ใช้กรอกตอนสมัคร (Me.profile) — มีเฉพาะช่องที่กรอก */
   protected readonly rank = computed(() => {
     const v = this.me()?.profile?.['rank'];

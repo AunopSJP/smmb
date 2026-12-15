@@ -58,6 +58,62 @@ import { ResultView } from '../shared/result-view';
       </section>
 
       <section class="stack">
+        <h2 class="section-title">{{ i18n.t({ th: 'ชิ้นส่วนเจ้าของบ้าน (P0)', en: 'Homeowner kit (P0)' }) }}</h2>
+        <div class="card hero-m">
+          <div class="top">
+            <span class="chip ok"><span class="dot"></span>{{ i18n.t({ th: 'ตู้ออนไลน์', en: 'Online' }) }}</span>
+            <span class="chip">{{ i18n.t({ th: 'ดูแลโดย 2 หน่วยงาน', en: '2 agencies' }) }}</span>
+          </div>
+          <h2>{{ i18n.t({ th: 'วันนี้ตรวจแล้ว', en: 'Checked today' }) }} <span class="num">2</span>/3 {{ i18n.t({ th: 'ช่วง', en: 'windows' }) }}</h2>
+          <div class="segbar"><i class="done"></i><i class="done"></i><i class="now"></i></div>
+          <div class="meta"><span>{{ i18n.t({ th: 'ล่าสุด 21:14 · สภ.ลำลูกกา', en: 'Last 21:14 · Lam Luk Ka' }) }}</span><span>{{ i18n.t({ th: 'ช่วงถัดไป 23:00', en: 'Next 23:00' }) }}</span></div>
+        </div>
+        <div class="segfull" role="group" [attr.aria-label]="i18n.t({ th: 'ตัวกรองแบบเต็ม', en: 'Segmented' })">
+          <button type="button" class="on">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</button>
+          <button type="button">{{ i18n.t({ th: 'การตรวจ', en: 'Checks' }) }}</button>
+          <button type="button">{{ i18n.t({ th: 'ส่งของ', en: 'Deliveries' }) }}</button>
+          <button type="button">{{ i18n.t({ th: 'ตู้', en: 'Mailbox' }) }}</button>
+        </div>
+        <div class="m-section">{{ i18n.t({ th: 'วันนี้', en: 'Today' }) }}</div>
+        <ul class="ios-group list-none m-0 p-0">
+          <li class="row">
+            <span class="status-ico done" aria-hidden="true"><app-icon name="check" [size]="13" /></span>
+            <span class="grow">{{ i18n.t({ th: 'เจ้าหน้าที่มาตรวจ', en: 'Officer checked in' }) }}<span class="sub">{{ i18n.t({ th: 'สภ.ลำลูกกา · 21:14', en: 'Lam Luk Ka · 21:14' }) }}</span></span>
+            <app-icon class="chev" name="chevronRight" [size]="16" />
+          </li>
+          <li class="row">
+            <span class="ico" aria-hidden="true"><app-icon name="box" [size]="18" /></span>
+            <span class="grow">{{ i18n.t({ th: 'ไรเดอร์แจ้งส่งของ', en: 'Delivery notice' }) }}<span class="sub">16:02</span></span>
+            <span class="val">16:02</span>
+          </li>
+        </ul>
+        <p class="m-foot">{{ i18n.t({ th: 'แถวแบบ iOS: ไอคอนซ้าย · คำอธิบายรอง · ค่าขวา · chevron', en: 'iOS row: icon · subtitle · right value · chevron' }) }}</p>
+        <div class="card">
+          <div class="cal">
+            @for (h of calHeads; track h) { <span class="h">{{ h }}</span> }
+            @for (d of calDays; track d.n) {
+              <button type="button" [class]="d.cls">{{ d.n }}</button>
+            }
+          </div>
+        </div>
+        <div class="card" style="background: var(--sos-bg); color: #ffffff; border-radius: 20px; padding: 20px; display: grid; gap: 14px">
+          <div class="rings" aria-hidden="true"><div class="core">SOS</div></div>
+          <div class="w-group">
+            <div class="row"><span class="grow">{{ i18n.t({ th: 'สภ.ลำลูกกา', en: 'Lam Luk Ka Police' }) }}<span class="sub">{{ i18n.t({ th: 'แจ้ง 4 คนในโซน', en: '4 officers in the zone' }) }}</span></span><app-icon name="check" [size]="16" /></div>
+          </div>
+        </div>
+        <div class="alert-sheet" style="position: static; border-radius: 20px">
+          <div class="sheet">
+            <div class="a-body"><b>{{ i18n.t({ th: 'ยกเลิก SOS?', en: 'Cancel SOS?' }) }}</b><p>{{ i18n.t({ th: 'เจ้าหน้าที่ทุกคนจะเห็นว่ายกเลิกแล้ว', en: 'Everyone alerted will see it was cancelled' }) }}</p></div>
+            <div class="a-btns"><button type="button" tabindex="-1" aria-hidden="true">{{ i18n.t({ th: 'กลับ', en: 'Back' }) }}</button><button type="button" class="bad" tabindex="-1" aria-hidden="true">{{ i18n.t({ th: 'ยกเลิก SOS', en: 'Cancel SOS' }) }}</button></div>
+          </div>
+        </div>
+        <div class="card" style="display: grid; gap: 10px">
+          <button type="button" class="sos-hold"><span class="fill" style="inline-size: 55%"></span><span class="lbl"><app-icon name="alert" [size]="20" /><span>{{ i18n.t({ th: 'กดค้างไว้ 3 วินาที เพื่อส่ง SOS', en: 'Hold 3 seconds for SOS' }) }}</span></span></button>
+        </div>
+      </section>
+
+      <section class="stack">
         <h2 class="section-title">{{ i18n.t({ th: 'ชิปและตัวกรอง', en: 'Chips and filters' }) }}</h2>
         <div class="flex flex-wrap gap-2">
           <span class="chip">{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</span>
@@ -208,6 +264,13 @@ export class KitDemo {
   protected readonly filter = signal('ทั้งหมด');
   protected readonly answer = signal<boolean | null>(null);
   protected readonly filters = ['ทั้งหมด', 'ผ่าน', 'พลาด'];
+  protected readonly calHeads = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'];
+  /** ตัวอย่างปฏิทินเดือน (ไม่ผูกข้อมูลจริง) — 10–16 คือช่วงที่เลือก */
+  protected readonly calDays = Array.from({ length: 27 }, (_, i) => {
+    const n = i + 1;
+    const cls = n === 10 || n === 16 ? 'edge' : n >= 11 && n <= 15 ? 'in' : '';
+    return { n, cls };
+  });
   protected readonly themes: { v: Theme; label: Tr }[] = [
     { v: 'light', label: { th: 'สว่าง', en: 'Light' } },
     { v: 'system', label: { th: 'ตามเครื่อง', en: 'System' } },
