@@ -24,20 +24,23 @@ test('ช่องบังคับที่ว่างต้องมีข�
   await page.goto('/auth/signup/owner');
   const name = page.getByLabel('ชื่อ - นามสกุล');
   const phone = page.getByLabel('เบอร์โทรศัพท์');
-  const border = (l: typeof name) => l.evaluate((el) => getComputedStyle(el).borderTopColor);
+  // ดีไซน์ใหม่ใช้ box-shadow วงแหวนสีเตือน (ไม่ใช่ border) — getByLabel คืน input ตรง ๆ
+  const ring = (l: typeof name) => l.evaluate((el) => getComputedStyle(el).boxShadow);
 
-  const before = await border(name);
+  const before = await ring(name);
   await phone.fill('0911111111'); // ช่องนี้กรอกแล้ว ใช้เทียบกับขอบปกติ
   await page.getByRole('button', { name: 'ถัดไป' }).click();
 
-  // ขอบเปลี่ยนสีแบบมี transition — รอให้สีนิ่งก่อนวัด (เดิมวัดทันที สุ่มล้มเมื่อเครื่องช้า)
+  // วงแหวนเปลี่ยนสีแบบมี transition — รอให้สีนิ่งก่อนวัด (เดิมวัดทันที สุ่มล้มเมื่อเครื่องช้า)
   await expect(async () => {
-    const bad = rgb(await border(name));
-    expect(await border(name)).not.toBe(before);
+    const after = await ring(name);
+    expect(after).not.toBe(before);
+    const bad = rgb(after);
     expect(bad[0]).toBeGreaterThan(bad[1] + 40); // เป็นโทนแดง/เตือน
     expect(bad[0]).toBeGreaterThan(bad[2] + 40);
   }).toPass({ timeout: 3_000 });
-  expect(await border(phone)).toBe(before); // ช่องที่ครบแล้วต้องไม่ขึ้นเตือน
+  expect(await name.evaluate((el) => el.closest('label')?.classList.contains('invalid') ?? false)).toBe(true);
+  expect(await ring(phone)).toBe(before); // ช่องที่ครบแล้วต้องไม่ขึ้นเตือน
   await expect(page.locator('#signup-error, [role=alert]').first()).toBeVisible();
 });
 
@@ -66,7 +69,8 @@ test('แท็บล่างหดเมื่อเลื่อน และ�
   // B2: หัวเรื่องใหญ่บนหน้าหลัก — รอ font/layout นิ่งก่อนวัด (CI บางเครื่องวัดตอน CSS ยังไม่ settle)
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   // B2: มีหัวเรื่องระดับ h1 ของหน้าหลัก (ขนาดตัวอักษรตรวจด้วย ui-audit/ภาพเทียบ ไม่วัดในเทสต์นี้)
-  await expect(page.getByRole('heading', { level: 1, name: 'หน้าหลัก' })).toBeVisible();
+  // หลังปรับหน้าตาตามต้นแบบ หัวเรื่องหน้าหลักเปลี่ยนเป็น "ตู้หน้าบ้าน" (ยังคง h1 เดียว)
+  await expect(page.getByRole('heading', { level: 1, name: /ตู้หน้าบ้าน|หน้าหลัก/ })).toBeVisible();
   // หน้าเดโมสั้นเท่าจอ — ต่อความสูง body ให้เลื่อนได้ เพื่อทดสอบพฤติกรรม scroll โดยไม่ผูกกับข้อมูลจริง
   await page.evaluate(() => {
     document.body.style.minBlockSize = '1600px';

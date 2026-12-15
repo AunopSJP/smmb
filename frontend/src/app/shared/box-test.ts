@@ -3,6 +3,7 @@ import type { Job } from '../core/admin-api';
 import { apiError } from '../core/api';
 import { BOX_TOOLS } from '../core/box-tools';
 import { I18n, type Tr } from '../core/i18n';
+import { Icon, type IconName } from './icon';
 import { QrImage } from './qr-image';
 
 /**
@@ -22,11 +23,16 @@ const STATE: Record<Job['status'] | 'starting', { label: Tr; tone: '' | 'ok' | '
 
 @Component({
   selector: 'app-box-test',
-  imports: [QrImage],
+  imports: [QrImage, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!job() && !starting()) {
-      <button type="button" class="btn" [class.secondary]="secondary()" (click)="start()">{{ i18n.t(label()) }}</button>
+      <button type="button" class="btn" [class.secondary]="secondary()" (click)="start()">
+        @if (icon(); as ic) {
+          <app-icon [name]="ic" [size]="20" />
+        }
+        {{ i18n.t(label()) }}
+      </button>
       @if (error(); as e) {
         <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
       }
@@ -72,6 +78,8 @@ export class BoxTest {
   private readonly api = inject(BOX_TOOLS);
   readonly boxId = input.required<string>();
   readonly label = input<Tr>({ th: 'ทดสอบปลุกตู้ + กล้อง', en: 'Test wake + camera' });
+  /** ไอคอนหน้าข้อความปุ่ม (ไม่ใส่ = ไม่มีเหมือนเดิม) */
+  readonly icon = input<IconName | null>(null);
   readonly secondary = input(false);
   /** จบงาน (ผ่าน / ไม่ผ่าน / หมดเวลา) */
   readonly finished = output<Job>();

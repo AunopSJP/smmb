@@ -61,7 +61,7 @@ import { Confirm } from '../../shared/confirm-dialog';
         <a class="menu-row" [routerLink]="url('O13-b')">
           <app-icon class="mi" name="monitor" [size]="20" />
           <span class="grow">
-            <strong>{{ i18n.t({ th: 'แบบการใช้งาน', en: 'Display mode' }) }}</strong>
+            <strong>{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</strong>
           </span>
           <app-icon class="chev" name="chevronRight" [size]="18" />
         </a>

@@ -855,7 +855,7 @@ export class OwnerSettings {
     { code: 'H13-b', group: 'box', icon: 'wifi', title: { th: 'เปลี่ยน Wi-Fi', en: 'Change Wi-Fi' }, needsBox: true },
     { code: 'H13-c', group: 'box', icon: 'wrench', title: { th: 'แจ้งช่าง', en: 'Request a technician' }, needsBox: true },
     { code: 'H16', group: 'care', icon: 'pin', title: { th: 'หน่วยงานใกล้บ้าน', en: 'Agencies near you' }, easyHide: true },
-    { code: 'H13-d', group: 'app', icon: 'monitor', title: { th: 'แบบการใช้งาน', en: 'Display mode' }, sub: this.displaySummary() },
+    { code: 'H13-d', group: 'app', icon: 'monitor', title: { th: 'การแสดงผล', en: 'Display' }, sub: this.displaySummary() },
     { code: 'H14', group: 'app', icon: 'list', title: { th: 'แจ้งเตือนย้อนหลัง', en: 'Notification history' }, easyHide: true },
   ]);
   protected menuOf(g: 'box' | 'care' | 'app') {

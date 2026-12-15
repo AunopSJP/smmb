@@ -11,6 +11,8 @@ export interface TechnicianBoxRow {
   bound: boolean;
   status: BoxStatus;
   last_seen_at: string | null;
+  /** เวอร์ชันเฟิร์มแวร์ที่ตู้รายงานล่าสุด (null = ยังไม่เคยรายงาน) */
+  fw: string | null;
   assigned_until: string;
 }
 

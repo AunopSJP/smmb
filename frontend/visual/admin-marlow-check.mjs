@@ -47,9 +47,15 @@ const stats = await page.evaluate(() => {
 });
 console.log('desktop', JSON.stringify(stats));
 
-// ธีมมืด
-await page.getByRole('button', { name: 'มืด' }).click();
-await page.waitForTimeout(500);
+// ธีมมืด (ปุ่มอยู่ในชีตโปรไฟล์ตามต้นแบบ)
+const pickTheme = async (label) => {
+  await page.locator('.avatar-btn').click();
+  await page.waitForTimeout(250);
+  await page.locator('.admin-sheet .theme-pick button').filter({ hasText: label }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(350);
+};
+await pickTheme('มืด');
 await page.screenshot({ path: `${out}/final-d01-dark-1440.png`, fullPage: true });
 const dark = await page.evaluate(() => ({
   theme: document.documentElement.getAttribute('data-theme'),
@@ -57,8 +63,7 @@ const dark = await page.evaluate(() => ({
   text: getComputedStyle(document.querySelector('.admin-shell')).color,
 }));
 console.log('dark', JSON.stringify(dark));
-await page.getByRole('button', { name: 'สว่าง' }).click();
-await page.waitForTimeout(300);
+await pickTheme('สว่าง');
 
 // D03
 await page.goto(base + '/admin/boxes', { waitUntil: 'networkidle' });

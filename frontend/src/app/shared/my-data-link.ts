@@ -19,7 +19,7 @@ import { Icon } from './icon';
       <a class="menu-row" routerLink="/settings/my-data">
         <app-icon class="mi" name="shield" [size]="20" />
         <span class="grow">
-          <strong>{{ i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' }) }}</strong>
+          <strong>{{ i18n.t({ th: 'ข้อมูลของฉัน', en: 'My data' }) }}</strong>
         </span>
         <app-icon class="chev" name="chevronRight" [size]="18" />
       </a>

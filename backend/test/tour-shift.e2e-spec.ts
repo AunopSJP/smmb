@@ -141,12 +141,14 @@ describe('Guard tour shifts (e2e)', () => {
     expect(started.body).toMatchObject({ site_id: siteId, start_source: 'manual' });
     const again = await http().post('/api/v1/tour/my/shift/start').set('Cookie', g.cookie).send({ site_id: siteId }).expect(201);
     expect(again.body.id).toBe(started.body.id);
+    expect((await http().get(`/api/v1/tour/sites/${siteId}`).set('Cookie', owner.cookie).expect(200)).body.site.guards_on_shift).toBe(1);
 
     const current = await http().get('/api/v1/tour/my/shift').set('Cookie', g.cookie).expect(200);
     expect(current.body.shift.id).toBe(started.body.id);
 
     await http().post('/api/v1/tour/my/shift/end').set('Cookie', g.cookie).expect(200);
     expect((await http().get('/api/v1/tour/my/shift').set('Cookie', g.cookie).expect(200)).body).toEqual({ shift: null });
+    expect((await http().get(`/api/v1/tour/sites/${siteId}`).set('Cookie', owner.cookie).expect(200)).body.site.guards_on_shift).toBe(0);
 
     // สถานที่ของเจ้าของอีกคนที่ยามไม่ได้ถูกมอบหมาย → 404
     const other = await siteOwner();

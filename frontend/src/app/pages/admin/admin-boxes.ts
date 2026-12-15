@@ -9,13 +9,12 @@ import { I18n, type Tr } from '../../core/i18n';
 import { type BoxStatus } from '../../core/owner-api';
 import { screenUrl } from '../../screens/registry';
 import { Icon } from '../../shared/icon';
-import { PageHeader } from '../../shared/page-header';
 import { QrImage } from '../../shared/qr-image';
 import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
 import { AdminRegisterDialog } from './admin-register-dialog';
 export { boxBadge, seenText } from './admin-box-shared';
 
-type BoxFilter = 'all' | 'unbound' | 'offline';
+type BoxFilter = 'all' | 'online' | 'offline' | 'sleeping' | 'unbound';
 /** เรียงสถานะ: ที่ต้องดูแลขึ้นก่อน */
 const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1, unbound: 2, sleeping: 3, online: 4 };
 
@@ -23,7 +22,10 @@ const STATUS_ORDER: Record<BoxStatus, number> = { offline: 0, service_closed: 1,
 const BOX_FEATURES = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns });
 const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
   { id: 'id', accessorFn: (b) => b.id, header: 'id' },
+  { id: 'house', accessorFn: (b) => b.house_no ?? '', header: 'house' },
+  { id: 'owner', accessorFn: (b) => b.name ?? '', header: 'owner' },
   { id: 'status', accessorFn: (b) => STATUS_ORDER[b.status], header: 'status' },
+  { id: 'fw', accessorFn: (b) => b.fw ?? '', header: 'fw' },
   { id: 'seen', accessorFn: (b) => (b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0), header: 'seen' },
 ];
 
@@ -31,15 +33,20 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
 
 @Component({
   selector: 'app-admin-boxes',
-  imports: [RouterLink, PageHeader, Icon, QrImage],
+  imports: [RouterLink, Icon, QrImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header
-      [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })"
-      [title]="i18n.t({ th: 'ตู้ทั้งหมด', en: 'All mailboxes' })"
-      [bell]="url('D12')"
-    />
-    <div class="stack">
+    <div class="mw-page" data-testid="admin-d03">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'ตู้', en: 'Mailboxes' }) }}</h1>
+          <p>{{ total() }} {{ i18n.t({ th: 'ตู้', en: 'mailboxes' }) }}</p>
+        </div>
+        <div class="act">
+          <a class="mw-btn" data-testid="admin-boxes-print" [routerLink]="url('D05')"><app-icon name="printer" [size]="16" />{{ i18n.t({ th: 'พิมพ์ QR', en: 'Print QR' }) }}</a>
+          <button type="button" class="mw-btn primary" data-testid="admin-boxes-register" (click)="openRegister()"><app-icon name="plus" [size]="16" />{{ i18n.t({ th: 'ลงทะเบียนตู้', en: 'Register a mailbox' }) }}</button>
+        </div>
+      </div>
       @if (created().length) {
         <section class="card stack new">
           <h2 class="section-title">{{ i18n.t({ th: 'ลงทะเบียนแล้ว — จดรหัสลับไปเขียนลงบอร์ด', en: 'Registered — copy the secret onto the board' }) }}</h2>
@@ -78,39 +85,14 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
         </div>
       }
 
-      <!-- โหมดง่าย (AdmBoxes_E): 3 ตัวเลขสรุป + เฉพาะตู้ที่ต้องดู + ปุ่มลงทะเบียน -->
-      <section class="easy-only easy-summary" [attr.aria-label]="i18n.t({ th: 'สรุปตู้', en: 'Box summary' })">
-        <div><b>{{ total() }}</b><span>{{ i18n.t({ th: 'ทั้งหมด', en: 'All' }) }}</span></div>
-        <div><b class="danger-text">{{ counts().offline }}</b><span>{{ i18n.t({ th: 'ออฟไลน์', en: 'Offline' }) }}</span></div>
-        <div><b class="warn-text">{{ easyRows().length }}</b><span>{{ i18n.t({ th: 'ต้องดู', en: 'To check' }) }}</span></div>
-      </section>
-      <div class="list easy-only">
-        @for (b of easyRows(); track b.id) {
-          @let badge = boxBadge(b);
-          <a class="row easy-row" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
-            <span class="grow">
-              <strong>{{ b.house_no ?? b.id }}</strong>
-              <span class="muted small block">{{ b.id }}</span>
-            </span>
-            <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
-          </a>
-        } @empty {
-          @if (loadFailed()) {
-            <p class="row muted"><span class="grow danger-text">{{ i18n.t({ th: 'โหลดรายการตู้ไม่สำเร็จ', en: 'Couldn’t load mailboxes' }) }}</span><button type="button" class="see-all" (click)="load()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button></p>
-          } @else {
-            <p class="row muted">{{ loading() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'ตู้ทุกใบปกติดี', en: 'Every mailbox is fine' }) }}</p>
-          }
-        }
-      </div>
-
-      <div class="toolbar easy-hide">
+      <div class="toolbar">
         <label class="search-box">
           <app-icon name="search" [size]="18" />
-          <input type="search" [attr.aria-label]="i18n.t({ th: 'ค้นรหัสตู้ / บ้านเลขที่', en: 'Search box id / house no.' })" [placeholder]="i18n.t({ th: 'ค้นรหัสตู้ / บ้านเลขที่', en: 'Search box id / house no.' })" [value]="q()" (input)="q.set($any($event.target).value)" (change)="syncQuery()" />
+          <input type="search" data-testid="admin-boxes-search" [attr.aria-label]="i18n.t({ th: 'ค้นรหัสตู้ / บ้านเลขที่', en: 'Search box id / house no.' })" [placeholder]="i18n.t({ th: 'ค้นรหัสตู้ / บ้านเลขที่', en: 'Search box id / house no.' })" [value]="q()" (input)="q.set($any($event.target).value)" (change)="syncQuery()" />
         </label>
         <div class="segmented chips" role="group" [attr.aria-label]="i18n.t({ th: 'กรอง', en: 'Filter' })">
           @for (f of filters; track f.v) {
-            <button type="button" [attr.aria-pressed]="filter() === f.v" (click)="filter.set(f.v)">{{ i18n.t(f.label) }} <span class="n">{{ counts()[f.v] }}</span></button>
+            <button type="button" [attr.data-testid]="'admin-boxes-filter-' + f.v" [attr.aria-pressed]="filter() === f.v" (click)="filter.set(f.v)">{{ i18n.t(f.label) }} <span class="n">{{ counts()[f.v] }}</span></button>
           }
         </div>
         <!-- D5: ตัวกรอง + จัดกลุ่ม (มาตรฐานรายการข้อมูลของโปรเจกต์) -->
@@ -122,7 +104,7 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
           </select>
         </label>
       </div>
-      <div class="list easy-hide">
+      <div class="list" data-testid="admin-boxes-list">
         <div class="list-head cols desktop-only">
           @for (h of headers(); track h.id) {
             <button
@@ -142,19 +124,22 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
           }
         @for (b of g.items; track b.id) {
           @let badge = boxBadge(b);
-          <a class="row cols" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
+          <a class="row cols" [attr.data-testid]="'admin-box-row-' + b.id" [routerLink]="url('D04')" [queryParams]="{ id: b.id }">
             <span class="who flex items-center gap-[12px]">
               <span class="grow">
                 <strong class="mono">{{ b.id }}</strong>
-                <span class="muted small block [display:block]">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
+                <span class="muted small show-sm">{{ b.house_no ?? i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not linked to a house' }) }}</span>
               </span>
             </span>
+            <span class="house">{{ b.house_no ?? '—' }}</span>
+            <span class="owner">{{ b.name ?? '—' }}</span>
             <span>
               <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">
                 {{ i18n.t(badge.label) }}
               </span>
             </span>
-            <span class="muted small">{{ i18n.t(seen(b.last_seen_at)) }}</span>
+            <span class="fw mono">{{ b.fw ?? '—' }}</span>
+            <span class="seen muted small">{{ i18n.t(seen(b.last_seen_at)) }}</span>
             <span class="go desktop-only">{{ i18n.t({ th: 'เปิด', en: 'Open' }) }}</span>
           </a>
         } @empty {
@@ -166,11 +151,12 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
         }
         }
       </div>
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'ทั้งหมด ' + total() + ' ตู้', en: total() + ' mailboxes' }) }}</p>
       @if (boxes().length < total()) {
-        <button type="button" class="btn secondary" [disabled]="loadingMore()" (click)="loadMore()">
-          {{ loadingMore() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'โหลดเพิ่ม ', en: 'Load more ' }) + boxes().length + '/' + total() }}
-        </button>
+        <div class="mw-more">
+          <button type="button" class="mw-btn" data-testid="admin-boxes-more" [disabled]="loadingMore()" (click)="loadMore()">
+            {{ loadingMore() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'โหลดเพิ่ม ', en: 'Load more ' }) + boxes().length + '/' + total() }}
+          </button>
+        </div>
       }
     </div>
   `,
@@ -291,21 +277,45 @@ const BOX_COLUMNS: ColumnDef<typeof BOX_FEATURES, AdminBoxRow>[] = [
       gap: 6px 12px;
       align-items: center;
     }
-    .cols > :nth-child(4) {
-      justify-self: end;
+    .cols .house,
+    .cols .owner,
+    .cols .fw {
+      display: none;
     }
-    @media (min-width: 1024px) {
-      .cols > :nth-child(4) {
-        justify-self: start;
-      }
+    .cols .seen {
+      grid-column: 1 / -1;
+    }
+    .show-sm {
+      display: block;
     }
     @media (min-width: 1024px) {
       .cols {
         display: grid;
-        grid-template-columns: minmax(0, 2.2fr) 140px 150px minmax(0, 1.4fr) 28px;
-        gap: 16px;
+        grid-template-columns: 130px 90px minmax(0, 1fr) 140px 80px 130px 32px;
+        gap: 12px;
         align-items: center;
       }
+      .cols .house,
+      .cols .owner,
+      .cols .fw {
+        display: block;
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .cols .seen {
+        grid-column: auto;
+      }
+      .show-sm {
+        display: none;
+      }
+      .list-head.cols {
+        grid-template-columns: 130px 90px minmax(0, 1fr) 140px 80px 130px 32px;
+      }
+    }
+    .list-head.cols > .th:nth-child(1) {
+      grid-column: 1;
     }
     .new {
       box-shadow: inset 0 0 0 2px var(--ok);
@@ -422,8 +432,10 @@ export class AdminBoxes implements OnInit {
   protected readonly filter = signal<BoxFilter>('all');
   protected readonly filters: { v: BoxFilter; label: Tr }[] = [
     { v: 'all', label: { th: 'ทั้งหมด', en: 'All' } },
-    { v: 'unbound', label: { th: 'ยังไม่ผูก', en: 'Unbound' } },
+    { v: 'online', label: { th: 'ออนไลน์', en: 'Online' } },
     { v: 'offline', label: { th: 'ไม่ออนไลน์', en: 'Offline' } },
+    { v: 'sleeping', label: { th: 'พัก', en: 'Resting' } },
+    { v: 'unbound', label: { th: 'ยังไม่ติดตั้ง', en: 'Uninstalled' } },
   ];
   protected readonly boxes = signal<AdminBoxRow[]>([]);
   protected readonly total = signal(0);
@@ -445,7 +457,10 @@ export class AdminBoxes implements OnInit {
   protected readonly headers = computed(() => this.boxTable.getHeaderGroups()[0]?.headers ?? []);
   private readonly headLabels: Record<string, Tr> = {
     id: { th: 'ตู้', en: 'Box' },
+    house: { th: 'บ้าน', en: 'House' },
+    owner: { th: 'เจ้าของ', en: 'Owner' },
     status: { th: 'สถานะ', en: 'Status' },
+    fw: { th: 'เฟิร์มแวร์', en: 'Firmware' },
     seen: { th: 'ติดต่อล่าสุด', en: 'Last seen' },
   };
 
@@ -477,24 +492,19 @@ export class AdminBoxes implements OnInit {
   }
 
   private readonly matches = (f: BoxFilter, b: AdminBoxRow): boolean =>
-    f === 'unbound' ? b.status === 'unbound' : f === 'offline' ? b.status === 'offline' : true;
+    f === 'all' ? true : f === 'unbound' ? b.status === 'unbound' : b.status === f;
 
   /** จำนวนในแต่ละตัวกรอง (ไม่ขึ้นกับคำค้น) */
   protected readonly counts = computed<Record<BoxFilter, number>>(() => {
     const all = this.boxes();
     return {
       all: all.length,
-      unbound: all.filter((b) => this.matches('unbound', b)).length,
+      online: all.filter((b) => this.matches('online', b)).length,
       offline: all.filter((b) => this.matches('offline', b)).length,
+      sleeping: all.filter((b) => this.matches('sleeping', b)).length,
+      unbound: all.filter((b) => this.matches('unbound', b)).length,
     };
   });
-
-  /** โหมดง่าย: แสดงเฉพาะตู้ที่ต้องดู (ไม่ออนไลน์) เรียงตู้มีปัญหาก่อน */
-  protected readonly easyRows = computed(() =>
-    this.boxes()
-      .filter((b) => b.status === 'offline')
-      .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.id.localeCompare(b.id)),
-  );
 
   /** D5: จัดกลุ่มรายการตามสถานะ (ค่าเริ่มต้น) — กลุ่มที่ไม่มีรายการจะไม่แสดง */
   protected readonly groupBy = signal<'status' | 'none'>('status');
@@ -524,7 +534,8 @@ export class AdminBoxes implements OnInit {
   /** ?filter= จากเมนูย่อยข้างซ้าย — เปลี่ยนเมนูย่อยแล้วตัวกรองเปลี่ยนตาม (หน้าเดิมไม่ถูกสร้างใหม่) */
   private readonly syncFilter = effect(() => {
     const f = this.filterParam();
-    untracked(() => this.filter.set(f === 'offline' || f === 'unbound' ? f : 'all'));
+    const ok = f === 'online' || f === 'offline' || f === 'sleeping' || f === 'unbound';
+    untracked(() => this.filter.set(ok ? f : 'all'));
   });
 
   ngOnInit(): void {

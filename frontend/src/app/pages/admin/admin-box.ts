@@ -13,7 +13,6 @@ import { AdminBoxLiveView } from './admin-box-liveview';
 import { AdminBoxPrintSheet, AdminPrintSize } from './admin-box-print-sheet';
 import { Confirm } from '../../shared/confirm-dialog';
 import { Icon, type IconName } from '../../shared/icon';
-import { PageHeader } from '../../shared/page-header';
 import { QrImage } from '../../shared/qr-image';
 import { EmptyState } from '../../shared/state-view';
 import { AdminBoxDiagnostics } from './admin-box-diagnostics';
@@ -23,12 +22,23 @@ import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
 
 @Component({
   selector: 'app-admin-box',
-  imports: [RouterLink, PageHeader, QrImage, BoxTest, BoxSetupQr, Icon, EmptyState, AdminBoxFirmware, AdminBoxDiagnostics, AdminBoxReports, AdminBoxLiveView, AdminBoxPrintSheet, AdminBoxTechnician, AdminPrintSize],
+  imports: [RouterLink, QrImage, BoxTest, BoxSetupQr, Icon, EmptyState, AdminBoxFirmware, AdminBoxDiagnostics, AdminBoxReports, AdminBoxLiveView, AdminBoxPrintSheet, AdminBoxTechnician, AdminPrintSize],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ตู้ ', en: 'Mailbox ' }) + (box()?.house_no ?? id() ?? '')" [back]="url('D03')" />
     @if (box(); as b) {
       @let badge = boxBadge(b, b.config.config.windows);
+      <div class="mw-page" data-testid="admin-d04">
+      <div class="mw-ph">
+        <div>
+          <h1 class="mono" data-testid="admin-box-title">{{ b.id }}</h1>
+          <p>{{ b.bound ? (b.house_no + (b.name ? ' · ' + b.name : '')) : i18n.t({ th: 'ยังไม่ผูกบ้าน', en: 'Not bound to a house' }) }} · <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span></p>
+        </div>
+        <div class="act">
+          <button type="button" class="mw-btn" data-testid="admin-box-secret" (click)="showSecret()"><app-icon name="key" [size]="16" />{{ i18n.t({ th: 'ดูรหัสลับ', en: 'Show secret' }) }}</button>
+          <a class="mw-btn" data-testid="admin-box-checklist" [routerLink]="url('T01')" [queryParams]="{ id: b.id }"><app-icon name="wrench" [size]="16" />{{ i18n.t({ th: 'เช็กลิสต์ติดตั้ง', en: 'Install checklist' }) }}</a>
+          <button type="button" class="mw-btn primary" data-testid="admin-box-test" (click)="tab.set('test')"><app-icon name="camera" [size]="16" />{{ i18n.t({ th: 'ทดสอบปลุกตู้', en: 'Wake test' }) }}</button>
+        </div>
+      </div>
       <section class="kpis grid grid-cols-[repeat(2,minmax(0,1fr))] min-[900px]:grid-cols-[repeat(5,minmax(0,1fr))] gap-2.5 mt-2" [attr.aria-label]="i18n.t({ th: 'สรุปตู้', en: 'Box summary' })">
         <div class="kpi flex flex-col items-start gap-0.5 px-3.5 py-3 bg-surface border border-[var(--line-strong,var(--line))] rounded-control text-inherit [font:inherit] text-start min-w-0">
           <span class="text-sm font-semibold text-text-muted">{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
@@ -54,7 +64,7 @@ import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
 
       <div class="tabs" role="tablist" [attr.aria-label]="i18n.t({ th: 'หมวดของตู้', en: 'Box sections' })">
         @for (t of tabs; track t.v) {
-          <button type="button" role="tab" [attr.aria-selected]="tab() === t.v" [class.on]="tab() === t.v" [class.easy-hide]="t.v === 'test' || t.v === 'firmware' || t.v === 'danger'" (click)="tab.set(t.v)">
+          <button type="button" role="tab" [attr.data-testid]="'admin-box-tab-' + t.v" [attr.aria-selected]="tab() === t.v" [class.on]="tab() === t.v" [class.easy-hide]="t.v === 'test' || t.v === 'firmware' || t.v === 'danger'" (click)="tab.set(t.v)">
             <app-icon [name]="t.icon" [size]="16" />{{ i18n.t(t.label) }}
           </button>
         }
@@ -84,22 +94,57 @@ import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
         </div>
       }
 
-      <div class="stack flex-1 min-w-0 max-w-[980px]">
+      <div class="stack flex-1 min-w-0">
         @if (tab() === 'overview') {
-        <app-admin-box-technician [box]="b" (changed)="reload()" />
-        <!-- D1: การ์ดตัวเลขด้านบนมีสถานะ/แบต/เฟิร์มแวร์/ค่าตั้งค่าแล้ว — ตารางเหลือเฉพาะข้อมูลที่ไม่ซ้ำ -->
-        <section class="card lg:max-w-[560px] lg:[&_.kv]:grid-cols-[minmax(140px,180px)_minmax(0,1fr)]!">
-          <dl class="kv">
-            <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt>
-            <dd>{{ b.bound ? (b.house_no + (b.name ? ' · ' + b.name : '')) : i18n.t({ th: 'ยังไม่ผูก', en: 'not bound' }) }}</dd>
-            <dt class="easy-hide">{{ i18n.t({ th: 'ถือ long-poll ล่าสุด', en: 'Last long-poll' }) }}</dt>
-            <dd class="easy-hide">{{ i18n.t(seen(b.last_poll_at)) }}</dd>
-            @if (b.service_reason) {
-            }
-            <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
-            <dd>{{ windows(b) }}</dd>
-          </dl>
-        </section>
+        <div class="mw-2" data-testid="admin-d04-overview">
+          <div class="stack">
+            <section class="mw-card">
+              <div class="ch">
+                <b>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</b>
+                <span class="chip" [class.ok]="badge.tone === 'ok'" [class.warn]="badge.tone === 'warn'" [class.danger]="badge.tone === 'danger'">{{ i18n.t(badge.label) }}</span>
+              </div>
+              <div class="cb">
+                <dl class="mw-dl">
+                  <dt>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</dt>
+                  <dd>{{ b.bound ? (b.house_no + (b.name ? ' · ' + b.name : '')) : i18n.t({ th: 'ยังไม่ผูก', en: 'not bound' }) }}</dd>
+                  <dt>{{ i18n.t({ th: 'ติดต่อล่าสุด', en: 'Last seen' }) }}</dt>
+                  <dd>{{ i18n.t(seen(b.last_seen_at)) }}</dd>
+                  <dt>{{ i18n.t({ th: 'ถือ long-poll ล่าสุด', en: 'Last long-poll' }) }}</dt>
+                  <dd>{{ i18n.t(seen(b.last_poll_at)) }}</dd>
+                  <dt>{{ i18n.t({ th: 'เวลาตรวจ', en: 'Patrol hours' }) }}</dt>
+                  <dd>{{ windows(b) }}</dd>
+                  <dt>{{ i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' }) }}</dt>
+                  <dd class="mono">{{ b.fw ?? '—' }}</dd>
+                  <dt>{{ i18n.t({ th: 'หลับนอกเวลาตรวจ', en: 'Sleep outside patrol' }) }}</dt>
+                  <dd>{{ b.config.config.sleep_outside_window ? i18n.t({ th: 'เปิด (ค่ากลาง)', en: 'On (shared)' }) : i18n.t({ th: 'ปิด', en: 'Off' }) }}</dd>
+                  <dt>config_ver</dt>
+                  <dd class="mono">{{ b.config.box_config_ver ?? b.config.config_ver }}</dd>
+                </dl>
+              </div>
+            </section>
+            <app-admin-box-reports [box]="b" />
+          </div>
+          <div class="stack">
+            <section class="mw-card" data-testid="admin-d04-qr">
+              <div class="ch"><b>{{ i18n.t({ th: 'QR', en: 'QR' }) }}</b><span>{{ activeQr().length }}</span></div>
+              <div class="cb">
+                @for (q of activeQr(); track q.id) {
+                  <div class="mw-li qr-row">
+                    <span class="mini-qr"><app-qr-image [text]="q.url" level="H" [label]="i18n.t(slot(q.slot))" /></span>
+                    <span class="grow">
+                      <b>{{ i18n.t(slot(q.slot)) }}</b>
+                      <small class="mono">{{ q.print_code }}</small>
+                    </span>
+                    <button type="button" class="mw-btn sm" (click)="tab.set('qr')">{{ i18n.t({ th: 'ดู', en: 'View' }) }}</button>
+                  </div>
+                } @empty {
+                  <p class="muted small">{{ i18n.t({ th: 'ยังไม่มี QR ที่ใช้งานอยู่', en: 'No QR code in use yet' }) }}</p>
+                }
+              </div>
+            </section>
+            <app-admin-box-technician [box]="b" (changed)="reload()" />
+          </div>
+        </div>
         }
         @if (tab() === 'settings') {
         <section class="card">
@@ -335,9 +380,6 @@ import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
         </section>
 
         }
-        @if (tab() === 'overview') {
-        <app-admin-box-reports [box]="b" />
-        }
         @if (tab() === 'danger') {
         <a class="btn secondary" [routerLink]="url('T01')" [queryParams]="{ id: b.id, from: 'D04' }">{{ i18n.t({ th: 'เปิดเช็กลิสต์ติดตั้ง (ช่าง)', en: 'Open install checklist' }) }}</a>
         @if (b.can_delete) {
@@ -347,6 +389,7 @@ import { boxBadge, seenText, SLOT_LABEL } from './admin-box-shared';
           </section>
         }
         }
+      </div>
       </div>
 
       <!-- ใบพิมพ์ QR (ซ่อนบนจอ) — ปุ่ม "พิมพ์ QR" ใน D04 พิมพ์ใบนี้ -->
@@ -602,6 +645,11 @@ export class AdminBox implements OnInit {
   protected windows(b: AdminBoxDetail): string {
     const w = b.config.config.windows ?? [];
     return w.length ? w.map((x) => x.join('–')).join(' · ') : this.i18n.t({ th: 'ยังไม่อยู่ในโซนไหน', en: 'not in any zone' });
+  }
+
+  protected showSecret(): void {
+    this.tab.set('qr');
+    void this.reveal();
   }
 
   protected async reveal(): Promise<void> {

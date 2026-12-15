@@ -97,6 +97,8 @@ class BoxConfigDto {
   @IsInt() @Min(CONFIG_LIMITS.max_attempts[0]) @Max(CONFIG_LIMITS.max_attempts[1]) max_attempts!: number;
   @IsBoolean() flash_when_dark!: boolean;
   @IsInt() @Min(CONFIG_LIMITS.longpoll_wait_s[0]) @Max(CONFIG_LIMITS.longpoll_wait_s[1]) longpoll_wait_s!: number;
+  /** หลับลึกนอกเวลาตรวจ (ค่ากลาง) — ไม่ส่ง = คงค่าเดิม */
+  @IsOptional() @IsBoolean() sleep_outside_window?: boolean;
 }
 
 /** แอดมิน: ตู้ (api.md §9.4) + ค่าตั้งค่าตู้ (§9.5) */
@@ -330,7 +332,17 @@ export class AdminBoxController {
   /** แก้ค่ากลาง → config_ver ของทุกตู้เปลี่ยน → ตู้รับค่าใหม่ตอน boot/รายงานรายวันครั้งถัดไป */
   @Put('box-config')
   setConfig(@Auth() auth: AuthContext, @Body() body: BoxConfigDto) {
-    const { report_at, scan_timeout_s, max_attempts, flash_when_dark, longpoll_wait_s } = body;
-    return this.configs.setDefaults({ report_at, scan_timeout_s, max_attempts, flash_when_dark, longpoll_wait_s }, auth.userId);
+    const { report_at, scan_timeout_s, max_attempts, flash_when_dark, longpoll_wait_s, sleep_outside_window } = body;
+    return this.configs.setDefaults(
+      {
+        report_at,
+        scan_timeout_s,
+        max_attempts,
+        flash_when_dark,
+        longpoll_wait_s,
+        ...(sleep_outside_window === undefined ? {} : { sleep_outside_window }),
+      },
+      auth.userId,
+    );
   }
 }

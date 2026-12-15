@@ -14,6 +14,40 @@ export type PushBlocker =
 /** ขั้นที่รอนานเกินเพดาน — หน้าจอบอกผู้ใช้ว่าติดตรงไหน แทนการค้างเงียบ */
 export type PushStep = 'permission' | 'service-worker' | 'subscribe';
 
+/** ชื่อเบราว์เซอร์และระบบของเครื่องนี้ (เช่น "Chrome บน Android") — ใช้ในการ์ด "เครื่องนี้" */
+export function devicePlatformLabel(ua = typeof navigator === 'undefined' ? '' : navigator.userAgent): Tr {
+  const browser = /\bLine\//i.test(ua)
+    ? 'LINE'
+    : /\bEdg(?:A|iOS)?\//.test(ua)
+      ? 'Edge'
+      : /\bSamsungBrowser\//.test(ua)
+        ? 'Samsung Internet'
+        : /\b(?:FxiOS|Firefox)\//.test(ua)
+          ? 'Firefox'
+          : /\b(?:CriOS|Chrome)\//.test(ua)
+            ? 'Chrome'
+            : /\bSafari\//.test(ua)
+              ? 'Safari'
+              : '';
+  const os: Tr | null = /iPhone/i.test(ua)
+    ? { th: 'iPhone', en: 'iPhone' }
+    : /iPad/i.test(ua)
+      ? { th: 'iPad', en: 'iPad' }
+      : /Android/i.test(ua)
+        ? { th: 'Android', en: 'Android' }
+        : /Windows/i.test(ua)
+          ? { th: 'Windows', en: 'Windows' }
+          : /Mac OS X|Macintosh/i.test(ua)
+            ? { th: 'macOS', en: 'macOS' }
+            : /Linux/i.test(ua)
+              ? { th: 'Linux', en: 'Linux' }
+              : null;
+  if (browser && os) return { th: `${browser} บน ${os.th}`, en: `${browser} on ${os.en}` };
+  if (browser) return { th: browser, en: browser };
+  if (os) return os;
+  return { th: 'เบราว์เซอร์นี้', en: 'This browser' };
+}
+
 export const STUCK_TEXT: Record<PushStep, Tr> = {
   permission: { th: 'เบราว์เซอร์ยังรอคำตอบเรื่องสิทธิ์ — กดไอคอนกระดิ่งหรือกุญแจในช่องที่อยู่เว็บ เลือก "อนุญาต" แล้วกดเปิดแจ้งเตือนอีกครั้ง', en: 'The browser is still waiting for permission — tap the bell or lock icon in the address bar, choose Allow, then try again' },
   'service-worker': { th: 'แอปยังเตรียมระบบแจ้งเตือนไม่เสร็จ — ปิดแท็บนี้ เปิดใหม่ แล้วลองอีกครั้ง', en: 'The app is not ready for notifications — close this tab, open it again, then retry' },

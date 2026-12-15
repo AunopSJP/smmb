@@ -278,6 +278,7 @@ async function seed(c) {
     await q(`INSERT INTO app.user_plan_tb (user_id, plan_code) VALUES ($1, 'free')`, [owner]);
     const head = await user('0823456789', 'ร.ต.อ. หัวหน้า', null, 'officer');
     const officer = await user('0834567890', 'ส.ต.ต. สมชาย', null, 'officer');
+    const technician = await user('0867890123', 'ช่างติดตั้ง (จำลอง)', null, 'technician');
 
     const agency = (
       await q(
@@ -336,9 +337,12 @@ async function seed(c) {
         );
         await q(`INSERT INTO app.zone_box_tb (zone_id, box_id) VALUES ($1, $2)`, [zone, id]);
       }
+      return id;
     };
     await box(true); // BX-00001
-    await box(false); // BX-00002
+    const techBox = await box(false); // BX-00002
+    // ช่างติดตั้งตัวอย่าง (T03/T04) — เห็นตู้ที่ได้รับมอบหมาย + QR เปิดใช้ตู้
+    await q(`UPDATE app.box_tb SET technician_user_id = $2, technician_expire_date = now() + interval '5 days' WHERE box_id = $1`, [techBox, technician]);
 
     // ── แพ็กเกจจุดตรวจ (tour) — บัญชี/สถานที่/จุดตรวจจำลอง ──────────────────
     await q(
@@ -391,6 +395,7 @@ async function seed(c) {
     ]);
     await q(`INSERT INTO app.tour_site_guard_tb (tour_site_id, guard_user_id) VALUES ($1,$2)`, [site, guard]);
     console.log('   แพ็กเกจจุดตรวจ: 0845678901 เจ้าของสถานที่ · 0856789012 ยาม (รหัส demo1234)');
+    console.log('   ช่างติดตั้ง: 0867890123 (รหัส demo1234 · ดูแลตู้ BX-00002)');
 
     await q('COMMIT');
   } catch (err) {

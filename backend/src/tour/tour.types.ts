@@ -184,6 +184,8 @@ export interface SiteJson {
   next_round: { start_at: string; end_at: string } | null;
   missed_24h: number;
   open_issues: number;
+  /** จำนวนยามที่ยังเปิดเวรอยู่ที่สถานที่นี้ (เฉพาะรายละเอียดสถานที่) */
+  guards_on_shift?: number;
   created_at: string;
 }
 

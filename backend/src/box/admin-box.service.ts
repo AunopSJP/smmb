@@ -625,6 +625,7 @@ export class AdminBoxService {
       bound: r.owner_user_id !== null,
       status: status.get(r.box_id)!,
       last_seen_at: iso(r.last_seen_date),
+      fw: r.fw ?? null,
       assigned_until: r.technician_expire_date.toISOString(),
     }));
   }

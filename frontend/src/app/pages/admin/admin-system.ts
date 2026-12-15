@@ -1,5 +1,7 @@
 import { logDetail, logRaw } from '../../core/admin-log-text';
+import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, type OnInit } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { AdminApi, type AdminLog, type AdminLogType, type BoxConfig } from '../../core/admin-api';
 import { createSortedRowModel, injectTable, rowSortingFeature, sortFns, tableFeatures } from '@tanstack/angular-table';
 import type { ColumnDef } from '@tanstack/angular-table';
@@ -12,7 +14,6 @@ import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
 import { type IconName } from '../../shared/icon';
 import { NotificationList } from '../../shared/notification-list';
-import { PageHeader } from '../../shared/page-header';
 
 // ── D10 · ตั้งค่าตู้ ──────────────────────────────────────
 
@@ -29,23 +30,45 @@ type NumKey = keyof typeof LIMITS;
 
 @Component({
   selector: 'app-admin-config',
-  imports: [PageHeader],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ตั้งค่าตู้', en: 'Mailbox config' })" [back]="url('D16')" />
-    <form class="stack flex-1" (submit)="$event.preventDefault(); save()">
-      <section class="panel">
+    <form class="mw-page mw-form-page" data-testid="admin-d10" (submit)="$event.preventDefault(); save()">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'ค่าตั้งค่าตู้', en: 'Mailbox config' }) }}</h1>
+          <p>{{ i18n.t({ th: 'ค่ากลางทุกตู้ · ตั้งต่อตู้ได้ที่หน้ารายละเอียดตู้', en: 'Shared defaults · per-box overrides live on the box detail page' }) }}</p>
+        </div>
+        <div class="act">
+          <button type="submit" class="mw-btn primary" data-testid="admin-d10-save" [disabled]="!allValid() || !changed() || busy()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+        </div>
+      </div>
+      <div class="mw-card mw-form-card"><div class="cb mw-form">
+        <div class="mw-f">
+          <label>{{ i18n.t({ th: 'หลับลึกนอกเวลาตรวจ', en: 'Deep sleep outside patrol hours' }) }}</label>
+          <div class="mw-seg" role="group" [attr.aria-label]="i18n.t({ th: 'หลับลึกนอกเวลาตรวจ', en: 'Deep sleep outside patrol hours' })">
+            <button type="button" data-testid="admin-d10-sleep-on" [class.on]="form().sleep_outside_window" [attr.aria-pressed]="form().sleep_outside_window" (click)="set('sleep_outside_window', true)">{{ i18n.t({ th: 'เปิด', en: 'On' }) }}</button>
+            <button type="button" data-testid="admin-d10-sleep-off" [class.on]="!form().sleep_outside_window" [attr.aria-pressed]="!form().sleep_outside_window" (click)="set('sleep_outside_window', false)">{{ i18n.t({ th: 'ปิด', en: 'Off' }) }}</button>
+          </div>
+          <small>{{ i18n.t({ th: 'ประหยัดไฟ ตู้ตื่นก่อนต้นช่วง 2 นาที', en: 'Saves power · the box wakes 2 minutes before the window' }) }}</small>
+        </div>
+        <div class="mw-f">
+          <label>{{ i18n.t({ th: 'ช่องทางติดต่อผู้ดูแลระบบ', en: 'Admin contact' }) }}</label>
+          <input class="mw-in" data-testid="admin-d10-contact" maxlength="500" [value]="contact()" (input)="contact.set($any($event.target).value)" [attr.aria-label]="i18n.t({ th: 'ช่องทางติดต่อผู้ดูแลระบบ', en: 'Admin contact' })" />
+          <small>{{ i18n.t({ th: 'แสดงในหน้า error และหน้ารออนุมัติ', en: 'Shown on error and pending pages' }) }}</small>
+        </div>
+      <section class="mw-sub">
         <h2>{{ i18n.t({ th: 'การรายงานของตู้', en: 'Box reporting' }) }}</h2>
         <label class="field">
           <span>{{ i18n.t({ th: 'เวลารายงานสถานะรายวัน', en: 'Daily report time' }) }}</span>
           <!-- A8: บังคับ 24 ชม. แบบพิมพ์ HH:mm (input type=time แสดง AM/PM ตามเครื่อง) -->
           <input type="text" required inputmode="numeric" autocomplete="off" maxlength="5" pattern="[0-2][0-9]:[0-5][0-9]" placeholder="HH:mm" [value]="form().report_at" (input)="set('report_at', $any($event.target).value)" />
           <small class="easy-hide">{{ i18n.t({ th: 'รูปแบบ 24 ชั่วโมง เช่น 03:00', en: '24-hour format, e.g. 03:00' }) }}</small>
-          <small>{{ i18n.t({ th: 'ตู้ส่งสถานะ + แบตวันละครั้ง และดึงค่าใหม่ตอนนี้', en: 'The box reports status + battery once a day and picks up new settings then' }) }}</small>
+          <small>{{ i18n.t({ th: 'ตู้ส่งสถานะวันละครั้ง และดึงค่าใหม่ตอนนี้', en: 'The box reports status once a day and picks up new settings then' }) }}</small>
         </label>
       </section>
 
-      <section class="panel easy-hide">
+      <section class="mw-sub">
         <h2>{{ i18n.t({ th: 'การสแกน QR ประจำตัวเจ้าหน้าที่', en: 'Officer badge scanning' }) }}</h2>
       @for (f of numbers; track f.key) {
         <label class="field" [class.invalid]="!valid(f.key)">
@@ -72,8 +95,8 @@ type NumKey = keyof typeof LIMITS;
       </label>
       </section>
 
-      <p class="info-box muted">{{ i18n.t({ th: 'เวลาตรวจตั้งที่โซนของแต่ละหน่วยงาน', en: 'Patrol hours are set in each agency’s zones' }) }}</p>
-      <p class="muted small easy-only">{{ i18n.t({ th: 'โหมดง่ายแสดงเฉพาะเวลารายงานกับไฟส่องกล้อง — ค่าอื่นใช้ค่าแนะนำอยู่แล้ว', en: 'Easy mode shows only the report time and camera light — other values already use the recommended defaults' }) }}</p>
+      <p class="mw-note">{{ i18n.t({ th: 'เวลาตรวจตั้งที่โซนของแต่ละหน่วยงาน', en: 'Patrol hours are set in each agency’s zones' }) }}</p>
+      </div></div>
 
       <div class="savebar">
         <!-- D2: ข้อความสถานะอยู่บน ปุ่มอยู่ล่างเต็มความกว้างบนมือถือ -->
@@ -93,9 +116,12 @@ type NumKey = keyof typeof LIMITS;
 export class AdminConfig implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AdminApi);
+  private readonly http = inject(HttpClient);
   private readonly toast = inject(Toast);
   protected readonly url = screenUrl;
   protected readonly limits = LIMITS;
+  protected readonly contact = signal('');
+  private readonly supportSaved = signal('');
   protected readonly jobLife = JOB_LIFETIME_S;
   protected readonly numbers: { key: NumKey; label: Tr; unit: Tr; hint: Tr }[] = [
     { key: 'max_attempts', label: { th: 'ลองสแกน QR ประจำตัวได้', en: 'Badge QR tries' }, unit: { th: 'ครั้ง', en: 'times' }, hint: { th: 'ไม่ผ่านครบ = แจ้งปัญหาตู้', en: 'All failed = box problem reported' } },
@@ -104,21 +130,40 @@ export class AdminConfig implements OnInit {
   ];
 
   /** ค่าที่ server มีอยู่ (GET /admin/box-config) — ฟอร์มเริ่มจากค่านี้ */
-  private readonly saved = signal<BoxConfigDefaults>({ report_at: '03:00', scan_timeout_s: 15, max_attempts: 3, flash_when_dark: true, longpoll_wait_s: 50 });
+  private readonly saved = signal<BoxConfigDefaults>({ report_at: '03:00', scan_timeout_s: 15, max_attempts: 3, flash_when_dark: true, longpoll_wait_s: 50, sleep_outside_window: true });
   protected readonly form = signal<BoxConfigDefaults>(this.saved());
   protected readonly ver = signal<number | null>(null);
   protected readonly busy = signal(false);
-  protected readonly changed = computed(() => JSON.stringify(this.form()) !== JSON.stringify(this.saved()));
+  protected readonly changed = computed(
+    () => JSON.stringify(this.form()) !== JSON.stringify(this.saved()) || this.contact().trim() !== this.supportSaved(),
+  );
 
   async ngOnInit(): Promise<void> {
-    const r = await this.api.config().catch(() => null);
+    const [r, support] = await Promise.all([
+      this.api.config().catch(() => null),
+      firstValueFrom(this.http.get<{ contact: string | null }>('/api/v1/support')).catch(() => null),
+    ]);
+    this.contact.set(support?.contact ?? '');
+    this.supportSaved.set(support?.contact ?? '');
     if (!r) return;
-    const v = { report_at: r.config.report_at, scan_timeout_s: r.config.scan_timeout_s, max_attempts: r.config.max_attempts, flash_when_dark: r.config.flash_when_dark, longpoll_wait_s: r.config.longpoll_wait_s };
+    const v = {
+      report_at: r.config.report_at,
+      scan_timeout_s: r.config.scan_timeout_s,
+      max_attempts: r.config.max_attempts,
+      flash_when_dark: r.config.flash_when_dark,
+      longpoll_wait_s: r.config.longpoll_wait_s,
+      sleep_outside_window: r.config.sleep_outside_window ?? true,
+    };
     this.saved.set(v);
     this.form.set({ ...v });
     this.ver.set(r.config_ver);
   }
-  protected readonly allValid = computed(() => this.numbers.every((f) => this.valid(f.key)) && /^\d{2}:\d{2}$/.test(this.form().report_at));
+  protected readonly allValid = computed(
+    () =>
+      this.numbers.every((f) => this.valid(f.key)) &&
+      /^\d{2}:\d{2}$/.test(this.form().report_at) &&
+      (this.contact().trim() === this.supportSaved() || this.contact().trim().length > 0),
+  );
   protected readonly tooLong = computed(() => this.form().max_attempts * this.form().scan_timeout_s > JOB_LIFETIME_S);
 
   protected valid(key: NumKey): boolean {
@@ -140,7 +185,13 @@ export class AdminConfig implements OnInit {
     if (!this.allValid() || !this.changed()) return;
     this.busy.set(true);
     try {
-      await this.api.setConfig(this.form());
+      if (JSON.stringify(this.form()) !== JSON.stringify(this.saved())) {
+        await this.api.setConfig(this.form());
+      }
+      const nextContact = this.contact().trim();
+      if (nextContact !== this.supportSaved()) {
+        await firstValueFrom(this.http.put('/api/v1/admin/settings/support-contact', { contact: nextContact }));
+      }
       await this.ngOnInit();
       this.toast.show({ th: 'บันทึกแล้ว ตู้ดึงค่าใหม่ภายใน 1 วัน', en: 'Saved — boxes update within 1 day' });
     } catch {
@@ -175,24 +226,25 @@ const LOG_COLUMNS: ColumnDef<typeof LOG_FEATURES, AdminLog>[] = [
 
 @Component({
   selector: 'app-admin-logs',
-  imports: [PageHeader],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header
-      [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })"
-      [title]="i18n.t({ th: 'ประวัติทั้งหมด', en: 'All logs' })"
-      [bell]="url('D12')"
-    />
-    <div class="stack">
-      <div class="toolbar easy-hide">
-        <div class="segmented chips flex-wrap" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
+    <div class="mw-page" data-testid="admin-d11">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'Log ทั้งหมด', en: 'All logs' }) }}</h1>
+          <p>{{ i18n.t({ th: 'เพิ่มอย่างเดียว ลบหรือแก้ไม่ได้', en: 'Append-only — cannot be edited or deleted' }) }}</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="mw-seg" role="group" [attr.aria-label]="i18n.t({ th: 'ประเภท', en: 'Type' })">
           @for (t of types; track t) {
-            <button type="button" [attr.aria-pressed]="picked().has(t)" (click)="toggle(t)">{{ i18n.t(meta[t].label) }}</button>
+            <button type="button" [attr.data-testid]="'admin-logs-type-' + t" [attr.aria-pressed]="picked().has(t)" (click)="toggle(t)">{{ i18n.t(meta[t].label) }}</button>
           }
         </div>
         <button type="button" class="btn secondary csv w-full! lg:w-auto!" [disabled]="!rows().length" (click)="exportCsv()">{{ i18n.t({ th: 'ส่งออก CSV (ตามตัวกรอง)', en: 'Export CSV (filtered)' }) }}</button>
       </div>
-      <ul class="list">
+      <ul class="list" data-testid="admin-logs-list">
         <li class="list-head lcols desktop-only grid gap-x-3 gap-y-1.5 items-center grid-cols-[auto_minmax(0,1fr)_auto] lg:grid-cols-[130px_minmax(0,1fr)_80px]">
           @for (h of logHeaders(); track h.id) {
             <button
@@ -234,11 +286,12 @@ const LOG_COLUMNS: ColumnDef<typeof LOG_FEATURES, AdminLog>[] = [
         <button type="button" class="btn secondary" (click)="load()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
       }
       @if (more()) {
-        <button type="button" class="btn secondary" [disabled]="loadingMore()" (click)="loadMore()">
-          {{ loadingMore() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'ดูเพิ่ม', en: 'Load more' }) }}
-        </button>
+        <div class="mw-more">
+          <button type="button" class="mw-btn" [disabled]="loadingMore()" (click)="loadMore()">
+            {{ loadingMore() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'โหลดเพิ่ม', en: 'Load more' }) }}
+          </button>
+        </div>
       }
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'บันทึกทุกการสแกน/พิมพ์รหัส แม้ไม่ผ่าน · ลบหรือแก้ไม่ได้', en: 'Every scan or typed code is logged, even failures · cannot be edited' }) }}</p>
     </div>
   `,
 })
@@ -393,13 +446,16 @@ export class AdminLogs {
 
 @Component({
   selector: 'app-admin-notifications',
-  imports: [PageHeader, NotificationList],
+  imports: [NotificationList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' })" [back]="url('D16')" />
-    <div class="stack">
-      <p class="muted small easy-only">{{ i18n.t({ th: 'แตะรายการเพื่อเปิดดูรายละเอียด · รายการสำคัญจะแจ้งเตือนเอง', en: 'Tap an item to open it · important items notify you automatically' }) }}</p>
-      <app-notification-list />
+    <div class="mw-page" data-testid="admin-d12">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</h1>
+        </div>
+      </div>
+      <div class="mw-card"><app-notification-list /></div>
     </div>
   `,
 })

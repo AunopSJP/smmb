@@ -1,7 +1,7 @@
 import type { Tr } from '../core/i18n';
 import type { IconName } from '../shared/icon';
 
-/** เมนูข้างของแอดมิน — จัดกลุ่มตามงาน · เมนูที่มี children กางเป็นเมนูย่อยได้ */
+/** เมนูข้างของแอดมิน — 2 กลุ่มตามต้นแบบ (งานประจำวัน · ระบบ) */
 export interface NavItem {
   code: string;
   icon: IconName;
@@ -14,73 +14,17 @@ export interface NavItem {
 
 export const ADMIN_NAV: { id: string; title: Tr; icon: IconName; items: NavItem[] }[] = [
   {
-    id: 'overview',
-    title: { th: 'ภาพรวม', en: 'Overview' },
+    id: 'daily',
+    title: { th: 'งานประจำวัน', en: 'Daily work' },
     icon: 'home',
     items: [
       { code: 'D01', icon: 'home', label: { th: 'ภาพรวม', en: 'Overview' } },
-      { code: 'D12', icon: 'bell', label: { th: 'แจ้งเตือน', en: 'Notifications' } },
-    ],
-  },
-  {
-    id: 'boxes',
-    title: { th: 'ตู้', en: 'Boxes' },
-    icon: 'box',
-    items: [
-      {
-        code: 'D03',
-        icon: 'box',
-        label: { th: 'ตู้ทั้งหมด', en: 'All boxes' },
-        children: [
-          { code: 'D03', icon: 'box', label: { th: 'ทั้งหมด', en: 'All' } },
-          { code: 'D03', icon: 'alert', label: { th: 'ไม่ออนไลน์', en: 'Offline' }, query: { filter: 'offline' } },
-          { code: 'D03', icon: 'target', label: { th: 'ยังไม่ผูก', en: 'Unbound' }, query: { filter: 'unbound' } },
-          { code: 'D03', icon: 'info', label: { th: 'แบตต่ำ', en: 'Low battery' }, query: { filter: 'low' } },
-        ],
-      },
-      { code: 'D05', icon: 'scan', label: { th: 'จัดการ QR', en: 'QR cases' } },
-      { code: 'D10', icon: 'layers', label: { th: 'ค่าตั้งค่าตู้', en: 'Mailbox config' } },
-      { code: 'D17', icon: 'layers', label: { th: 'เฟิร์มแวร์', en: 'Firmware' } },
-      {
-        code: 'T01',
-        icon: 'settings',
-        label: { th: 'งานช่าง', en: 'Technician' },
-        children: [
-          { code: 'T01', icon: 'check', label: { th: 'เช็กลิสต์ติดตั้ง', en: 'Install checklist' } },
-          { code: 'D15', icon: 'list', label: { th: 'คำขอช่าง', en: 'Technician requests' } },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'people',
-    title: { th: 'ผู้ใช้และหน่วยงาน', en: 'People' },
-    icon: 'user',
-    items: [
-      {
-        code: 'D09',
-        icon: 'user',
-        label: { th: 'ผู้ใช้', en: 'Users' },
-        children: [
-          { code: 'D09', icon: 'user', label: { th: 'ทั้งหมด', en: 'All' } },
-          { code: 'D09', icon: 'home', label: { th: 'เจ้าของบ้าน', en: 'Owners' }, query: { role: 'owner' } },
-          { code: 'D09', icon: 'shield', label: { th: 'เจ้าหน้าที่', en: 'Officers' }, query: { role: 'officer' } },
-          { code: 'D09', icon: 'pin', label: { th: 'หัวหน้า', en: 'Heads' }, query: { role: 'head' } },
-          { code: 'D09', icon: 'settings', label: { th: 'แอดมิน', en: 'Admins' }, query: { role: 'admin' } },
-          { code: 'D09', icon: 'alert', label: { th: 'ปิดบัญชี', en: 'Disabled' }, query: { role: 'off' } },
-        ],
-      },
-      {
-        code: 'D13',
-        icon: 'shield',
-        label: { th: 'หน่วยงาน', en: 'Agencies' },
-        children: [
-          { code: 'D13', icon: 'shield', label: { th: 'ทั้งหมด', en: 'All' } },
-          { code: 'D02', icon: 'check', label: { th: 'รออนุมัติ', en: 'Pending' } },
-        ],
-      },
-      { code: 'D14', icon: 'list', label: { th: 'แพ็กเกจ', en: 'Plans' } },
-      { code: 'D18', icon: 'pin', label: { th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' } },
+      { code: 'D03', icon: 'box', label: { th: 'ตู้', en: 'Mailboxes' } },
+      { code: 'D09', icon: 'user', label: { th: 'ผู้ใช้', en: 'Users' } },
+      { code: 'D13', icon: 'shield', label: { th: 'หน่วยงาน', en: 'Agencies' } },
+      { code: 'D05', icon: 'scan', label: { th: 'สุขภาพ QR', en: 'QR health' } },
+      { code: 'D15', icon: 'wrench', label: { th: 'คำขอช่าง', en: 'Technician requests' } },
+      { code: 'D18', icon: 'pin', label: { th: 'จุดตรวจ', en: 'Guard tour' } },
     ],
   },
   {
@@ -88,14 +32,34 @@ export const ADMIN_NAV: { id: string; title: Tr; icon: IconName; items: NavItem[
     title: { th: 'ระบบ', en: 'System' },
     icon: 'settings',
     items: [
-      { code: 'D16', icon: 'settings', label: { th: 'ระบบและเครื่องมือ', en: 'System and tools' } },
-      { code: 'D11', icon: 'list', label: { th: 'บันทึกทั้งหมด', en: 'All logs' } },
-      { code: 'display', path: '/settings/display', icon: 'sun', label: { th: 'การแสดงผล', en: 'Display' } },
-      { code: 'notifications', path: '/settings/notifications', icon: 'bell', label: { th: 'การแจ้งเตือน', en: 'Notifications' } },
-      { code: 'A14', icon: 'user', label: { th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' } },
+      { code: 'D14', icon: 'list', label: { th: 'แพ็กเกจ', en: 'Plans' } },
+      { code: 'D10', icon: 'layers', label: { th: 'ค่าตั้งค่าตู้', en: 'Mailbox config' } },
+      { code: 'D17', icon: 'layers', label: { th: 'เฟิร์มแวร์', en: 'Firmware' } },
+      { code: 'D11', icon: 'list', label: { th: 'Log ทั้งหมด', en: 'All logs' } },
+      { code: 'D12', icon: 'bell', label: { th: 'แจ้งเตือน', en: 'Notifications' } },
     ],
   },
 ];
+
+/** แถบไอคอน 56px — 5 ปุ่มตามต้นแบบ (ภาพรวม · ตู้ · ผู้ใช้ · QR · ตั้งค่า) */
+export const ADMIN_RAIL: { id: string; icon: IconName; label: Tr; path: string }[] = [
+  { id: 'home', icon: 'home', label: { th: 'ภาพรวม', en: 'Overview' }, path: '/admin' },
+  { id: 'boxes', icon: 'box', label: { th: 'ตู้', en: 'Mailboxes' }, path: '/admin/boxes' },
+  { id: 'users', icon: 'user', label: { th: 'ผู้ใช้', en: 'Users' }, path: '/admin/users' },
+  { id: 'qr', icon: 'scan', label: { th: 'สุขภาพ QR', en: 'QR health' }, path: '/admin/qr' },
+  { id: 'settings', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' }, path: '/admin/system' },
+];
+
+/** หน้าใดอยู่กลุ่มไอคอนไหน (ใช้ไฮไลต์แถบไอคอน) */
+export function railForCode(code: string | null): string {
+  if (!code) return 'home';
+  if (code === 'D01') return 'home';
+  if (code === 'D03' || code === 'D04' || code === 'D15' || code === 'T01' || code === 'T02' || code === 'T02-b' || code === 'T02-c')
+    return 'boxes';
+  if (code === 'D09' || code === 'D13' || code === 'D02' || code === 'D18') return 'users';
+  if (code === 'D05' || code === 'D06' || code === 'D06-b' || code === 'D07' || code === 'D07-b' || code === 'D08') return 'qr';
+  return 'settings';
+}
 
 /** จำการพับเมนูไว้ในเครื่อง (ไม่ใช่ข้อมูลสำคัญ — เปิดไม่ได้ก็ใช้ค่าเริ่มต้น) */
 export const NAV_KEY = 'smmb.adminNav';

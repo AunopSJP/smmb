@@ -58,7 +58,10 @@ for (const path of routes) {
 // 2) โครง/ระยะ/สี
 await page.goto(base + '/admin', { waitUntil: 'networkidle' });
 await page.waitForTimeout(600);
-if (await page.locator('.admin-rail').isVisible()) await page.getByRole('button', { name: 'สว่าง' }).click();
+await page.locator('.avatar-btn').click();
+await page.waitForTimeout(250);
+await page.locator('.admin-sheet .theme-pick button').filter({ hasText: 'สว่าง' }).click();
+await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 const metrics = await page.evaluate(() => {
   const cs = (s, p) => { const el = document.querySelector(s); return el ? getComputedStyle(el)[p] : null; };
@@ -84,7 +87,10 @@ if (!metrics.sarabun) problems.push('Sarabun font not loaded');
 if (metrics.mode !== 'default') problems.push('admin data-mode is not default');
 
 // 3) ธีมมืด + คอนทราสต์สีหลัก
-await page.getByRole('button', { name: 'มืด' }).click();
+await page.locator('.avatar-btn').click();
+await page.waitForTimeout(250);
+await page.locator('.admin-sheet .theme-pick button').filter({ hasText: 'มืด' }).click();
+await page.keyboard.press('Escape');
 await page.waitForTimeout(400);
 const dark = await page.evaluate(() => ({
   theme: document.documentElement.getAttribute('data-theme'),
@@ -93,7 +99,10 @@ const dark = await page.evaluate(() => ({
   primary: getComputedStyle(document.querySelector('.top-primary')).backgroundColor,
   primaryFg: getComputedStyle(document.querySelector('.top-primary')).color,
 }));
-await page.getByRole('button', { name: 'สว่าง' }).click();
+await page.locator('.avatar-btn').click();
+await page.waitForTimeout(250);
+await page.locator('.admin-sheet .theme-pick button').filter({ hasText: 'สว่าง' }).click();
+await page.keyboard.press('Escape');
 await page.waitForTimeout(300);
 if (dark.theme !== 'dark') problems.push('dark theme not applied');
 
@@ -185,14 +194,10 @@ if (await page.locator('.admin-sheet').count()) problems.push('notification shee
 
 // 6) axe (2 หน้า × 2 ธีม × 2 ความกว้าง)
 const setTheme = async (label) => {
-  if (await page.locator('.admin-rail').isVisible()) {
-    await page.getByRole('button', { name: label }).click();
-  } else {
-    await page.locator('.avatar-btn').click();
-    await page.waitForTimeout(250);
-    await page.locator('.admin-sheet .theme-pick button').filter({ hasText: label }).click();
-    await page.keyboard.press('Escape');
-  }
+  await page.locator('.avatar-btn').click();
+  await page.waitForTimeout(250);
+  await page.locator('.admin-sheet .theme-pick button').filter({ hasText: label }).click();
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
 };
 const axe = [];

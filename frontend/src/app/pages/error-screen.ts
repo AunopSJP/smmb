@@ -1,12 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, isDevMode, output, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, isDevMode, output, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiConfig } from '../core/api';
 import { I18n, type Tr } from '../core/i18n';
 import { PageTitle } from '../core/page-title';
 import { screenUrl } from '../screens/registry';
-import { type IconName } from '../shared/icon';
-import { ResultView } from '../shared/result-view';
+import { Icon, type IconName } from '../shared/icon';
 import { CallButtons } from './owner/call-buttons';
 
 type Kind = 'offline' | 'not-found' | 'session';
@@ -25,23 +24,23 @@ const COPY: Record<Kind, Copy> = {
     icon: 'wifi-off',
     tone: 'warn',
     title: { th: 'ไม่มีอินเทอร์เน็ต', en: 'No internet connection' },
-    body: { th: 'ตรวจ Wi-Fi หรือเน็ตมือถือ', en: 'Check your Wi-Fi or mobile data.' },
+    body: { th: 'แอปนี้ต้องต่อเน็ตทุกครั้ง ไม่บันทึกไว้ส่งทีหลัง', en: 'This app needs internet at all times. Nothing is saved to send later.' },
     action: { th: 'ลองอีกครั้ง', en: 'Try again' },
   },
   'not-found': {
     icon: 'search',
     tone: 'neutral',
     title: { th: 'ไม่พบหน้านี้', en: 'Page not found' },
-    body: { th: 'ลิงก์อาจผิด หรือหน้านี้ไม่ได้อยู่ในบัญชีของคุณ', en: 'The link may be wrong, or this page is not in your account.' },
+    body: { th: 'หน้าอาจถูกย้าย หรือคุณไม่มีสิทธิ์เห็น', en: 'The page may have moved, or you may not have permission to see it.' },
     action: { th: 'กลับหน้าหลัก', en: 'Back to home' },
   },
   session: {
-    icon: 'user',
+    icon: 'lock',
     tone: 'warn',
-    title: { th: 'หมดเวลาเข้าสู่ระบบ', en: 'Session expired' },
-    body: { th: 'เพื่อความปลอดภัย กรุณาเข้าสู่ระบบใหม่ ข้อมูลของคุณไม่หาย', en: 'For your security, please sign in again. Your data is safe.' },
+    title: { th: 'เข้าสู่ระบบอีกครั้ง', en: 'Sign in again' },
+    body: { th: 'ออกจากระบบอัตโนมัติ หรือถูกออกจากเครื่องอื่น', en: 'Signed out automatically, or from another device.' },
     note: { th: 'แจ้งเตือนที่เปิดไว้จะกลับมาทำงานหลังเข้าสู่ระบบ', en: 'Notifications resume after you sign in.' },
-    action: { th: 'เข้าสู่ระบบอีกครั้ง', en: 'Sign in again' },
+    action: { th: 'เข้าสู่ระบบ', en: 'Sign in' },
   },
 };
 
@@ -55,30 +54,29 @@ const SERVER_DOWN: Copy = {
 };
 
 /**
- * หน้า error สาธารณะ (ErrOffline · ErrNoAccess · ErrSession) — ใช้ ResultView ตัวเดียวกับหน้าแจ้งผลอื่น (A7)
- * ไอคอนทุกแบบมาจาก shared/icon.ts ไม่ใช้ตัวอักษรเป็นไอคอน
+ * หน้า error สาธารณะ (/error/offline · /error/session · /error/not-found)
+ * หน้าตาตามต้นแบบ ui-direction-v1 หมวดหน้ารวม (full plain: ไอคอนใหญ่ · หัวเรื่อง · ปุ่มหลักเต็มแถวล่าง)
+ * คงกล่องโทรฉุกเฉิน (ออฟไลน์) · กรณีเซิร์ฟเวอร์ล่ม · overlay ของ App · การลองใหม่จริง
  */
 @Component({
   selector: 'app-error-screen',
-  imports: [ResultView, CallButtons],
+  imports: [RouterLink, Icon, CallButtons],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.offline]': "kind() === 'offline'", class: 'error-page' },
   template: `
     <main>
-    <app-result-view
-      [icon]="copy().icon"
-      [tone]="copy().tone"
-      [role]="kind() === 'offline' ? 'alert' : 'status'"
-      [title]="i18n.t(copy().title)"
-      [body]="i18n.t(copy().body)"
-      [note]="copy().note ? i18n.t(copy().note!) : ''"
-      [primaryLabel]="i18n.t(copy().action)"
-      [primaryLink]="primaryLink()"
-      [footnote]="footnote()"
-      (primary)="retry()"
-      [secondaryLabel]="secondaryLabel()"
-      [secondaryLink]="secondaryLink()"
-    >
+      <div class="grow" aria-hidden="true"></div>
+      <span class="big-ico tone" [class.tone-warn]="copy().tone === 'warn'" [class.tone-bad]="copy().tone === 'danger'" aria-hidden="true">
+        <app-icon [name]="copy().icon" [size]="44" />
+      </span>
+      <div class="msg" [attr.role]="kind() === 'offline' ? 'alert' : 'status'">
+        <h1>{{ i18n.t(copy().title) }}</h1>
+        <p class="body">{{ i18n.t(copy().body) }}</p>
+        @if (copy().note) {
+          <p class="note">{{ i18n.t(copy().note!) }}</p>
+        }
+      </div>
+
       @if (kind() === 'offline') {
         <!-- ฉุกเฉินต้องโทรได้ทันที แม้ไม่มีอินเทอร์เน็ต (tel: ไม่ใช้เน็ต) -->
         <section class="emergency" aria-labelledby="emergency-title">
@@ -87,57 +85,167 @@ const SERVER_DOWN: Copy = {
           <p>{{ i18n.t({ th: 'SOS ในแอปใช้ไม่ได้ตอนนี้', en: 'In-app SOS is unavailable right now' }) }}</p>
         </section>
       }
-    </app-result-view>
+
+      <div class="grow" aria-hidden="true"></div>
+
+      <div class="actions">
+        @if (primaryLink()) {
+          <a class="btn big-btn" [routerLink]="primaryLink()">{{ i18n.t(copy().action) }}</a>
+        } @else {
+          <button type="button" class="btn big-btn" (click)="retry()">
+            <app-icon name="refresh" [size]="22" />
+            {{ i18n.t(copy().action) }}
+          </button>
+        }
+        @if (secondaryLink()) {
+          <a class="btn secondary" [routerLink]="secondaryLink()">{{ secondaryLabel() }}</a>
+        }
+      </div>
+      <p class="foot" aria-live="polite">{{ footnote() }}</p>
     </main>
   `,
   styles: `
-    :host {
+    :host(.error-page) {
       display: flex;
       min-block-size: 100dvh;
-      padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
-      background: var(--bg);
+      overflow-y: auto;
+      padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+      background: var(--ui-b200);
+      color: var(--ui-ink);
+      /* โทเคนตามต้นแบบ full plain — ปุ่มหลักสีหมึก */
+      --bg: var(--ui-b200);
+      --surface: var(--ui-b100);
+      --text: var(--ui-ink);
+      --text-muted: var(--ui-muted);
+      --line: var(--ui-edge);
+      --line-strong: var(--ui-edge);
+      --action-bg: var(--ui-primary);
+      --action-fg: var(--ui-primary-ink);
+      --brand-text: var(--ui-accent);
+      --shadow: var(--ui-ring);
+      --icon-bg: var(--ui-b300);
+      --sos: var(--ui-sos);
+      --radius: 14px;
+      --radius-sm: 12px;
     }
     main {
       display: flex;
       flex: 1;
-      min-inline-size: 0;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      inline-size: 100%;
+      max-inline-size: 440px;
+      margin-inline: auto;
+      text-align: center;
+    }
+    .grow {
+      flex: 1;
+      min-block-size: 12px;
+    }
+    .big-ico {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: 88px;
+      block-size: 88px;
+      border-radius: 50%;
+      background: var(--ui-b300);
+      color: var(--ui-ink);
+    }
+    .big-ico.tone-warn {
+      background: color-mix(in srgb, var(--ui-warn) 14%, var(--ui-b100));
+      color: var(--ui-warn);
+    }
+    .big-ico.tone-bad {
+      background: color-mix(in srgb, var(--ui-bad) 12%, var(--ui-b100));
+      color: var(--ui-bad);
+    }
+    .msg {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      inline-size: 100%;
+    }
+    .msg h1 {
+      margin: 0;
+      font-size: clamp(26px, 7vw, 30px);
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      text-wrap: balance;
+    }
+    .msg .body {
+      margin: 0;
+      font-size: var(--fs-md);
+      line-height: 1.6;
+      color: var(--ui-muted);
+      text-wrap: balance;
+    }
+    .msg .note {
+      margin: 0;
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+      color: var(--ui-muted);
+      text-wrap: balance;
     }
     .emergency {
-      display: flex;
-      flex-direction: column;
+      display: grid;
       gap: 8px;
       inline-size: 100%;
-      margin-block: 8px;
+      margin-block: 4px;
+      padding: 14px;
+      border-radius: var(--ui-radius-card, 20px);
+      background: var(--ui-b100);
+      box-shadow: var(--ui-ring);
+      text-align: start;
     }
     .emergency h2 {
+      margin: 0;
       font-size: var(--fs-base);
+      font-weight: 600;
       line-height: 1.4;
       text-wrap: balance;
     }
     .emergency p {
-      color: var(--text-muted);
+      margin: 0;
       font-size: var(--fs-sm);
+      color: var(--ui-muted);
     }
-    /* มือถือแนวนอน: สถานะอยู่ซ้าย ปุ่มโทรและปุ่มลองใหม่อยู่ขวา ไม่ตกขอบจอ */
-    @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
-      :host(.offline) {
+    .actions {
+      display: grid;
+      gap: 10px;
+      inline-size: 100%;
+    }
+    .actions .btn {
+      inline-size: 100%;
+    }
+    .foot {
+      margin: 0;
+      min-block-size: 1.5em;
+      font-size: var(--fs-sm);
+      line-height: 1.5;
+      color: var(--ui-muted);
+      text-wrap: balance;
+    }
+    .foot:empty {
+      min-block-size: 0;
+    }
+    /* จอเตี้ย/แนวนอน: ลด padding และไอคอน เพื่อให้ปุ่มหลักยังอยู่ในจอ */
+    @media (orientation: landscape) and (max-height: 540px) {
+      :host(.error-page) {
         padding-block: 12px;
       }
-      .emergency {
-        grid-area: 1 / 2 / span 2;
-        margin: 0;
+      .grow {
+        min-block-size: 0;
       }
-    }
-    /* จอเตี้ยแบบคอลัมน์เดียว (320×568 · จอแคบแนวนอน · ซูมมาก): ตัดไอคอนประกอบออก */
-    @media (orientation: portrait) and (max-height: 600px), (max-height: 500px) and (max-width: 559px) {
-      :host(.offline) {
-        padding-block: 8px;
+      .big-ico {
+        inline-size: 64px;
+        block-size: 64px;
       }
-    }
-    /* จอแคบและเตี้ย: ตัดคำอธิบายรอง ให้เบอร์ฉุกเฉินอยู่ในจอแรก */
-    @media (max-height: 500px) and (max-width: 559px) {
-      .emergency {
-        margin: 0;
+      .big-ico app-icon svg {
+        inline-size: 32px;
+        block-size: 32px;
       }
     }
   `,
@@ -166,7 +274,7 @@ export class ErrorScreen {
   protected readonly primaryLink = computed(() => (this.kind() === 'offline' ? null : this.kind() === 'session' ? this.signin : this.home));
   /** ปุ่มรอง: not-found บนเครื่องเดโมมี "เปลี่ยนบทบาท" · หน้าอื่นกลับหน้าแรก */
   protected readonly secondaryLabel = computed(() =>
-    // ออฟไลน์ไม่มีปุ่มรอง: มีแค่โทรฉุกเฉินกับลองใหม่ ปุ่มไปหน้าอื่นใช้งานจริงไม่ได้ตอนไม่มีเน็ต
+    // ออฟไลน์ไม่มีปุ่มรอง: มีแค่โทรฉุกเฉินกับลองใหม่ ปุ่มไปหน้าอื่นใช้งานจริงไม่ได้ตอนไม่มีอินเทอร์เน็ต
     this.kind() === 'offline' ? '' : this.showDemo() && this.kind() === 'not-found' ? this.i18n.t({ th: 'เปลี่ยนบทบาท', en: 'Switch role' }) : this.i18n.t({ th: 'กลับหน้าแรก', en: 'Go to start' }),
   );
   protected readonly secondaryLink = computed(() => (this.kind() === 'offline' ? null : this.showDemo() && this.kind() === 'not-found' ? '/demo' : '/'));

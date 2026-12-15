@@ -84,6 +84,8 @@ export interface TourSite {
   next_round: TourRoundInfo | null;
   missed_24h: number;
   open_issues: number;
+  /** จำนวนยามที่ยังเปิดเวรอยู่ (เฉพาะรายละเอียดสถานที่) */
+  guards_on_shift?: number;
   created_at: string;
   today?: TourToday;
 }
@@ -262,14 +264,28 @@ export interface TourScanResult {
   /** ธงผิดปกติเมื่อเคลื่อนที่เร็วเกินระยะระหว่างจุด (เห็นเฉพาะเจ้าของ) */
   anomaly_flag?: boolean;
   can_report: boolean;
+  /** รอบถัดไปของสถานที่ (ใช้แสดง "รอบหน้าเริ่ม …" เมื่ออยู่นอกรอบ) */
+  next_round?: TourRoundInfo | null;
+}
+
+export interface GuardPendingCheckpoint {
+  id: string;
+  name: string;
+  lat?: number;
+  lng?: number;
+  status: 'todo' | 'issue';
 }
 
 export interface GuardSite {
   id: string;
   name: string;
+  /** เจ้าของสถานที่ (สำหรับบริบทบนหน้าหลัก) */
+  owner_name?: string;
   progress: { done: number; total: number };
   current_round: TourRoundInfo | null;
   next_round: TourRoundInfo | null;
+  /** จุดที่ยังไม่ผ่านในรอบนี้ (ไม่เกิน 3 จุด) */
+  pending_checkpoints?: GuardPendingCheckpoint[];
 }
 
 export interface GuardSiteDetail extends GuardSite {
@@ -357,8 +373,12 @@ export class TourApi {
   requestOwnerRole(body: { site_name?: string; terms_version: string }) {
     return firstValueFrom(this.http.post<{ request_status: string }>('/api/v1/tour/me/owner-request', body));
   }
-  ownerRequestStatus(): Promise<{ id: string; status: string; reason: string | null; created_at: string; decided_at: string | null } | null> {
+  ownerRequestStatus(): Promise<{ id: string; site_name: string | null; status: string; reason: string | null; created_at: string; decided_at: string | null } | null> {
     return firstValueFrom(this.http.get<any>('/api/v1/tour/me/owner-request'));
+  }
+  /** ช่องทางติดต่อผู้ดูแลระบบ (public) — ใช้ที่หน้า P00 */
+  supportContact(): Promise<{ contact: string | null }> {
+    return firstValueFrom(this.http.get<{ contact: string | null }>('/api/v1/support')).catch(() => ({ contact: null }));
   }
 
   // ── เจ้าของสถานที่ ────────────────────────────────────────────────────────
@@ -587,7 +607,7 @@ export class TourApi {
     return firstValueFrom(this.http.post<{ id: string }>(`/api/v1/tour/scans/${scanId}/issue`, { note }));
   }
   myInvites(): Promise<{ id: string; owner_name: string; expires_at: string }[]> {
-    return firstValueFrom(this.http.get<any[]>('/api/v1/tour/my/invites'));
+    return firstValueFrom(this.http.get<{ id: string; owner_name: string; expires_at: string }[]>('/api/v1/tour/my/invites'));
   }
   inviteInfo(token: string): Promise<TourInviteInfo> {
     return firstValueFrom(this.http.get<TourInviteInfo>(`/api/v1/tour/invites/${encodeURIComponent(token)}`));
@@ -603,7 +623,7 @@ export class TourApi {
     const path = input.token ? `/api/v1/tour/invites/${encodeURIComponent(input.token)}/decline` : `/api/v1/tour/my/invites/${input.id}/decline`;
     return firstValueFrom(this.http.post(path, {}));
   }
-  myOwners(): Promise<{ id: string; name: string; since: string }[]> {
+  myOwners(): Promise<{ id: string; name: string; since: string; sites?: { id: string; name: string }[] }[]> {
     return firstValueFrom(this.http.get<any[]>('/api/v1/tour/my/owners'));
   }
   leaveOwner(id: string) {

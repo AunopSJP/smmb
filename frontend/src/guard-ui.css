@@ -1,0 +1,886 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   G2 · ชั้นหน้าจอยาม (ตามต้นแบบ ui-direction-v1 · หมวดยาม)
+   ใช้โทเคน --ui-* / --fs-* กลาง · เฉพาะ [data-area='guard'] .guard-page
+   และหน้า /g/:token (อยู่นอก AreaShell) · ไม่แตะหน้าตั้งค่าร่วม/Marlow
+   ═══════════════════════════════════════════════════════════════════════ */
+
+:is([data-area='guard'] .guard-page, .g-invite-landing) {
+  color: var(--ui-ink);
+}
+
+/* ── ปุ่ม/ชิป/ฟอร์ม ─────────────────────────────────────────────────── */
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, transform 0.12s ease;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-primary) 86%, #000);
+  transform: scale(0.99);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn.secondary {
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-ring);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn.ghost {
+  inline-size: auto;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0 14px;
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-ring);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn.sm {
+  inline-size: auto;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0 14px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn.big-btn {
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding-inline: 16px;
+  font-size: var(--fs-md, 17px);
+  font-weight: 600;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn.g-link-btn {
+  background: transparent;
+  color: var(--ui-ink);
+  box-shadow: none;
+  min-block-size: 44px;
+  font-weight: 500;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn[disabled],
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn.disabled {
+  background: var(--ui-b300);
+  color: var(--ui-muted);
+  box-shadow: none;
+  opacity: 0.65;
+  pointer-events: none;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn app-icon,
+:is([data-area='guard'] .guard-page, .g-invite-landing) .btn svg {
+  flex: none;
+}
+
+:is([data-area='guard'] .guard-page, .g-invite-landing) .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: default;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .chip.now {
+  background: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+  color: var(--ui-accent);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .chip app-icon {
+  display: inline-flex;
+}
+
+:is([data-area='guard'] .guard-page, .g-invite-landing) .card {
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .group {
+  background: var(--ui-b100);
+  border-radius: 20px;
+  box-shadow: var(--ui-ring);
+  overflow: hidden;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 52px;
+  padding: 10px 16px;
+  color: var(--ui-ink);
+  font-size: var(--fs-base);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .group > .row + .row,
+:is([data-area='guard'] .guard-page, .g-invite-landing) .group > .row + .g-invite-row,
+:is([data-area='guard'] .guard-page, .g-invite-landing) .group > .g-invite-row + .g-invite-row {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row .grow {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row .sub {
+  display: block;
+  margin-block-start: 1px;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  color: var(--ui-muted);
+  line-height: 1.45;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row .val {
+  flex: none;
+  color: var(--ui-muted);
+  font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row .ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row .chev {
+  flex: none;
+  color: var(--ui-placeholder);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .row.muted,
+:is([data-area='guard'] .guard-page, .g-invite-landing) .muted {
+  color: var(--ui-muted);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) a.g-row-link,
+:is([data-area='guard'] .guard-page, .g-invite-landing) a.g-menu-row {
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  :is([data-area='guard'] .guard-page, .g-invite-landing) a.g-row-link:hover,
+  :is([data-area='guard'] .guard-page, .g-invite-landing) a.g-menu-row:hover {
+    background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
+  }
+}
+
+:is([data-area='guard'] .guard-page, .g-invite-landing) .status-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .status-ico.todo {
+  box-shadow: inset 0 0 0 2px var(--ui-placeholder);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .status-ico.done {
+  background: var(--ui-ok);
+  color: #fff;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .status-ico.miss {
+  background: var(--ui-bad);
+  color: #fff;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .status-ico app-icon {
+  display: inline-flex;
+}
+
+:is([data-area='guard'] .guard-page, .g-invite-landing) .m-section {
+  margin: 20px 4px 8px;
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .m-foot {
+  margin: 8px 4px 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+/* ฟอร์ม */
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field {
+  display: grid;
+  gap: 6px;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field > span {
+  color: var(--ui-ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field > span small {
+  color: var(--ui-muted);
+  font-weight: 400;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field input:not([type='checkbox']):not([type='radio']),
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field textarea {
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-b100);
+  box-shadow: inset 0 0 0 1px var(--ui-edge);
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: var(--fs-base);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field textarea {
+  min-block-size: 124px;
+  line-height: 1.6;
+  resize: vertical;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field input:focus,
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field textarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ui-ink);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field input::placeholder,
+:is([data-area='guard'] .guard-page, .g-invite-landing) .field textarea::placeholder {
+  color: var(--ui-placeholder);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .g-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ui-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .g-check input {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--ui-primary);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .danger-text {
+  color: var(--ui-bad);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  color: var(--ui-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-align: left;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .notice app-icon {
+  margin-block-start: 2px;
+  flex: none;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .notice.warn {
+  background: color-mix(in srgb, var(--ui-warn) 10%, var(--ui-b100));
+  color: var(--ui-warn);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-warn) 28%, transparent);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .notice.bad {
+  background: color-mix(in srgb, var(--ui-bad) 10%, var(--ui-b100));
+  color: var(--ui-bad);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-bad) 28%, transparent);
+}
+
+/* ── หน้าหลัก G01 ───────────────────────────────────────────────────── */
+.g-home {
+  display: grid;
+  gap: 14px;
+  padding-block-end: 8px;
+}
+.g-eyebrow {
+  margin: 4px 4px 0;
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.g-large-title {
+  margin: 0 4px 4px;
+  color: var(--ui-ink);
+  font-size: clamp(26px, 7.2vw, 32px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.g-hero {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+}
+.g-hero .top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.g-hero h2 {
+  margin: 0;
+  color: var(--ui-ink);
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.g-hero h2 .num {
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+}
+.g-hero .bar {
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+  overflow: hidden;
+}
+.g-hero .bar > span {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--ui-accent);
+  transition: inline-size 0.2s ease;
+}
+.g-hero .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--ui-muted);
+  font-size: var(--fs-sm);
+}
+.g-scan-btn {
+  margin-block: 2px;
+}
+a.g-link-btn:not(.btn) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  color: var(--ui-ink);
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-decoration: none;
+}
+.g-nav-btn {
+  flex: none;
+  gap: 4px;
+  padding-inline: 12px;
+}
+.g-shift-pick {
+  padding-block: 8px;
+}
+.g-switch-user {
+  inline-size: 100%;
+}
+.g-shift,
+.g-invites-link {
+  margin-block-start: 2px;
+}
+
+/* ── หน้าจอเต็มจอ (G02/G03/G05 + /g) ──────────────────────────────── */
+.g-full {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  inline-size: 100%;
+  min-block-size: 100%;
+  padding: 16px 20px calc(24px + env(safe-area-inset-bottom));
+  background: var(--ui-b200);
+  color: var(--ui-ink);
+}
+.g-full .g-grow {
+  flex: 1;
+  min-block-size: 8px;
+}
+.g-full h1,
+.g-full h2 {
+  margin: 0;
+  color: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.g-full h1 {
+  font-size: clamp(26px, 7.6vw, 32px);
+}
+.g-full p {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+}
+.g-full .muted {
+  color: var(--ui-muted);
+}
+.g-full .big-ico {
+  flex: none;
+}
+.g-full.plain {
+  background: var(--ui-b200);
+  color: var(--ui-ink);
+}
+.g-full.cam {
+  gap: 12px;
+  background: #0b0b0b;
+  color: #fff;
+}
+.g-full.ok {
+  background: #157347;
+  color: #fff;
+  text-align: center;
+}
+.g-full.ok .big-ico {
+  background: rgb(255 255 255 / 18%);
+  color: #fff;
+}
+.g-full.g-center {
+  text-align: center;
+}
+.g-full .g-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-block-start: auto;
+}
+.g-full .g-actions .btn {
+  inline-size: 100%;
+}
+.g-full.ok .btn.g-on-color {
+  background: #fff;
+  color: #137738;
+}
+.g-full.ok .btn.g-outline-light {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 70%);
+}
+.g-full.ok .btn.g-link-on-color,
+.g-full.ok .btn.g-link-btn {
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  min-block-size: 44px;
+  font-weight: 500;
+}
+.g-full.cam .btn.g-outline-light {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 50%);
+}
+.g-full.plain .btn.g-link-btn {
+  color: var(--ui-ink);
+}
+
+/* navbar หน้าย่อย */
+.g-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 44px;
+}
+.g-topbar > b {
+  flex: 1;
+  min-inline-size: 0;
+  color: inherit;
+  font-size: var(--fs-md, 17px);
+  font-weight: 600;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-iconbtn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.g-topbar .g-iconbtn:first-child {
+  margin-inline-start: -10px;
+}
+.g-topbar .g-iconbtn:last-child {
+  margin-inline-end: -10px;
+}
+@media (hover: hover) {
+  .g-iconbtn:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+}
+.g-iconbtn-spacer {
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+}
+.g-push-title {
+  margin: 4px 4px 0 !important;
+  color: var(--ui-ink);
+  font-size: clamp(22px, 6.4vw, 26px) !important;
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.g-push-desc {
+  margin: 0 4px 4px !important;
+  color: var(--ui-muted);
+  font-size: var(--fs-sm) !important;
+  line-height: 1.6;
+}
+
+/* G02 กล้องเต็มจอ */
+.g-scan-screen {
+  gap: 12px;
+}
+.g-cam-view {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-block-size: 300px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, #2b2b2b, #111 70%);
+}
+.g-cam-view app-qr-scanner {
+  position: relative;
+  z-index: 1;
+  inline-size: min(78vw, 300px);
+}
+.g-cam-hint {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 16px;
+  color: rgb(255 255 255 / 88%);
+  font-size: var(--fs-sm);
+  text-align: center;
+  pointer-events: none;
+}
+.g-cam-status {
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+}
+.g-cam-error {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.g-gps-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: rgb(255 255 255 / 82%);
+  font-size: var(--fs-sm);
+}
+.g-code-screen {
+  align-items: stretch;
+  text-align: center;
+}
+.g-code-screen .g-topbar {
+  text-align: left;
+}
+.g-code-screen .g-push-title,
+.g-code-screen .g-push-desc {
+  text-align: left;
+}
+.g-code-screen .big-ico {
+  margin-block-start: 24px;
+}
+.g-code-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-block-size: 0;
+  text-align: left;
+}
+.g-code-form .field {
+  margin-block-start: 12px;
+}
+.g-code-form .field > span {
+  text-align: center;
+}
+.g-code-input {
+  text-align: center;
+  font-family: var(--font-mono) !important;
+  font-size: clamp(22px, 7vw, 28px) !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* G03 ผลการสแกน */
+.g-result-ok .big-ico {
+  margin-block-start: 8px;
+}
+.g-result-note {
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  font-size: var(--fs-sm) !important;
+  font-weight: 500;
+}
+.g-result-sub {
+  color: inherit;
+  font-size: var(--fs-sm) !important;
+  opacity: 0.86;
+}
+.g-full.plain .g-result-sub {
+  color: var(--ui-muted);
+  opacity: 1;
+}
+.g-result-desc {
+  color: var(--ui-muted);
+  text-wrap: pretty;
+}
+.g-w-group {
+  inline-size: 100%;
+  margin-block-start: 4px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 14%);
+  color: #fff;
+  text-align: left;
+  overflow: hidden;
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .g-w-group .row {
+  color: #fff;
+}
+.g-w-group .row + .row {
+  border-block-start: 1px solid rgb(255 255 255 / 18%);
+}
+:is([data-area='guard'] .guard-page, .g-invite-landing) .g-w-group .row .sub {
+  color: rgb(255 255 255 / 88%);
+}
+.g-result-plain .notice {
+  inline-size: 100%;
+}
+.g-no-result .big-ico {
+  margin-block-start: 24px;
+}
+
+/* G04 */
+.g-page {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding-block-end: 8px;
+}
+.g-mapbox {
+  border-radius: 20px;
+  overflow: hidden;
+  margin-block-end: 2px;
+}
+.g-mapbox app-tour-map {
+  display: block;
+}
+.g-site-actions {
+  margin-block-start: 12px;
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom));
+}
+.g-site-page .m-section:first-of-type {
+  margin-block-start: 16px;
+}
+
+/* G05 */
+.g-issue {
+  flex: 1;
+  min-block-size: 0;
+}
+.g-issue-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-block-size: 0;
+}
+.g-issue-form .bottom-actions {
+  margin-block-start: auto;
+}
+.g-issue-sent .big-ico {
+  margin-block-start: 24px;
+}
+
+/* G06 */
+.g-invite-row {
+  align-items: center;
+  padding-block: 12px;
+}
+.g-invite-actions {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.g-invite-actions .btn {
+  min-inline-size: 68px;
+  padding-inline: 12px;
+}
+.g-empty-card .row {
+  min-block-size: 72px;
+}
+
+/* G07 */
+.g-settings .g-large-title {
+  margin-block-end: 2px;
+}
+.g-settings .m-section {
+  margin-block-start: 16px;
+}
+.g-text-danger {
+  flex: none;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ui-bad);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+.g-menu-group {
+  margin-block-start: 16px;
+}
+.g-signout {
+  margin-block-start: 16px;
+}
+.g-danger-row {
+  justify-content: center;
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ui-bad);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .g-text-danger:hover,
+  .g-danger-row:hover {
+    background: color-mix(in srgb, var(--ui-bad) 7%, transparent);
+  }
+}
+
+/* ── /g/:token (อยู่นอก AreaShell) ───────────────────────────────────── */
+.g-invite-landing {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100dvh;
+  padding-block-start: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  background: var(--ui-b200);
+  color: var(--ui-ink);
+}
+.g-invite-landing .g-full {
+  flex: 1;
+}
+.g-invite-shell {
+  gap: 14px;
+}
+.g-invite-shell .big-ico {
+  margin-block-start: 8px;
+}
+.g-invite-info {
+  inline-size: 100%;
+  text-align: left;
+}
+.g-privacy {
+  color: var(--ui-muted);
+  font-size: var(--fs-sm) !important;
+  line-height: 1.55 !important;
+}
+.g-invite-auth {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 0;
+  text-align: left;
+}
+.g-invite-auth .m-foot {
+  margin: 0 0 2px;
+}
+.g-invite-auth .g-grow {
+  flex: 1;
+  min-block-size: 8px;
+}
+.g-subhead {
+  margin: 4px 0 0;
+  color: var(--ui-ink);
+  font-size: var(--fs-md, 17px);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ── โหมดใช้งานง่าย / ลดการเคลื่อนไหว ─────────────────────────────── */
+:root[data-mode='easy'] :is([data-area='guard'] .guard-page, .g-invite-landing) .row {
+  min-block-size: 60px;
+}
+:root[data-mode='easy'] :is([data-area='guard'] .guard-page, .g-invite-landing) .row .sub {
+  font-size: var(--fs-base);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-area='guard'] .guard-page, .g-invite-landing) .btn,
+  .g-hero .bar > span {
+    transition: none;
+  }
+}
+
+/* จอใหญ่: คงความกว้างเนื้อหาแบบมือถือสำหรับหน้าจอเต็มจอ */
+@media (min-width: 701px) {
+  .g-full {
+    padding-inline: max(20px, calc((100% - 440px) / 2));
+  }
+}

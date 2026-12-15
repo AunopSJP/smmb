@@ -16,7 +16,8 @@ const ROLES = [
   { name: 'owner', phone: '0812345678', paths: ['/home', '/home/history', '/home/settings', '/home/notifications', '/home/agencies', '/settings/display', '/settings/notifications', '/settings/my-data'] },
   { name: 'officer', phone: '0834567890', paths: ['/officer', '/officer/history', '/officer/account', '/officer/sos', '/officer/notifications', '/officer/check/not-system', '/officer/check/denied?reason=window&start=08:00&end=08:30', '/officer/check/badge-failed'] },
   { name: 'head', phone: '0823456789', paths: ['/agency', '/agency/members', '/agency/zones', '/agency/history', '/agency/profile', '/agency/settings', '/agency/notifications'] },
-  { name: 'admin', phone: '0800000001', paths: ['/admin', '/admin/boxes', '/admin/boxes/detail?id=BX-00001', '/admin/qr', '/admin/users', '/admin/system', '/admin/firmware', '/admin/config', '/admin/history', '/admin/agencies', '/admin/plans', '/admin/technician-requests'] },
+  { name: 'admin', phone: '0800000001', paths: ['/admin', '/admin/boxes', '/admin/boxes/detail?id=BX-00001', '/admin/qr', '/admin/users', '/admin/system', '/admin/firmware', '/admin/config', '/admin/history', '/admin/agencies', '/admin/plans', '/admin/technician-requests', '/admin/tech?id=BX-00002', '/admin/tech/wifi?id=BX-00002', '/admin/tech/lights?id=BX-00002', '/admin/tech/failed?id=BX-00002'] },
+  { name: 'technician', phone: '0867890123', paths: ['/technician', '/technician/box?id=BX-00002', '/technician/settings'] },
 ];
 
 const browser = await chromium.launch();

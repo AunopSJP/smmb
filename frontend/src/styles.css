@@ -902,6 +902,10 @@ app-area-shell main > :not(router-outlet) {
 }
 
 /* สวิตช์เปิด/ปิด */
+.switch:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .switch {
   appearance: none;
   flex: none;
@@ -4155,6 +4159,90 @@ select:not([multiple]) {
   border-radius: var(--ui-radius-field, 14px);
 }
 
+/* ชิ้นส่วนหน้าร่วมตามต้นแบบ ui-direction-v1 (หมวด #common) */
+.link-btn {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link-btn:active {
+  opacity: 0.7;
+}
+.link-btn:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.btn.big-btn {
+  min-block-size: 56px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  gap: 10px;
+  border-radius: var(--ui-radius-chip, 999px);
+}
+.btn.big-btn app-icon svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+.chip .dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+/* ปุ่มที่ใช้ทั้งแถวเป็นรายการในกลุ่ม iOS (เช่น แถวส่งออก/ขอลบบัญชี/ออกจากเครื่อง) */
+.rowbtn {
+  border: 0;
+  background: transparent;
+  inline-size: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.rowbtn:active:not(:disabled) {
+  background: var(--ui-b300, var(--icon-bg));
+}
+.rowbtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+label.row {
+  cursor: pointer;
+}
+.row.danger-row {
+  color: var(--ui-bad, var(--sos));
+}
+.row .row-action {
+  flex: none;
+  min-block-size: 44px;
+  padding-inline: 8px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.row .row-action.danger {
+  color: var(--ui-bad, var(--sos));
+}
+.row .row-action:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .error-page {
   background:
     radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 58%),
@@ -4215,69 +4303,7 @@ select:not([multiple]) {
   line-height: 1.35;
 }
 
-/* ── D4 · ยาม G01–G07 + /g/:token ── */
-.guard-page .card,
-.guard-page .list {
-  border-radius: var(--ui-radius-card, 20px);
-  box-shadow: var(--ui-ring, var(--shadow));
-}
-.guard-page .card {
-  padding: 18px;
-}
-.guard-page .big-scan {
-  min-block-size: 68px;
-  font-size: var(--fs-md);
-  font-weight: 600;
-  gap: 10px;
-  border-radius: var(--ui-radius-chip, 999px);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--action-bg) 28%, transparent);
-}
-.guard-page .big-scan:active {
-  transform: scale(0.99);
-}
-.guard-page .result {
-  padding-block: 12px;
-}
-.guard-page .result h1 {
-  font-size: clamp(28px, 7.5vw, 34px);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-  text-wrap: balance;
-}
-.guard-page .result h1.ok-text,
-.guard-page .result.ok-text h1 {
-  color: var(--success-text);
-}
-.guard-page .progress {
-  block-size: 8px;
-  border-radius: 999px;
-  background: var(--track);
-  overflow: hidden;
-}
-.guard-page .progress > span {
-  display: block;
-  block-size: 100%;
-  border-radius: 999px;
-  background: var(--brand);
-}
-.guard-page .field input:not([type='checkbox']):not([type='radio']),
-.guard-page .field textarea,
-.guard-page .field select {
-  min-block-size: 52px;
-  border-radius: var(--ui-radius-field, 14px);
-}
-.guard-page .menu-row {
-  border-radius: var(--ui-radius-group, 20px);
-}
-.guard-page a.card {
-  transition: background-color var(--dur-fast, 0.12s) var(--ease-out, ease-out);
-}
-@media (hover: hover) {
-  .guard-page a.card:hover {
-    background: color-mix(in srgb, var(--surface) 92%, var(--text) 4%);
-  }
-}
+/* ── D4 · ยาม G01–G07 + /g/:token — ย้ายไปอยู่ guard-ui.css (รอบ UI ใหม่) ── */
 
 /* ── D5 · แอดมิน D18/D14 (Marlow) ── */
 .admin-tour .tour-stats {

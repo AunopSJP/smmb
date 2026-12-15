@@ -5,7 +5,7 @@ import { I18n, type Tr } from '../../core/i18n';
 import { showDate, type PlanError, type PlanStatus } from '../../core/mock/plan-demo';
 import { Toast } from '../../core/toast';
 import { screenUrl } from '../../screens/registry';
-import { PageHeader } from '../../shared/page-header';
+import { Icon } from '../../shared/icon';
 import { LoadingRows } from '../../shared/state-view';
 import { AdminPlanPayments } from './admin-plan-payments';
 
@@ -232,11 +232,20 @@ export class UserPlan {
 
 @Component({
   selector: 'app-admin-plans',
-  imports: [PageHeader, LoadingRows, AdminPlanPayments],
+  imports: [Icon, LoadingRows, AdminPlanPayments],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'แพ็กเกจ', en: 'Plans' })" [back]="url('D16')" />
-    <div class="stack">
+    <div class="mw-page" data-testid="admin-d14">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'แพ็กเกจ', en: 'Plans' }) }}</h1>
+          <p>{{ i18n.t({ th: 'เจ้าของเปลี่ยนเองได้เฉพาะแพ็กที่เปิด "เลือกเองได้"', en: 'Owners can switch only to self-serve plans' }) }}</p>
+        </div>
+        <div class="act">
+          <button type="button" class="mw-btn" (click)="scrollToPayment()">{{ i18n.t({ th: 'บัญชีรับโอน', en: 'Payment account' }) }}</button>
+          <button type="button" class="mw-btn primary" data-testid="admin-d14-add" (click)="startAdd()"><app-icon name="plus" [size]="16" />{{ i18n.t({ th: 'สร้างแพ็ก', en: 'New plan' }) }}</button>
+        </div>
+      </div>
       @if (loading()) {
         <app-loading-rows [rows]="4" [label]="i18n.t({ th: 'กำลังโหลดแพ็กเกจ', en: 'Loading plans' })" />
       } @else if (loadFailed()) {
@@ -245,102 +254,108 @@ export class UserPlan {
           <button type="button" class="btn secondary" (click)="load()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Try again' }) }}</button>
         </section>
       }
-      <!-- โหมดง่าย (AdmPlans_E): เฉพาะแพ็กเริ่มต้น + จำนวนบัญชี -->
-      @if (defaultPlan(); as d) {
-        <section class="card easy-only easy-plan flex flex-col gap-1.5 text-center py-6! px-5!">
-          <strong class="text-2xl leading-[1.3]">{{ i18n.t(name(d)) }}</strong>
-          <span class="text-base text-text-muted">{{ i18n.t({ th: 'แพ็กเริ่มต้น · ผู้ใช้ ', en: 'Default plan · ' }) }}{{ d.owners_count }} {{ i18n.t({ th: 'บัญชี', en: 'accounts' }) }}</span>
+      <div class="mw-2">
+        <section class="mw-card" data-testid="admin-d14-plans">
+          <div class="ch"><b>{{ i18n.t({ th: 'รายการแพ็ก', en: 'Plans' }) }}</b><span>{{ plans().length }}</span></div>
+          <table class="mw-tbl">
+            <thead>
+              <tr>
+                <th>{{ i18n.t({ th: 'รหัส', en: 'Code' }) }}</th>
+                <th>{{ i18n.t({ th: 'ชื่อ', en: 'Name' }) }}</th>
+                <th class="r">{{ i18n.t({ th: 'ราคา', en: 'Price' }) }}</th>
+                <th>{{ i18n.t({ th: 'รอบ', en: 'Billing' }) }}</th>
+                <th>{{ i18n.t({ th: 'เลือกเองได้', en: 'Self-serve' }) }}</th>
+                <th class="r">{{ i18n.t({ th: 'ผู้ใช้', en: 'Users' }) }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of plans(); track p.code) {
+                <tr [attr.data-testid]="'admin-d14-plan-' + p.code">
+                  <td class="mono">{{ p.code }}</td>
+                  <td>
+                    <strong>{{ i18n.t(name(p)) }}</strong>
+                    @if (p.is_default) { <span class="chip ok">{{ i18n.t({ th: 'เริ่มต้น', en: 'Default' }) }}</span> }
+                    @if (!p.is_active) { <span class="chip">{{ i18n.t({ th: 'ปิด', en: 'Off' }) }}</span> }
+                    @if (p.price_note) { <span class="muted small block">{{ p.price_note }}</span> }
+                  </td>
+                  <td class="r">{{ p.price_amount > 0 ? p.price_amount : 0 }}</td>
+                  <td>{{ p.billing_period === 'year' ? i18n.t({ th: 'ปี', en: 'Year' }) : p.billing_period === 'month' ? i18n.t({ th: 'เดือน', en: 'Month' }) : '—' }}</td>
+                  <td><span class="chip" [class.ok]="p.is_self_serve">{{ p.is_self_serve ? i18n.t({ th: 'เปิด', en: 'Open' }) : i18n.t({ th: 'ปิด', en: 'Off' }) }}</span></td>
+                  <td class="r">{{ p.owners_count }}</td>
+                  <td class="r">
+                    <button type="button" class="mw-btn sm" [disabled]="busy() !== null" (click)="startEdit(p)">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
+                    @if (!p.is_default && p.is_active) {
+                      <button type="button" class="mw-btn sm" [disabled]="busy() !== null" (click)="setDefault(p.code)">{{ i18n.t({ th: 'ตั้งเป็นเริ่มต้น', en: 'Make default' }) }}</button>
+                    }
+                    @if (!p.is_default) {
+                      <button type="button" class="mw-btn sm" [disabled]="busy() !== null" (click)="toggle(p.code, !p.is_active)">
+                        {{ p.is_active ? i18n.t({ th: 'ปิดให้เลือก', en: 'Stop offering' }) : i18n.t({ th: 'เปิดให้เลือก', en: 'Offer again' }) }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="7" class="muted">{{ i18n.t({ th: 'ยังไม่มีแพ็กเกจ', en: 'No plans yet' }) }}</td></tr>
+              }
+            </tbody>
+          </table>
         </section>
-      }
-      <p class="muted small easy-only">{{ i18n.t({ th: 'แพ็กฟรีเลือกเองได้ทันที · แพ็กเสียเงินโอน+แนบสลิปแล้วรอแอดมินอนุมัติ · SOS และการตรวจตู้ใช้ได้ทุกแพ็ก', en: 'Free plans switch instantly · paid plans use bank transfer + slip review · SOS and inspections work on every plan' }) }}</p>
-      <app-admin-plan-payments />
-      <div class="plans easy-hide grid grid-cols-[repeat(auto-fill,minmax(260px,320px))] justify-start gap-3.5">
-        @for (p of plans(); track p.code) {
-          @if (editingCode() === p.code) {
-            <form class="plan-card stack edit flex flex-col gap-2! py-[18px] px-5 border border-line-strong rounded-card bg-surface min-w-0" (submit)="$event.preventDefault(); saveEdit(p.code)">
-              <strong>{{ i18n.t({ th: 'แก้ไขแพ็กเกจ', en: 'Edit plan' }) }} · <span class="mono">{{ p.code }}</span></strong>
-              <label class="field">
-                <span>{{ i18n.t({ th: 'ชื่อ (ไทย)', en: 'Name (Thai)' }) }}</span>
-                <input maxlength="80" [value]="nameTh()" (input)="nameTh.set($any($event.target).value)" />
-              </label>
-              <label class="field">
-                <span>{{ i18n.t({ th: 'ชื่อ (อังกฤษ)', en: 'Name (English)' }) }}</span>
-                <input maxlength="80" [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" />
-              </label>
-              <label class="field">
-                <span>{{ i18n.t({ th: 'ข้อความราคา (แสดงผลเท่านั้น · เว้นว่างเพื่อล้าง)', en: 'Price note (display only · leave empty to clear)' }) }}</span>
-                <input maxlength="200" [value]="price()" (input)="price.set($any($event.target).value)" />
-              </label>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="field">
-                  <span>{{ i18n.t({ th: 'ราคา (บาท · 0 = ฟรี)', en: 'Price (THB · 0 = free)' }) }}</span>
-                  <input type="number" min="0" max="1000000" [value]="priceAmount()" (input)="priceAmount.set(+$any($event.target).value)" />
-                </label>
-                <label class="field">
-                  <span>{{ i18n.t({ th: 'รอบบิล', en: 'Billing' }) }}</span>
-                  <select [value]="billingPeriod()" (change)="billingPeriod.set($any($event.target).value)">
-                    <option value="">{{ i18n.t({ th: 'ไม่มี (ฟรี)', en: 'None (free)' }) }}</option>
-                    <option value="month">{{ i18n.t({ th: 'รายเดือน', en: 'Monthly' }) }}</option>
-                    <option value="year">{{ i18n.t({ th: 'รายปี', en: 'Yearly' }) }}</option>
-                  </select>
-                </label>
-              </div>
-              <label class="row">
-                <input type="checkbox" [checked]="selfServe()" (change)="selfServe.set($any($event.target).checked)" />
-                <span>{{ i18n.t({ th: 'ให้เจ้าของบ้านเลือกแพ็กนี้เอง', en: 'Let homeowners choose this plan' }) }}</span>
-              </label>
-              <label class="field">
-                <span>{{ i18n.t({ th: 'features (JSON)', en: 'features (JSON)' }) }}</span>
-                <input class="mono" [value]="featuresJson()" (input)="featuresJson.set($any($event.target).value)" placeholder='{"history_days":30,"family_members":0}' />
-              </label>
-              <p class="muted small">{{ i18n.t({ th: 'รหัสแพ็กแก้ไม่ได้ · การแก้ชื่อมีผลกับทุกคนที่ใช้แพ็กนี้ทันที', en: 'The code cannot change · renaming applies to everyone on this plan right away' }) }}</p>
-              @if (error(); as e) {
-                <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
-              }
-              <div class="two grid grid-cols-[1fr_1fr] gap-2.5">
-                <button type="button" class="btn secondary" [disabled]="busy() !== null" (click)="cancelEdit()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-                <button type="submit" class="btn" [disabled]="busy() !== null">{{ busy() === p.code ? i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) : i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
-              </div>
-            </form>
-          } @else {
-          <article class="plan-card flex flex-col gap-2 py-[18px] px-5 border border-line-strong rounded-card bg-surface min-w-0 [&.default]:border-ok [&.default]:[box-shadow:inset_0_0_0_1px_var(--ok)]" [class.default]="p.is_default">
-            <header class="flex items-center justify-between gap-2.5">
-              <strong class="text-md">{{ i18n.t(name(p)) }}</strong>
-              @if (p.is_default) {
-                <span class="chip ok">{{ i18n.t({ th: 'เริ่มต้น', en: 'Default' }) }}</span>
-              } @else if (!p.is_active) {
-                <span class="chip">{{ i18n.t({ th: 'ปิดให้เลือก', en: 'Not offered' }) }}</span>
-              } @else {
-                <span class="chip">{{ i18n.t({ th: 'เปิดให้เลือก', en: 'Offered' }) }}</span>
-              }
-            </header>
-            @if (p.price_note) {
-              <p class="price m-0 text-text-muted text-sm">{{ p.price_note }}</p>
-            }
-            <p class="muted small m-0">
-              {{ p.price_amount > 0 ? (p.price_amount + ' บาท/' + (p.billing_period === 'year' ? 'ปี' : 'เดือน')) : 'ฟรี' }}
-              · {{ p.is_self_serve ? 'ให้เจ้าของเลือก' : 'แอดมินตั้งให้' }}
-            </p>
-            <p class="muted small m-0">{{ featuresText(p) }}</p>
-            <p class="owners mt-1 mx-0 mb-0.5 text-text-muted text-sm"><b class="text-xl text-text tabular-nums">{{ p.owners_count }}</b> {{ i18n.t({ th: 'เจ้าของบ้าน', en: 'owners' }) }}</p>
-            <div class="actions flex flex-wrap gap-1.5 items-center mt-auto pt-1.5">
-              <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="startEdit(p)">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
-              @if (!p.is_default && p.is_active) {
-                <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="setDefault(p.code)">{{ i18n.t({ th: 'ตั้งเป็นเริ่มต้น', en: 'Make default' }) }}</button>
-              }
-              @if (!p.is_default) {
-                <button type="button" class="mini min-h-11 px-3 py-1 rounded-sheet border-[1.5px] border-line bg-surface text-text [font:inherit] text-sm! font-strong! cursor-pointer whitespace-nowrap lg:border-[1px] [@media(min-width:1024px)_and_(hover:hover)]:[&:hover:not([disabled])]:bg-icon-bg" [disabled]="busy() !== null" (click)="toggle(p.code, !p.is_active)">
-                  {{ p.is_active ? i18n.t({ th: 'ปิดให้เลือก', en: 'Stop offering' }) : i18n.t({ th: 'เปิดให้เลือก', en: 'Offer again' }) }}
-                </button>
-              }
-            </div>
-          </article>
-          }
-        }
+        <div class="stack" id="payment-account">
+          <app-admin-plan-payments />
+        </div>
       </div>
 
+      @if (editingCode(); as editCode) {
+        <form class="card stack" data-testid="admin-d14-edit-form" (submit)="$event.preventDefault(); saveEdit(editCode)">
+          <strong>{{ i18n.t({ th: 'แก้ไขแพ็กเกจ', en: 'Edit plan' }) }} · <span class="mono">{{ editCode }}</span></strong>
+          <label class="field">
+            <span>{{ i18n.t({ th: 'ชื่อ (ไทย)', en: 'Name (Thai)' }) }}</span>
+            <input maxlength="80" [value]="nameTh()" (input)="nameTh.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span>{{ i18n.t({ th: 'ชื่อ (อังกฤษ)', en: 'Name (English)' }) }}</span>
+            <input maxlength="80" [value]="nameEn()" (input)="nameEn.set($any($event.target).value)" />
+          </label>
+          <label class="field">
+            <span>{{ i18n.t({ th: 'ข้อความราคา (แสดงผลเท่านั้น · เว้นว่างเพื่อล้าง)', en: 'Price note (display only · leave empty to clear)' }) }}</span>
+            <input maxlength="200" [value]="price()" (input)="price.set($any($event.target).value)" />
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="field">
+              <span>{{ i18n.t({ th: 'ราคา (บาท · 0 = ฟรี)', en: 'Price (THB · 0 = free)' }) }}</span>
+              <input type="number" min="0" max="1000000" [value]="priceAmount()" (input)="priceAmount.set(+$any($event.target).value)" />
+            </label>
+            <label class="field">
+              <span>{{ i18n.t({ th: 'รอบบิล', en: 'Billing' }) }}</span>
+              <select [value]="billingPeriod()" (change)="billingPeriod.set($any($event.target).value)">
+                <option value="">{{ i18n.t({ th: 'ไม่มี (ฟรี)', en: 'None (free)' }) }}</option>
+                <option value="month">{{ i18n.t({ th: 'รายเดือน', en: 'Monthly' }) }}</option>
+                <option value="year">{{ i18n.t({ th: 'รายปี', en: 'Yearly' }) }}</option>
+              </select>
+            </label>
+          </div>
+          <label class="row">
+            <input type="checkbox" [checked]="selfServe()" (change)="selfServe.set($any($event.target).checked)" />
+            <span>{{ i18n.t({ th: 'ให้เจ้าของบ้านเลือกแพ็กนี้เอง', en: 'Let homeowners choose this plan' }) }}</span>
+          </label>
+          <label class="field">
+            <span>{{ i18n.t({ th: 'features (JSON)', en: 'features (JSON)' }) }}</span>
+            <input class="mono" [value]="featuresJson()" (input)="featuresJson.set($any($event.target).value)" placeholder='{"history_days":30,"family_members":0}' />
+          </label>
+          <p class="muted small">{{ i18n.t({ th: 'รหัสแพ็กแก้ไม่ได้ · การแก้ชื่อมีผลกับทุกคนที่ใช้แพ็กนี้ทันที', en: 'The code cannot change · renaming applies to everyone on this plan right away' }) }}</p>
+          @if (error(); as e) {
+            <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p>
+          }
+          <div class="two grid grid-cols-[1fr_1fr] gap-2.5">
+            <button type="button" class="btn secondary" [disabled]="busy() !== null" (click)="cancelEdit()">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+            <button type="submit" class="btn" [disabled]="busy() !== null">{{ busy() === editCode ? i18n.t({ th: 'กำลังบันทึก…', en: 'Saving…' }) : i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+          </div>
+        </form>
+      }
+
       @if (adding()) {
-        <form class="card stack easy-hide" (submit)="$event.preventDefault(); add()">
+        <form class="card stack" data-testid="admin-d14-add-form" (submit)="$event.preventDefault(); add()">
           <strong>{{ i18n.t({ th: 'เพิ่มแพ็กเกจ', en: 'New plan' }) }}</strong>
           <label class="field">
             <span>{{ i18n.t({ th: 'รหัส (แก้ทีหลังไม่ได้)', en: 'Code (cannot change later)' }) }}</span>
@@ -367,8 +382,6 @@ export class UserPlan {
             <button type="submit" class="btn" [disabled]="busy() !== null">{{ i18n.t({ th: busy() === 'create' ? 'กำลังบันทึก…' : 'เพิ่ม', en: busy() === 'create' ? 'Saving…' : 'Add' }) }}</button>
           </div>
         </form>
-      } @else {
-        <button type="button" class="btn secondary easy-hide" (click)="startAdd()">{{ i18n.t({ th: 'เพิ่มแพ็กเกจ', en: 'Add a plan' }) }}</button>
       }
     </div>
   `,
@@ -538,5 +551,10 @@ export class AdminPlans implements OnInit {
     } finally {
       this.busy.set(null);
     }
+  }
+
+  /** เลื่อนไปส่วน "บัญชีรับโอน" ในหน้าเดียวกัน (ไม่ใช้ href="#..." เพราะ router จะพาไปหน้าหลัก) */
+  protected scrollToPayment(): void {
+    document.getElementById('payment-account')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

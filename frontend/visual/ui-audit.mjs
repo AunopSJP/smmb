@@ -7,8 +7,9 @@
 // ใช้: node frontend/visual/ui-audit.mjs   (ต้อง build frontend ก่อน)
 // ผลลัพธ์: reports/ui-audit-YYYY-MM-DD_HH-mm.md · exit 1 เมื่อพบปัญหา
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
@@ -41,6 +42,15 @@ const PAGES = [
   { path: '/auth/add/agency', name: 'A16 ขอเข้าหน่วยงาน', auth: null },
   { path: '/auth/signup/site-owner', name: 'A17 สมัครเจ้าของสถานที่', auth: null },
   { path: '/auth/signup/agency', name: 'L01 สมัครหน่วยงาน', auth: null },
+  { path: '/site', name: 'P01 เจ้าของสถานที่', auth: '0845678901' },
+  { path: '/site/new', name: 'P02 เพิ่มสถานที่', auth: '0845678901' },
+  { path: '/site/s/:siteId', name: 'P03 ภาพรวมสถานที่', auth: '0845678901' },
+  { path: '/site/s/:siteId/edit', name: 'P04 แก้ไขสถานที่', auth: '0845678901' },
+  { path: '/site/s/:siteId/qr', name: 'P05 พิมพ์ QR', auth: '0845678901' },
+  { path: '/site/s/:siteId/log', name: 'P06 บันทึกการสแกน', auth: '0845678901' },
+  { path: '/site/guards', name: 'P07 ยาม', auth: '0845678901' },
+  { path: '/site/settings', name: 'P08 ตั้งค่าเจ้าของสถานที่', auth: '0845678901' },
+  { path: '/site/notifications', name: 'P09 แจ้งเตือนเจ้าของสถานที่', auth: '0845678901' },
   { path: '/home', name: 'H03 เจ้าของบ้าน', auth: '0812345678' },
   { path: '/home/history', name: 'H12 ประวัติเจ้าของบ้าน', auth: '0812345678' },
   { path: '/officer', name: 'O01 เจ้าหน้าที่', auth: '0834567890' },
@@ -49,16 +59,32 @@ const PAGES = [
   { path: '/officer/sos', name: 'O12 รายการ SOS', auth: '0834567890' },
   { path: '/officer/notifications', name: 'O14 แจ้งเตือนเจ้าหน้าที่', auth: '0834567890' },
   { path: '/officer/account', name: 'O13 ตั้งค่าเจ้าหน้าที่', auth: '0834567890' },
+  { path: '/guard', name: 'G01 หน้าหลักยาม', auth: '0856789012' },
+  { path: '/guard/invites', name: 'G06 คำชวนเป็นยาม', auth: '0856789012' },
+  { path: '/guard/settings', name: 'G07 ตั้งค่ายาม', auth: '0856789012' },
   { path: '/agency', name: 'L01 หัวหน้า', auth: '0823456789' },
   { path: '/admin', name: 'D01 แอดมิน', auth: '0800000001', loose: true },
+  { path: '/admin/tech?id=BX-00002', name: 'T01 เช็กลิสต์ติดตั้ง', auth: '0800000001' },
+  { path: '/admin/tech/wifi?id=BX-00002', name: 'T02 ตั้ง Wi-Fi', auth: '0800000001' },
+  { path: '/admin/tech/lights?id=BX-00002', name: 'T02-b เสียงจากตู้', auth: '0800000001' },
+  { path: '/admin/tech/failed?id=BX-00002', name: 'T02-c ต่อ Wi-Fi ไม่ได้', auth: '0800000001' },
+  { path: '/technician', name: 'T03 ตู้ของฉัน', auth: '0867890123' },
+  { path: '/technician/box?id=BX-00002', name: 'T04 ตั้งค่าตู้หน้างาน', auth: '0867890123' },
+  { path: '/technician/settings', name: 'T05 ตั้งค่าช่าง', auth: '0867890123' },
   { path: '/r', name: 'R01 ไรเดอร์', auth: null },
   { path: '/r/invalid', name: 'R03 ไรเดอร์', auth: null },
   { path: '/r/closed', name: 'R03-b ไรเดอร์', auth: null },
   { path: '/r/limited', name: 'R03-c ไรเดอร์', auth: null },
   { path: '/r/done?house=77/7&at=16:02', name: 'R04 ไรเดอร์', auth: null },
   { path: '/demo/kit', name: 'UI kit', auth: null },
+  { path: '/settings/notifications', name: 'ตั้งค่าการแจ้งเตือน', auth: '0812345678' },
+  { path: '/settings/display', name: 'การแสดงผล', auth: '0812345678' },
+  { path: '/settings/my-data', name: 'ข้อมูลของฉัน', auth: '0812345678' },
+  { path: '/error/offline', name: 'ไม่มีอินเทอร์เน็ต', auth: null },
+  { path: '/error/session', name: 'หมดเวลาเข้าสู่ระบบ', auth: null },
+  { path: '/error/not-found', name: 'ไม่พบหน้า', auth: null },
 ];
-const DARK = new Set(['/auth/signin', '/auth/signup/owner', '/auth/choose', '/home', '/officer', '/officer/account', '/officer/scan/code', '/demo/kit', '/r', '/r/invalid', '/r/closed', '/r/limited', '/r/done?house=77/7&at=16:02']);
+const DARK = new Set(['/auth/signin', '/auth/signup/owner', '/auth/choose', '/home', '/officer', '/officer/account', '/officer/scan/code', '/guard', '/guard/settings', '/admin/tech?id=BX-00002', '/admin/tech/wifi?id=BX-00002', '/admin/tech/lights?id=BX-00002', '/admin/tech/failed?id=BX-00002', '/technician', '/technician/box?id=BX-00002', '/technician/settings', '/demo/kit', '/r', '/r/invalid', '/r/closed', '/r/limited', '/r/done?house=77/7&at=16:02', '/settings/notifications', '/settings/display', '/settings/my-data', '/error/offline', '/error/session', '/error/not-found', '/site', '/site/new', '/site/guards', '/site/settings', '/site/notifications', '/site/s/:siteId', '/site/s/:siteId/edit', '/site/s/:siteId/qr', '/site/s/:siteId/log']);
 
 if (!existsSync(resolve(DIST, 'index.html'))) {
   console.error('✗ ยังไม่มี frontend/dist — รัน `npm --prefix frontend run build` ก่อน');
@@ -66,10 +92,11 @@ if (!existsSync(resolve(DIST, 'index.html'))) {
 }
 
 rmSync(resolve(ROOT, 'backend', MOCK_DIR), { recursive: true, force: true });
-// เปิด devTools ใน runtime config ชั่วคราว เพื่อให้ตรวจ /demo/kit ได้ (คืนค่าเดิมตอนจบ)
-const configPath = resolve(DIST, 'config.json');
-const originalConfig = existsSync(configPath) ? readFileSync(configPath, 'utf8') : null;
-writeFileSync(configPath, `${JSON.stringify({ apiBase: '', devTools: true }, null, 2)}\n`);
+// ใช้สำเนา dist ต่อรอบ: กัน build อื่นลบ/เขียน dist ระหว่างตรวจ (serve จะไม่ตายกลางทาง)
+// และเปิด devTools ใน runtime config ของสำเนาเท่านั้น ไม่แตะ dist จริง
+const SNAPSHOT = mkdtempSync(join(tmpdir(), 'smmb-ui-audit-'));
+cpSync(DIST, SNAPSHOT, { recursive: true });
+writeFileSync(resolve(SNAPSHOT, 'config.json'), `${JSON.stringify({ apiBase: '', devTools: true }, null, 2)}\n`);
 const backend = spawn(process.execPath, ['scripts/dev-mock.mjs'], {
   cwd: resolve(ROOT, 'backend'),
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -87,7 +114,7 @@ const backend = spawn(process.execPath, ['scripts/dev-mock.mjs'], {
     PASSKEY_ENFORCE: '0',
   },
 });
-const web = spawn(process.execPath, ['visual/serve.mjs', 'dist/smmb-web/browser', String(WEB_PORT), String(API_PORT)], {
+const web = spawn(process.execPath, ['visual/serve.mjs', SNAPSHOT, String(WEB_PORT), String(API_PORT)], {
   cwd: FRONTEND,
   stdio: 'ignore',
 });
@@ -103,8 +130,7 @@ const cleanup = () => {
     }
   }
   try {
-    if (originalConfig === null) rmSync(configPath, { force: true });
-    else writeFileSync(configPath, originalConfig);
+    rmSync(SNAPSHOT, { recursive: true, force: true });
   } catch {
     // best effort
   }
@@ -208,8 +234,19 @@ try {
     if (!cookieCache.has(phone)) cookieCache.set(phone, await sidFor(phone));
     return cookieCache.get(phone);
   };
+  /** รหัสสถานที่เดโมสำหรับหน้า P03–P06 (path ใน registry ใช้ :id) */
+  const siteId = await (async () => {
+    const sid = await cookie('0845678901');
+    const res = await fetch(`${API}/api/v1/tour/sites`, { headers: { cookie: `sid=${sid}` } });
+    if (!res.ok) throw new Error(`โหลดสถานที่เดโมไม่สำเร็จ → ${res.status}`);
+    const sites = await res.json();
+    if (!sites[0]?.id) throw new Error('ไม่พบสถานที่เดโมของเจ้าของสถานที่');
+    return String(sites[0].id);
+  })();
+  const resolvePath = (p) => p.replace(':siteId', siteId);
 
   for (const page of PAGES) {
+    const pagePath = resolvePath(page.path);
     for (const mode of ['light', ...(DARK.has(page.path) ? ['dark'] : [])]) {
       const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, locale: 'th-TH', colorScheme: 'light' });
       if (page.auth) {
@@ -218,18 +255,18 @@ try {
       }
       const tab = await ctx.newPage();
       try {
-        await tab.goto(`${WEB}${page.path}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
+        await tab.goto(`${WEB}${pagePath}`, { waitUntil: 'domcontentloaded', timeout: 90_000 });
         const landed = new URL(tab.url()).pathname;
-        const expectedPath = page.path.split('?')[0];
+        const expectedPath = pagePath.split('?')[0];
         if (landed !== expectedPath) throw new Error(`ถูกพาไป ${landed} (คาด ${expectedPath})`);
         if (mode === 'dark') {
           await tab.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
         }
-        await tab.waitForTimeout(page.path === '/admin' ? 1800 : 900);
+        await tab.waitForTimeout(pagePath === '/admin' ? 1800 : 900);
         const issues = await tab.evaluate(auditInPage, page.loose === true);
         const count = Object.values(issues).reduce((n, list) => n + list.length, 0);
         if (count) failed += 1;
-        results.push({ ...page, mode, count, issues });
+        results.push({ ...page, path: pagePath, mode, count, issues });
       } catch (err) {
         failed += 1;
         results.push({ ...page, mode, count: 1, issues: { error: [String(err).slice(0, 300)] } });

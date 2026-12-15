@@ -128,7 +128,7 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
   imports: [RouterOutlet, TabBar, ToastHost, ConfirmDialog, SosBanner, AdminShell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="frame" [class.admin-layout]="isAdmin" [class.auth-layout]="frameArea() === 'auth'" [attr.data-area]="frameArea()">
+    <div class="frame" [class.admin-layout]="isAdmin()" [class.tech-phone]="phoneLayout()" [class.auth-layout]="frameArea() === 'auth'" [attr.data-area]="frameArea()">
       <button type="button" class="skip-link" (click)="skipToMain()">{{ i18n.t({ th: 'ข้ามไปเนื้อหา', en: 'Skip to content' }) }}</button>
       @if (apiConfig.staging()) {
         <div class="staging-banner" role="status">
@@ -138,7 +138,7 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
       @if (area === 'officer' || area === 'head') {
         <app-sos-banner [head]="area === 'head'" />
       }
-      @if (isAdmin) {
+      @if (isAdmin()) {
         <app-admin-shell />
       } @else {
         <main id="main-content" tabindex="-1" [class.full]="fullscreen()">
@@ -187,6 +187,15 @@ function readNav(): { mini: boolean; closed: string[]; open: string[] } {
       padding-block-start: env(safe-area-inset-top);
       padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
       background: var(--bg);
+    }
+    /* หน้าจอช่าง/งานหน้างาน (T01–T05) — โทนเทากลางแบบต้นแบบ ไม่มีกรอบแอดมิน */
+    .frame.tech-phone {
+      background: var(--ui-b200);
+      color: var(--ui-ink);
+    }
+    .frame.tech-phone main {
+      max-inline-size: 480px;
+      padding: 0;
     }
     /* D-31: แถบระบบทดสอบ — ต้องอ่านชัดทั้งธีมสว่าง/มืด และไม่ทับ safe area */
     .staging-banner {
@@ -497,8 +506,22 @@ export class AreaShell {
   protected readonly apiConfig = inject(ApiConfig);
   private readonly route = inject(ActivatedRoute);
   protected readonly area = this.route.snapshot.data['area'] as Area;
+  /** หน้าลูกปัจจุบัน (ใช้ตัดสิน layout มือถือของหน้า tech ก่อน render กรอบแอดมิน) */
+  private readonly code = toSignal(
+    inject(Router).events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.currentCode()),
+      startWith(this.currentCode()),
+    ),
+  );
+  /** หน้าจอ tech แบบมือถือ: บทบาทช่างทั้งหมด หรือหน้าแอดมินที่ระบุ phoneLayout (T01–T02-c) */
+  protected readonly phoneLayout = computed(() => {
+    if (this.area === 'technician') return true;
+    const c = this.code();
+    return c ? screen(c).phoneLayout === true : false;
+  });
   /** แอดมิน/หัวหน้ามีตารางและรายการเยอะ → กว้างกว่าบทบาทอื่น */
-  protected readonly isAdmin = this.area === 'admin';
+  protected readonly isAdmin = computed(() => this.area === 'admin' && !this.phoneLayout());
   protected readonly adminNav = ADMIN_NAV;
   /** ค้นหาเมนู (จอคอม) — ช่วยหาเมนูเมื่อมีหลายกลุ่ม */
   protected readonly navQuery = signal('');
@@ -616,7 +639,7 @@ export class AreaShell {
     try {
       const from = (history.state as { from?: string } | null)?.from ?? new URLSearchParams(location.search).get('from') ?? '';
       const a = screen(from).area;
-      return a === 'owner' || a === 'officer' || a === 'head' ? { from, area: a } : null;
+      return a === 'owner' || a === 'officer' || a === 'head' || a === 'technician' ? { from, area: a } : null;
     } catch {
       return null;
     }
@@ -625,17 +648,9 @@ export class AreaShell {
   /** แท็บ "ตั้งค่า" ของบทบาทนั้นเรืองอยู่ตอนอยู่หน้าย่อย */
   protected readonly forceTab = computed(() => this.accountFrom()?.from);
 
-  /** หน้าลูกปัจจุบันเป็นหน้าเต็มจอไหม (เช่น SOS) → ซ่อนแท็บล่าง */
-  private readonly code = toSignal(
-    inject(Router).events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      map(() => this.currentCode()),
-      startWith(this.currentCode()),
-    ),
-  );
   private readonly refreshBadges = effect(() => {
     this.code();
-    if (!this.isAdmin) return;
+    if (!this.isAdmin()) return;
     this.adminApi
       .overview()
       .then((o) =>
@@ -652,7 +667,7 @@ export class AreaShell {
    *  D04 (รายละเอียดตู้) อยู่ในกลุ่มตู้ แต่ไม่มี item ตรงรหัส */
   private readonly syncGroup = effect(() => {
     const c = this.code();
-    if (!c || !this.isAdmin) return;
+    if (!c || !this.isAdmin()) return;
     const lookup = c === 'D04' ? 'D03' : c;
     const group = ADMIN_NAV.find((g) => g.items.some((it) => it.code === lookup));
     if (!group) return;

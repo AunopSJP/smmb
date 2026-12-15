@@ -145,45 +145,29 @@ export class QrPrintSheet {
 
 @Component({
   selector: 'app-admin-qr',
-  imports: [RouterLink, PageHeader, Icon],
+  imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header
-      [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })"
-      [title]="i18n.t({ th: 'สุขภาพ QR', en: 'QR health' })"
-      [back]="url('D16')"
-      [bell]="url('D12')"
-    />
-    <div class="stack">
-      <div class="toolbar easy-hide">
+    <div class="mw-page" data-testid="admin-d05">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'สุขภาพ QR', en: 'QR health' }) }}</h1>
+          <p>{{ i18n.t({ th: 'สรุปรายวัน 23:00 · ', en: 'Daily summary 23:00 · ' }) }}{{ open().length }} {{ i18n.t({ th: 'เคสเปิดอยู่', en: 'open cases' }) }}</p>
+        </div>
+      </div>
+      <div class="toolbar">
         <label class="search-box">
           <app-icon name="search" [size]="18" />
-          <input type="search" [attr.aria-label]="i18n.t({ th: 'ค้นบ้านเลขที่ / รหัสตู้', en: 'Search house no. / box id' })" [placeholder]="i18n.t({ th: 'ค้นบ้านเลขที่ / รหัสตู้', en: 'Search house no. / box id' })" [value]="q()" (input)="q.set($any($event.target).value)" />
+          <input type="search" data-testid="admin-qr-search" [attr.aria-label]="i18n.t({ th: 'ค้นบ้านเลขที่ / รหัสตู้', en: 'Search house no. / box id' })" [placeholder]="i18n.t({ th: 'ค้นบ้านเลขที่ / รหัสตู้', en: 'Search house no. / box id' })" [value]="q()" (input)="q.set($any($event.target).value)" />
         </label>
-        <div class="segmented chips" role="group" [attr.aria-label]="i18n.t({ th: 'กรองตามปัญหา', en: 'Filter by problem' })">
+        <div class="mw-seg" role="group" [attr.aria-label]="i18n.t({ th: 'กรองตามปัญหา', en: 'Filter by problem' })">
           @for (h of healths; track h) {
-            <button type="button" [attr.aria-pressed]="picked().has(h)" (click)="toggle(h)">{{ i18n.t(health[h].label) }} <span class="n">{{ counts()[h] }}</span></button>
+            <button type="button" [attr.data-testid]="'admin-qr-filter-' + h" [attr.aria-pressed]="picked().has(h)" (click)="toggle(h)">{{ i18n.t(health[h].label) }} <span class="n">{{ counts()[h] }}</span></button>
           }
         </div>
       </div>
 
-      <!-- โหมดง่าย (AdmQrList_E): เฉพาะเคสที่เปิดอยู่ อ่านง่าย -->
-      <div class="list easy-only">
-        @for (c of rows(); track c.id) {
-          @let h = health[c.health];
-          <a class="row easy-case" [routerLink]="link(c).path" [queryParams]="link(c).query">
-            <span>
-              <strong>{{ i18n.t({ th: 'บ้าน ', en: 'House ' }) }}{{ c.house_no }}</strong>
-              <span class="muted small block">{{ i18n.t(slot[c.slot]) }} · {{ i18n.t(reason(c)) }}</span>
-            </span>
-            <span class="chip" [class.danger]="h.tone === 'danger'" [class.warn]="h.tone === 'warn'">{{ i18n.t(h.label) }}</span>
-          </a>
-        } @empty {
-          <p class="row muted">{{ loadFailed() ? i18n.t({ th: 'โหลดรายการ QR ไม่สำเร็จ — ลองอีกครั้ง', en: 'Could not load QR cases — try again' }) : loaded() ? i18n.t({ th: 'QR ทุกใบปกติ', en: 'Every QR is fine' }) : i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) }}</p>
-        }
-      </div>
-
-      <div class="list easy-hide">
+      <div class="list">
         <div class="list-head qcols desktop-only" aria-hidden="true">
           <span>{{ i18n.t({ th: 'ตู้ · บ้าน', en: 'Box · house' }) }}</span>
           <span>{{ i18n.t({ th: 'ปัญหา', en: 'Problem' }) }}</span>
@@ -195,7 +179,7 @@ export class QrPrintSheet {
         @for (c of rows(); track c.id) {
           @let h = health[c.health];
           @let p = progress(c);
-          <a class="row qcols" [routerLink]="link(c).path" [queryParams]="link(c).query">
+          <a class="row qcols" [attr.data-testid]="'admin-qr-row-' + c.id" [routerLink]="link(c).path" [queryParams]="link(c).query">
             <span>
               <strong>{{ c.house_no }}</strong>
               <span class="muted small block">{{ c.box_id }} · {{ i18n.t(slot[c.slot]) }}</span>
@@ -214,7 +198,7 @@ export class QrPrintSheet {
         }
       </div>
       @if (closed().length) {
-        <details class="closed-cases easy-hide">
+        <details class="closed-cases">
           <summary>{{ i18n.t({ th: 'เคสที่ปิดแล้ว', en: 'Closed cases' }) }} ({{ closed().length }})</summary>
           <div class="list">
             @for (c of closed(); track c.id) {
@@ -385,21 +369,69 @@ const REISSUE_STEPS: FlowStep[] = [
 
 @Component({
   selector: 'app-admin-qr-case',
-  imports: [RouterLink, PageHeader, QrPrintSheet],
+  imports: [RouterLink, PageHeader, QrPrintSheet, QrImage, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a class="crumb" [routerLink]="url('D05')">← {{ i18n.t({ th: 'กลับรายการ QR', en: 'Back to QR list' }) }}</a>
-
     @if (c(); as c) {
       @let h = health[c.health];
-      <app-page-header
-        [caption]="i18n.t({ th: 'เคส QR · ', en: 'QR case · ' }) + i18n.t(h.label)"
-        [title]="i18n.t({ th: 'ตู้ ', en: 'Box ' }) + c.house_no + ' · ' + i18n.t(slot[c.slot])"
-        [back]="url('D05')"
-      />
-
+      <div class="mw-page" data-testid="admin-qr-case" [attr.data-case-state]="c.resolved ? 'fixed' : c.health">
+        <div class="mw-ph">
+          <div>
+            <h1 data-testid="admin-qr-case-title">{{ i18n.t(caseTitle(c)) }}</h1>
+            <p>{{ c.box_id }} · {{ i18n.t({ th: 'บ้าน ', en: 'House ' }) }}{{ c.house_no }} · {{ i18n.t(slot[c.slot]) }}</p>
+          </div>
+          <div class="act">
+            <a class="mw-btn" data-testid="admin-qr-case-back" [routerLink]="url('D05')">{{ i18n.t({ th: 'กลับรายการ QR', en: 'Back to QR list' }) }}</a>
+            <a class="mw-btn" data-testid="admin-qr-case-box" [routerLink]="url('D04')" [queryParams]="{ id: c.box_id }">{{ i18n.t({ th: 'เปิดหน้าตู้', en: 'Open the box page' }) }}</a>
+          </div>
+        </div>
+      @if (c.resolved) {
+        <section class="mw-card case-done" data-testid="admin-qr-case-resolved">
+      <!-- D08: กล่องสรุปปิดเคส -->
+          <div class="cb done-grid">
+            <span class="chip ok">{{ i18n.t({ th: 'ปิดเคสแล้ว', en: 'Case closed' }) }}</span>
+            <b class="done-title">{{ c.box_id }} · {{ i18n.t(h.label) }}</b>
+            <dl class="mw-dl">
+              <dt>{{ i18n.t({ th: 'วิธีแก้', en: 'Fix' }) }}</dt>
+              <dd>{{ c.fix ? i18n.t(fixLabel[c.fix]) : '—' }}</dd>
+              <dt>{{ i18n.t({ th: 'ใช้เวลา', en: 'Took' }) }}</dt>
+              <dd>{{ i18n.t(duration(c)) }}</dd>
+              <dt>{{ i18n.t({ th: 'ปิดโดย', en: 'Closed by' }) }}</dt>
+              <dd>{{ i18n.t(c.confirmed_by === 'inspection' ? { th: 'ระบบ (ตรวจผ่านด้วยใบสำรอง)', en: 'System (backup passed inspection)' } : { th: 'แอดมิน', en: 'Admin' }) }}</dd>
+            </dl>
+            @if (summary(c); as s) {
+              <ul class="plain">
+                <li>{{ i18n.t(s[0]) }}</li>
+                <li>{{ i18n.t(s[1]) }}</li>
+              </ul>
+            }
+            <div class="actions">
+              @if (printableQr().length) {
+                <button type="button" class="mw-btn secondary" (click)="print()">{{ i18n.t({ th: 'พิมพ์ QR ใบใหม่', en: 'Print the new QR' }) }}</button>
+              }
+              <a class="mw-btn" [routerLink]="url('D05')">{{ i18n.t({ th: 'กลับไปสุขภาพ QR', en: 'Back to QR health' }) }}</a>
+            </div>
+          </div>
+        </section>
+      } @else {
       <div class="case">
         <div class="main">
+          @if (!c.fix && c.health === 'maybe_fake') {
+            <section class="mw-card" data-testid="admin-qr-evidence">
+              <div class="ch"><b>{{ i18n.t({ th: 'หลักฐาน', en: 'Evidence' }) }}</b><span class="chip danger">{{ i18n.t(h.label) }}</span></div>
+              <div class="cb">
+                <dl class="mw-dl">
+                  <dt>{{ i18n.t({ th: 'ตู้ · บ้าน', en: 'Box · house' }) }}</dt>
+                  <dd class="mono">{{ c.box_id }} · {{ c.house_no }}</dd>
+                  <dt>{{ i18n.t({ th: 'เวลา', en: 'Time' }) }}</dt>
+                  <dd>{{ date(c.last_scanned_at ?? c.created_at) }}</dd>
+                  <dt>{{ i18n.t({ th: 'สิ่งที่พบ', en: 'What was found' }) }}</dt>
+                  <dd>{{ i18n.t(reasonOf(c)) }}</dd>
+                </dl>
+                <div class="mw-note warn">{{ i18n.t({ th: 'อย่าเปิดลิงก์ใน QR ปลอม', en: 'Do not open links found in a fake QR' }) }}</div>
+              </div>
+            </section>
+          }
           <!-- ตอนนี้ต้องทำอะไร -->
           <section class="panel now" [class.done]="c.resolved">
             <p class="eyebrow">{{ c.resolved ? i18n.t({ th: 'เสร็จแล้ว', en: 'Done' }) : i18n.t({ th: 'ตอนนี้ต้องทำ', en: 'Next action' }) }}</p>
@@ -425,7 +457,7 @@ const REISSUE_STEPS: FlowStep[] = [
                 </button>
               } @else {
                 <h2>{{ i18n.t({ th: 'เลือกวิธีแก้', en: 'Choose how to fix it' }) }}</h2>
-                <fieldset class="options">
+                <fieldset class="options tile-options" data-testid="admin-qr-fix-options">
                   <legend class="sr-only">{{ i18n.t({ th: 'วิธีแก้', en: 'Fix' }) }}</legend>
                   <label>
                     <input type="radio" name="fix" value="swap" [checked]="fixPick() === 'swap'" [disabled]="c.backup_used" (change)="fixPick.set('swap')" />
@@ -453,6 +485,14 @@ const REISSUE_STEPS: FlowStep[] = [
               @switch (c.status) {
                 @case ('owner_notified') {
                   <h2>{{ i18n.t({ th: 'รอเจ้าของบ้านนำ QR สำรองไปติด', en: 'Waiting for the owner to put the backup up' }) }}</h2>
+                  <div class="mw-steps" data-testid="admin-qr-owner-steps">
+                    <b>{{ i18n.t({ th: 'แจ้งเจ้าของ ', en: 'Owner notified ' }) }}{{ date(c.created_at) }}</b>
+                    <i></i>
+                    <span>{{ i18n.t({ th: 'เตือนครั้งที่ 2 · ', en: 'Reminder 2 · ' }) }}{{ date(plusDays(c.created_at, 3)) }}</span>
+                    <i></i>
+                    <span>{{ i18n.t({ th: 'ครบ 7 วัน · ', en: '7 days · ' }) }}{{ date(plusDays(c.created_at, 7)) }}</span>
+                  </div>
+                  <div class="mw-note">{{ i18n.t({ th: 'ถ้าเจ้าหน้าที่ตรวจผ่านด้วยใบสำรองก่อน ระบบนับว่าสลับแล้วเอง', en: 'If an inspection passes with the backup first, the system counts it as swapped automatically' }) }}</div>
                   <p class="muted">{{ i18n.t({ th: 'ส่งแจ้งเตือนให้เจ้าของแล้ว · หน้านี้รีเฟรชเองทุก 3 วินาทีและจะขึ้นขั้นต่อไปเมื่อเจ้าของกด "ติดแล้ว" หรือมีการตรวจผ่านด้วยใบสำรอง', en: 'The owner was notified · this page refreshes every 3 s and moves on once they tap “Done” or an inspection passes with the backup' }) }}</p>
                 }
                 @case ('owner_confirmed') {
@@ -497,6 +537,27 @@ const REISSUE_STEPS: FlowStep[] = [
               }
             }
           </section>
+
+          @if (c.fix && (c.status === 'qr_reissued' || c.status === 'technician_dispatched') && !c.resolved) {
+            <section class="mw-tiles" data-testid="admin-qr-new-tiles">
+              @for (q of printableQr(); track q.slot) {
+                <div class="mw-tile">
+                  <span class="tile-qr"><app-qr-image [text]="q.url" [label]="i18n.t(slotText(q.slot))" /></span>
+                  <div>
+                    <b>{{ i18n.t(slotText(q.slot)) }}</b>
+                    <span>slot {{ q.slot === 2 ? '2 · ' + i18n.t({ th: 'รอส่ง', en: 'to deliver' }) : '1 · ' + i18n.t({ th: 'ใช้งาน', en: 'active' }) }}</span>
+                  </div>
+                </div>
+              }
+              <div class="mw-tile">
+                <span class="ti"><app-icon name="close" [size]="18" /></span>
+                <div>
+                  <b>{{ i18n.t({ th: 'QR เดิม', en: 'Old QR' }) }}</b>
+                  <span>{{ i18n.t({ th: 'ปิดแล้ว · สแกนได้ "ไม่ใช้งานแล้ว"', en: 'Cancelled · scans say “no longer active”' }) }}</span>
+                </div>
+              </div>
+            </section>
+          }
 
           <!-- ขั้นตอน -->
           @if (flow(c); as f) {
@@ -550,11 +611,14 @@ const REISSUE_STEPS: FlowStep[] = [
           <a class="btn secondary" [routerLink]="url('D04')" [queryParams]="{ id: c.box_id }">{{ i18n.t({ th: 'เปิดหน้าตู้', en: 'Open the box page' }) }}</a>
         </aside>
       </div>
+      }
 
       @if (printableQr().length && printSlots(c); as slots) {
         <app-qr-print-sheet [boxId]="c.box_id" [house]="c.house_no" [slots]="slots" [qr]="printableQr()" />
       }
+      </div>
     } @else {
+      <div class="mw-page" data-testid="admin-qr-case" data-case-state="missing">
       <app-page-header [title]="i18n.t({ th: 'เคส QR', en: 'QR case' })" [back]="url('D05')" />
       <section class="panel" role="status">
         @if (loading()) {
@@ -568,6 +632,7 @@ const REISSUE_STEPS: FlowStep[] = [
           <a class="btn secondary" [routerLink]="url('D05')">{{ i18n.t({ th: 'กลับรายการ QR', en: 'Back to QR list' }) }}</a>
         }
       </section>
+      </div>
     }
   `,
   styles: `
@@ -664,6 +729,70 @@ const REISSUE_STEPS: FlowStep[] = [
       border-color: var(--brand-text);
       background: var(--brand-lighter);
     }
+    .tile-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .tile-options legend {
+      grid-column: 1 / -1;
+    }
+    .tile-options label {
+      padding: 14px 16px;
+      border-width: 1px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
+    .tile-options label:has(input:checked) {
+      box-shadow: inset 0 0 0 1.5px var(--brand);
+    }
+    .tile-options label span {
+      display: grid;
+      gap: 4px;
+    }
+    .tile-options small {
+      color: var(--text-muted);
+      font-size: var(--fs-meta);
+    }
+    .mw-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--fs-meta);
+      color: var(--text-muted);
+    }
+    .mw-steps b {
+      color: var(--text);
+    }
+    .mw-steps i {
+      inline-size: 24px;
+      block-size: 1px;
+      background: var(--line);
+    }
+    .tile-qr {
+      flex: none;
+      inline-size: 72px;
+      block-size: 72px;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+    }
+    .done-grid {
+      justify-items: start;
+    }
+    .done-title {
+      font-size: var(--fs-md);
+    }
+    .case-done {
+      max-inline-size: 520px;
+    }
+    @media (max-width: 640px) {
+      .tile-options {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     .options label:has(input:disabled) {
       opacity: 0.55;
       cursor: not-allowed;
@@ -749,6 +878,17 @@ export class AdminQrCase {
   protected readonly fixLabel = FIX_LABEL;
   protected readonly reasonOf = reasonOf;
   protected readonly progressOf = progressOf;
+
+  /** หัวเรื่องตามสถานะเคส (ตรงต้นแบบ D06–D08) */
+  protected caseTitle(c: AdminQrIssue): Tr {
+    if (c.resolved) return { th: `แก้แล้ว · ${c.box_id}`, en: `Fixed · ${c.box_id}` };
+    if (c.health === 'maybe_fake') return { th: `QR ปลอม · ${c.box_id}`, en: `Fake QR · ${c.box_id}` };
+    if (c.fix === 'swap' && c.status === 'owner_notified')
+      return { th: `รอเจ้าของสลับใบสำรอง · ${c.box_id}`, en: `Waiting for the owner · ${c.box_id}` };
+    if (c.fix && (c.status === 'owner_confirmed' || c.status === 'qr_reissued'))
+      return { th: `ออก QR ใหม่ · ${c.box_id}`, en: `Reissue QR · ${c.box_id}` };
+    return { th: `QR เสีย · ${c.box_id}`, en: `QR issue · ${c.box_id}` };
+  }
 
   readonly id = input<string>();
   protected readonly loading = signal(true);
@@ -857,6 +997,24 @@ export class AdminQrCase {
 
   protected date(iso: string): string {
     return fmtDate(iso, this.i18n.lang());
+  }
+
+  protected plusDays(iso: string, days: number): string {
+    return new Date(new Date(iso).getTime() + days * 86_400_000).toISOString();
+  }
+
+  protected slotText(slot: string | number): Tr {
+    return SLOT[Number(slot) as 1 | 2] ?? { th: 'QR', en: 'QR' };
+  }
+
+  /** ระยะเวลาที่ใช้ปิดเคส (สร้าง → ปิด) */
+  protected duration(c: AdminQrIssue): Tr {
+    const ms = Math.max(0, new Date(c.updated_at).getTime() - new Date(c.created_at).getTime());
+    const h = Math.floor(ms / 3_600_000);
+    const d = Math.floor(h / 24);
+    const rh = h % 24;
+    if (this.i18n.lang() === 'th') return { th: d > 0 ? `${d} วัน ${rh} ชม.` : `${h} ชม.`, en: d > 0 ? `${d} d ${rh} h` : `${h} h` };
+    return { th: d > 0 ? `${d} วัน ${rh} ชม.` : `${h} ชม.`, en: d > 0 ? `${d} d ${rh} h` : `${h} h` };
   }
 
   protected print(): void {

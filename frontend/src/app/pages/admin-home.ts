@@ -1,554 +1,326 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal, type OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { AdminApi, type AdminAgency, type AdminBoxRow, type AdminOverview, type FirmwareInfo } from '../core/admin-api';
+import { RouterLink } from '@angular/router';
+import { AdminApi, type AdminOverview } from '../core/admin-api';
 import { I18n, type Tr } from '../core/i18n';
-import { Session } from '../core/session';
-import { fmtMonthDay, fmtTime } from '../core/time';
-import { Toast } from '../core/toast';
-import { seenText } from './admin/admin-boxes';
+import { fmtMonthDay, fmtTime, fmtWhen } from '../core/time';
 import { screenUrl } from '../screens/registry';
 import { Icon } from '../shared/icon';
-import { PageHeader } from '../shared/page-header';
 import { EmptyState, LoadingRows } from '../shared/state-view';
 
-type Tone = 'danger' | 'warn' | '';
-
-interface Segment {
+interface Kpi {
   key: string;
   label: Tr;
-  n: number;
-  tone: string;
-  query: Record<string, string> | null;
+  value: string;
+  small: Tr;
+  alert?: boolean;
+  path: string;
+  query?: Record<string, string> | null;
 }
 
-/** D01 ภาพรวมแอดมิน — ตัวเลขสรุปก่อน → สถานะรวม → รายการที่ต้องลงมือทำ (ทุกอย่างกดไปจัดการต่อได้) */
+interface PendingRow {
+  key: string;
+  tone: 'danger' | 'warn' | '';
+  icon: 'building' | 'target' | 'wrench' | 'pin' | 'box' | 'alert';
+  title: Tr;
+  sub: Tr;
+  path: string;
+  action: Tr;
+}
+
+/** D01 ภาพรวมแอดมิน — KPI 7 ใบ + ตู้ที่ต้องดู + รอดำเนินการ (ตามต้นแบบ ui-direction-v1) */
 @Component({
   selector: 'app-admin-home',
-  imports: [RouterLink, PageHeader, Icon, LoadingRows, EmptyState],
+  imports: [RouterLink, LoadingRows, EmptyState, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header
-      [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })"
-      [title]="i18n.t({ th: 'ภาพรวมระบบ', en: 'System overview' })"
-      [bell]="url('D12')"
-    />
-
-    <div class="stack page" [class.is-loading]="!loaded()">
+    <div class="mw-page" data-testid="admin-d01" [class.is-loading]="!loaded()">
       @if (!loaded()) {
         <div class="page-loading" role="status">
           <app-loading-rows [rows]="5" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
         </div>
       }
       @if (loaded() && failed()) {
-        <p class="card err" role="alert">
+        <p class="mw-card err" role="alert">
           {{ i18n.t({ th: 'โหลดภาพรวมไม่สำเร็จ', en: 'Could not load the overview' }) }}
-          <button type="button" class="see-all" (click)="refresh()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
+          <button type="button" class="mw-btn sm" (click)="refresh()">{{ i18n.t({ th: 'ลองอีกครั้ง', en: 'Retry' }) }}</button>
         </p>
       }
-      @if (loaded()) {
-        @if (todo().length === 1) {
-          <a class="card action-summary easy-hide" [routerLink]="todo()[0].path" [queryParams]="todo()[0].query ?? null" [attr.title]="i18n.t({ th: 'ต้องจัดการ ', en: 'Needs action: ' }) + todo().length + ' ' + i18n.t({ th: 'รายการ', en: 'items' }) + ' · ' + i18n.t(todo()[0].title)">
-            <span class="as-ic"><app-icon name="alert" [size]="20" /></span>
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'ต้องจัดการ ', en: 'Needs action: ' }) }}{{ todo().length }} {{ i18n.t({ th: 'รายการ', en: 'items' }) }}</strong>
-              <span class="muted small block">{{ i18n.t(todo()[0].title) }}@if (todo().length === 1) { · {{ i18n.t(todo()[0].sub) }} }</span>
-            </span>
-            <span class="btn secondary small-btn">{{ i18n.t({ th: 'เปิด', en: 'Open' }) }}</span>
-          </a>
-        }
-      }
-      <div class="asof easy-hide desk-only">
-        <span class="muted small">{{ i18n.t({ th: 'ข้อมูล ณ ', en: 'As of ' }) }}{{ asOf() }}</span>
-        <button type="button" class="btn secondary small-btn" [disabled]="refreshing()" (click)="refresh()">{{ refreshing() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'รีเฟรช', en: 'Refresh' }) }}</button>
-      </div>
+      @if (loaded() && !failed()) {
+        <div class="mw-ph">
+          <div>
+            <h1>{{ i18n.t({ th: 'ภาพรวม', en: 'Overview' }) }}</h1>
+            <p>{{ dateText() }} · {{ i18n.t({ th: 'อัปเดต ', en: 'Updated ' }) }}{{ asOf() }}</p>
+          </div>
+          <div class="act">
+            <button type="button" class="mw-btn" [disabled]="refreshing()" (click)="refresh()">
+              {{ refreshing() ? i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' }) : i18n.t({ th: 'รีเฟรช', en: 'Refresh' }) }}
+            </button>
+          </div>
+        </div>
 
-      <!-- โหมดง่าย: สรุปสั้น + 3 ทางเข้าหลัก (ตาม AdmEasy) -->
-      <section class="easy-hero easy-only" [class.warn]="atRisk() > 0 || sosOpen() > 0" role="status">
-        <strong>{{ i18n.t(easyTitle()) }}</strong>
-        <span>{{ i18n.t({ th: 'ออนไลน์ ', en: 'Online ' }) }}{{ online() }} {{ i18n.t({ th: 'จาก ', en: 'of ' }) }}{{ totalBoxes() }} {{ i18n.t({ th: 'ตู้', en: 'boxes' }) }}</span>
-      </section>
-      <nav class="list easy-only">
-        @if (sosOpen() > 0) {
-          <a class="row" [routerLink]="url('D11')" [queryParams]="{ type: 'sos' }">
-            <span class="icon-bubble danger"><app-icon name="alert" [size]="22" /></span>
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'SOS ที่เปิดอยู่', en: 'Open SOS' }) }}</strong>
-              <span class="muted small block">{{ i18n.t({ th: 'ยังไม่มีคนรับ ', en: 'Not accepted: ' }) }}{{ overview()?.sos_unclaimed ?? 0 }}</span>
-            </span>
-            <span class="chip danger">{{ sosOpen() }}</span>
-          </a>
-        }
-        <a class="row" [routerLink]="url('D03')" [queryParams]="{ filter: 'offline' }">
-          <span class="icon-bubble warn"><app-icon name="alert" [size]="22" /></span>
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'ตู้ที่ต้องดู', en: 'Boxes to check' }) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'ตู้ไม่ออนไลน์', en: 'Offline boxes' }) }}</span>
-          </span>
-          <span class="chip warn">{{ offline() }}</span>
-        </a>
-        @if (qrTotal() > 0) {
-          <a class="row" [routerLink]="url('D05')">
-            <span class="icon-bubble warn"><app-icon name="scan" [size]="22" /></span>
-            <span class="grow">
-              <strong>{{ i18n.t({ th: 'ปัญหา QR', en: 'QR issues' }) }}</strong>
-              <span class="muted small block">{{ i18n.t({ th: 'กดเพื่อดูเคส', en: 'Open the cases' }) }}</span>
-            </span>
-            <span class="chip warn">{{ qrTotal() }}</span>
-          </a>
-        }
-        <a class="row" [routerLink]="url('D02')">
-          <span class="icon-bubble"><app-icon name="shield" [size]="22" /></span>
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'หน่วยงานรออนุมัติ', en: 'Agencies waiting' }) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'กดเพื่อดูและตอบรับ', en: 'Open to review and approve' }) }}</span>
-          </span>
-          <span class="chip warn">{{ pendingCount() }}</span>
-        </a>
-        <a class="row" [routerLink]="url('D03')">
-          <span class="icon-bubble"><app-icon name="box" [size]="22" /></span>
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'ลงทะเบียนตู้ใหม่', en: 'Register a new mailbox' }) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'ผูกบอร์ดและพิมพ์ QR', en: 'Bind the board and print its QR' }) }}</span>
-          </span>
-          <app-icon name="chevronRight" [size]="18" />
-        </a>
-        <a class="row" [routerLink]="url('D16')">
-          <span class="icon-bubble"><app-icon name="settings" [size]="22" /></span>
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'ระบบและตั้งค่า', en: 'System and settings' }) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'เฟิร์มแวร์ · ค่าตู้ · แพ็กเกจ · ประวัติ', en: 'Firmware · config · plans · logs' }) }}</span>
-          </span>
-          <app-icon name="chevronRight" [size]="18" />
-        </a>
-        <a class="row" routerLink="/settings/display">
-          <span class="icon-bubble"><app-icon name="settings" [size]="22" /></span>
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'การแสดงผล', en: 'Display' }) }}</strong>
-            <span class="muted small block">{{ i18n.t({ th: 'ธีม · ภาษา · ขนาดตัวอักษร', en: 'Theme · language · text size' }) }}</span>
-          </span>
-          <app-icon name="chevronRight" [size]="18" />
-        </a>
-        <a class="row" [routerLink]="url('A14')" [state]="{ from: 'D01' }">
-          <span class="icon-bubble"><app-icon name="user" [size]="22" /></span>
-          <span class="grow">
-            <strong>{{ i18n.t({ th: 'เปลี่ยนรหัสผ่านของฉัน', en: 'Change my password' }) }}</strong>
-          </span>
-          <app-icon name="chevronRight" [size]="18" />
-        </a>
-      </nav>
+        <section class="mw-kpis" [attr.aria-label]="i18n.t({ th: 'ตัวเลขสรุป', en: 'Key numbers' })">
+          @for (k of kpis(); track k.key) {
+            <a class="mw-kpi kpi" [attr.data-testid]="'admin-kpi-' + k.key" [class.alert]="k.alert" [routerLink]="k.path" [queryParams]="k.query ?? null">
+              <span>{{ i18n.t(k.label) }}</span>
+              <b>{{ k.value }}</b>
+              <small>{{ i18n.t(k.small) }}</small>
+            </a>
+          }
+        </section>
 
-      <!-- 1) ตัวเลขสรุป -->
-      <section class="kpis easy-hide" [attr.aria-label]="i18n.t({ th: 'ตัวเลขสรุป', en: 'Key numbers' })">
-        @for (k of kpis(); track k.key) {
-          <a class="kpi" [class.desk-only]="k.key === 'low' || k.key === 'sos' || k.key === 'requests'" [routerLink]="k.path" [queryParams]="k.query" [attr.title]="i18n.t(k.hint)">
-            <span class="kpi-label">{{ i18n.t(k.label) }}</span>
-            <span class="kpi-value" [class.danger]="k.tone === 'danger' && k.n > 0" [class.warn]="k.tone === 'warn' && k.n > 0" [class.zero]="k.tone !== '' && k.n === 0">{{ k.text }}</span>
-          </a>
-        }
-      </section>
-
-      <!-- 2) สถานะรวม -->
-      <div class="two-col desk-only easy-hide">
-        <section class="panel">
-          <header>
-            <h2>{{ i18n.t({ th: 'สถานะตู้ทั้งหมด', en: 'Box status' }) }}</h2>
-            <a [routerLink]="url('D03')">{{ i18n.t({ th: 'ดูตารางตู้', en: 'Open box table' }) }}</a>
-          </header>
-          @if (totalBoxes() > 0) {
-            <div class="bar" role="img" [attr.aria-label]="i18n.t({ th: 'สัดส่วนสถานะตู้', en: 'Box status share' })">
-              @for (s of segments(); track s.key) {
-                @if (s.n > 0) {
-                  <span [style.flex-grow]="s.n" [style.background]="s.tone"></span>
-                }
-              }
+        <div class="mw-2">
+          <section class="mw-card" data-testid="admin-attention">
+            <div class="ch">
+              <b>{{ i18n.t({ th: 'ตู้ที่ต้องดู', en: 'Boxes to check' }) }}</b>
+              <span>{{ i18n.t({ th: 'เรียงตามความเร่งด่วน', en: 'Most urgent first' }) }}</span>
             </div>
-            <table class="legend">
-              <tbody>
-                @for (s of segments(); track s.key) {
+            @if (attention().length) {
+              <table class="tbl mw-tbl">
+                <thead>
                   <tr>
-                    <td><span class="swatch" [style.background]="s.tone"></span>{{ i18n.t(s.label) }}</td>
-                    <td class="num">{{ s.n }}</td>
-                    <td class="act">
-                      @if (s.n > 0 && s.query) {
-                        <a class="tap" [routerLink]="url('D03')" [queryParams]="s.query">{{ i18n.t({ th: 'ดู', en: 'View' }) }}</a>
-                      }
-                    </td>
+                    <th>{{ i18n.t({ th: 'ตู้', en: 'Box' }) }}</th>
+                    <th>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</th>
+                    <th>{{ i18n.t({ th: 'ปัญหา', en: 'Issue' }) }}</th>
+                    <th class="r">{{ i18n.t({ th: 'ตั้งแต่', en: 'Since' }) }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          } @else {
-            <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีตู้ในระบบ', en: 'No boxes yet' })" [hint]="i18n.t({ th: 'ลงทะเบียนที่หน้า “ตู้ทั้งหมด”', en: 'Register some on the boxes page' })" />
-          }
-        </section>
-
-        <section class="panel">
-          <header>
-            <h2>{{ i18n.t({ th: 'ปัญหา QR', en: 'QR issues' }) }}</h2>
-            <a [routerLink]="url('D05')">{{ i18n.t({ th: 'จัดการ QR', en: 'Manage QR' }) }}</a>
-          </header>
-          @if (qrTotal() > 0) {
-            <table class="legend">
-              <tbody>
-                @for (r of qrRows(); track r.key) {
-                  <tr>
-                    <td>{{ i18n.t(r.label) }}</td>
-                    <td class="meter"><span class="meter-fill" [style.width.%]="r.pct"></span></td>
-                    <td class="num">{{ r.n }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          } @else {
-            <p class="empty">{{ i18n.t({ th: 'QR ทุกใบปกติ', en: 'All QR codes are healthy' }) }}</p>
-          }
-        </section>
-      </div>
-
-      <!-- 2.5) กิจกรรม 7 วัน -->
-      <section class="panel desk-only easy-hide">
-        <header>
-          <h2>{{ i18n.t({ th: 'กิจกรรม 7 วันล่าสุด', en: 'Last 7 days' }) }}</h2>
-          <a [routerLink]="url('D11')">{{ i18n.t({ th: 'ดูประวัติ', en: 'Open the log' }) }}</a>
-        </header>
-        @if (activityTotal() > 0) {
-          <div class="chart" role="img" [attr.aria-label]="i18n.t({ th: 'กราฟแท่งกิจกรรมรายวัน', en: 'Daily activity bar chart' })">
-            @for (d of activity(); track d.date) {
-              <div class="day" [title]="d.label + ' · ' + i18n.t({ th: 'ตรวจผ่าน ', en: 'Passed ' }) + d.inspections + ' · ' + i18n.t({ th: 'มีปัญหา ', en: 'Problems ' }) + d.problems + ' · ' + i18n.t({ th: 'ส่งของ ', en: 'Deliveries ' }) + d.deliveries">
-                <div class="col">
-                  <span class="seg ok" [style.height.%]="d.hInspections"></span>
-                  <span class="seg bad" [style.height.%]="d.hProblems"></span>
-                  <span class="seg mid" [style.height.%]="d.hDeliveries"></span>
-                </div>
-                <span class="dlabel">{{ d.label }}</span>
+                </thead>
+                <tbody>
+                  @for (b of attention(); track b.box_id + b.issue) {
+                    <tr data-testid="admin-attention-row">
+                      <td><a class="mono" [routerLink]="url('D04')" [queryParams]="{ id: b.box_id }">{{ b.box_id }}</a></td>
+                      <td>{{ b.house_no ?? '—' }}</td>
+                      <td><span class="chip" [class.bad]="b.issue === 'offline'" [class.warn]="b.issue !== 'offline'">{{ i18n.t(issueLabel(b.issue)) }}</span></td>
+                      <td class="r">{{ when(b.since) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <div class="mw-empty">
+                <app-empty-state compact [title]="i18n.t({ th: 'ไม่มีตู้ที่ต้องดู', en: 'No boxes need attention' })" />
               </div>
             }
-          </div>
-          <ul class="key">
-            <li><span class="swatch ok"></span>{{ i18n.t({ th: 'ตรวจผ่าน', en: 'Inspections passed' }) }} <strong>{{ activitySum().inspections }}</strong></li>
-            <li><span class="swatch bad"></span>{{ i18n.t({ th: 'ตรวจไม่ผ่าน/ตู้มีปัญหา', en: 'Failed / box problem' }) }} <strong>{{ activitySum().problems }}</strong></li>
-            <li><span class="swatch mid"></span>{{ i18n.t({ th: 'ส่งของ', en: 'Deliveries' }) }} <strong>{{ activitySum().deliveries }}</strong></li>
-            <li>{{ i18n.t({ th: 'SOS', en: 'SOS' }) }} <strong>{{ activitySum().sos }}</strong></li>
-          </ul>
-        } @else {
-          <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีกิจกรรมใน 7 วันที่ผ่านมา', en: 'No activity in the last 7 days' })" />
-        }
-      </section>
+          </section>
 
-      <!-- 2.6) เฟิร์มแวร์ (โหมดปกติ/ละเอียด) — ตาม AdmHome -->
-      <section class="panel easy-hide">
-        <header>
-          <h2>{{ i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' }) }}</h2>
-          <a [routerLink]="url('D17')">{{ i18n.t({ th: 'จัดการ', en: 'Manage' }) }}</a>
-        </header>
-        <p>
-          <strong>{{ i18n.t({ th: 'ตู้ใช้รุ่นล่าสุด ', en: 'Latest version ' }) }}{{ fwLatest() ?? '—' }} · {{ fwApplied() }} / {{ totalBoxes() }}</strong>
-        </p>
-        <span class="fwbar" aria-hidden="true"><i [style.width.%]="fwAppliedPct()"></i></span>
-        <p class="muted small">{{ i18n.t(autoText()) }}</p>
-      </section>
-
-      <!-- โหมดละเอียด: ตัวเลขระบบ + เวอร์ชัน/สถานะที่ดึงได้จริง (ตาม AdmAdv) -->
-
-
-      <!-- 3) งานที่ต้องทำ -->
-      <!-- มีรายการเดียว = การ์ดด้านบนบอกครบแล้ว ไม่ต้องซ้ำเป็นตาราง -->
-      @if (todo().length !== 1) {
-      <section class="panel flush easy-hide">
-        <header class="hpad">
-          <h2>{{ i18n.t({ th: 'ต้องจัดการ', en: 'Needs action' }) }}</h2>
-          <span class="muted small">{{ todo().length }} {{ i18n.t({ th: 'รายการ', en: 'items' }) }}</span>
-        </header>
-        @if (todo().length) {
-          <table class="tbl">
-            <thead>
-              <tr>
-                <th>{{ i18n.t({ th: 'เรื่อง', en: 'Item' }) }}</th>
-                <th class="hide-sm">{{ i18n.t({ th: 'รายละเอียด', en: 'Detail' }) }}</th>
-                <th>{{ i18n.t({ th: 'ระดับ', en: 'Level' }) }}</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (t of todo(); track t.key) {
-                <tr>
-                  <td><strong>{{ i18n.t(t.title) }}</strong><span class="show-sm muted small">{{ i18n.t(t.sub) }}</span></td>
-                  <td class="hide-sm muted">{{ i18n.t(t.sub) }}</td>
-                  <td><span class="chip" [class.danger]="t.tone === 'danger'" [class.warn]="t.tone === 'warn'">{{ i18n.t(t.tone === 'danger' ? levelLabel.danger : levelLabel.warn) }}</span></td>
-                  <td class="act"><a class="btn secondary small-btn" [routerLink]="t.path" [queryParams]="t.query ?? null">{{ i18n.t({ th: 'จัดการ', en: 'Open' }) }}</a></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        } @else {
-          <p class="empty hpad-empty">{{ i18n.t({ th: 'ไม่มีงานค้าง', en: 'Nothing waiting' }) }}</p>
-        }
-      </section>
-      }
-
-      <div class="two-col desk-only easy-hide">
-        <section class="panel flush">
-          <header class="hpad">
-            <h2>{{ i18n.t({ th: 'เจ้าของบ้านแยกตามแพ็กเกจ', en: 'Owners by plan' }) }}</h2>
-            <a [routerLink]="url('D14')">{{ i18n.t({ th: 'จัดการแพ็กเกจ', en: 'Manage plans' }) }}</a>
-          </header>
-          <table class="tbl">
-            <tbody>
-              @for (p of plans(); track p.plan_code) {
-                <tr>
-                  <td>{{ p.plan_code }}</td>
-                  <td class="num">{{ p.owners_count }}</td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td class="muted">{{ i18n.t({ th: 'ยังไม่มีข้อมูล', en: 'No data yet' }) }}</td>
-                  <td></td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </section>
-
-        <section class="panel support">
-          <header>
-            <h2>{{ i18n.t({ th: 'ช่องทางติดต่อผู้ดูแลระบบ', en: 'Admin contact' }) }}</h2>
-          </header>
-          <p class="muted small">{{ i18n.t({ th: 'แสดงให้ผู้ใช้เห็นตอนต้องติดต่อแอดมิน', en: 'Shown to users when they need the admin' }) }}</p>
-          @if (editingSupport()) {
-            <label class="field">
-              <span class="sr-only">{{ i18n.t({ th: 'ช่องทางติดต่อ', en: 'Contact' }) }}</span>
-              <input maxlength="500" [value]="supportDraft()" (input)="supportDraft.set($any($event.target).value)" />
-            </label>
-            <div class="row-actions">
-              <button type="button" class="btn secondary" (click)="editingSupport.set(false)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-              <button type="button" class="btn" [disabled]="!supportDraft().trim()" (click)="saveSupport()">{{ i18n.t({ th: 'บันทึก', en: 'Save' }) }}</button>
+          <section class="mw-card" data-testid="admin-pending">
+            <div class="ch">
+              <b>{{ i18n.t({ th: 'รอดำเนินการ', en: 'Waiting for action' }) }}</b>
             </div>
-          } @else {
-            <strong class="contact">{{ support() ?? i18n.t({ th: 'ยังไม่ได้ตั้ง', en: 'Not set' }) }}</strong>
-            <button type="button" class="btn secondary" (click)="editSupport()">{{ i18n.t({ th: 'แก้ไข', en: 'Edit' }) }}</button>
-          }
-        </section>
-      </div>
-
-      <button type="button" class="btn secondary signout mobile-only easy-only" (click)="signout()">{{ i18n.t({ th: 'ออกจากระบบ', en: 'Sign out' }) }}</button>
+            @if (pendingRows().length) {
+              @for (p of pendingRows(); track p.key) {
+                <div class="mw-li" [attr.data-testid]="'admin-pending-' + p.key">
+                  <span class="ti"><app-icon [name]="p.icon" [size]="16" /></span>
+                  <span class="grow">
+                    <b>{{ i18n.t(p.title) }}</b>
+                    <small>{{ i18n.t(p.sub) }}</small>
+                  </span>
+                  <a class="mw-btn sm" [class.primary]="p.tone === 'warn'" [routerLink]="p.path">{{ i18n.t(p.action) }}</a>
+                </div>
+              }
+            } @else {
+              <p class="mw-empty">{{ i18n.t({ th: 'ไม่มีงานค้าง', en: 'Nothing waiting' }) }}</p>
+            }
+          </section>
+        </div>
+      }
     </div>
   `,
-  styleUrl: './admin-home.css',
 })
 export class AdminHome implements OnInit {
   protected readonly i18n = inject(I18n);
   private readonly api = inject(AdminApi);
-  private readonly http = inject(HttpClient);
-  private readonly session = inject(Session);
-  private readonly router = inject(Router);
-  private readonly toast = inject(Toast);
   protected readonly url = screenUrl;
-  protected readonly editingSupport = signal(false);
-  protected readonly supportDraft = signal('');
-  protected readonly support = signal<string | null>(null);
-  protected readonly boxes = signal<AdminBoxRow[]>([]);
+
   protected readonly overview = signal<AdminOverview | null>(null);
-  protected readonly pending = signal<AdminAgency[]>([]);
-  protected readonly technicianRequests = signal(0);
-  protected readonly firmwareList = signal<FirmwareInfo[]>([]);
-  protected readonly fwAuto = signal<string | null>(null);
-  protected readonly configVer = signal<number | null>(null);
-
-  protected readonly online = computed(() => this.overview()?.boxes.online ?? this.boxes().filter((b) => b.status === 'online' || b.status === 'sleeping').length);
-  protected readonly totalBoxes = computed(() => this.overview()?.boxes.total ?? this.boxes().length);
-  protected readonly offline = computed(() => this.overview()?.boxes.offline ?? this.boxes().filter((b) => b.status === 'offline').length);
-  protected readonly pendingCount = computed(() => this.overview()?.agencies_pending ?? this.pending().length);
-  protected readonly qrTotal = computed(() => this.overview()?.qr_issues.total ?? 0);
-  protected readonly plans = computed(() => this.overview()?.owners_by_plan ?? []);
-  protected readonly sleeping = computed(() => this.overview()?.boxes.sleeping ?? this.boxes().filter((b) => b.status === 'sleeping').length);
-  protected readonly unbound = computed(() => this.overview()?.boxes.unbound ?? this.boxes().filter((b) => b.status === 'unbound').length);
-  protected readonly sosOpen = computed(() => this.overview()?.sos_open ?? 0);
-  /** งานที่ต้องดูในโหมดง่าย = ตู้ไม่ออนไลน์ + เคส QR */
-  protected readonly atRisk = computed(() => this.offline() + this.qrTotal());
-  protected readonly easyTitle = computed<Tr>(() =>
-    this.sosOpen() > 0
-      ? { th: 'มี SOS เปิดอยู่', en: 'An SOS is open' }
-      : this.offline() === 0 && this.qrTotal() === 0
-      ? { th: 'ตู้ส่วนใหญ่ปกติดี', en: 'Most mailboxes are fine' }
-      : { th: 'มีตู้ที่ต้องดู', en: 'Some mailboxes need a look' },
-  );
-  protected readonly fwLatest = computed(() => this.firmwareList()[0]?.version ?? null);
-  protected readonly fwApplied = computed(() => {
-    const latest = this.fwLatest();
-    return latest ? this.boxes().filter((b) => b.fw === latest).length : 0;
-  });
-  protected readonly fwAppliedPct = computed(() => (this.totalBoxes() ? (this.fwApplied() / this.totalBoxes()) * 100 : 0));
-  protected readonly autoText = computed<Tr>(() =>
-    this.fwAuto()
-      ? { th: 'อัปเดตอัตโนมัติ: เปิด · ตู้จะอัปเดตเองเมื่อกลับมาออนไลน์', en: 'Auto update: on · boxes update when they come online' }
-      : { th: 'อัปเดตอัตโนมัติ: ปิด · แอดมินกดอัปเดตเอง', en: 'Auto update: off · an admin updates each box' },
-  );
-
-  /** แท่งซ้อนต่อวัน: ความสูงเทียบวันที่มากที่สุดใน 7 วัน (ไม่นับ SOS ในแท่ง — แสดงเป็นตัวเลขใต้กราฟ) */
-  protected readonly activity = computed(() => {
-    const days = this.overview()?.activity_7d ?? [];
-    const max = Math.max(1, ...days.map((d) => d.inspections + d.problems + d.deliveries));
-    return days.map((d) => ({
-      ...d,
-      label: fmtMonthDay(`${d.date}T12:00:00+07:00`, this.i18n.lang()),
-      hInspections: (d.inspections / max) * 100,
-      hProblems: (d.problems / max) * 100,
-      hDeliveries: (d.deliveries / max) * 100,
-    }));
-  });
-  protected readonly activitySum = computed(() =>
-    (this.overview()?.activity_7d ?? []).reduce(
-      (a, d) => ({ inspections: a.inspections + d.inspections, problems: a.problems + d.problems, deliveries: a.deliveries + d.deliveries, sos: a.sos + d.sos }),
-      { inspections: 0, problems: 0, deliveries: 0, sos: 0 },
-    ),
-  );
-  protected readonly activityTotal = computed(() => {
-    const s = this.activitySum();
-    return s.inspections + s.problems + s.deliveries + s.sos;
-  });
-
-  /** ตัวเลขสรุปด้านบนสุด — ทุกใบกดไปหน้าที่จัดการต่อได้ */
-  protected readonly kpis = computed(() => {
-    const requests = this.pendingCount() + this.technicianRequests();
-    return [
-      { key: 'online', label: { th: 'ตู้ออนไลน์', en: 'Boxes online' }, text: `${this.online()}/${this.totalBoxes()}`, n: 0, tone: '', hint: { th: 'รวมตู้พัก', en: 'incl. resting' }, path: screenUrl('D03'), query: null as Record<string, string> | null },
-      { key: 'offline', label: { th: 'ตู้ไม่ออนไลน์', en: 'Offline' }, text: String(this.offline()), n: this.offline(), tone: 'danger', hint: { th: 'ติดต่อไม่ได้', en: 'not reachable' }, path: screenUrl('D03'), query: { filter: 'offline' } },
-      { key: 'qr', label: { th: 'ปัญหา QR', en: 'QR issues' }, text: String(this.qrTotal()), n: this.qrTotal(), tone: 'warn', hint: { th: 'เสีย · น่าสงสัย · ใกล้หมดอายุ', en: 'damaged · suspicious · expiring' }, path: screenUrl('D05'), query: null },
-      { key: 'agencies', label: { th: 'หน่วยงานรออนุมัติ', en: 'Agencies waiting' }, text: String(this.pendingCount()), n: this.pendingCount(), tone: 'warn', hint: { th: 'รอแอดมินอนุมัติ', en: 'awaiting approval' }, path: screenUrl('D13'), query: null as Record<string, string> | null },
-      { key: 'requests', label: { th: 'คำขอรอจัดการ', en: 'Requests waiting' }, text: String(requests), n: requests, tone: 'warn', hint: { th: 'หน่วยงาน + คำขอช่าง', en: 'agencies + technician' }, path: this.pendingCount() > 0 ? screenUrl('D02') : screenUrl('D15'), query: null },
-      { key: 'sos', label: { th: 'SOS ที่เปิดอยู่', en: 'Open SOS' }, text: String(this.overview()?.sos_open ?? 0), n: this.overview()?.sos_open ?? 0, tone: 'danger', hint: { th: 'ดูในประวัติระบบ', en: 'see the system log' }, path: screenUrl('D11'), query: null },
-    ];
-  });
-
-  /** แท่งสถานะตู้ — ไม่เกิน 5 ส่วน (ออนไลน์ · พัก · ไม่ออนไลน์ · ปิดบริการ · ยังไม่ผูก) */
-  protected readonly segments = computed<Segment[]>(() => {
-    const b = this.overview()?.boxes;
-    if (!b) return [];
-    return [
-      { key: 'online', label: { th: 'ออนไลน์', en: 'Online' }, n: b.online, tone: 'var(--ok)', query: null },
-      { key: 'sleeping', label: { th: 'ตู้พัก', en: 'Resting' }, n: b.sleeping, tone: 'color-mix(in srgb, var(--text-muted) 70%, transparent)', query: null },
-      { key: 'offline', label: { th: 'ไม่ออนไลน์', en: 'Offline' }, n: b.offline, tone: 'var(--sos)', query: { filter: 'offline' } },
-      { key: 'closed', label: { th: 'ปิดบริการ', en: 'Service closed' }, n: b.service_closed, tone: 'var(--orange-line)', query: null },
-      { key: 'unbound', label: { th: 'ยังไม่ผูกเจ้าของ', en: 'Unbound' }, n: b.unbound, tone: 'var(--line-strong)', query: { filter: 'unbound' } },
-    ];
-  });
-
-  protected readonly qrRows = computed(() => {
-    const by = this.overview()?.qr_issues.by_health;
-    if (!by) return [];
-    const rows: { key: string; label: Tr; n: number }[] = [
-      { key: 'damaged', label: { th: 'QR เสียหาย', en: 'Damaged' }, n: by.damaged },
-      { key: 'suspicious', label: { th: 'น่าสงสัย', en: 'Suspicious' }, n: by.suspicious },
-      { key: 'maybe_fake', label: { th: 'อาจเป็นของปลอม', en: 'Maybe fake' }, n: by.maybe_fake },
-      { key: 'expiring', label: { th: 'ใกล้หมดอายุ', en: 'Expiring' }, n: by.expiring },
-    ];
-    const max = Math.max(1, ...rows.map((r) => r.n));
-    return rows.map((r) => ({ ...r, pct: (r.n / max) * 100 }));
-  });
-
-  protected readonly asOf = signal('');
-  protected readonly asOfIso = signal('');
-  protected readonly refreshing = signal(false);
-  /** false = ยังโหลดรอบแรกไม่เสร็จ → แสดง skeleton แทนตัวเลข 0 */
   protected readonly loaded = signal(false);
   protected readonly failed = signal(false);
+  protected readonly refreshing = signal(false);
+  protected readonly asOf = signal('');
+  protected readonly dateText = computed(() => fmtMonthDay(new Date(), this.i18n.lang()));
+
+  protected readonly kpis = computed<Kpi[]>(() => {
+    const o = this.overview();
+    if (!o) return [];
+    const b = o.boxes;
+    const today = o.inspections_today ?? { passed: 0, failed: 0 };
+    const slips = o.plan_slips_pending ?? { count: 0, oldest_at: null };
+    const tour = o.tour_requests_pending ?? 0;
+    const install = o.install_requests_pending ?? 0;
+    const requests = o.agencies_pending + o.technician_requests_open + tour + install;
+    const qr = o.qr_issues.by_health;
+    const parts: string[] = [];
+    if (o.agencies_pending) parts.push(this.i18n.lang() === 'th' ? `หน่วยงาน ${o.agencies_pending}` : `agencies ${o.agencies_pending}`);
+    if (o.technician_requests_open) parts.push(this.i18n.lang() === 'th' ? `ช่าง ${o.technician_requests_open}` : `tech ${o.technician_requests_open}`);
+    if (tour) parts.push(this.i18n.lang() === 'th' ? `จุดตรวจ ${tour}` : `tour ${tour}`);
+    if (install) parts.push(this.i18n.lang() === 'th' ? `ติดตั้ง ${install}` : `install ${install}`);
+    const requestSub: Tr = parts.length
+      ? { th: parts.join(' · '), en: parts.join(' · ') }
+      : { th: 'ไม่มีคำขอค้าง', en: 'Nothing waiting' };
+    const out: Kpi[] = [
+      {
+        key: 'boxes',
+        label: { th: 'ตู้ทั้งหมด', en: 'All mailboxes' },
+        value: String(b.total),
+        small: { th: `ติดตั้งแล้ว ${Math.max(0, b.total - b.unbound)}`, en: `Installed ${Math.max(0, b.total - b.unbound)}` },
+        path: screenUrl('D03'),
+      },
+      {
+        key: 'offline',
+        label: { th: 'ตู้ไม่ออนไลน์', en: 'Offline mailboxes' },
+        value: String(b.offline),
+        small: { th: `ตู้พัก ${b.sleeping}`, en: `Resting ${b.sleeping}` },
+        alert: b.offline > 0,
+        path: screenUrl('D03'),
+        query: { filter: 'offline' },
+      },
+      {
+        key: 'inspections',
+        label: { th: 'ตรวจวันนี้', en: 'Inspections today' },
+        value: String(today.passed + today.failed),
+        small: { th: `ไม่ผ่าน ${today.failed}`, en: `Failed ${today.failed}` },
+        path: screenUrl('D11'),
+        query: { type: 'inspection' },
+      },
+      {
+        key: 'sos',
+        label: { th: 'SOS เปิดอยู่', en: 'Open SOS' },
+        value: String(o.sos_open),
+        small: { th: `ยังไม่มีคนรับ ${o.sos_unclaimed}`, en: `Not accepted ${o.sos_unclaimed}` },
+        alert: o.sos_open > 0,
+        path: screenUrl('D11'),
+        query: { type: 'sos' },
+      },
+      {
+        key: 'qr',
+        label: { th: 'เคส QR', en: 'QR cases' },
+        value: String(o.qr_issues.total),
+        small: { th: `เสีย ${qr.damaged} · น่าสงสัย ${qr.suspicious}`, en: `Damaged ${qr.damaged} · suspicious ${qr.suspicious}` },
+        path: screenUrl('D05'),
+      },
+      {
+        key: 'requests',
+        label: { th: 'คำขอรอ', en: 'Requests waiting' },
+        value: String(requests),
+        small: requestSub,
+        path: screenUrl('D16'),
+      },
+      {
+        key: 'slips',
+        label: { th: 'สลิปรอตรวจ', en: 'Slips to review' },
+        value: String(slips.count),
+        small: slips.oldest_at
+          ? { th: `เก่าสุด ${this.when(slips.oldest_at)}`, en: `Oldest ${this.when(slips.oldest_at)}` }
+          : { th: 'ไม่มีสลิปค้าง', en: 'No slips waiting' },
+        path: screenUrl('D14'),
+      },
+    ];
+    return out;
+  });
+
+  protected readonly attention = computed(() => this.overview()?.boxes_need_attention ?? []);
+
+  protected readonly pendingRows = computed<PendingRow[]>(() => {
+    const o = this.overview();
+    if (!o) return [];
+    const rows: PendingRow[] = [];
+    if (o.sos_open > 0) {
+      rows.push({
+        key: 'sos',
+        tone: 'danger',
+        icon: 'alert',
+        title: { th: `SOS เปิดอยู่ ${o.sos_open} เรื่อง`, en: `${o.sos_open} open SOS` },
+        sub: { th: `ยังไม่มีคนรับ ${o.sos_unclaimed}`, en: `Not accepted ${o.sos_unclaimed}` },
+        path: screenUrl('D11'),
+        action: { th: 'ดู', en: 'View' },
+      });
+    }
+    if (o.agencies_pending > 0) {
+      rows.push({
+        key: 'agencies',
+        tone: 'warn',
+        icon: 'building',
+        title: { th: 'คำขอหน่วยงาน', en: 'Agency requests' },
+        sub: { th: `${o.agencies_pending} รายการรออนุมัติ`, en: `${o.agencies_pending} waiting for approval` },
+        path: screenUrl('D02'),
+        action: { th: 'ตรวจ', en: 'Review' },
+      });
+    }
+    const slips = o.plan_slips_pending;
+    if (slips && slips.count > 0) {
+      rows.push({
+        key: 'slips',
+        tone: 'warn',
+        icon: 'target',
+        title: { th: 'สลิปรอตรวจ', en: 'Slips to review' },
+        sub: { th: `${slips.count} ใบรออนุมัติ`, en: `${slips.count} waiting for approval` },
+        path: screenUrl('D14'),
+        action: { th: 'ตรวจ', en: 'Review' },
+      });
+    }
+    if (o.technician_requests_open > 0) {
+      rows.push({
+        key: 'tech',
+        tone: 'warn',
+        icon: 'wrench',
+        title: { th: 'คำขอช่าง', en: 'Technician requests' },
+        sub: { th: `${o.technician_requests_open} รายการรอโทรนัด`, en: `${o.technician_requests_open} to schedule` },
+        path: screenUrl('D15'),
+        action: { th: 'โทรนัด', en: 'Call' },
+      });
+    }
+    if ((o.install_requests_pending ?? 0) > 0) {
+      rows.push({
+        key: 'install',
+        tone: 'warn',
+        icon: 'box',
+        title: { th: 'คำขอติดตั้งตู้', en: 'Install requests' },
+        sub: { th: `${o.install_requests_pending} รายการ`, en: `${o.install_requests_pending} waiting` },
+        path: screenUrl('D15'),
+        action: { th: 'ตรวจ', en: 'Review' },
+      });
+    }
+    if ((o.tour_requests_pending ?? 0) > 0) {
+      rows.push({
+        key: 'tour',
+        tone: 'warn',
+        icon: 'pin',
+        title: { th: 'จุดตรวจ', en: 'Guard tour' },
+        sub: { th: `${o.tour_requests_pending} คำขอรออนุมัติ`, en: `${o.tour_requests_pending} waiting for approval` },
+        path: screenUrl('D18'),
+        action: { th: 'ตรวจ', en: 'Review' },
+      });
+    }
+    return rows;
+  });
+
+  protected when(iso: string): string {
+    return fmtWhen(iso, this.i18n.lang());
+  }
+
+  protected issueLabel(issue: 'offline' | 'silent' | 'scan_failed'): Tr {
+    if (issue === 'offline') return { th: 'ไม่ออนไลน์ในช่วงตรวจ', en: 'Offline during patrol' };
+    if (issue === 'silent') return { th: 'เงียบ 26 ชม.', en: 'Silent 26 h' };
+    return { th: 'อ่าน QR ไม่ผ่าน 3 ครั้ง', en: 'QR failed 3 times' };
+  }
 
   protected async refresh(): Promise<void> {
     this.refreshing.set(true);
     try {
-      await this.ngOnInit(true);
+      await this.load(true);
     } finally {
       this.refreshing.set(false);
     }
   }
 
-  async ngOnInit(force = false): Promise<void> {
-    // ตัวเลขสรุปหลัก = endpoint เดียว → แสดงหน้าได้ทันที ไม่รอ 8 คำขอ
+  async ngOnInit(): Promise<void> {
+    await this.load(false);
+  }
+
+  private async load(force: boolean): Promise<void> {
     const overview = await this.api.overview(force).catch(() => null);
     this.overview.set(overview);
-    this.failed.set(!overview);
-    const now = new Date();
-    this.asOf.set(fmtTime(now));
-    this.asOfIso.set(now.toISOString());
+    this.failed.set(!overview && !this.overview());
+    this.asOf.set(fmtTime(new Date()));
     this.loaded.set(true);
-    // รายละเอียดรองโหลดต่อเบื้องหลัง — ไม่บล็อกหน้าจอ
-    void this.loadDetails();
   }
-
-  private async loadDetails(): Promise<void> {
-    const [boxes, pending, support, technicianRequests, firmware, fwAuto, config] = await Promise.all([
-      this.api.boxes().catch(() => null),
-      this.api.agencies('pending').catch(() => []),
-      firstValueFrom(this.http.get<{ contact: string | null }>('/api/v1/support')).catch(() => null),
-      this.api.technicianRequests('open').catch(() => []),
-      this.api.firmwareList().catch(() => []),
-      this.api.firmwareAuto().catch(() => null),
-      this.api.config().catch(() => null),
-    ]);
-    this.boxes.set(boxes?.data ?? []);
-    this.pending.set(pending);
-    this.support.set(support?.contact ?? null);
-    this.technicianRequests.set(technicianRequests.length);
-    this.firmwareList.set(firmware);
-    this.fwAuto.set(fwAuto?.version ?? null);
-    this.configVer.set(config?.config_ver ?? null);
-  }
-
-  protected editSupport(): void {
-    this.supportDraft.set(this.support() ?? '');
-    this.editingSupport.set(true);
-  }
-
-  /** PUT /admin/settings/support-contact { contact } */
-  protected async saveSupport(): Promise<void> {
-    const v = this.supportDraft().trim();
-    if (!v) return;
-    try {
-      await firstValueFrom(this.http.put('/api/v1/admin/settings/support-contact', { contact: v }));
-      this.support.set(v);
-      this.editingSupport.set(false);
-      this.toast.show({ th: 'บันทึกช่องทางติดต่อแล้ว', en: 'Contact saved' });
-    } catch {
-      this.toast.show({ th: 'บันทึกไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง', en: 'Couldn’t save — check your connection and try again' });
-    }
-  }
-
-  protected signout(): void {
-    void this.session.signout().then(() => this.router.navigateByUrl(screenUrl('A04'), { replaceUrl: true }));
-  }
-
-  /** งานค้างเรียงตามความเร่งด่วน: SOS (ยังไม่มีคนรับก่อน) → ตู้ไม่ออนไลน์ → เคส QR → แบตต่ำ → หน่วยงาน/คำขอช่าง — หายไปเมื่อจัดการแล้ว */
-  protected readonly todo = computed(() => {
-    const items: { key: string; tone: Tone; title: Tr; sub: Tr; path: string; query?: Record<string, string> }[] = [];
-    const unclaimed = this.overview()?.sos_unclaimed ?? 0;
-    const handling = this.sosOpen() - unclaimed;
-    if (unclaimed > 0) {
-      items.push({ key: 'sos-open', tone: 'danger', title: { th: `SOS ยังไม่มีคนรับ ${unclaimed} เรื่อง`, en: `${unclaimed} SOS not accepted` }, sub: { th: 'ดูในประวัติระบบ', en: 'See the system log' }, path: screenUrl('D11'), query: { type: 'sos' } });
-    }
-    if (handling > 0) {
-      items.push({ key: 'sos-handling', tone: 'warn', title: { th: `SOS กำลังดูแล ${handling} เรื่อง`, en: `${handling} SOS being handled` }, sub: { th: 'ดูในประวัติระบบ', en: 'See the system log' }, path: screenUrl('D11'), query: { type: 'sos' } });
-    }
-    for (const b of this.boxes().filter((x) => x.status === 'offline')) {
-      const seen = seenText(b.last_seen_at);
-      items.push({ key: b.id, tone: 'danger', title: { th: 'ตู้ ' + (b.house_no ?? b.id) + ' ไม่ออนไลน์', en: 'Box ' + (b.house_no ?? b.id) + ' offline' }, sub: { th: 'ติดต่อล่าสุด ' + seen.th, en: 'Last seen ' + seen.en }, path: screenUrl('D04'), query: { id: b.id } });
-    }
-    const qr = this.qrTotal();
-    if (qr > 0) {
-      items.push({ key: 'qr-issues', tone: 'warn', title: { th: `ปัญหา QR ${qr} เรื่อง`, en: `${qr} QR ${qr === 1 ? 'issue' : 'issues'}` }, sub: { th: 'เสีย · น่าสงสัย · ใกล้หมดอายุ', en: 'Damaged · suspicious · expiring' }, path: screenUrl('D05') });
-    }
-    for (const a of this.pending()) {
-      items.push({ key: a.id, tone: 'warn', title: { th: 'หน่วยงานใหม่ · ' + a.name, en: 'New agency · ' + a.name }, sub: { th: 'รออนุมัติ', en: 'Waiting for approval' }, path: screenUrl('D02') });
-    }
-    if (this.technicianRequests() > 0) {
-      items.push({ key: 'technician-requests', tone: 'warn', title: { th: 'มีคำขอช่างใหม่', en: 'New technician requests' }, sub: { th: `${this.technicianRequests()} รายการรอจัดการ`, en: `${this.technicianRequests()} ${this.technicianRequests() === 1 ? 'request' : 'requests'} waiting` }, path: screenUrl('D15') });
-    }
-    return items;
-  });
-
-  protected readonly levelLabel = {
-    danger: { th: 'ด่วน', en: 'Urgent' } as Tr,
-    warn: { th: 'รอจัดการ', en: 'Pending' } as Tr,
-  };
 }

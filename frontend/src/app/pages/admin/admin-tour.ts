@@ -1,51 +1,75 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { fmtWhen } from '../../core/time';
 import { TourApi, type TourDispute, type TourOwnerRequest, type TourPilotReport, type TourResetRequest } from '../../core/tour-api';
-import { PageHeader } from '../../shared/page-header';
 import { EmptyState } from '../../shared/state-view';
 import { Icon } from '../../shared/icon';
 
 /** D18 · คำขอแพ็กเกจจุดตรวจ (สมัคร/เพิ่มบทบาท + ขอลืมรหัส) */
 @Component({
   selector: 'app-admin-tour',
-  imports: [PageHeader, RouterLink, EmptyState, Icon],
+  imports: [RouterLink, EmptyState, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [title]="i18n.t({ th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' })" back="/admin/system" />
-    <div class="stack admin-tour">
+    <div class="mw-page admin-tour" data-testid="admin-d18">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'คำขอแพ็กเกจจุดตรวจ', en: 'Guard-tour requests' }) }}</h1>
+          <p>{{ i18n.t({ th: 'เจ้าของสถานที่สมัครเอง · โทรยืนยันก่อนอนุมัติ', en: 'Site owners apply themselves · verify by phone before approving' }) }}</p>
+        </div>
+        <div class="act">
+          <a class="mw-btn" routerLink="/admin/system">{{ i18n.t({ th: 'กลับระบบ', en: 'Back to system' }) }}</a>
+        </div>
+      </div>
       <div class="tour-stats">
         <div class="card"><span>{{ i18n.t({ th: 'คำขอเปิดใช้', en: 'Package requests' }) }}</span><strong>{{ owners().length }}</strong></div>
         <div class="card"><span>{{ i18n.t({ th: 'ขอลืมรหัส', en: 'Password resets' }) }}</span><strong>{{ resets().length }}</strong></div>
         <div class="card"><span>{{ i18n.t({ th: 'โต้แย้งรอตัดสิน', en: 'Open disputes' }) }}</span><strong>{{ openDisputes() }}</strong></div>
       </div>
-      <div class="segmented" role="tablist">
-        <button type="button" role="tab" [attr.aria-selected]="tab() === 'owners'" [class.on]="tab() === 'owners'" (click)="setTab('owners')">{{ i18n.t({ th: 'คำขอเปิดใช้', en: 'Package requests' }) }} {{ owners().length }}</button>
-        <button type="button" role="tab" [attr.aria-selected]="tab() === 'reset'" [class.on]="tab() === 'reset'" (click)="setTab('reset')">{{ i18n.t({ th: 'ขอลืมรหัส', en: 'Password resets' }) }} {{ resets().length }}</button>
-        <button type="button" role="tab" [attr.aria-selected]="tab() === 'disputes'" [class.on]="tab() === 'disputes'" (click)="setTab('disputes')">{{ i18n.t({ th: 'โต้แย้งจุดพลาด', en: 'Disputes' }) }} {{ disputes().length }}</button>
-        <button type="button" role="tab" [attr.aria-selected]="tab() === 'pilot'" [class.on]="tab() === 'pilot'" (click)="setTab('pilot')">{{ i18n.t({ th: 'รายงานนำร่อง', en: 'Pilot report' }) }}</button>
+      <div class="mw-seg" role="tablist">
+        <button type="button" role="tab" data-testid="admin-d18-tab-owners" [attr.aria-selected]="tab() === 'owners'" [class.on]="tab() === 'owners'" (click)="setTab('owners')">{{ i18n.t({ th: 'คำขอเปิดใช้', en: 'Package requests' }) }} {{ owners().length }}</button>
+        <button type="button" role="tab" data-testid="admin-d18-tab-reset" [attr.aria-selected]="tab() === 'reset'" [class.on]="tab() === 'reset'" (click)="setTab('reset')">{{ i18n.t({ th: 'ขอลืมรหัส', en: 'Password resets' }) }} {{ resets().length }}</button>
+        <button type="button" role="tab" data-testid="admin-d18-tab-disputes" [attr.aria-selected]="tab() === 'disputes'" [class.on]="tab() === 'disputes'" (click)="setTab('disputes')">{{ i18n.t({ th: 'โต้แย้งจุดพลาด', en: 'Disputes' }) }} {{ disputes().length }}</button>
+        <button type="button" role="tab" data-testid="admin-d18-tab-pilot" [attr.aria-selected]="tab() === 'pilot'" [class.on]="tab() === 'pilot'" (click)="setTab('pilot')">{{ i18n.t({ th: 'รายงานนำร่อง', en: 'Pilot report' }) }}</button>
       </div>
       @if (tab() === 'owners') {
-        @if (!owners().length) {
-          <div class="card">
-            <app-empty-state icon="pin" [title]="i18n.t({ th: 'ไม่มีคำขอเปิดใช้ค้างอยู่', en: 'No package requests waiting' })" [hint]="i18n.t({ th: 'เมื่อเจ้าของสถานที่สมัครแพ็กเกจจุดตรวจ คำขอจะขึ้นที่นี่', en: 'When a site owner applies for the guard-tour package, the request appears here.' })" />
-          </div>
-        }
-        @for (r of owners(); track r.id) {
-          <div class="card request-card">
-            <span class="icon-bubble" aria-hidden="true"><app-icon name="pin" [size]="20" /></span>
-            <div class="min-w-0 flex-1">
-              <strong>{{ r.name }}</strong>
-              <p class="muted small">{{ r.phone }}@if (r.site_name) { · {{ r.site_name }} } · {{ when(r.created_at) }}</p>
-              <div class="flex gap-2 mt-2">
-                <button class="btn small" (click)="decide(r, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
-                <button class="btn secondary small danger-text" (click)="decide(r, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+        <div class="mw-2">
+          <div class="stack">
+            @if (!owners().length) {
+              <div class="card">
+                <app-empty-state icon="pin" [title]="i18n.t({ th: 'ไม่มีคำขอเปิดใช้ค้างอยู่', en: 'No package requests waiting' })" [hint]="i18n.t({ th: 'เมื่อเจ้าของสถานที่สมัครแพ็กเกจจุดตรวจ คำขอจะขึ้นที่นี่', en: 'When a site owner applies for the guard-tour package, the request appears here.' })" />
               </div>
-            </div>
+            }
+            @for (r of owners(); track r.id) {
+              <div class="card request-card" data-testid="admin-d18-request">
+                <span class="icon-bubble" aria-hidden="true"><app-icon name="pin" [size]="20" /></span>
+                <div class="min-w-0 flex-1">
+                  <strong>{{ r.name }}</strong>
+                  <p class="muted small">{{ r.phone }}@if (r.site_name) { · {{ r.site_name }} } · {{ when(r.created_at) }}</p>
+                  <div class="flex gap-2 mt-2">
+                    <button class="btn small" (click)="decide(r, true)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+                    <button class="btn secondary small danger-text" (click)="decide(r, false)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+                  </div>
+                </div>
+              </div>
+            }
           </div>
-        }
+          <section class="mw-card" data-testid="admin-d18-sites">
+            <div class="ch"><b>{{ i18n.t({ th: 'สถานที่ที่ใช้งาน', en: 'Active sites' }) }}</b><span>{{ pilotSites().length }}</span></div>
+            @for (s of pilotSites(); track s.site_id) {
+              <div class="mw-li">
+                <span class="grow">
+                  <b>{{ s.site_name }}</b>
+                  <small>{{ s.owner_name }} · {{ s.rounds }} {{ i18n.t({ th: 'รอบ', en: 'rounds' }) }} · {{ s.first_pass_pct ?? '—' }}%</small>
+                </span>
+              </div>
+            } @empty {
+              <p class="mw-empty">{{ i18n.t({ th: 'ยังไม่มีสถานที่ในระบบ', en: 'No sites yet' }) }}</p>
+            }
+          </section>
+        </div>
       } @else if (tab() === 'reset') {
         @if (!resets().length) {
           <div class="card">
@@ -146,6 +170,7 @@ export class AdminTour implements OnInit {
   protected readonly resets = signal<TourResetRequest[]>([]);
   protected readonly disputes = signal<TourDispute[]>([]);
   protected readonly pilot = signal<TourPilotReport | null>(null);
+  protected readonly pilotSites = computed(() => this.pilot()?.sites ?? []);
   protected readonly error = signal<Tr | null>(null);
   protected readonly temp = signal<string | null>(null);
 
@@ -172,7 +197,7 @@ export class AdminTour implements OnInit {
       this.owners.set(await this.api.adminOwnerRequests());
       this.resets.set(await this.api.adminResetRequests());
       this.disputes.set((await this.api.adminDisputes()).data);
-      if (this.tab() === 'pilot') this.pilot.set(await this.api.adminPilot());
+      this.pilot.set(await this.api.adminPilot().catch(() => this.pilot()));
     } catch {
       this.error.set({ th: 'โหลดคำขอไม่สำเร็จ', en: 'Could not load requests' });
     }

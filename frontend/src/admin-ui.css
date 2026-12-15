@@ -1,0 +1,675 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   แอดมิน — ชั้นหน้าตาตามต้นแบบ ui-direction-v1 (2026-12-15)
+   โทเคน Marlow เดิม (.admin-layout) · โครง 56/248/56 · การ์ด 12 · ปุ่ม/ช่อง 8
+   ครอบเฉพาะ .admin-layout — ไม่กระทบบทบาทอื่น
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.admin-layout .mw-page {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.admin-layout .mw-ph {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-layout .mw-ph h1 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+}
+.admin-layout .mw-ph p {
+  margin: 2px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+.admin-layout .mw-ph .act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── การ์ด KPI ── */
+.admin-layout .mw-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.admin-layout .mw-kpi {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  text-decoration: none;
+  border: 0;
+}
+.admin-layout .mw-kpi:hover {
+  background: var(--icon-bg);
+}
+.admin-layout .mw-kpi span {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+.admin-layout .mw-kpi b {
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.admin-layout .mw-kpi small {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.admin-layout .mw-kpi.alert b {
+  color: var(--sos);
+}
+
+/* ── ผัง 2/3 คอลัมน์ ── */
+.admin-layout .mw-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.admin-layout .mw-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  .admin-layout .mw-2,
+  .admin-layout .mw-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── การ์ด/หัวการ์ด/เนื้อการ์ด ── */
+.admin-layout .mw-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  min-inline-size: 0;
+}
+.admin-layout .mw-card .ch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border-block-end: 1px solid var(--line);
+}
+.admin-layout .mw-card .ch b {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.admin-layout .mw-card .ch span {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+.admin-layout .mw-card .cb {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.admin-layout .mw-empty {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--text-muted);
+  font-size: var(--fs-base);
+  text-align: center;
+}
+
+/* ── ตารางในหน้าแอดมิน ── */
+.admin-layout .mw-tbl {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-base);
+}
+.admin-layout .mw-tbl th {
+  padding: 10px 16px;
+  text-align: start;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--text-muted);
+  border-block-end: 1px solid var(--line);
+  white-space: nowrap;
+}
+.admin-layout .mw-tbl td {
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--line);
+  vertical-align: middle;
+}
+.admin-layout .mw-tbl tr:last-child td {
+  border-block-end: 0;
+}
+.admin-layout .mw-tbl .r {
+  text-align: end;
+}
+.admin-layout .mw-tbl a {
+  color: inherit;
+  text-decoration: none;
+}
+.admin-layout .mw-tbl a:hover {
+  text-decoration: underline;
+}
+
+/* ── รายการแถว ── */
+.admin-layout .mw-li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--line);
+  min-inline-size: 0;
+}
+.admin-layout .mw-li:last-child {
+  border-block-end: 0;
+}
+.admin-layout .mw-li .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+.admin-layout .mw-li b {
+  display: block;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.admin-layout .mw-li small {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.admin-layout .mw-li .ti {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--icon-bg);
+  color: var(--text);
+}
+
+/* ── กระเบื้องเมนู (D16) ── */
+.admin-layout .mw-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .admin-layout .mw-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .admin-layout .mw-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.admin-layout .mw-tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--text);
+  text-decoration: none;
+  min-inline-size: 0;
+}
+.admin-layout a.mw-tile:hover {
+  background: var(--icon-bg);
+}
+.admin-layout .mw-tile .ti {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--icon-bg);
+  color: var(--text);
+}
+.admin-layout .mw-tile .grow {
+  flex: 1;
+  min-inline-size: 0;
+  display: grid;
+  gap: 2px;
+}
+.admin-layout .mw-tile b {
+  display: block;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.admin-layout .mw-tile span {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+}
+.admin-layout .mw-tile .n {
+  flex: none;
+  margin-inline-start: auto;
+  display: grid;
+  place-items: center;
+  block-size: 20px;
+  min-inline-size: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--brand);
+  color: var(--action-fg);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+/* ── ปุ่ม ── */
+.admin-layout .mw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  block-size: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.admin-layout .mw-btn:hover:not(:disabled) {
+  background: var(--icon-bg);
+}
+.admin-layout .mw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.admin-layout .mw-btn.primary {
+  background: var(--brand);
+  color: var(--action-fg);
+  box-shadow: none;
+}
+.admin-layout .mw-btn.primary:hover:not(:disabled) {
+  background: var(--brand);
+  filter: brightness(0.95);
+}
+.admin-layout .mw-btn.sm {
+  block-size: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-meta);
+}
+.admin-layout .mw-btn.danger {
+  color: var(--sos);
+}
+.admin-layout .mw-btn.csv,
+.admin-layout label.mw-btn {
+  cursor: pointer;
+}
+.admin-layout .mw-btn .mw-count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--brand);
+  color: var(--action-fg);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+/* segmented แบบรางเดียวตามต้นแบบ (ทับ .segmented.chips เดิม) */
+.admin-layout .segmented.chips {
+  gap: 0;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--icon-bg);
+}
+.admin-layout .segmented.chips button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  border-radius: var(--radius-xs);
+}
+.admin-layout .segmented.chips button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* ── segmented / filter bar ── */
+.admin-layout .mw-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--icon-bg);
+}
+.admin-layout .mw-seg button {
+  block-size: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  cursor: pointer;
+}
+.admin-layout .mw-seg button.on,
+.admin-layout .mw-seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.admin-layout .mw-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--line);
+}
+.admin-layout .mw-filter .s {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 240px;
+  max-inline-size: 100%;
+  block-size: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.admin-layout .mw-filter .s input {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  min-block-size: 0;
+  block-size: 100%;
+  inline-size: 100%;
+  font-size: var(--fs-base);
+  color: var(--text);
+  outline: none;
+}
+.admin-layout .mw-more {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+}
+.admin-layout .fw-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-layout .fwbar {
+  display: block;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--icon-bg);
+  overflow: hidden;
+}
+.admin-layout .fwbar i {
+  display: block;
+  block-size: 100%;
+  background: var(--ok);
+}
+.admin-layout .slip-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 52px;
+  border-radius: var(--radius-xs);
+  background: var(--icon-bg);
+  color: var(--text-muted);
+}
+.admin-layout .slip-row {
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-layout .mini-qr {
+  flex: none;
+  display: block;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  padding: 2px;
+}
+.admin-layout .qr-row {
+  padding-inline: 0;
+}
+
+/* ── กล่อง/form ── */
+.admin-layout .mw-form-card {
+  max-inline-size: 640px;
+}
+.admin-layout .mw-form {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+}
+.admin-layout .mw-form .mw-sub {
+  display: grid;
+  gap: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.admin-layout .mw-form .mw-sub h2 {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.admin-layout .mw-f {
+  display: grid;
+  gap: 6px;
+}
+.admin-layout .mw-f label {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+}
+.admin-layout .mw-f small {
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.admin-layout .mw-in {
+  inline-size: 100%;
+  block-size: 32px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--control-edge);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-base);
+}
+.admin-layout .mw-note {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--icon-bg);
+  color: var(--text-muted);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+}
+.admin-layout .mw-note.warn {
+  background: var(--warn-bg);
+  color: var(--text);
+}
+.admin-layout .mw-dl {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: var(--fs-base);
+}
+.admin-layout .mw-dl dt {
+  color: var(--text-muted);
+}
+.admin-layout .mw-dl dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── ชิปสีตามสถานะ (รองรับชื่อแบบต้นแบบ .bad) ── */
+.admin-layout .chip.bad {
+  background: var(--danger-bg);
+  color: var(--sos);
+}
+
+/* ═══ ปรับชิ้นส่วนเดิมให้เข้าต้นแบบ (Marlow / ui-direction-v1) ═══ */
+
+/* เมนูข้าง: 2 กลุ่ม · หัว workspace แบบ stacked · ตัวเลขเป็น pill สีแบรนด์ */
+.admin-layout .admin-side {
+  padding: 12px 10px;
+}
+.admin-layout :is(.admin-side, .admin-drawer) .side-head {
+  display: block;
+  padding: 4px 8px 12px;
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.admin-layout :is(.admin-side, .admin-drawer) .side-head b {
+  display: block;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.admin-layout :is(.admin-side, .admin-drawer) .side-head small {
+  display: block;
+  margin-inline-start: 0;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.admin-layout :is(.admin-side, .admin-drawer) .nav-group {
+  padding: 0;
+  margin: 12px 8px 4px;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.admin-layout :is(.admin-side, .admin-drawer) .side-nav a {
+  min-block-size: 32px;
+  padding: 0 8px;
+  gap: 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.admin-layout :is(.admin-side, .admin-drawer) .side-nav a[aria-current='page'] {
+  background: var(--icon-bg);
+  color: var(--text);
+  font-weight: 500;
+}
+.admin-layout :is(.admin-side, .admin-drawer) .side-nav a .count {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--brand);
+  color: var(--action-fg);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+}
+
+/* แถบเครื่องมือ/รายการเดิม → หน้าตาแบบตารางต้นแบบ */
+.admin-layout .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.admin-layout .list {
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: 0;
+  overflow: hidden;
+}
+.admin-layout .list-head {
+  min-block-size: 36px;
+  padding-block: 8px;
+  background: var(--surface);
+}
+.admin-layout .list .row {
+  border-block-end: 1px solid var(--line);
+  border-block-start: 0;
+}
+.admin-layout .list .row:last-child {
+  border-block-end: 0;
+}
+.admin-layout .list .row:hover {
+  background: color-mix(in srgb, var(--icon-bg) 55%, transparent);
+}
+.admin-layout .panel {
+  background: var(--surface);
+}
+.admin-layout .panel > h2,
+.admin-layout .panel > header h2 {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+/* แถบบน: ค้นหาเมนูกว้าง 240 ตามต้นแบบ */
+.admin-layout .admin-top .top-search {
+  max-inline-size: 280px;
+}
+
+/* มือถือ: การ์ดกระเบื้อง/ผัง 2 คอลัมน์ยังอ่านง่าย */
+@media (max-width: 560px) {
+  .admin-layout .mw-2,
+  .admin-layout .mw-3 {
+    gap: 12px;
+  }
+  .admin-layout .mw-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-layout .mw-dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .admin-layout .mw-dl dd {
+    margin-block-end: 8px;
+  }
+  .admin-layout .mw-tbl th,
+  .admin-layout .mw-tbl td {
+    padding-inline: 12px;
+  }
+}

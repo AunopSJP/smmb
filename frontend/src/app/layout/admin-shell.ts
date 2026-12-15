@@ -26,7 +26,7 @@ import { UnreadCount } from '../core/unread';
 import { screen, screenUrl } from '../screens/registry';
 import { Icon, type IconName } from '../shared/icon';
 import { NotificationList } from '../shared/notification-list';
-import { ADMIN_NAV, NAV_KEY, readNav, type NavItem } from './admin-nav';
+import { ADMIN_NAV, ADMIN_RAIL, NAV_KEY, railForCode, readNav, type NavItem } from './admin-nav';
 import { AdminRegisterDialog } from '../pages/admin/admin-register-dialog';
 
 interface FlatItem {
@@ -49,36 +49,23 @@ interface FlatItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="admin-shell">
-      <aside class="admin-rail" [attr.aria-label]="i18n.t({ th: 'เมนูหลักผู้ดูแล', en: 'Admin main menu' })">
+      <aside class="admin-rail" data-testid="admin-rail" [attr.aria-label]="i18n.t({ th: 'เมนูหลักผู้ดูแล', en: 'Admin main menu' })">
         <a class="logo" routerLink="/admin" [attr.aria-label]="i18n.t({ th: 'ภาพรวมผู้ดูแล', en: 'Admin overview' })">
           <img src="icons/v2/icon-96x96.png" width="32" height="32" alt="" />
         </a>
-        @for (g of nav(); track g.id) {
+        @for (r of rail; track r.id) {
           <button
             type="button"
             class="rail-btn"
-            [attr.aria-current]="activeGroup() === g.id ? 'page' : null"
-            [attr.title]="i18n.t(g.title)"
-            [attr.aria-label]="i18n.t(g.title)"
-            (click)="goGroup(g.id)"
+            [attr.data-testid]="'admin-rail-' + r.id"
+            [attr.aria-current]="activeRail() === r.id ? 'page' : null"
+            [attr.title]="i18n.t(r.label)"
+            [attr.aria-label]="i18n.t(r.label)"
+            (click)="goRail(r.path)"
           >
-            <app-icon [name]="g.icon" [size]="18" />
+            <app-icon [name]="r.icon" [size]="18" />
           </button>
         }
-        <div class="rail-end">
-          @for (t of themes; track t.v) {
-            <button
-              type="button"
-              class="rail-btn"
-              [attr.aria-pressed]="display.theme() === t.v"
-              [attr.title]="i18n.t(t.label)"
-              [attr.aria-label]="i18n.t(t.label)"
-              (click)="display.theme.set(t.v)"
-            >
-              <app-icon [name]="t.icon" [size]="16" />
-            </button>
-          }
-        </div>
       </aside>
 
       <aside class="admin-side" [attr.aria-label]="i18n.t({ th: 'เมนูผู้ดูแล', en: 'Admin menu' })">
@@ -90,6 +77,7 @@ interface FlatItem {
           <button
             type="button"
             class="icon-btn menu-toggle"
+            data-testid="admin-menu-toggle"
             [attr.aria-label]="i18n.t({ th: 'เปิดเมนู', en: 'Open menu' })"
             [attr.aria-expanded]="drawer()"
             (click)="drawer.set(true)"
@@ -107,6 +95,7 @@ interface FlatItem {
               <app-icon name="search" [size]="16" />
               <input
                 id="admin-search"
+                data-testid="admin-search"
                 ngCombobox
                 #cb="ngCombobox"
                 type="search"
@@ -155,13 +144,14 @@ interface FlatItem {
           </div>
 
           <div class="top-actions">
-            <button type="button" class="d-btn d-btn-sm d-btn-primary top-primary" (click)="openRegister()">
+            <button type="button" class="d-btn d-btn-sm d-btn-primary top-primary" data-testid="admin-register-top" (click)="openRegister()">
               <app-icon name="plus" [size]="16" />
               <span class="hide-sm">{{ i18n.t({ th: 'ลงทะเบียนตู้', en: 'Register a mailbox' }) }}</span>
             </button>
             <button
               type="button"
               class="icon-btn"
+              data-testid="admin-bell"
               [attr.aria-label]="i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) + (unread.count() ? ', ' + unread.count() + ' ' + i18n.t({ th: 'ยังไม่อ่าน', en: 'unread' }) : '')"
               (click)="sheet.set('notifications')"
             >
@@ -173,6 +163,7 @@ interface FlatItem {
             <button
               type="button"
               class="avatar-btn"
+              data-testid="admin-profile"
               [attr.aria-label]="i18n.t({ th: 'โปรไฟล์', en: 'Profile' })"
               (click)="sheet.set('profile')"
             >
@@ -189,8 +180,8 @@ interface FlatItem {
 
     <ng-template #navTpl>
       <div class="side-head">
-        <span>Smart Mailbox</span>
-        <small>{{ i18n.t({ th: 'ศูนย์ควบคุม', en: 'Console' }) }}</small>
+        <b>Smart Mailbox</b>
+        <small>{{ i18n.t({ th: 'แอดมิน', en: 'Admin' }) }}</small>
         <button
           type="button"
           class="drawer-close"
@@ -200,35 +191,22 @@ interface FlatItem {
           <app-icon name="close" [size]="16" />
         </button>
       </div>
-      <button type="button" class="d-btn d-btn-sm d-btn-outline side-create" (click)="openRegister()">
-        <app-icon name="plus" [size]="16" />
-        {{ i18n.t({ th: 'ลงทะเบียนตู้', en: 'Register a mailbox' }) }}
-      </button>
-      <label class="nav-search">
-        <app-icon name="search" [size]="16" />
-        <input
-          type="search"
-          [value]="navQuery()"
-          (input)="onSearch($any($event.target).value)"
-          [placeholder]="i18n.t({ th: 'ค้นหาเมนู…', en: 'Find a menu…' })"
-          [attr.aria-label]="i18n.t({ th: 'ค้นหาเมนูแอดมิน', en: 'Search admin menu' })"
-        />
-      </label>
-      <nav class="side-nav" [attr.aria-label]="i18n.t({ th: 'เมนูผู้ดูแล', en: 'Admin menu' })">
+      <nav class="side-nav" data-testid="admin-nav" [attr.aria-label]="i18n.t({ th: 'เมนูผู้ดูแล', en: 'Admin menu' })">
         @for (g of nav(); track g.id) {
-          <div class="nav-group">{{ i18n.t(g.title) }}</div>
+          <div class="nav-group" [attr.data-testid]="'admin-nav-group-' + g.id">{{ i18n.t(g.title) }}</div>
           @for (it of g.items; track it.code + it.label.en) {
             <div class="item" [class.within]="within(it)">
               <a
                 [routerLink]="itemUrl(it)"
                 [queryParams]="it.query ?? null"
+                [attr.data-testid]="'admin-nav-' + it.code"
                 [attr.aria-current]="itemActive(it) ? 'page' : null"
                 (click)="closePanels()"
               >
                 <app-icon [name]="it.icon" [size]="16" />
                 <span class="lbl">{{ i18n.t(it.label) }}</span>
                 @if (badges()[it.code]; as n) {
-                  <b class="count">{{ n > 99 ? '99+' : n }}</b>
+                  <b class="count" [attr.data-testid]="'admin-badge-' + it.code">{{ n > 99 ? '99+' : n }}</b>
                 }
               </a>
               @if (it.children) {
@@ -297,7 +275,7 @@ interface FlatItem {
     @if (sheet(); as s) {
       <div class="admin-overlay" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (keydown.escape)="sheet.set(null)">
         <button type="button" class="scrim" (click)="sheet.set(null)" [attr.aria-label]="i18n.t({ th: 'ปิด', en: 'Close' })"></button>
-        <section class="admin-sheet" role="dialog" aria-modal="true" [attr.aria-label]="sheetTitle(s)">
+        <section class="admin-sheet" data-testid="admin-sheet" role="dialog" aria-modal="true" [attr.aria-label]="sheetTitle(s)">
           <header class="sheet-head">
             <div>
               <h2>{{ sheetTitle(s) }}</h2>
@@ -318,7 +296,7 @@ interface FlatItem {
               <p class="muted small" style="margin:0 0 8px">{{ i18n.t({ th: 'รูปแบบ', en: 'Appearance' }) }}</p>
               <div class="theme-pick" role="group" [attr.aria-label]="i18n.t({ th: 'ธีม', en: 'Theme' })">
                 @for (t of themes; track t.v) {
-                  <button type="button" [attr.aria-pressed]="display.theme() === t.v" (click)="display.theme.set(t.v)">
+                  <button type="button" [attr.data-testid]="'admin-theme-' + t.v" [attr.aria-pressed]="display.theme() === t.v" (click)="display.theme.set(t.v)">
                     <app-icon [name]="t.icon" [size]="16" />
                     <span>{{ i18n.t(t.label) }}</span>
                   </button>
@@ -332,7 +310,7 @@ interface FlatItem {
                   <app-icon name="bell" [size]="16" />{{ i18n.t({ th: 'การแจ้งเตือน', en: 'Notifications' }) }}
                 </a>
                 <a class="sheet-row" routerLink="/settings/my-data" (click)="sheet.set(null)">
-                  <app-icon name="shield" [size]="16" />{{ i18n.t({ th: 'บัญชีและความเป็นส่วนตัว', en: 'Account and privacy' }) }}
+                  <app-icon name="shield" [size]="16" />{{ i18n.t({ th: 'ข้อมูลของฉัน', en: 'My data' }) }}
                 </a>
                 <a class="sheet-row" [routerLink]="url('A14')" [state]="{ from: 'D01' }" (click)="sheet.set(null)">
                   <app-icon name="key" [size]="16" />{{ i18n.t({ th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }) }}
@@ -374,6 +352,8 @@ export class AdminShell {
   /** ค่าที่เลือกใน listbox ของ @angular/aria (array เสมอ — multi=false) */
   protected readonly selected = signal<string[]>([]);
   protected readonly areaLabel = { th: 'แอดมิน', en: 'Admin' };
+  protected readonly rail = ADMIN_RAIL;
+  protected readonly activeRail = computed(() => railForCode(this.code() ?? null));
   protected readonly themes: { v: Theme; icon: IconName; label: { th: string; en: string } }[] = [
     { v: 'light', icon: 'sun', label: { th: 'สว่าง', en: 'Light' } },
     { v: 'system', icon: 'monitor', label: { th: 'ตามเครื่อง', en: 'System' } },
@@ -417,10 +397,10 @@ export class AdminShell {
   });
   protected readonly activeGroup = computed(() => {
     const c = this.code();
-    if (!c) return 'overview';
-    if (c === 'D04') return 'boxes';
+    if (!c) return 'daily';
+    if (c === 'D04') return 'daily';
     const g = ADMIN_NAV.find((x) => x.items.some((it) => it.code === c || it.children?.some((ch) => ch.code === c)));
-    return g?.id ?? 'overview';
+    return g?.items[0]?.code ? g.id : railForCode(c) === 'settings' ? 'system' : 'daily';
   });
   protected readonly fullscreen = computed(() => {
     const c = this.code();
@@ -495,10 +475,11 @@ export class AdminShell {
         .overview()
         .then((o) =>
           this.badges.set({
-            D03: o.boxes.offline,
-            D05: o.qr_issues.total,
             D13: o.agencies_pending,
+            D05: o.qr_issues.total,
             D15: o.technician_requests_open,
+            D18: o.tour_requests_pending ?? 0,
+            D14: o.plan_slips_pending?.count ?? 0,
           }),
         )
         .catch(() => undefined);
@@ -563,6 +544,11 @@ export class AdminShell {
       n.add(open ? '-' + k : k);
       return n;
     });
+  }
+
+  protected goRail(path: string): void {
+    void this.router.navigateByUrl(path);
+    this.closePanels();
   }
 
   protected goGroup(id: string): void {

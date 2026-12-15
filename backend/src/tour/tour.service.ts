@@ -662,7 +662,15 @@ export class TourService {
       open_issues: Number(m[0]?.issues ?? 0),
       created_at: iso(s.created_date)!,
     };
-    if (withToday) json.today = await this.today(s, now);
+    if (withToday) {
+      const { rows: sh } = await this.pool.query<{ n: string }>(
+        `SELECT count(DISTINCT guard_user_id) AS n FROM app.tour_shift_tb
+         WHERE tour_site_id = $1 AND ended_date IS NULL`,
+        [s.tour_site_id],
+      );
+      json.guards_on_shift = Number(sh[0]?.n ?? 0);
+      json.today = await this.today(s, now);
+    }
     return json;
   }
 

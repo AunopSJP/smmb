@@ -31,7 +31,8 @@ export async function isOwner(db: Db, userId: string, siteId: string): Promise<b
  * $1 = user_id
  */
 export const GUARD_SITES_SQL = `
-  SELECT s.* FROM app.tour_site_tb s
+  SELECT s.*, o.display_name AS owner_name FROM app.tour_site_tb s
+  JOIN app.user_tb o ON o.user_id = s.owner_user_id
   WHERE s.deleted_date IS NULL AND EXISTS (
     SELECT 1 FROM app.tour_site_guard_tb sg
     JOIN app.tour_guard_tb g ON g.owner_user_id = s.owner_user_id

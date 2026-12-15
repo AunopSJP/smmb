@@ -30,11 +30,20 @@ const STATUS_LABEL: Record<AdminAgency['status'], Tr> = {
 
 @Component({
   selector: 'app-admin-agency-requests',
-  imports: [PageHeader, Icon],
+  imports: [PageHeader, RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'หน่วยงานรออนุมัติ', en: 'Agency requests' })" [back]="url('D16')" />
-    <div class="stack">
+    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'คำขอหน่วยงาน', en: 'Agency requests' })" [back]="url('D13')" />
+    <div class="mw-page" data-testid="admin-d02">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'คำขอหน่วยงาน', en: 'Agency requests' }) }}</h1>
+          <p>{{ rows().length }} {{ i18n.t({ th: 'รายการรออนุมัติ · โทรยืนยันกับผู้สมัครก่อนอนุมัติ', en: 'waiting · verify the applicant by phone before approving' }) }}</p>
+        </div>
+        <div class="act">
+          <a class="mw-btn" [routerLink]="url('D13')">{{ i18n.t({ th: 'กลับหน่วยงาน', en: 'Back to agencies' }) }}</a>
+        </div>
+      </div>
       @if (approved(); as a) {
         <section class="card ok-card">
           <strong>{{ i18n.t({ th: 'อนุมัติ ', en: 'Approved ' }) }}{{ a.name }}</strong>
@@ -42,62 +51,85 @@ const STATUS_LABEL: Record<AdminAgency['status'], Tr> = {
           <p class="code">{{ a.code }}</p>
         </section>
       }
-      @for (a of rows(); track a.id) {
-        <section class="card stack">
-          <div>
-            <strong>{{ a.name }}</strong>
-            <span class="chip">{{ i18n.t(type(a.type)) }}</span>
-          </div>
-          <p class="muted small">
-            {{ i18n.t({ th: 'หัวหน้า: ', en: 'Head: ' }) }}{{ heads(a) }} · {{ i18n.t({ th: 'ส่งเมื่อ ', en: 'Sent ' }) }}{{ date(a.created_at) }}
-          </p>
-          @if (a.address || a.registration_no) {
-            <p class="small">
-              @if (a.address) { {{ i18n.t({ th: 'ที่ตั้ง: ', en: 'Address: ' }) }}{{ a.address }} }
-              @if (a.registration_no) { <br />{{ i18n.t({ th: 'เลขทะเบียน/ใบอนุญาต: ', en: 'Registration no.: ' }) }}{{ a.registration_no }} }
-            </p>
+      @if (rows().length) {
+        <div class="mw-2">
+          @if (selected(); as a) {
+            <section class="mw-card" data-testid="admin-d02-detail">
+              <div class="ch">
+                <b>{{ a.name }}</b>
+                <span class="chip warn">{{ i18n.t(type(a.type)) }}</span>
+              </div>
+              <div class="cb">
+                <dl class="mw-dl">
+                  <dt>{{ i18n.t({ th: 'ประเภท', en: 'Type' }) }}</dt>
+                  <dd>{{ i18n.t(type(a.type)) }}</dd>
+                  <dt>{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</dt>
+                  <dd>{{ heads(a) }}</dd>
+                  <dt>{{ i18n.t({ th: 'ที่อยู่', en: 'Address' }) }}</dt>
+                  <dd>{{ a.address || '—' }}</dd>
+                  <dt>{{ i18n.t({ th: 'เลขทะเบียน', en: 'Registration no.' }) }}</dt>
+                  <dd class="mono">{{ a.registration_no || '—' }}</dd>
+                  <dt>{{ i18n.t({ th: 'ช่องทางติดต่อ', en: 'Contact' }) }}</dt>
+                  <dd>{{ details()[a.id]?.contact || '—' }}</dd>
+                  <dt>{{ i18n.t({ th: 'ส่งเมื่อ', en: 'Sent' }) }}</dt>
+                  <dd>{{ date(a.created_at) }}</dd>
+                </dl>
+                @if (details()[a.id]; as d) {
+                  <dl class="verify">
+                    @for (h of d.heads_contact; track h.id) {
+                      <dt>{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</dt>
+                      <dd>{{ h.display_name }} · <a [href]="'tel:' + h.phone">{{ h.phone }}</a></dd>
+                    }
+                    <dt>{{ i18n.t({ th: 'ติดต่อหน่วยงาน', en: 'Agency contact' }) }}</dt>
+                    <dd>{{ d.contact || '—' }}</dd>
+                    @if (d.phone) {
+                      <dt>{{ i18n.t({ th: 'โทรศัพท์หน่วยงาน', en: 'Agency phone' }) }}</dt>
+                      <dd><a [href]="'tel:' + d.phone">{{ d.phone }}</a></dd>
+                    }
+                    @if (d.email) {
+                      <dt>{{ i18n.t({ th: 'อีเมล', en: 'Email' }) }}</dt>
+                      <dd>{{ d.email }}</dd>
+                    }
+                    @if (d.contact_person) {
+                      <dt>{{ i18n.t({ th: 'ผู้ประสานงาน', en: 'Coordinator' }) }}</dt>
+                      <dd>{{ d.contact_person }}</dd>
+                    }
+                  </dl>
+                } @else {
+                  <button type="button" class="mw-btn" data-testid="admin-d02-show-contact" [disabled]="loadingDetail() === a.id" (click)="showContact(a)">{{ i18n.t({ th: 'ดูข้อมูลติดต่อเพื่อตรวจสอบ', en: 'Show contacts to verify' }) }}</button>
+                }
+                @if (rejecting() === a.id) {
+                  <label class="field">
+                    <span>{{ i18n.t({ th: 'เหตุผล (หัวหน้าเห็น)', en: 'Reason (shown to the head)' }) }}</span>
+                    <input maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)" />
+                  </label>
+                  <div class="two">
+                    <button type="button" class="btn secondary" (click)="rejecting.set(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
+                    <button type="button" class="btn" data-testid="admin-d02-confirm-reject" [disabled]="busy()" (click)="reject(a)">{{ i18n.t({ th: 'ยืนยันไม่อนุมัติ', en: 'Confirm reject' }) }}</button>
+                  </div>
+                } @else {
+                  <div class="two">
+                    <button type="button" class="btn secondary" data-testid="admin-d02-reject" (click)="startReject(a.id)">{{ i18n.t({ th: 'ไม่อนุมัติ', en: 'Reject' }) }}</button>
+                    <button type="button" class="btn" data-testid="admin-d02-approve" [disabled]="busy()" (click)="approve(a)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+                  </div>
+                }
+              </div>
+            </section>
           }
-          @if (details()[a.id]; as d) {
-            <dl class="verify">
-              @for (h of d.heads_contact; track h.id) {
-                <dt>{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</dt>
-                <dd>{{ h.display_name }} · <a [href]="'tel:' + h.phone">{{ h.phone }}</a></dd>
-              }
-              <dt>{{ i18n.t({ th: 'ติดต่อหน่วยงาน', en: 'Agency contact' }) }}</dt>
-              <dd>{{ d.contact || '—' }}</dd>
-              @if (d.phone) {
-                <dt>{{ i18n.t({ th: 'โทรศัพท์หน่วยงาน', en: 'Agency phone' }) }}</dt>
-                <dd><a [href]="'tel:' + d.phone">{{ d.phone }}</a></dd>
-              }
-              @if (d.email) {
-                <dt>{{ i18n.t({ th: 'อีเมล', en: 'Email' }) }}</dt>
-                <dd>{{ d.email }}</dd>
-              }
-              @if (d.contact_person) {
-                <dt>{{ i18n.t({ th: 'ผู้ประสานงาน', en: 'Coordinator' }) }}</dt>
-                <dd>{{ d.contact_person }}</dd>
-              }
-            </dl>
-          } @else {
-            <button type="button" class="btn secondary" [disabled]="loadingDetail() === a.id" (click)="showContact(a)">{{ i18n.t({ th: 'ดูข้อมูลติดต่อเพื่อตรวจสอบ', en: 'Show contacts to verify' }) }}</button>
-          }
-          @if (rejecting() === a.id) {
-            <label class="field">
-              <span>{{ i18n.t({ th: 'เหตุผล (หัวหน้าเห็น)', en: 'Reason (shown to the head)' }) }}</span>
-              <input maxlength="500" [value]="reason()" (input)="reason.set($any($event.target).value)" />
-            </label>
-            <div class="two">
-              <button type="button" class="btn secondary" (click)="rejecting.set(null)">{{ i18n.t({ th: 'ยกเลิก', en: 'Cancel' }) }}</button>
-              <button type="button" class="btn" [disabled]="busy()" (click)="reject(a)">{{ i18n.t({ th: 'ยืนยันไม่อนุมัติ', en: 'Confirm reject' }) }}</button>
-            </div>
-          } @else {
-            <div class="two">
-              <button type="button" class="btn secondary" (click)="startReject(a.id)">{{ i18n.t({ th: 'ไม่อนุมัติ', en: 'Reject' }) }}</button>
-              <button type="button" class="btn" [disabled]="busy()" (click)="approve(a)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
-            </div>
-          }
-        </section>
-      } @empty {
+          <section class="mw-card" data-testid="admin-d02-list">
+            <div class="ch"><b>{{ i18n.t({ th: 'รายการ', en: 'Requests' }) }}</b><span>{{ rows().length }}</span></div>
+            @for (a of rows(); track a.id) {
+              <button type="button" class="mw-li list-item" [class.on]="selected()?.id === a.id" [attr.data-testid]="'admin-d02-row-' + a.id" (click)="selectedId.set(a.id)">
+                <span class="grow">
+                  <b>{{ a.name }}</b>
+                  <small>{{ i18n.t(type(a.type)) }} · {{ date(a.created_at) }}</small>
+                </span>
+                <span class="chip warn">{{ i18n.t({ th: 'รออนุมัติ', en: 'Pending' }) }}</span>
+              </button>
+            }
+          </section>
+        </div>
+      } @else {
         <section class="card empty">
           <app-icon [name]="loadFailed() ? 'alert' : 'check'" [size]="28" />
           @if (loadFailed()) {
@@ -117,7 +149,19 @@ const STATUS_LABEL: Record<AdminAgency['status'], Tr> = {
       gap: 10px;
     }
     .chip {
-      margin-inline-start: 6px;
+      margin-inline-start: 0;
+    }
+    .list-item {
+      inline-size: 100%;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .list-item.on {
+      background: var(--icon-bg);
     }
     .verify {
       display: grid;
@@ -193,6 +237,8 @@ export class AdminAgencyRequests implements OnInit {
   protected readonly url = screenUrl;
   protected readonly type = (t: AdminAgency['type']) => AGENCY_TYPE_LABEL[t];
   protected readonly rows = signal<AdminAgency[]>([]);
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly selected = computed(() => this.rows().find((a) => a.id === this.selectedId()) ?? this.rows()[0] ?? null);
   protected readonly loading = signal(true);
   /** โหลดคิวอนุมัติไม่สำเร็จ (ห้ามขึ้น "จัดการครบแล้ว") */
   protected readonly loadFailed = signal(false);
@@ -277,21 +323,35 @@ export class AdminAgencyRequests implements OnInit {
 
 @Component({
   selector: 'app-admin-agencies',
-  imports: [PageHeader, RouterLink, EmptyState],
+  imports: [RouterLink, EmptyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'หน่วยงาน', en: 'Agencies' })" [back]="url('D16')" />
-    <div class="stack">
-      <a class="btn secondary" [routerLink]="url('D02')">{{ i18n.t({ th: 'ดูคำขอที่รออนุมัติ', en: 'See pending requests' }) }}</a>
+    <div class="mw-page" data-testid="admin-d13">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agencies' }) }}</h1>
+          <p>{{ all().length }} {{ i18n.t({ th: 'หน่วยงาน', en: 'agencies' }) }}</p>
+        </div>
+        <div class="act">
+          <a class="mw-btn" [routerLink]="url('D02')">{{ i18n.t({ th: 'คำขอ', en: 'Requests' }) }} @if (pendingCount() > 0) { <span class="mw-count">{{ pendingCount() }}</span> }</a>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="mw-seg" role="group" [attr.aria-label]="i18n.t({ th: 'กรองสถานะ', en: 'Filter by status' })">
+          @for (f of statusFilters; track f.v) {
+            <button type="button" [attr.data-testid]="'admin-agencies-filter-' + f.v" [attr.aria-pressed]="statusFilter() === f.v" (click)="statusFilter.set(f.v)">{{ i18n.t(f.label) }} <span class="n">{{ countOf(f.v) }}</span></button>
+          }
+        </div>
+      </div>
       <div class="list">
         <div class="list-head acols desktop-only" aria-hidden="true">
           <span>{{ i18n.t({ th: 'หน่วยงาน', en: 'Agency' }) }}</span>
-          <span class="easy-hide">{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</span>
-          <span class="easy-hide">{{ i18n.t({ th: 'รหัสกลุ่ม', en: 'Group code' }) }}</span>
+          <span>{{ i18n.t({ th: 'หัวหน้า', en: 'Head' }) }}</span>
+          <span>{{ i18n.t({ th: 'รหัสกลุ่ม', en: 'Group code' }) }}</span>
           <span>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</span>
         </div>
         @for (a of rows(); track a.id) {
-          <div class="row acols">
+          <div class="row acols" [attr.data-testid]="'admin-agency-row-' + a.id">
             <span class="grow">
               <strong>{{ a.name }}</strong>
               <span class="muted small block">{{ i18n.t(type(a.type)) }}</span>
@@ -386,9 +446,23 @@ export class AdminAgencies implements OnInit {
   protected readonly code = showGroupCode;
   protected readonly type = (t: AdminAgency['type']) => AGENCY_TYPE_LABEL[t];
   protected readonly all = signal<AdminAgency[]>([]);
+  protected readonly statusFilter = signal<'pending' | 'approved' | 'suspended' | 'rejected'>('approved');
+  protected readonly statusFilters: { v: 'pending' | 'approved' | 'suspended' | 'rejected'; label: Tr }[] = [
+    { v: 'pending', label: { th: 'รออนุมัติ', en: 'Pending' } },
+    { v: 'approved', label: { th: 'ใช้งาน', en: 'Active' } },
+    { v: 'suspended', label: { th: 'ระงับ', en: 'Suspended' } },
+    { v: 'rejected', label: { th: 'ปฏิเสธ', en: 'Rejected' } },
+  ];
+  protected readonly pendingCount = computed(() => this.all().filter((a) => a.status === 'pending').length);
+  protected countOf(status: AdminAgency['status']): number {
+    return this.all().filter((a) => a.status === status).length;
+  }
   protected readonly rows = computed(() => {
     const order = { pending: 0, suspended: 1, approved: 2, rejected: 3 };
-    return [...this.all()].sort((a, b) => order[a.status] - order[b.status]);
+    const f = this.statusFilter();
+    return this.all()
+      .filter((a) => a.status === f)
+      .sort((a, b) => order[a.status] - order[b.status]);
   });
 
   private readonly toast = inject(Toast);
@@ -466,22 +540,27 @@ const USER_COLUMNS: ColumnDef<typeof USER_FEATURES, AdminUser>[] = [
 
 @Component({
   selector: 'app-admin-users',
-  imports: [PageHeader, UserPlan, Icon, AdminTechnicianCreate],
+  imports: [UserPlan, Icon, AdminTechnicianCreate],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'ผู้ใช้', en: 'Users' })" [bell]="url('D12')" />
-    <div class="stack">
+    <div class="mw-page" data-testid="admin-d09">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'ผู้ใช้', en: 'Users' }) }}</h1>
+          <p>{{ total() }} {{ i18n.t({ th: 'บัญชี · การเปิดดูข้อมูลส่วนบุคคลถูกบันทึก', en: 'accounts · viewing personal data is logged' }) }}</p>
+        </div>
+      </div>
       <div class="toolbar">
         <form class="lookup" (submit)="$event.preventDefault(); search()">
           <label class="search-box">
             <app-icon name="search" [size]="18" />
-            <input type="search" [attr.aria-label]="i18n.t({ th: 'ค้นเบอร์โทรหรือชื่อ', en: 'Search phone or name' })" [placeholder]="i18n.t({ th: 'ค้นเบอร์โทรหรือชื่อ', en: 'Search phone or name' })" [value]="q()" (input)="q.set($any($event.target).value)" />
+            <input type="search" data-testid="admin-users-search" [attr.aria-label]="i18n.t({ th: 'ค้นเบอร์โทรหรือชื่อ', en: 'Search phone or name' })" [placeholder]="i18n.t({ th: 'ค้นเบอร์โทรหรือชื่อ', en: 'Search phone or name' })" [value]="q()" (input)="q.set($any($event.target).value)" />
           </label>
           <button type="submit" class="btn secondary">{{ i18n.t({ th: 'ค้น', en: 'Search' }) }}</button>
         </form>
-        <div class="segmented chips easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'กรองตามบทบาท', en: 'Filter by role' })">
+        <div class="mw-seg easy-hide" role="group" [attr.aria-label]="i18n.t({ th: 'กรองตามบทบาท', en: 'Filter by role' })">
           @for (f of roleFilters; track f.v) {
-            <button type="button" [attr.aria-pressed]="roleFilter() === f.v && !pendingDelete()" (click)="roleFilter.set(f.v); setPending(false)">{{ i18n.t(f.label) }} @if (!pendingDelete()) { <span class="n">{{ roleCounts()[f.v] }}</span> }</button>
+            <button type="button" [attr.data-testid]="'admin-users-filter-' + f.v" [attr.aria-pressed]="roleFilter() === f.v && !pendingDelete()" (click)="roleFilter.set(f.v); setPending(false)">{{ i18n.t(f.label) }} @if (!pendingDelete()) { <span class="n">{{ roleCounts()[f.v] }}</span> }</button>
           }
           <button type="button" [attr.aria-pressed]="pendingDelete()" (click)="setPending(true)">{{ i18n.t({ th: 'รอลบ', en: 'Pending deletion' }) }} @if (pendingDelete()) { <span class="n">{{ total() }}</span> }</button>
         </div>
@@ -575,7 +654,7 @@ const USER_COLUMNS: ColumnDef<typeof USER_FEATURES, AdminUser>[] = [
             <p class="group-head">{{ g.label }} <span class="n">{{ g.items.length }}</span></p>
           }
         @for (u of g.items; track u.id) {
-          <button type="button" class="row ucols" [class.on]="u.id === selectedId()" (click)="select(u.id)">
+          <button type="button" class="row ucols" [attr.data-testid]="'admin-user-row-' + u.id" [class.on]="u.id === selectedId()" (click)="select(u.id)">
             <strong class="name">{{ u.name }}</strong>
             <span class="info small"><span class="muted">{{ u.phone }}</span> · {{ roles(u) }}</span>
             <span class="st">

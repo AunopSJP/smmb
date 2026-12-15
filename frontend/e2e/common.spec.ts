@@ -16,7 +16,8 @@ test.describe('A01–A03 หน้าเริ่มใช้งาน', () => {
     const open = page.getByRole('link', { name: 'เปิดใน Safari / Chrome' });
     await expect(open).toHaveAttribute('href', /openExternalBrowser=1/);
     await page.getByRole('button', { name: 'คัดลอกลิงก์' }).click();
-    await expect(page.getByText('คัดลอกลิงก์แล้ว — วางใน Safari / Chrome')).toBeVisible();
+    // ข้อความ toast ถูกประกาศซ้ำผ่าน CDK LiveAnnouncer (ซ่อนจากตา) — ตรวจเฉพาะกล่อง toast ที่ผู้ใช้เห็น
+    await expect(page.locator('app-toast').getByText('คัดลอกลิงก์แล้ว — วางใน Safari / Chrome')).toBeVisible();
   });
 
   test('A02 ติดตั้งเป็นแอป มี 3 ขั้น และไปต่อที่ล็อกอิน', async ({ page }) => {
@@ -149,24 +150,74 @@ test.describe('หน้าร่วม /settings/*', () => {
     await expect(page.getByText('1) การแจ้งเตือน')).toBeVisible();
   });
 
+  test('การแจ้งเตือน: สลับสวิตช์รับเรื่องแล้วกลับคืน + กดตรวจแจ้งเตือน (ละเอียด)', async ({ page }) => {
+    await signIn(page, '0812345678', 'demo1234', /\/home$/);
+    await page.goto('/settings/notifications');
+    await expect(page.getByRole('heading', { name: 'ตั้งค่าการแจ้งเตือน' })).toBeVisible();
+
+    // สวิตช์แถว "เจ้าหน้าที่มาตรวจ" — เปิดอยู่เป็นค่าเริ่มต้น → ปิด → เปิดคืน (ไม่ทิ้งค่าที่เปลี่ยนไว้ให้หน้าอื่น)
+    const inspected = page.getByRole('switch', { name: 'เจ้าหน้าที่มาตรวจ', exact: true });
+    await expect(inspected).toBeVisible();
+    await expect(inspected).toBeChecked();
+    await page.getByTestId('notif-row-inspected').click();
+    await expect(inspected).not.toBeChecked();
+    await page.getByTestId('notif-row-inspected').click();
+    await expect(inspected).toBeChecked();
+
+    // แถวความปลอดภัยปิดไม่ได้เสมอ
+    await expect(page.getByRole('switch', { name: /SOS และตู้มีปัญหา/ })).toBeDisabled();
+
+    // ตรวจแจ้งเตือน (ละเอียด) → ผลการตรวจปรากฏใต้การ์ดเครื่องนี้
+    await page.getByTestId('notif-diagnose').click();
+    await expect(page.locator('app-push-status').getByText('ผลการตรวจ')).toBeVisible();
+  });
+
   test('การแสดงผล: เปลี่ยนธีมมืดมีผลทันที แล้วกลับเป็นสว่าง', async ({ page }) => {
     await signIn(page, '0812345678', 'demo1234', /\/home$/);
     await page.goto('/settings/display');
-    await expect(page.getByRole('heading', { name: 'แบบการใช้งาน' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'การแสดงผล' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ธีม' })).toBeVisible();
     await page.getByRole('button', { name: 'มืด', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.getByRole('button', { name: 'สว่าง', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.getByRole('button', { name: 'ตามเครื่อง', exact: true }).click();
+    // แบบการใช้งาน/ภาษา ยังเลือกได้ในหน้าเดียวกัน
+    await page.getByTestId('display-mode-easy').click();
+    await expect(page.getByTestId('display-mode-easy')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('display-mode-default').click();
+    await expect(page.getByTestId('display-mode-default')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(page.getByTestId('display-lang-en')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('display-lang-th').click();
   });
 
-  test('บัญชีและความเป็นส่วนตัว: เห็นเครื่องที่ล็อกอินและทางกลับ', async ({ page }) => {
+  test('ข้อมูลของฉัน: เห็นเครื่องที่เข้าสู่ระบบและทางกลับ', async ({ page }) => {
     await signIn(page, '0812345678', 'demo1234', /\/home$/);
     await page.goto('/settings/my-data');
-    await expect(page.getByRole('heading', { name: 'บัญชีและความเป็นส่วนตัว' })).toBeVisible();
-    await expect(page.getByText('เครื่องที่ล็อกอินอยู่')).toBeVisible();
-    await page.getByRole('link', { name: 'ย้อนกลับ' }).click();
+    await expect(page.getByRole('heading', { name: 'ข้อมูลของฉัน' })).toBeVisible();
+    await expect(page.getByText('เครื่องที่เข้าสู่ระบบ')).toBeVisible();
+    await expect(page.getByTestId('mydata-export')).toBeVisible();
+    await expect(page.getByTestId('mydata-delete')).toBeVisible();
+    await page.getByRole('link', { name: 'ตั้งค่า', exact: true }).click();
     await expect(page).toHaveURL(/\/home\/settings$/);
+  });
+
+  test('ข้อมูลของฉัน: เปิดแถวขอลบบัญชีแล้วเห็นขั้นตอน preview + ปิดกลับได้', async ({ page }) => {
+    await signIn(page, '0812345678', 'demo1234', /\/home$/);
+    await page.goto('/settings/my-data');
+    const panel = page.getByTestId('my-data-delete-panel');
+    await expect(panel).toBeHidden();
+    await page.getByTestId('mydata-delete').click();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText('ขั้น 1 จาก 3')).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'ลบบัญชีของฉัน' })).toBeVisible();
+    // ต้องเห็นผล preview จริง (มีอะไรจะถูกลบ หรือเหตุขวาง) ไม่ค้างที่ loading
+    await expect(
+      panel.getByText('ตอนนี้ลบไม่ได้', { exact: true }).or(panel.getByText('จะถูกลบ', { exact: true })),
+    ).toBeVisible();
+    await panel.getByRole('button', { name: 'ปิด', exact: true }).click();
+    await expect(panel).toBeHidden();
   });
 });
 
@@ -179,8 +230,8 @@ test.describe('หน้า /error/*', () => {
 
   test('error/session พาไปล็อกอินใหม่', async ({ page }) => {
     await page.goto('/error/session');
-    await expect(page.getByRole('heading', { name: 'หมดเวลาเข้าสู่ระบบ' })).toBeVisible();
-    await page.getByRole('link', { name: 'เข้าสู่ระบบอีกครั้ง' }).click();
+    await expect(page.getByRole('heading', { name: 'เข้าสู่ระบบอีกครั้ง' })).toBeVisible();
+    await page.getByRole('link', { name: 'เข้าสู่ระบบ', exact: true }).click();
     await expect(page).toHaveURL(/\/auth\/signin/);
   });
 

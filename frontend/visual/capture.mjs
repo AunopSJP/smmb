@@ -31,6 +31,7 @@ const ACCOUNTS = {
   owner: '0812345678',
   head: '0823456789',
   officer: '0834567890',
+  technician: '0867890123',
 };
 const PASSWORD = 'demo1234';
 const PREFIX = { owner: 'home', officer: 'officer', head: 'agency', admin: 'admin', technician: 'technician', rider: 'r', auth: 'auth' };
@@ -77,7 +78,6 @@ for (const lang of LANGS) for (const mode of MODES) for (const theme of THEMES) 
   for (const role of ROLES) {
     const mine = targets.filter((t) => roleOf(t) === role && (ONLY.length === 0 || ONLY.includes(t.code)));
     if (mine.length === 0) continue;
-    if (role === 'technician') continue; // ไม่มีบัญชีช่างใน mock → แจ้งในสรุป
     // ห้ามมีสองโปรเซสใช้บัญชีเดียวกันพร้อมกัน (ออกจากระบบของอีกฝั่งจะเตะ session ของเรา) → ล็อกต่อบัญชี
     const lockFile = join(dirname(OUT), `.lock-${role}`);
     if (ACCOUNTS[role]) {

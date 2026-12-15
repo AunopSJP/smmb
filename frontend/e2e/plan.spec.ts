@@ -41,7 +41,7 @@ test('เจ้าของเปลี่ยนแพ็กฟรี และ�
 
   // ขอแพ็กเสียเงิน → เห็นวิธีโอน → แนบสลิป
   await page.getByRole('button', { name: 'ขอเปลี่ยนแพ็กนี้' }).first().click();
-  await expect(page.getByText('วิธีชำระเงิน')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'ชำระโดยโอนเงิน' })).toBeVisible();
   await expect(page.getByText('Test Bank')).toBeVisible();
   await page.locator('input[type=file]').setInputFiles({ name: 'slip.jpg', mimeType: 'image/jpeg', buffer: jpeg() });
   await expect(page.getByText('แนบสลิปแล้ว — รอแอดมินตรวจ').first()).toBeVisible();

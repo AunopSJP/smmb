@@ -7,8 +7,8 @@ import { CodeAttempts } from '../rate-limit/code-attempts.js';
 import { currentRoundsForCheckpoint, type RoundSchedule, type RouteScheduleEntry } from './rounds.js';
 import { judgeScan, isAnomalousTravel, distanceM, type ScanReason } from './judge.js';
 import { GUARD_SITES_SQL, isAssigned } from './tour-scope.js';
-import { roundJson, scheduleOf, type CheckpointRow, type QrRow, type SiteRow } from './tour.types.js';
-import { activePassedSet, activeProgress, routesState, siteRoutes } from './tour-route-state.js';
+import { iso, roundJson, scheduleOf, type CheckpointRow, type QrRow, type SiteRow } from './tour.types.js';
+import { activePassedSet, activeProgress, routesState, siteRoutes, type ActiveRoute } from './tour-route-state.js';
 import { ScanDto } from './tour.dto.js';
 import { managerUserIds } from './tour-manager.service.js';
 import { TourShiftService } from './tour-shift.service.js';
@@ -45,6 +45,8 @@ export interface ScanResponse {
   distance_point_m: number | null;
   anomaly_flag: boolean;
   can_report: boolean;
+  /** รอบถัดไปของสถานที่ (ใช้แสดงข้อความ "รอบหน้าเริ่ม …" เมื่ออยู่นอกรอบ) */
+  next_round: { start_at: string; end_at: string } | null;
 }
 
 @Injectable()
@@ -88,6 +90,7 @@ export class TourScanService {
         distance_point_m: null,
         anomaly_flag: false,
         can_report: false,
+        next_round: null,
       };
     }
     if (parsed.kind === 'code') await this.codes.succeed(ip);
@@ -183,6 +186,7 @@ export class TourScanService {
 
     const progress = round ? await this.progress(qr.site_id, round.start, round.end) : { done: 0, total: await this.total(qr.site_id) };
     const reveal = assigned; // ไม่บอกชื่อสถานที่/จุดให้คนที่ไม่ได้ถูกมอบหมาย
+    const nextState = reveal && !qr.site_deleted ? routesState(await siteRoutes(this.pool, site), now) : null;
     return {
       id: logId,
       at: now.toISOString(),
@@ -195,6 +199,7 @@ export class TourScanService {
       distance_point_m: verdict.distance_point_m,
       anomaly_flag: anomaly,
       can_report: verdict.result === 'pass' || verdict.result === 'pass_no_gps',
+      next_round: roundJson(nextState?.next ?? null),
     };
   }
 
@@ -237,20 +242,23 @@ export class TourScanService {
   }
 
   async mySites(userId: string) {
-    const { rows } = await this.pool.query<SiteRow>(GUARD_SITES_SQL, [userId]);
+    const { rows } = await this.pool.query<SiteRow & { owner_name: string }>(GUARD_SITES_SQL, [userId]);
     const now = new Date();
     return Promise.all(
       rows.map(async (s) => {
         // D-17 · E2-b: รอบและความคืบหน้าคิดรวมทุกเส้นทางที่กำลังอยู่ในรอบ
         const state = routesState(await siteRoutes(this.pool, s), now);
+        const activeIds = state.active.length ? new Set(state.active.flatMap((a) => a.checkpointIds)) : null;
         return {
           id: s.tour_site_id,
           name: s.name,
+          owner_name: s.owner_name,
           progress: state.current
             ? await activeProgress(this.pool, s.tour_site_id, state.active)
             : { done: 0, total: await this.total(s.tour_site_id) },
           current_round: roundJson(state.current),
           next_round: roundJson(state.next),
+          pending_checkpoints: await this.pendingCheckpoints(s.tour_site_id, activeIds, state.active),
         };
       }),
     );
@@ -258,8 +266,11 @@ export class TourScanService {
 
   async mySite(userId: string, siteId: string) {
     if (!(await isAssigned(this.pool, userId, siteId))) throw new NotFoundException();
-    const { rows } = await this.pool.query<SiteRow>(
-      `SELECT * FROM app.tour_site_tb WHERE tour_site_id = $1 AND deleted_date IS NULL`,
+    const { rows } = await this.pool.query<SiteRow & { owner_name: string }>(
+      `SELECT s.*, o.display_name AS owner_name
+       FROM app.tour_site_tb s
+       JOIN app.user_tb o ON o.user_id = s.owner_user_id
+       WHERE s.tour_site_id = $1 AND s.deleted_date IS NULL`,
       [siteId],
     );
     const s = rows[0];
@@ -267,9 +278,13 @@ export class TourScanService {
     const now = new Date();
     const state = routesState(await siteRoutes(this.pool, s), now);
     const passed = await activePassedSet(this.pool, siteId, state.active);
-    const { rows: points } = await this.pool.query<CheckpointRow & { has_issue: boolean }>(
+    const { rows: points } = await this.pool.query<
+      CheckpointRow & { has_issue: boolean; last_scan_at: Date | null }
+    >(
       `SELECT c.*,
-         EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue
+         EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue,
+         (SELECT max(l.created_date) FROM app.tour_scan_log_tb l
+          WHERE l.tour_checkpoint_id = c.tour_checkpoint_id AND l.result IN ('pass', 'pass_no_gps')) AS last_scan_at
        FROM app.tour_checkpoint_tb c
        WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL ORDER BY c.name`,
       [siteId],
@@ -277,6 +292,7 @@ export class TourScanService {
     return {
       id: s.tour_site_id,
       name: s.name,
+      owner_name: s.owner_name,
       center: { lat: s.center_lat, lng: s.center_lng },
       radius_m: s.radius_m,
       progress: state.current
@@ -293,8 +309,41 @@ export class TourScanService {
         radius_m: p.radius_m,
         is_indoor: p.is_indoor,
         status: passed.has(p.tour_checkpoint_id) ? 'done' : p.has_issue ? 'issue' : 'todo',
+        last_scan_at: iso(p.last_scan_at),
       })),
     };
+  }
+
+  /** จุดที่ยังไม่ผ่านในรอบนี้ (ไม่เกิน 3 จุด) — ใช้แสดงรายการ "ยังไม่ตรวจ" ที่ G01 */
+  private async pendingCheckpoints(
+    siteId: string,
+    activeIds: Set<string> | null,
+    active: ActiveRoute[],
+  ): Promise<{ id: string; name: string; lat: number; lng: number; status: 'todo' | 'issue' }[]> {
+    const { rows } = await this.pool.query<{
+      tour_checkpoint_id: string;
+      name: string;
+      lat: number;
+      lng: number;
+      has_issue: boolean;
+    }>(
+      `SELECT c.tour_checkpoint_id, c.name, c.lat, c.lng,
+         EXISTS (SELECT 1 FROM app.tour_issue_tb i WHERE i.tour_checkpoint_id = c.tour_checkpoint_id AND i.status = 'open') AS has_issue
+       FROM app.tour_checkpoint_tb c
+       WHERE c.tour_site_id = $1 AND c.deleted_date IS NULL ORDER BY c.name`,
+      [siteId],
+    );
+    const passed = active.length ? await activePassedSet(this.pool, siteId, active) : new Set<string>();
+    return rows
+      .filter((p) => !passed.has(p.tour_checkpoint_id) && (!activeIds || activeIds.has(p.tour_checkpoint_id)))
+      .slice(0, 3)
+      .map((p) => ({
+        id: p.tour_checkpoint_id,
+        name: p.name,
+        lat: p.lat,
+        lng: p.lng,
+        status: p.has_issue ? ('issue' as const) : ('todo' as const),
+      }));
   }
 
   async reportIssue(userId: string, scanId: string, note: string) {

@@ -6,36 +6,45 @@ import { I18n } from '../../core/i18n';
 import { fmtWhen } from '../../core/time';
 import { Toast } from '../../core/toast';
 import { Confirm } from '../../shared/confirm-dialog';
-import { PageHeader } from '../../shared/page-header';
 import { screenUrl } from '../../screens/registry';
 
 @Component({
   selector: 'app-admin-technician-requests',
-  imports: [PageHeader],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'คำขอช่าง', en: 'Technician requests' })" [back]="url('D16')" />
-    <div class="stack">
+    <div class="mw-page" data-testid="admin-d15">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'คำขอช่าง', en: 'Technician requests' }) }}</h1>
+          <p>{{ i18n.t({ th: 'โทรนัดเจ้าของบ้านก่อน แล้วมอบหมายช่าง (สิทธิ์หมดเองใน 7 วัน)', en: 'Call the owner first, then assign an installer (access expires in 7 days)' }) }}</p>
+        </div>
+      </div>
       @if (installs().length) {
-        <section class="card stack">
-          <h2 class="text-base m-0!">{{ i18n.t({ th: 'คำขอติดตั้งตู้', en: 'Mailbox install requests' }) }}</h2>
-          @for (r of installs(); track r.id) {
-            <div class="row">
-              <div class="min-w-0 flex-1">
-                <strong>{{ r.quantity }} {{ i18n.t({ th: 'ใบ', en: 'box(es)' }) }} · {{ r.phone }}</strong>
-                <p class="muted small m-0!">{{ dateTime(r.created_at) }}{{ r.note ? ' · ' + r.note : '' }}</p>
-                <span class="chip warn">{{ r.status }}</span>
-              </div>
-              <button type="button" class="btn secondary small" [disabled]="installBusy() === r.id" (click)="updateInstall(r, 'contacted')">{{ i18n.t({ th: 'ติดต่อแล้ว', en: 'Contacted' }) }}</button>
-              <button type="button" class="btn small" [disabled]="installBusy() === r.id" (click)="updateInstall(r, 'done')">{{ i18n.t({ th: 'ติดตั้งเสร็จ', en: 'Installed' }) }}</button>
-            </div>
-          }
+        <section class="mw-card" data-testid="admin-d15-installs">
+          <div class="ch"><b>{{ i18n.t({ th: 'คำขอติดตั้งตู้', en: 'Mailbox install requests' }) }}</b><span>D-16</span></div>
+          <table class="mw-tbl">
+            <thead><tr><th>{{ i18n.t({ th: 'จำนวน / เบอร์', en: 'Qty / phone' }) }}</th><th>{{ i18n.t({ th: 'เมื่อ', en: 'When' }) }}</th><th>{{ i18n.t({ th: 'หมายเหตุ', en: 'Note' }) }}</th><th></th></tr></thead>
+            <tbody>
+            @for (r of installs(); track r.id) {
+              <tr [attr.data-testid]="'admin-d15-install-row-' + r.id">
+                <td><strong>{{ r.quantity }} {{ i18n.t({ th: 'ใบ', en: 'box(es)' }) }}</strong> · {{ r.phone }}</td>
+                <td>{{ dateTime(r.created_at) }}</td>
+                <td>{{ r.note || '—' }}</td>
+                <td class="r">
+                  <button type="button" class="mw-btn sm" [disabled]="installBusy() === r.id" (click)="updateInstall(r, 'contacted')">{{ i18n.t({ th: 'ติดต่อแล้ว', en: 'Contacted' }) }}</button>
+                  <button type="button" class="mw-btn sm primary" [disabled]="installBusy() === r.id" (click)="updateInstall(r, 'done')">{{ i18n.t({ th: 'ติดตั้งเสร็จ', en: 'Installed' }) }}</button>
+                </td>
+              </tr>
+            }
+            </tbody>
+          </table>
         </section>
       }
-      <div class="toolbar easy-hide">
-        <div class="segmented chips flex-wrap!" role="group" [attr.aria-label]="i18n.t({ th: 'สถานะคำขอ', en: 'Request status' })">
+      <div class="toolbar">
+        <div class="mw-seg" role="group" [attr.aria-label]="i18n.t({ th: 'สถานะคำขอ', en: 'Request status' })">
           @for (option of filters; track option.value) {
-            <button type="button" [attr.aria-pressed]="filter() === option.value" (click)="filter.set(option.value); load()">{{ i18n.t(option.label) }}</button>
+            <button type="button" [attr.data-testid]="'admin-d15-filter-' + option.value" [attr.aria-pressed]="filter() === option.value" (click)="filter.set(option.value); load()">{{ i18n.t(option.label) }}</button>
           }
         </div>
       </div>
@@ -45,66 +54,88 @@ import { screenUrl } from '../../screens/registry';
           <button type="button" class="btn secondary" (click)="load()">{{ i18n.t({ th: 'ลองใหม่', en: 'Try again' }) }}</button>
         </section>
       }
-      <div class="reqs grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-[repeat(2,minmax(0,1fr))] [&>.panel:only-child]:[grid-column:1/-1]">
-        @for (request of visible(); track request.id) {
-          <article class="panel request">
-            <div class="flex-1 min-w-0">
-              <header class="rhead flex items-center justify-between gap-[8px] [margin-block-end:4px]">
-                <strong>{{ request.box_id }} · {{ request.house_no ?? i18n.t({ th: 'ยังไม่ระบุบ้าน', en: 'No house number' }) }}</strong>
-                <span class="chip" [class.warn]="request.status === 'open'" [class.ok]="request.status === 'scheduled'">{{ i18n.t(statusLabel(request.status)) }}</span>
-              </header>
-              <span class="muted small block">{{ request.owner_name }} · {{ request.owner_phone }}</span>
-              <a class="btn secondary easy-only call w-auto! self-start my-1.5!" [href]="'tel:' + request.owner_phone">{{ i18n.t({ th: 'โทรหาเจ้าของ', en: 'Call the owner' }) }}</a>
-              <span class="small block">{{ reasonLabel(request.reason) }}</span>
-              <span class="muted small block">{{ dateTime(request.created_at) }}</span>
-              @if (request.note) { <p class="request-note my-2 [white-space:pre-wrap] [overflow-wrap:break-word]">{{ request.note }}</p> }
-              @if (request.status === 'cancelled') {
-                <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิกเมื่อ ', en: 'Cancelled by the owner ' }) }}{{ dateTime(request.cancelled_at) }}</p>
-                @if (request.scheduled_at) {
-                  <p class="small">{{ i18n.t({ th: 'นัดที่ถูกยกเลิก ', en: 'Cancelled visit ' }) }}{{ dateTime(request.scheduled_at) }}</p>
+      <section class="mw-card">
+        <div class="ch"><b>{{ i18n.t({ th: 'รายการคำขอ', en: 'Requests' }) }}</b><span>{{ visible().length }}</span></div>
+        <table class="mw-tbl" data-testid="admin-d15-table">
+          <thead>
+            <tr>
+              <th>{{ i18n.t({ th: 'บ้าน', en: 'House' }) }}</th>
+              <th>{{ i18n.t({ th: 'ตู้', en: 'Box' }) }}</th>
+              <th>{{ i18n.t({ th: 'ปัญหา', en: 'Issue' }) }}</th>
+              <th>{{ i18n.t({ th: 'สะดวก / เมื่อ', en: 'When' }) }}</th>
+              <th>{{ i18n.t({ th: 'สถานะ', en: 'Status' }) }}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+          @for (request of visible(); track request.id) {
+            <tr [attr.data-testid]="'admin-d15-row-' + request.id">
+              <td><strong>{{ request.house_no ?? i18n.t({ th: 'ยังไม่ระบุบ้าน', en: 'No house number' }) }}</strong><span class="muted small block">{{ request.owner_name }}</span></td>
+              <td class="mono">{{ request.box_id }}</td>
+              <td>{{ reasonLabel(request.reason) }}@if (request.note) {<span class="muted small block">{{ request.note }}</span>}</td>
+              <td>{{ dateTime(request.created_at) }}<a class="muted small block" [href]="'tel:' + request.owner_phone">{{ request.owner_phone }}</a></td>
+              <td><span class="chip" [class.warn]="request.status === 'open'" [class.ok]="request.status === 'scheduled'">{{ i18n.t(statusLabel(request.status)) }}</span></td>
+              <td class="r">
+                @if (request.status === 'open') {
+                  <button type="button" class="mw-btn sm primary" [disabled]="saving() === request.id || !scheduleValue(request.id)" (click)="schedule(request)">{{ i18n.t({ th: 'บันทึกนัด', en: 'Schedule' }) }}</button>
+                } @else if (request.status === 'scheduled') {
+                  <button type="button" class="mw-btn sm" [disabled]="saving() === request.id" (click)="complete(request)">{{ i18n.t({ th: 'ปิดงานช่าง', en: 'Complete' }) }}</button>
+                  <button type="button" class="mw-btn sm" [disabled]="saving() === request.id || !scheduleValue(request.id)" (click)="schedule(request)">{{ i18n.t({ th: 'เลื่อนนัด', en: 'Reschedule' }) }}</button>
+                  <button type="button" class="mw-btn sm" [disabled]="saving() === request.id" (click)="cancel(request)">{{ i18n.t({ th: 'ยกเลิกนัด', en: 'Cancel' }) }}</button>
                 }
-                @if (request.admin_note) { <p class="muted small">{{ request.admin_note }}</p> }
-              } @else if (request.status === 'open') {
-                <label class="field">
-                  <span>{{ i18n.t({ th: 'เวลานัดหมาย (เวลาไทย)', en: 'Appointment time (Thailand time)' }) }}</span>
-                  <input type="datetime-local" [value]="scheduleValue(request.id)" (input)="setSchedule(request.id, $event)" />
-                </label>
-                <label class="field">
-                  <span>{{ i18n.t({ th: 'ข้อความถึงเจ้าของ (ถ้ามี)', en: 'Message to owner (optional)' }) }}</span>
-                  <input maxlength="500" [value]="noteValue(request.id)" (input)="setNote(request.id, $event)" />
-                </label>
-                <button type="button" class="btn" [disabled]="saving() === request.id || !scheduleValue(request.id)" (click)="schedule(request)">{{ i18n.t({ th: 'บันทึกนัดหมายและแจ้งเจ้าของ', en: 'Schedule and notify owner' }) }}</button>
-              } @else if (request.status === 'scheduled') {
-                <p class="small">{{ i18n.t({ th: 'นัด ', en: 'Scheduled ' }) }}{{ dateTime(request.scheduled_at) }}</p>
-                <label class="field">
-                  <span>{{ i18n.t({ th: 'เลื่อนนัด (เวลาไทย)', en: 'Reschedule (Thailand time)' }) }}</span>
-                  <input type="datetime-local" [value]="scheduleValue(request.id)" (input)="setSchedule(request.id, $event)" />
-                </label>
-                @if (scheduleValue(request.id)) {
-                  <button type="button" class="btn secondary" [disabled]="saving() === request.id" (click)="schedule(request)">{{ i18n.t({ th: 'เลื่อนนัดและแจ้งเจ้าของ', en: 'Reschedule and notify owner' }) }}</button>
-                }
-                <label class="field">
-                  <span>{{ i18n.t({ th: 'ข้อความถึงเจ้าของ (ถ้ามี)', en: 'Message to owner (optional)' }) }}</span>
-                  <input maxlength="500" [value]="noteValue(request.id)" (input)="setNote(request.id, $event)" />
-                </label>
-                <button type="button" class="btn secondary" [disabled]="saving() === request.id" (click)="cancel(request)">{{ i18n.t({ th: 'ยกเลิกนัด', en: 'Cancel appointment' }) }}</button>
-                <button type="button" class="btn secondary" [disabled]="saving() === request.id" (click)="complete(request)">{{ i18n.t({ th: 'ปิดงานช่าง', en: 'Complete request' }) }}</button>
-              } @else if (request.admin_note) {
-                <p class="muted small">{{ request.admin_note }}</p>
-              }
-            </div>
-          </article>
-        } @empty {
-          @if (!error()) {
-            <section class="panel">
-              <p class="muted">{{ i18n.t({ th: 'ไม่มีคำขอช่างในสถานะนี้', en: 'No requests in this status' }) }}</p>
-            </section>
+              </td>
+            </tr>
+            @if (request.status === 'open' || request.status === 'scheduled' || request.status === 'cancelled') {
+              <tr class="detail-row" [attr.data-testid]="'admin-d15-detail-' + request.id">
+                <td colspan="6">
+                  @if (request.status === 'cancelled') {
+                    <p class="small">{{ i18n.t({ th: 'เจ้าของบ้านยกเลิกเมื่อ ', en: 'Cancelled by the owner ' }) }}{{ dateTime(request.cancelled_at) }}</p>
+                    @if (request.scheduled_at) {
+                      <p class="small">{{ i18n.t({ th: 'นัดที่ถูกยกเลิก ', en: 'Cancelled visit ' }) }}{{ dateTime(request.scheduled_at) }}</p>
+                    }
+                    @if (request.admin_note) { <p class="muted small">{{ request.admin_note }}</p> }
+                  } @else if (request.status === 'open') {
+                    <div class="detail-grid">
+                      <label class="field">
+                        <span>{{ i18n.t({ th: 'เวลานัดหมาย (เวลาไทย)', en: 'Appointment time (Thailand time)' }) }}</span>
+                        <input type="datetime-local" [value]="scheduleValue(request.id)" (input)="setSchedule(request.id, $event)" />
+                      </label>
+                      <label class="field">
+                        <span>{{ i18n.t({ th: 'ข้อความถึงเจ้าของ (ถ้ามี)', en: 'Message to owner (optional)' }) }}</span>
+                        <input maxlength="500" [value]="noteValue(request.id)" (input)="setNote(request.id, $event)" />
+                      </label>
+                    </div>
+                  } @else {
+                    <p class="small">{{ i18n.t({ th: 'นัด ', en: 'Scheduled ' }) }}{{ dateTime(request.scheduled_at) }}</p>
+                    <div class="detail-grid">
+                      <label class="field">
+                        <span>{{ i18n.t({ th: 'เลื่อนนัด (เวลาไทย)', en: 'Reschedule (Thailand time)' }) }}</span>
+                        <input type="datetime-local" [value]="scheduleValue(request.id)" (input)="setSchedule(request.id, $event)" />
+                      </label>
+                      <label class="field">
+                        <span>{{ i18n.t({ th: 'ข้อความถึงเจ้าของ (ถ้ามี)', en: 'Message to owner (optional)' }) }}</span>
+                        <input maxlength="500" [value]="noteValue(request.id)" (input)="setNote(request.id, $event)" />
+                      </label>
+                    </div>
+                    @if (request.admin_note) { <p class="muted small">{{ request.admin_note }}</p> }
+                  }
+                </td>
+              </tr>
+            }
+          } @empty {
+            <tr>
+              <td colspan="6" class="muted">{{ error() ? '' : i18n.t({ th: 'ไม่มีคำขอช่างในสถานะนี้', en: 'No requests in this status' }) }}</td>
+            </tr>
           }
-        }
-      </div>
+          </tbody>
+        </table>
+      </section>
     </div>
   `,
   styles: `
+    .detail-row td { background: var(--icon-bg); padding-block: 12px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+    @media (max-width: 720px) { .detail-grid { grid-template-columns: minmax(0, 1fr); } }
     .field { display: grid; gap: 6px; margin: 10px 0; }
     .field input { min-inline-size: 0; min-block-size: 44px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
   `,

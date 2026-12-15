@@ -216,4 +216,34 @@ test.describe('a11y — หน้าหลักแต่ละบทบาท',
     await page.goto('/agency/settings');
     expect(await scan(page, 'หัวหน้า ธีมมืด L11')).toEqual([]);
   });
+
+  // R2 tech: งานช่างหน้างาน (T01–T02-c) + ช่างติดตั้ง (T03–T05) ทั้งธีมสว่าง/มืด
+  test('ช่าง/งานช่าง: หน้าจอ tech ไม่มีปัญหาร้ายแรง', async ({ page }) => {
+    await signIn(page, DEMO.admin, DEMO.password, /\/admin/);
+    for (const [path, label] of [
+      ['/admin/tech?id=BX-00002', 'T01'],
+      ['/admin/tech/wifi?id=BX-00002', 'T02'],
+      ['/admin/tech/lights?id=BX-00002', 'T02-b'],
+      ['/admin/tech/failed?id=BX-00002', 'T02-c'],
+    ] as const) {
+      await page.goto(path);
+      expect(await scan(page, label)).toEqual([]);
+    }
+    // บัญชีช่างตัวอย่าง (seed dev-mock) — ออกจากระบบแอดมินแล้วล็อกอินใหม่
+    await page.request.post('/api/v1/auth/signout');
+    await signIn(page, '0867890123', DEMO.password, /\/technician$/);
+    for (const [path, label] of [
+      ['/technician', 'T03'],
+      ['/technician/box?id=BX-00002', 'T04'],
+      ['/technician/settings', 'T05'],
+    ] as const) {
+      await page.goto(path);
+      expect(await scan(page, label)).toEqual([]);
+    }
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await page.goto('/technician');
+    expect(await scan(page, 'T03 ธีมมืด')).toEqual([]);
+    await page.goto('/technician/box?id=BX-00002');
+    expect(await scan(page, 'T04 ธีมมืด')).toEqual([]);
+  });
 });

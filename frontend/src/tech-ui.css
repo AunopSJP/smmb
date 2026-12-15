@@ -1,0 +1,696 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   Tech area (ช่างติดตั้ง + งานช่างหน้างาน T01–T05) — ต้นแบบ ui-direction-v1
+   ใช้โทเคน --ui-* / --fs-* กลาง · จำกัดขอบเขต .tech-ui (และ .frame.tech-phone)
+   ไม่แตะ Marlow (.admin-layout) และไม่ทับชิ้นส่วนของบทบาทอื่น
+   ═══════════════════════════════════════════════════════════════════════ */
+
+.frame.tech-phone {
+  background: var(--ui-b200);
+  color: var(--ui-ink);
+}
+
+.tech-ui {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  inline-size: 100%;
+  max-inline-size: 480px;
+  min-inline-size: 0;
+  min-block-size: 100%;
+  margin-inline: auto;
+  padding: 8px 16px calc(28px + env(safe-area-inset-bottom));
+  color: var(--ui-ink);
+  font-family: var(--ui-font-sans);
+}
+.tech-ui.with-tabs {
+  padding-block-end: calc(112px + env(safe-area-inset-bottom));
+}
+
+/* ── page header ─────────────────────────────────────────────────────── */
+.tech-ui app-page-header .page-context {
+  display: none;
+}
+.tech-ui app-page-header .page-head {
+  margin: 0;
+  padding-block: 6px 0;
+  padding-inline: 0;
+}
+.tech-ui app-page-header .nb-back {
+  color: var(--ui-ink);
+}
+.tech-ui app-page-header .nb-back app-icon {
+  color: inherit;
+}
+
+/* ── typography / helpers ────────────────────────────────────────────── */
+.tech-ui .mono {
+  font-family: var(--ui-font-mono);
+}
+.tech-ui .muted,
+.tech-ui .m-foot,
+.tech-ui .m-section,
+.tech-ui .sub,
+.tech-ui .val,
+.tech-ui .chev {
+  color: var(--ui-muted);
+}
+.tech-ui .m-section {
+  margin: 8px 4px 0;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.tech-ui .m-foot {
+  margin: 0 4px;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.tech-ui .push-title {
+  margin: 0;
+  font-size: clamp(22px, 6.4vw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.tech-ui .push-desc {
+  margin: -8px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--ui-muted);
+}
+.tech-ui .center {
+  text-align: center;
+}
+
+/* ── card / list / row (ต้นแบบ .group + .row) ────────────────────────── */
+.tech-ui .card,
+.tech-ui .list,
+.tech-ui .ios-group,
+.tech-ui .menu {
+  background: var(--ui-b100);
+  border: 0;
+  border-radius: var(--ui-radius-card);
+  box-shadow: var(--ui-ring);
+  overflow: hidden;
+}
+.tech-ui .card {
+  padding: 16px;
+}
+.tech-ui .list > * + *,
+.tech-ui .menu > * + * {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+.tech-ui .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 52px;
+  min-inline-size: 0;
+  padding: 10px 16px;
+  color: inherit;
+  font-size: var(--fs-base);
+  text-decoration: none;
+}
+.tech-ui .row + .row {
+  border-block-start: 1px solid var(--ui-edge-soft);
+}
+.tech-ui .row .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+.tech-ui .row .sub {
+  display: block;
+  margin-block-start: 1px;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+.tech-ui .row .val {
+  font-size: var(--fs-base);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.tech-ui .row .ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  background: var(--ui-b300);
+  color: var(--ui-subtle);
+}
+.tech-ui a.row:active,
+.tech-ui button.row:active {
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
+}
+.tech-ui .row.danger {
+  justify-content: center;
+  color: var(--ui-bad);
+  font-weight: 500;
+}
+.tech-ui .house-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: 52px;
+  block-size: 34px;
+  padding-inline: 8px;
+  border-radius: 12px;
+  background: var(--ui-b300);
+  color: var(--ui-ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.tech-ui .tech-house {
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.tech-ui .tech-check-title {
+  display: block;
+  line-height: 1.35;
+}
+
+/* ── buttons ─────────────────────────────────────────────────────────── */
+.tech-ui .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: var(--ui-radius-chip);
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.tech-ui .btn:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ui-primary) 86%, #000);
+  transform: scale(0.985);
+}
+.tech-ui .btn.secondary,
+.tech-ui .btn.ghost {
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-ring);
+}
+.tech-ui .btn.big-btn {
+  min-block-size: 56px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  gap: 10px;
+}
+.tech-ui .btn.big-btn app-icon svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+.tech-ui .btn.inline {
+  inline-size: auto;
+  flex: none;
+  min-block-size: 36px;
+  min-inline-size: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.tech-ui .btn.ok-btn {
+  background: color-mix(in srgb, var(--ui-ok) 12%, transparent);
+  color: var(--ui-ok);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-ok) 30%, transparent);
+}
+.tech-ui .btn[disabled],
+.tech-ui .btn.disabled {
+  background: var(--ui-b300);
+  color: var(--ui-muted);
+  box-shadow: none;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.tech-ui .link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tech-ui .link-btn:active {
+  opacity: 0.7;
+}
+
+/* ── chips / status icons ────────────────────────────────────────────── */
+.tech-ui .chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  block-size: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--ui-b300);
+  color: var(--ui-muted);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tech-ui .chip .dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.tech-ui .chip.ok {
+  background: color-mix(in srgb, var(--ui-ok) 12%, transparent);
+  color: var(--ui-ok);
+}
+.tech-ui .chip.warn {
+  background: color-mix(in srgb, var(--ui-warn) 12%, transparent);
+  color: var(--ui-warn);
+}
+.tech-ui .chip.bad,
+.tech-ui .chip.danger {
+  background: color-mix(in srgb, var(--ui-bad) 12%, transparent);
+  color: var(--ui-bad);
+}
+.tech-ui .status-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+}
+.tech-ui .status-ico.todo {
+  box-shadow: inset 0 0 0 2px var(--ui-placeholder);
+}
+.tech-ui .status-ico.done {
+  background: var(--ui-ok);
+  color: var(--ui-b100);
+}
+.tech-ui .status-ico.miss {
+  background: var(--ui-bad);
+  color: var(--ui-b100);
+}
+.tech-ui .status-ico app-icon svg {
+  inline-size: 13px;
+  block-size: 13px;
+  stroke-width: 3;
+}
+
+/* ── notice ──────────────────────────────────────────────────────────── */
+.tech-ui .notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+  color: var(--ui-ink);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  text-align: start;
+}
+.tech-ui .notice > app-icon {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--ui-info);
+}
+.tech-ui .notice.warn {
+  background: color-mix(in srgb, var(--ui-warn) 10%, var(--ui-b100));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-warn) 30%, transparent);
+}
+.tech-ui .notice.warn > app-icon {
+  color: var(--ui-warn);
+}
+.tech-ui .notice.bad {
+  background: color-mix(in srgb, var(--ui-bad) 8%, var(--ui-b100));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-bad) 30%, transparent);
+}
+.tech-ui .notice.bad > app-icon {
+  color: var(--ui-bad);
+}
+.tech-ui .notice b {
+  font-weight: 600;
+}
+
+/* ── actions / panels ────────────────────────────────────────────────── */
+.tech-ui .tech-actions {
+  display: grid;
+  gap: 8px;
+}
+.tech-ui .tech-panel {
+  display: grid;
+  gap: 10px;
+}
+.tech-ui .tech-panel-links {
+  display: grid;
+  gap: 2px;
+}
+.tech-ui .tech-bottom {
+  position: sticky;
+  inset-block-end: calc(8px + env(safe-area-inset-bottom));
+  z-index: 4;
+  margin-block-start: auto;
+  padding-block-start: 12px;
+  background: linear-gradient(to top, var(--ui-b200) 70%, transparent);
+}
+.tech-ui .tech-scanner {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 3 / 4;
+  max-block-size: 60vh;
+  border-radius: var(--ui-radius-card);
+  overflow: hidden;
+}
+.tech-ui .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ── T01 checklist panel ─────────────────────────────────────────────── */
+.tech-ui .tech-panel .status {
+  border-radius: 14px;
+}
+.tech-ui .tech-panel .btn.secondary {
+  background: var(--ui-b100);
+}
+.tech-ui app-box-test > .btn {
+  inline-size: 100%;
+  min-block-size: 56px;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  gap: 10px;
+}
+.tech-ui app-box-test > .btn.secondary {
+  background: var(--ui-b100);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-ring);
+}
+.tech-ui app-box-test .card {
+  background: var(--ui-b100);
+  box-shadow: var(--ui-ring);
+}
+
+/* ── T02 Wi-Fi form ──────────────────────────────────────────────────── */
+.tech-ui .tech-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+}
+.tech-ui .tech-nets {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tech-ui .wifi-row {
+  cursor: pointer;
+}
+.tech-ui .wifi-row input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.tech-ui .wifi-row:has(input:checked) {
+  background: color-mix(in srgb, var(--ui-ink) 4%, transparent);
+}
+.tech-ui .wifi-row:focus-within {
+  box-shadow: inset 0 0 0 2px var(--ui-ink);
+}
+.tech-ui .wifi-row.off {
+  cursor: default;
+  opacity: 0.6;
+}
+.tech-ui .wifi-row strong {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tech-ui .wifi-row .wifi-mark {
+  flex: none;
+  color: var(--ui-subtle);
+}
+.tech-ui .wifi-row .bars {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  gap: 2px;
+  block-size: 14px;
+}
+.tech-ui .wifi-row .bars i {
+  inline-size: 3px;
+  border-radius: 2px;
+  background: var(--ui-ink);
+}
+.tech-ui .wifi-row .bars i:nth-child(1) {
+  block-size: 5px;
+}
+.tech-ui .wifi-row .bars i:nth-child(2) {
+  block-size: 9px;
+}
+.tech-ui .wifi-row .bars i:nth-child(3) {
+  block-size: 14px;
+}
+.tech-ui .wifi-row .bars i.off {
+  background: var(--ui-b300);
+}
+.tech-ui .fld {
+  display: grid;
+  gap: 6px;
+}
+.tech-ui .fld .fl {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.tech-ui .fld .inp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 50px;
+  padding: 0 14px 0 16px;
+  border-radius: var(--ui-radius-field);
+  background: var(--ui-b100);
+  box-shadow: inset 0 0 0 1px var(--ui-edge);
+}
+.tech-ui .fld .inp:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--ui-ink);
+}
+.tech-ui .fld .inp input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: var(--fs-base);
+}
+.tech-ui .fld .inp .eye {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+.tech-ui .fld .inp .eye:active {
+  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
+}
+
+/* ── T02-b sounds ────────────────────────────────────────────────────── */
+.tech-ui .row strong {
+  font-weight: 500;
+}
+
+/* ── T02-c full plain error ──────────────────────────────────────────── */
+.tech-ui.tech-full {
+  gap: 20px;
+  padding-block-start: 32px;
+  text-align: center;
+}
+.tech-ui.tech-full > .big-ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  align-self: center;
+  inline-size: 88px;
+  block-size: 88px;
+  margin: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-bad) 12%, transparent);
+  color: var(--ui-bad);
+}
+.tech-ui.tech-full-title {
+  margin: 0;
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.tech-ui.tech-full .tech-checks {
+  inline-size: 100%;
+  text-align: start;
+}
+.tech-ui.tech-full .grow {
+  flex: 1;
+}
+.tech-ui .tech-full-actions {
+  display: grid;
+  gap: 4px;
+}
+.tech-ui .tech-more {
+  inline-size: 100%;
+  text-align: start;
+  font-size: var(--fs-sm);
+  color: var(--ui-muted);
+}
+.tech-ui .tech-more summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 4px;
+  color: var(--ui-subtle);
+  font-weight: 500;
+  cursor: pointer;
+}
+.tech-ui .tech-more .m-foot {
+  margin: 6px 4px;
+}
+
+/* ── T03 list ────────────────────────────────────────────────────────── */
+.tech-ui .row .chip {
+  flex: none;
+}
+
+/* ── T04 secondary handover panel ────────────────────────────────────── */
+.tech-ui .tech-secondary {
+  padding: 0;
+}
+.tech-ui .tech-secondary > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 56px;
+  padding: 10px 16px;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.tech-ui .tech-secondary > summary::-webkit-details-marker {
+  display: none;
+}
+.tech-ui .tech-secondary > summary .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+.tech-ui .tech-secondary[open] > summary {
+  border-block-end: 1px solid var(--ui-edge-soft);
+}
+.tech-ui .tech-secondary-body {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+.tech-ui .tech-secondary-body .activation figcaption {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.tech-ui .tech-secondary-body .activation strong {
+  font-size: var(--fs-base);
+}
+
+/* ── T05 settings (menu rows) ────────────────────────────────────────── */
+.tech-ui .menu-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--ui-ink);
+  font: inherit;
+  font-size: var(--fs-base);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tech-ui .menu-row .mi {
+  flex: none;
+  color: var(--ui-subtle);
+}
+.tech-ui .menu-row .grow {
+  flex: 1;
+  min-inline-size: 0;
+}
+.tech-ui .menu-row strong {
+  display: block;
+  font-weight: 500;
+}
+.tech-ui .menu-row .chev {
+  flex: none;
+  color: var(--ui-placeholder);
+}
+.tech-ui .menu-row:active {
+  background: color-mix(in srgb, var(--ui-ink) 6%, transparent);
+}
+
+/* ── dark-theme contrast fixes ───────────────────────────────────────── */
+:root[data-theme='dark'] .tech-ui .status-ico.done,
+:root[data-theme='dark'] .tech-ui .status-ico.miss {
+  color: #161616;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tech-ui .status-ico.done,
+  :root:not([data-theme='light']) .tech-ui .status-ico.miss {
+    color: #161616;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-ui .btn {
+    transition: none;
+  }
+}

@@ -60,8 +60,17 @@ export class BoxConfigService {
     };
   }
 
-  async setDefaults(config: Omit<BoxConfigDefaults, 'wifi_power_save' | 'sleep_outside_window'>, adminId: string): Promise<BoxConfigDefaultsDto> {
-    await this.pool.query(`UPDATE app.box_config_tb SET config = $1, updated_by = $2 WHERE box_config_id = 1`, [config, adminId]);
+  async setDefaults(
+    config: Omit<BoxConfigDefaults, 'wifi_power_save' | 'sleep_outside_window'> & { sleep_outside_window?: boolean },
+    adminId: string,
+  ): Promise<BoxConfigDefaultsDto> {
+    const prev = await this.defaults();
+    const next: BoxConfigDefaults = {
+      ...prev,
+      ...config,
+      sleep_outside_window: config.sleep_outside_window ?? prev.sleep_outside_window,
+    };
+    await this.pool.query(`UPDATE app.box_config_tb SET config = $1, updated_by = $2 WHERE box_config_id = 1`, [next, adminId]);
     this.hub.wakeAll(); // ตู้ที่ออนไลน์รับค่าใหม่ทันที ไม่ต้องรอรอบ
     return this.defaultsDto();
   }

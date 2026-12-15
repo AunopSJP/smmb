@@ -53,6 +53,8 @@ test('P00 รออนุมัติ: บอกสถานะและไม�
   await newSiteOwner(page, false);
   await page.goto('/site/pending');
   await expect(page.getByText('รอแอดมินอนุมัติ')).toBeVisible();
+  await expect(page.getByTestId('site-pending')).toBeVisible();
+  await expect(page.getByTestId('site-contact-admin')).toBeVisible();
   await expect(page.getByRole('link', { name: 'เริ่มใช้งาน' })).toHaveCount(0);
 });
 
@@ -68,7 +70,7 @@ test('P01–P09: อนุมัติ → สร้างสถานที่ 
   await page.getByLabel('ละติจูด').fill('13.7563');
   await page.getByLabel('ลองจิจูด').fill('100.5018');
   await page.getByLabel('รัศมีขอบเขต (เมตร)').fill('400');
-  await page.getByRole('button', { name: 'บันทึก' }).click();
+  await page.getByRole('button', { name: 'สร้างสถานที่' }).click();
 
   // P03 ภาพรวม
   await expect(page).toHaveURL(/\/site\/s\/[0-9a-f-]+$/);
@@ -76,10 +78,11 @@ test('P01–P09: อนุมัติ → สร้างสถานที่ 
   const siteId = siteUrl.match(/\/site\/s\/([0-9a-f-]+)$/)![1]!;
   await expect(page.getByText('คลังทดสอบ C2')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'จุดตรวจ' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'แก้ไข' })).toBeVisible();
+  await expect(page.getByTestId('site-detail-hero')).toBeVisible();
+  await expect(page.getByTestId('site-edit-link')).toBeVisible();
 
   // P04 แก้ไข: ครบ 4 แท็บ
-  await page.getByRole('link', { name: 'แก้ไข' }).click();
+  await page.getByTestId('site-edit-link').click();
   await expect(page.getByRole('heading', { name: 'แก้ไขสถานที่' })).toBeVisible();
   for (const tab of ['ข้อมูล', 'จุดตรวจ', 'รอบตรวจ', 'ยาม']) await expect(page.getByRole('tab', { name: tab })).toBeVisible();
 
@@ -92,6 +95,7 @@ test('P01–P09: อนุมัติ → สร้างสถานที่ 
   // P05 พิมพ์ QR
   await page.goto(`/site/s/${siteId}/qr`);
   await expect(page.getByRole('heading', { name: 'พิมพ์ QR' })).toBeVisible();
+  await expect(page.getByTestId('qr-print-sheet')).toBeVisible();
   await expect(page.getByText('ประตูหน้า C2')).toBeVisible();
   await expect(page.getByText(/^[A-Z0-9]{3}-[A-Z0-9]{3}$/).first()).toBeVisible();
 
@@ -104,10 +108,13 @@ test('P01–P09: อนุมัติ → สร้างสถานที่ 
   await page.goto('/site/guards');
   await expect(page.getByRole('heading', { name: 'ยาม' })).toBeVisible();
   await expect(page.getByText('เพิ่มยาม (ส่งลิงก์คำชวน 7 วัน)')).toBeVisible();
+  await page.getByTestId('guard-invite-toggle').click();
+  await expect(page.getByTestId('guard-invite-form')).toBeVisible();
 
   // P08 ตั้งค่า → P09 แจ้งเตือน
   await page.goto('/site/settings');
   await expect(page.getByRole('heading', { name: 'ตั้งค่า' })).toBeVisible();
+  await expect(page.getByTestId('site-notify-settings')).toBeVisible();
   await expect(page.getByRole('link', { name: 'ข้อมูลของฉัน' })).toBeVisible();
   await page.goto('/site/notifications');
   await expect(page.getByRole('heading', { name: 'แจ้งเตือน' })).toBeVisible();
@@ -134,9 +141,9 @@ test('P04 รอบตรวจ: แพ็กฟรีล็อกที่ 1 �
   await page.getByLabel('ละติจูด').fill('13.7563');
   await page.getByLabel('ลองจิจูด').fill('100.5018');
   await page.getByLabel('รัศมีขอบเขต (เมตร)').fill('300');
-  await page.getByRole('button', { name: 'บันทึก' }).click();
+  await page.getByRole('button', { name: 'สร้างสถานที่' }).click();
   await expect(page).toHaveURL(/\/site\/s\/[0-9a-f-]+/);
-  await page.getByRole('link', { name: 'แก้ไข' }).click();
+  await page.getByTestId('site-edit-link').click();
   await page.getByRole('tab', { name: 'รอบตรวจ' }).click();
   await expect(page.getByTestId('route-editor')).toBeVisible();
   await expect(page.getByTestId('route-save-single')).toBeVisible();
@@ -154,7 +161,7 @@ test('P04 รอบตรวจ: แยกหลายเส้นทาง + �
   await page.getByLabel('ละติจูด').fill('13.7563');
   await page.getByLabel('ลองจิจูด').fill('100.5018');
   await page.getByLabel('รัศมีขอบเขต (เมตร)').fill('300');
-  await page.getByRole('button', { name: 'บันทึก' }).click();
+  await page.getByRole('button', { name: 'สร้างสถานที่' }).click();
   await expect(page).toHaveURL(/\/site\/s\/[0-9a-f-]+/);
   const siteId = page.url().match(/\/site\/s\/([0-9a-f-]+)/)![1]!;
 
@@ -166,7 +173,7 @@ test('P04 รอบตรวจ: แยกหลายเส้นทาง + �
     expect(cp.ok(), `checkpoint ${cp.status()}`).toBeTruthy();
   }
 
-  await page.getByRole('link', { name: 'แก้ไข' }).click();
+  await page.getByTestId('site-edit-link').click();
   await page.getByRole('tab', { name: 'รอบตรวจ' }).click();
 
   // เส้นทางเดียว → ปุ่มแยกเส้นทาง

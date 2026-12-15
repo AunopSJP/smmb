@@ -3,14 +3,19 @@ import { apiError } from '../../core/api';
 import { I18n, type Tr } from '../../core/i18n';
 import { PlanApi, type PaymentInfo, type PlanRequest } from '../../core/plan-api';
 import { Toast } from '../../core/toast';
+import { Icon } from '../../shared/icon';
 
 /** ส่วน “บัญชีรับโอน + คิวตรวจสลิป” ในหน้า D14 */
 @Component({
   selector: 'app-admin-plan-payments',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'admin-payments' },
+  styles: `
+    :host { display: grid; gap: 16px; }
+  `,
   template: `
-    <section class="card stack payment-panel">
+    <section class="card stack payment-panel" data-testid="admin-d14-payment-account">
       <h2 class="text-base">{{ i18n.t({ th: 'บัญชีรับโอน', en: 'Payment account' }) }}</h2>
       <div class="grid grid-cols-2 gap-2">
         <label class="field"><span>{{ i18n.t({ th: 'ธนาคาร', en: 'Bank' }) }}</span><input maxlength="80" [value]="bank()" (input)="bank.set($any($event.target).value)" /></label>
@@ -19,28 +24,30 @@ import { Toast } from '../../core/toast';
       <label class="field"><span>{{ i18n.t({ th: 'ชื่อบัญชี', en: 'Account name' }) }}</span><input maxlength="80" [value]="accountName()" (input)="accountName.set($any($event.target).value)" /></label>
       <label class="field"><span>PromptPay</span><input maxlength="40" [value]="promptpay()" (input)="promptpay.set($any($event.target).value)" /></label>
       <label class="field easy-hide"><span>{{ i18n.t({ th: 'ข้อความวิธีโอน', en: 'Payment note' }) }}</span><textarea maxlength="300" rows="2" [value]="note()" (input)="note.set($any($event.target).value)"></textarea></label>
-      <button type="button" class="btn secondary" [disabled]="saving()" (click)="savePayment()">{{ i18n.t({ th: 'บันทึกบัญชีรับโอน', en: 'Save payment account' }) }}</button>
+      <button type="button" class="btn secondary" data-testid="admin-d14-payment-save" [disabled]="saving()" (click)="savePayment()">{{ i18n.t({ th: 'บันทึกบัญชีรับโอน', en: 'Save payment account' }) }}</button>
     </section>
 
-    <section class="card stack payment-panel">
+    <section class="card stack payment-panel" data-testid="admin-d14-slips">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-base">{{ i18n.t({ th: 'สลิปรอตรวจ', en: 'Slips to review' }) }} ({{ requests().length }})</h2>
         <button type="button" class="btn secondary small" (click)="loadRequests()">{{ i18n.t({ th: 'รีเฟรช', en: 'Refresh' }) }}</button>
       </div>
       @if (!requests().length) { <p class="muted small">{{ i18n.t({ th: 'ไม่มีสลิปรอตรวจ', en: 'No slips waiting' }) }}</p> }
       @for (r of requests(); track r.id) {
-        <div class="row slip-row">
-          <div class="min-w-0">
+        <div class="row slip-row" data-testid="admin-d14-slip-row">
+          <span class="slip-thumb" aria-hidden="true"><app-icon name="list" [size]="18" /></span>
+          <div class="min-w-0 flex-1">
             <strong>{{ r.user_name }} · {{ r.to_plan_name }}</strong>
             <p class="muted small">{{ r.user_phone }} · {{ r.price_amount }} {{ i18n.t({ th: 'บาท', en: 'THB' }) }} · {{ when(r.created_at) }}</p>
           </div>
-          <div class="flex gap-1">
-            <button type="button" class="btn secondary small" (click)="viewSlip(r)">{{ i18n.t({ th: 'ดูสลิป', en: 'Slip' }) }}</button>
-            <button type="button" class="btn small" [disabled]="busy()" (click)="approve(r)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
-            <button type="button" class="btn secondary small danger-text" [disabled]="busy()" (click)="reject(r)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
+          <div class="flex flex-wrap gap-1">
+            <button type="button" class="btn secondary small" data-testid="admin-d14-slip-view" (click)="viewSlip(r)">{{ i18n.t({ th: 'ดูสลิป', en: 'Slip' }) }}</button>
+            <button type="button" class="btn small" data-testid="admin-d14-slip-approve" [disabled]="busy()" (click)="approve(r)">{{ i18n.t({ th: 'อนุมัติ', en: 'Approve' }) }}</button>
+            <button type="button" class="btn secondary small danger-text" data-testid="admin-d14-slip-reject" [disabled]="busy()" (click)="reject(r)">{{ i18n.t({ th: 'ปฏิเสธ', en: 'Reject' }) }}</button>
           </div>
         </div>
       }
+      <div class="mw-note">{{ i18n.t({ th: 'สลิปเก็บ 365 วัน · ราคาเป็นค่าตอนขอ', en: 'Slips kept 365 days · price is snapshotted at request time' }) }}</div>
     </section>
     @if (error(); as e) { <p class="danger-text small" role="alert">{{ i18n.t(e) }}</p> }
   `,

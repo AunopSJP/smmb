@@ -330,13 +330,24 @@ export class TourGuardService {
   }
 
   async myOwners(guardId: string) {
-    const { rows } = await this.pool.query<{ owner_user_id: string; owner_name: string; since: Date }>(
-      `SELECT g.owner_user_id, u.display_name AS owner_name, g.created_date AS since
+    const { rows } = await this.pool.query<{
+      owner_user_id: string;
+      owner_name: string;
+      since: Date;
+      sites: { id: string; name: string }[];
+    }>(
+      `SELECT g.owner_user_id, u.display_name AS owner_name, g.created_date AS since,
+              COALESCE((
+                SELECT jsonb_agg(jsonb_build_object('id', s.tour_site_id, 'name', s.name) ORDER BY s.name)
+                FROM app.tour_site_tb s
+                JOIN app.tour_site_guard_tb sg ON sg.tour_site_id = s.tour_site_id
+                WHERE s.owner_user_id = g.owner_user_id AND s.deleted_date IS NULL AND sg.guard_user_id = $1
+              ), '[]'::jsonb) AS sites
        FROM app.tour_guard_tb g JOIN app.user_tb u ON u.user_id = g.owner_user_id
        WHERE g.guard_user_id = $1 AND g.status = 'active' ORDER BY u.display_name`,
       [guardId],
     );
-    return rows.map((r) => ({ id: r.owner_user_id, name: r.owner_name, since: iso(r.since)! }));
+    return rows.map((r) => ({ id: r.owner_user_id, name: r.owner_name, since: iso(r.since)!, sites: r.sites ?? [] }));
   }
 
   // ── คำขอเปิดใช้แพ็กเกจ (สมัครเอง) ────────────────────────────────────────
@@ -386,8 +397,8 @@ export class TourGuardService {
   }
 
   async ownerRequestStatus(userId: string) {
-    const { rows } = await this.pool.query<{ tour_owner_request_id: string; status: string; reason: string | null; created_date: Date; decided_date: Date | null }>(
-      `SELECT tour_owner_request_id, status, reason, created_date, decided_date
+    const { rows } = await this.pool.query<{ tour_owner_request_id: string; site_name: string | null; status: string; reason: string | null; created_date: Date; decided_date: Date | null }>(
+      `SELECT tour_owner_request_id, site_name, status, reason, created_date, decided_date
        FROM app.tour_owner_request_tb WHERE user_id = $1 ORDER BY created_date DESC LIMIT 1`,
       [userId],
     );
@@ -395,6 +406,7 @@ export class TourGuardService {
     return r
       ? {
           id: r.tour_owner_request_id,
+          site_name: r.site_name,
           status: r.status,
           reason: r.reason,
           created_at: iso(r.created_date)!,

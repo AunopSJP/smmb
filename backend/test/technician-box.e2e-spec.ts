@@ -67,7 +67,7 @@ describe('Technician (e2e)', () => {
     const list = await http().get('/api/v1/technician/boxes').set('Cookie', tech.cookie).expect(200);
     expect(list.body.data.map((b: { id: string }) => b.id)).toEqual([mine.box_id]);
     const detail = await http().get(`/api/v1/technician/boxes/${mine.box_id}`).set('Cookie', tech.cookie).expect(200);
-    expect(Object.keys(detail.body).sort()).toEqual(['activation', 'assigned_until', 'bound', 'house_no', 'id', 'last_seen_at', 'status']);
+    expect(Object.keys(detail.body).sort()).toEqual(['activation', 'assigned_until', 'bound', 'fw', 'house_no', 'id', 'last_seen_at', 'status']);
     expect(detail.body.activation.url).toBe(mine.qr.find((q) => q.slot === 'activate')!.url);
 
     for (const path of ['', '/preview']) await http().get(`/api/v1/technician/boxes/${other.box_id}${path}`).set('Cookie', tech.cookie).expect(404);

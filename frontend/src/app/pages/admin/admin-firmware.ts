@@ -6,7 +6,6 @@ import { fmtDate } from '../../core/time';
 import { Toast } from '../../core/toast';
 import { Confirm } from '../../shared/confirm-dialog';
 import { screenUrl } from '../../screens/registry';
-import { PageHeader } from '../../shared/page-header';
 import { Icon } from '../../shared/icon';
 import { EmptyState, LoadingRows } from '../../shared/state-view';
 
@@ -15,77 +14,93 @@ const kb = (n: number) => (n >= 1_048_576 ? (n / 1_048_576).toFixed(1) + ' MB' :
 /** D17 เฟิร์มแวร์ (ตามแคนวาสดีไซน์) — ใช้ API เดิม: รายการ/อัปโหลด/ลบ/อัปเดตอัตโนมัติ (`/admin/firmware*`) */
 @Component({
   selector: 'app-admin-firmware',
-  imports: [PageHeader, Icon, EmptyState, LoadingRows],
+  imports: [Icon, EmptyState, LoadingRows],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-page-header [caption]="i18n.t({ th: 'แอดมิน', en: 'Admin' })" [title]="i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' })" [back]="url('D16')" />
-    <div class="stack flex-1 min-w-0">
-      <section class="card stack easy-hide">
-        <strong>{{ i18n.t({ th: 'อัปเดตอัตโนมัติ', en: 'Automatic update' }) }}</strong>
-        @if (auto(); as v) {
-          <p>{{ i18n.t({ th: 'ตู้ทุกใบจะอัปเดตเป็นรุ่น ', en: 'Every box updates to ' }) }}<span class="mono">{{ v }}</span>{{ i18n.t({ th: ' เองเมื่อกลับมาออนไลน์', en: ' when it comes online' }) }}</p>
-          <button type="button" class="btn secondary" [disabled]="busy()" (click)="setAuto(null)">{{ i18n.t({ th: 'ปิดอัปเดตอัตโนมัติ', en: 'Turn off' }) }}</button>
-        } @else {
-          <p class="muted">{{ i18n.t({ th: 'ปิดอยู่ — เลือกรุ่นด้านล่างเพื่อให้ตู้ทุกใบอัปเดตเอง', en: 'Off — pick a version below to update every box' }) }}</p>
-        }
-      </section>
-
-      <!-- โหมดง่าย (AdmFirmware_E): ตู้ที่ใช้รุ่นล่าสุด + สถานะอัปเดตอัตโนมัติ -->
-      <section class="card easy-only easy-fw flex flex-col gap-[6px] text-center py-6! px-5!" [attr.aria-label]="i18n.t({ th: 'ตู้ที่ใช้เฟิร์มแวร์ล่าสุด', en: 'Boxes on the latest firmware' })">
-        <span class="muted">{{ i18n.t({ th: 'ตู้ที่ใช้รุ่นล่าสุด', en: 'Boxes on the latest version' }) }}</span>
-        <strong class="easy-n text-3xl font-strong leading-none text-brand-text tabular-nums">{{ applied() }}<small class="text-md font-semibold text-text-muted"> / {{ boxesTotal() }}</small></strong>
-        <span class="fbar block h-3.5 rounded-chip bg-icon-bg overflow-hidden" aria-hidden="true"><i class="block h-full bg-ok" [style.width.%]="appliedPct()"></i></span>
-        <span class="muted small">{{ i18n.t({ th: 'เหลือ ', en: 'Waiting: ' }) }}{{ boxesTotal() - applied() }} {{ i18n.t({ th: 'ตู้ · ตู้จะอัปเดตเองเมื่อออนไลน์', en: 'boxes · they update when online' }) }}</span>
-      </section>
-      <section class="card easy-only">
-        <strong>{{ i18n.t({ th: 'รุ่นล่าสุด ', en: 'Latest ' }) }}<span class="mono">{{ latest() || '—' }}</span></strong>
-        <span>{{ i18n.t({ th: 'อัปเดตอัตโนมัติ: ', en: 'Auto update: ' }) }}{{ auto() ? i18n.t({ th: 'เปิดอยู่', en: 'On' }) : i18n.t({ th: 'ปิด', en: 'Off' }) }}</span>
-      </section>
-
-      <h2 class="section-title easy-hide">{{ i18n.t({ th: 'ไฟล์บนเซิร์ฟเวอร์', en: 'Files on the server' }) }}</h2>
-      <ul class="list easy-hide">
-        @for (f of list(); track f.version) {
-          <li class="row">
-            <span class="flex-1 min-w-0">
-              <strong class="mono">{{ f.version }}</strong>
-              @if (f.version === auto()) {
-                <span class="chip ok">{{ i18n.t({ th: 'ใช้อยู่', en: 'In use' }) }}</span>
+    <div class="mw-page" data-testid="admin-d17">
+      <div class="mw-ph">
+        <div>
+          <h1>{{ i18n.t({ th: 'เฟิร์มแวร์', en: 'Firmware' }) }}</h1>
+          <p>{{ i18n.t({ th: 'ตู้ดึงรุ่นใหม่เองตอนบูต (OTA)', en: 'Boxes pull new versions on boot (OTA)' }) }}</p>
+        </div>
+        <div class="act">
+          <button type="button" class="mw-btn primary" data-testid="admin-d17-upload-top" (click)="scrollToUpload()"><app-icon name="plus" [size]="16" />{{ i18n.t({ th: 'อัปโหลดรุ่นใหม่', en: 'Upload a new version' }) }}</button>
+        </div>
+      </div>
+      <div class="mw-2">
+        <section class="mw-card" data-testid="admin-d17-versions">
+          <div class="ch"><b>{{ i18n.t({ th: 'รุ่น', en: 'Versions' }) }}</b><span>{{ list().length }}</span></div>
+          <table class="mw-tbl">
+            <thead><tr><th>{{ i18n.t({ th: 'รุ่น', en: 'Version' }) }}</th><th>{{ i18n.t({ th: 'ช่องทาง', en: 'Channel' }) }}</th><th>{{ i18n.t({ th: 'ขนาด', en: 'Size' }) }}</th><th class="r">{{ i18n.t({ th: 'ตู้ที่ใช้', en: 'Boxes' }) }}</th><th></th></tr></thead>
+            <tbody>
+              @for (f of list(); track f.version) {
+                <tr [attr.data-testid]="'admin-d17-version-' + f.version">
+                  <td class="mono">{{ f.version }}</td>
+                  <td>
+                    @if (f.version === auto()) {
+                      <span class="chip ok">{{ i18n.t({ th: 'ใช้จริง', en: 'In use' }) }}</span>
+                    } @else {
+                      <span class="chip">{{ i18n.t({ th: 'เก่า', en: 'Older' }) }}</span>
+                    }
+                  </td>
+                  <td>{{ size(f.size) }}</td>
+                  <td class="r">{{ usedBy(f.version) }}</td>
+                  <td class="r">
+                    @if (f.version === auto()) {
+                      <button type="button" class="mw-btn sm" [disabled]="busy()" (click)="setAuto(null)">{{ i18n.t({ th: 'ปิดอัตโนมัติ', en: 'Turn off' }) }}</button>
+                    } @else {
+                      <button type="button" class="mw-btn sm" [disabled]="busy()" (click)="setAuto(f.version)">{{ i18n.t({ th: 'ใช้รุ่นนี้', en: 'Use' }) }}</button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5">
+                    @if (loading()) {
+                      <app-loading-rows [rows]="2" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
+                    } @else if (loadFailed()) {
+                      <app-empty-state kind="error" compact [hint]="i18n.t({ th: 'โหลดรายการเฟิร์มแวร์ไม่สำเร็จ — ไม่ได้แปลว่าไม่มีไฟล์', en: 'Could not load the firmware list — this does not mean there are no files' })" (retry)="reload()" />
+                    } @else {
+                      <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีไฟล์เฟิร์มแวร์', en: 'No firmware files yet' })" [hint]="i18n.t({ th: 'อัปโหลดไฟล์ด้านล่างเพื่อเริ่มใช้งาน', en: 'Upload a file below to get started' })" />
+                    }
+                  </td>
+                </tr>
               }
-              <span class="muted small block">{{ date(f.uploaded_at) }} · {{ size(f.size) }}</span>
-            </span>
-            @if (f.version !== auto()) {
-              <button type="button" class="btn secondary pick w-auto! min-h-11! px-3.5! py-1.5!" [disabled]="busy()" (click)="setAuto(f.version)">{{ i18n.t({ th: 'ใช้รุ่นนี้', en: 'Use' }) }}</button>
-            }
-          </li>
-        } @empty {
-          <li>
-            @if (loading()) {
-              <app-loading-rows [rows]="2" [label]="i18n.t({ th: 'กำลังโหลด…', en: 'Loading…' })" />
-            } @else if (loadFailed()) {
-              <app-empty-state kind="error" compact [hint]="i18n.t({ th: 'โหลดรายการเฟิร์มแวร์ไม่สำเร็จ — ไม่ได้แปลว่าไม่มีไฟล์', en: 'Could not load the firmware list — this does not mean there are no files' })" (retry)="reload()" />
-            } @else {
-              <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีไฟล์เฟิร์มแวร์', en: 'No firmware files yet' })" [hint]="i18n.t({ th: 'อัปโหลดไฟล์ด้านล่างเพื่อเริ่มใช้งาน', en: 'Upload a file below to get started' })" />
-            }
-          </li>
-        }
-      </ul>
-
-      <!-- โหมดละเอียด (AdmFirmware_A): เวอร์ชันตามตู้จริง + ตู้ค้างรุ่นเก่า -->
-
-      <section class="card stack easy-hide">
-        <strong>{{ i18n.t({ th: 'อัปโหลดรุ่นใหม่', en: 'Upload a new version' }) }}</strong>
-        <label class="field">
-          <span>{{ i18n.t({ th: 'ชื่อรุ่น (ต้องตรงกับในไฟล์)', en: 'Version (must match the file)' }) }}</span>
-          <input maxlength="32" [value]="version()" (input)="version.set($any($event.target).value)" />
-        </label>
-        <label class="file-pick flex items-center gap-2.5 flex-wrap min-w-0 [&:focus-within_.btn]:[outline:2px_solid_var(--brand)] [&:focus-within_.btn]:[outline-offset:2px]">
-          <input class="absolute size-px opacity-0" type="file" accept=".bin" (change)="file.set($any($event.target).files?.[0] ?? null)" />
-          <span class="btn secondary small-btn"><app-icon name="plus" [size]="16" />{{ i18n.t({ th: 'เลือกไฟล์ .bin', en: 'Choose a .bin file' }) }}</span>
-          <span class="muted small [overflow-wrap:anywhere]">{{ file()?.name ?? i18n.t({ th: 'ยังไม่ได้เลือกไฟล์', en: 'No file selected' }) }}</span>
-        </label>
-        <button type="button" class="btn" [disabled]="busy() || !file() || !version().trim()" (click)="upload()">{{ i18n.t({ th: 'อัปโหลด', en: 'Upload' }) }}</button>
-      </section>
-      <p class="muted small easy-hide">{{ i18n.t({ th: 'ตู้ตรวจไฟล์ก่อนติดตั้ง และย้อนกลับรุ่นเดิมเองถ้าอัปเดตไม่สำเร็จ', en: 'Boxes verify the file first and roll back by themselves if an update fails' }) }}</p>
+            </tbody>
+          </table>
+        </section>
+        <div class="stack">
+          <section class="mw-card" data-testid="admin-d17-progress">
+            <div class="ch"><b>{{ i18n.t({ th: 'อัปเดตอยู่', en: 'Rolling out' }) }}</b><span class="mono">{{ latest() || '—' }}</span></div>
+            <div class="cb">
+              <div class="fw-progress-head">
+                <b>{{ i18n.t({ th: 'ตู้ที่ใช้รุ่นล่าสุด', en: 'Boxes on latest' }) }}</b>
+                <span>{{ applied() }}/{{ boxesTotal() }}</span>
+              </div>
+              <span class="fwbar" aria-hidden="true"><i [style.width.%]="appliedPct()"></i></span>
+              <div class="mw-note">
+                {{ auto() ? i18n.t({ th: 'อัปเดตอัตโนมัติ: เปิด · ตู้ที่หลับลึกจะอัปเดตตอนตื่นช่วงตรวจถัดไป', en: 'Auto update: on · sleeping boxes update at their next patrol wake-up' }) : i18n.t({ th: 'อัปเดตอัตโนมัติ: ปิด · เลือกรุ่นในตารางเพื่อสั่งอัปเดต', en: 'Auto update: off · pick a version in the table to roll out' }) }}
+              </div>
+              <p class="muted small">{{ i18n.t({ th: 'ตู้ตรวจไฟล์ก่อนติดตั้ง และย้อนกลับรุ่นเดิมเองถ้าอัปเดตไม่สำเร็จ', en: 'Boxes verify the file first and roll back by themselves if an update fails' }) }}</p>
+            </div>
+          </section>
+          <section class="mw-card" id="firmware-upload" data-testid="admin-d17-upload">
+            <div class="ch"><b>{{ i18n.t({ th: 'อัปโหลดรุ่นใหม่', en: 'Upload a new version' }) }}</b></div>
+            <div class="cb">
+              <label class="field">
+                <span>{{ i18n.t({ th: 'ชื่อรุ่น (ต้องตรงกับในไฟล์)', en: 'Version (must match the file)' }) }}</span>
+                <input maxlength="32" [value]="version()" (input)="version.set($any($event.target).value)" />
+              </label>
+              <label class="file-pick flex items-center gap-2.5 flex-wrap min-w-0 [&:focus-within_.btn]:[outline:2px_solid_var(--brand)] [&:focus-within_.btn]:[outline-offset:2px]">
+                <input class="absolute size-px opacity-0" type="file" accept=".bin" (change)="file.set($any($event.target).files?.[0] ?? null)" />
+                <span class="btn secondary small-btn"><app-icon name="plus" [size]="16" />{{ i18n.t({ th: 'เลือกไฟล์ .bin', en: 'Choose a .bin file' }) }}</span>
+                <span class="muted small [overflow-wrap:anywhere]">{{ file()?.name ?? i18n.t({ th: 'ยังไม่ได้เลือกไฟล์', en: 'No file selected' }) }}</span>
+              </label>
+              <button type="button" class="mw-btn primary" [disabled]="busy() || !file() || !version().trim()" (click)="upload()">{{ i18n.t({ th: 'อัปโหลด', en: 'Upload' }) }}</button>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   `,
 })
@@ -118,6 +133,14 @@ export class AdminFirmware {
 
   protected date(iso: string): string {
     return fmtDate(iso, this.i18n.lang());
+  }
+
+  protected usedBy(version: string): number {
+    return this.boxes().filter((b) => b.fw === version).length;
+  }
+
+  protected scrollToUpload(): void {
+    document.getElementById('firmware-upload')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected reload(): void {

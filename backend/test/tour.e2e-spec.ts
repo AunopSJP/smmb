@@ -80,6 +80,9 @@ describe('Guard tour (e2e)', () => {
     expect(me.body.terms_tour_required).toBe(false);
     const sites = await http().get('/api/v1/tour/sites').set('Cookie', owner.cookie).expect(200);
     expect(sites.body).toEqual([]);
+    const req = await http().get('/api/v1/tour/me/owner-request').set('Cookie', owner.cookie).expect(200);
+    expect(req.body).toMatchObject({ status: 'approved', site_name: 'Site A' });
+    expect(req.body.created_at).toBeTruthy();
   });
 
   it('invite link → guard sets a password → owner assigns a site → scan pass / repeat / outside', async () => {
@@ -134,6 +137,12 @@ describe('Guard tour (e2e)', () => {
       .expect(200);
     const mine = await http().get('/api/v1/tour/my/sites').set('Cookie', guardCookie).expect(200);
     expect(mine.body.map((s: { id: string }) => s.id)).toEqual([site.id]);
+    expect(mine.body[0].owner_name).toBeTruthy();
+    expect(mine.body[0].pending_checkpoints).toEqual([
+      { id: cp.id, name: 'Gate', lat: 13.7565, lng: 100.5018, status: 'todo' },
+    ]);
+    const owners = await http().get('/api/v1/tour/my/owners').set('Cookie', guardCookie).expect(200);
+    expect(owners.body[0].sites).toEqual([{ id: site.id, name: 'Warehouse' }]);
 
     const pass = await http()
       .post('/api/v1/tour/scan')
@@ -141,6 +150,12 @@ describe('Guard tour (e2e)', () => {
       .send({ code: qr.print_code, lat: 13.7565, lng: 100.5018, accuracy: 8 })
       .expect(201);
     expect(pass.body).toMatchObject({ result: 'pass', reason: null, progress: { done: 1, total: 1 } });
+    expect(pass.body).toHaveProperty('next_round');
+    const detail = await http().get(`/api/v1/tour/my/sites/${site.id}`).set('Cookie', guardCookie).expect(200);
+    expect(detail.body.owner_name).toBeTruthy();
+    expect(detail.body.checkpoints[0].last_scan_at).toBeTruthy();
+    const afterPass = await http().get('/api/v1/tour/my/sites').set('Cookie', guardCookie).expect(200);
+    expect(afterPass.body[0].pending_checkpoints).toEqual([]);
 
     const repeat = await http()
       .post('/api/v1/tour/scan')

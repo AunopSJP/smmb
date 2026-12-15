@@ -21,29 +21,47 @@ import { Icon } from './icon';
       class="page-head flex items-center gap-2.5 pt-2.5 pb-2 in-[.admin-layout]:gap-2 in-[.admin-layout]:pt-0 in-[.admin-layout]:pb-0 in-[.admin-layout]:mb-6 in-[.admin-layout]:border-0 in-[.admin-layout]:lg:gap-2 in-[.admin-layout]:lg:pt-0 in-[.admin-layout]:lg:pb-0 in-[.admin-layout]:lg:mb-6 in-[.admin-layout]:lg:border-b-0"
       [class.scrolled]="scrolled()"
       [class.subpage]="!!back()"
+      [class.navbar]="navbar()"
     >
-      @if (back()) {
-        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:size-9! in-[.admin-layout]:rounded-field in-[.admin-layout]:[box-shadow:none] in-[.admin-layout]:border in-[.admin-layout]:border-line-strong in-[.admin-layout]:lg:size-8! in-[.admin-layout]:lg:hover:bg-icon-bg" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
-          <app-icon name="chevronLeft" [size]="22" />
-        </a>
-      }
-      <div class="flex-1 min-w-0">
-        <!-- จองหนึ่งบรรทัดเสมอ (A6) — หน้าไหนไม่มีบริบทก็ไม่ทำให้ชื่อหน้าขยับขึ้น -->
-        <p class="page-context min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word in-[.admin-layout]:text-meta in-[.admin-layout]:leading-5">{{ context() }}</p>
-        <h1 class="page-title text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:text-md in-[.admin-layout]:font-semibold in-[.admin-layout]:leading-6 in-[.admin-layout]:lg:text-md in-[.admin-layout]:lg:tracking-normal">{{ title() }}</h1>
-      </div>
-      @if (action()) {
-        <button type="button" class="page-action" [disabled]="actionDisabled()" (click)="actionClick.emit()">{{ action() }}</button>
-      }
-      @if (bell()) {
-        <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
-        <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:hidden relative" [routerLink]="bell()">
-          <app-icon name="bell" [size]="22" />
-          <span class="sr-only">{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</span>
-          @if (badge()) {
-            <span class="absolute top-0.5 end-0.5 min-w-[18px] min-h-[18px] px-[5px] rounded-sheet bg-badge-bg text-badge-fg text-xs font-strong leading-[1.5] text-center">{{ badge() }}</span>
+      @if (navbar()) {
+        @if (back()) {
+          <a class="nb-back" [routerLink]="back()">
+            <app-icon name="chevronLeft" [size]="22" />
+            <span>{{ backLabel() || i18n.t({ th: 'ย้อนกลับ', en: 'Back' }) }}</span>
+          </a>
+        } @else {
+          <span class="nb-side" aria-hidden="true"></span>
+        }
+        <h1 class="nb-title">{{ title() }}</h1>
+        <span class="nb-side nb-end">
+          @if (action()) {
+            <button type="button" class="page-action" [disabled]="actionDisabled()" (click)="actionClick.emit()">{{ action() }}</button>
           }
-        </a>
+        </span>
+      } @else {
+        @if (back()) {
+          <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:size-9! in-[.admin-layout]:rounded-field in-[.admin-layout]:[box-shadow:none] in-[.admin-layout]:border in-[.admin-layout]:border-line-strong in-[.admin-layout]:lg:size-8! in-[.admin-layout]:lg:hover:bg-icon-bg" [routerLink]="back()" [attr.aria-label]="i18n.t({ th: 'ย้อนกลับ', en: 'Back' })">
+            <app-icon name="chevronLeft" [size]="22" />
+          </a>
+        }
+        <div class="flex-1 min-w-0">
+          <!-- จองหนึ่งบรรทัดเสมอ (A6) — หน้าไหนไม่มีบริบทก็ไม่ทำให้ชื่อหน้าขยับขึ้น -->
+          <p class="page-context min-h-[calc(var(--fs-sm)*1.5)] text-sm leading-[1.5] text-text-muted wrap-break-word in-[.admin-layout]:text-meta in-[.admin-layout]:leading-5">{{ context() }}</p>
+          <h1 class="page-title text-lg font-strong leading-[1.4] wrap-break-word in-[.admin-layout]:text-md in-[.admin-layout]:font-semibold in-[.admin-layout]:leading-6 in-[.admin-layout]:lg:text-md in-[.admin-layout]:lg:tracking-normal">{{ title() }}</h1>
+        </div>
+        @if (action()) {
+          <button type="button" class="page-action" [disabled]="actionDisabled()" (click)="actionClick.emit()">{{ action() }}</button>
+        }
+        @if (bell()) {
+          <!-- ชื่อปุ่มมาจากข้อความข้างใน (ไม่ใช้ aria-label) → ตัวเลขที่ตาเห็นอยู่ในชื่อเสมอ (WCAG 2.5.3) · screen reader อ่าน "แจ้งเตือน 9+" -->
+          <a class="circle grid place-items-center flex-none size-11 rounded-full bg-surface [box-shadow:var(--shadow)] text-text in-[.admin-layout]:hidden relative" [routerLink]="bell()">
+            <app-icon name="bell" [size]="22" />
+            <span class="sr-only">{{ i18n.t({ th: 'แจ้งเตือน', en: 'Notifications' }) }}</span>
+            @if (badge()) {
+              <span class="absolute top-0.5 end-0.5 min-w-[18px] min-h-[18px] px-[5px] rounded-sheet bg-badge-bg text-badge-fg text-xs font-strong leading-[1.5] text-center">{{ badge() }}</span>
+            }
+          </a>
+        }
       }
     </header>
   `,
@@ -78,6 +96,55 @@ import { Icon } from './icon';
       line-height: 1.35;
       letter-spacing: 0;
       margin-block: 0 4px;
+    }
+    /* navbar ตามต้นแบบหน้าร่วม: ย้อนกลับ + ชื่อหน้ากึ่งกลาง (opt-in ผ่าน [navbar]="true") */
+    .page-head.navbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      min-block-size: 56px;
+      padding-block: 6px;
+    }
+    .nb-back {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      min-block-size: 44px;
+      padding-inline: 0 8px;
+      border-radius: 999px;
+      color: var(--text);
+      font-size: var(--fs-base);
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .nb-title {
+      margin: 0;
+      max-inline-size: min(56vw, 220px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--fs-base);
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+    }
+    .nb-side {
+      justify-self: end;
+      display: inline-flex;
+      align-items: center;
+      min-inline-size: 44px;
+      min-block-size: 44px;
+    }
+    .nb-end {
+      justify-content: flex-end;
+    }
+    :host-context(.admin-layout) .page-head.navbar {
+      display: grid;
+      min-block-size: 0;
+      padding-block: 0;
     }
     .page-head.scrolled {
       background: var(--ui-glass, rgb(255 255 255 / 72%));
@@ -184,6 +251,10 @@ export class PageHeader {
   readonly bell = input<string>();
   /** URL ย้อนกลับ — ใส่สำหรับหน้าย่อย */
   readonly back = input<string>();
+  /** ใช้แถบบนแบบ navbar ของต้นแบบ (ย้อนกลับซ้าย · ชื่อหน้ากลาง · ไม่มี caption) — ค่าเริ่มต้นปิด */
+  readonly navbar = input(false);
+  /** ข้อความข้างปุ่มย้อนกลับในแบบ navbar (เช่น "ตั้งค่า") */
+  readonly backLabel = input<string>();
   /** ป้ายปุ่มกระทำด้านขวาบน (เช่น "บันทึก" / "เสร็จ") — ไม่ใส่ = ไม่มีปุ่ม */
   readonly action = input<string>();
   readonly actionDisabled = input(false);

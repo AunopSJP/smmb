@@ -71,6 +71,17 @@ export interface AdminOverview {
   owners_by_plan: { plan_code: string; owners_count: number }[];
   /** 7 วันล่าสุด (เวลาไทย เก่า→ใหม่) */
   activity_7d: { date: string; inspections: number; problems: number; deliveries: number; sos: number }[];
+  /** ตรวจวันนี้ (เวลาไทย) */
+  inspections_today?: { passed: number; failed: number };
+  /** สลิปรอตรวจ + เวลาที่เก่าสุด */
+  plan_slips_pending?: { count: number; oldest_at: string | null };
+  /** คำขอแพ็กเกจจุดตรวจรออนุมัติ */
+  tour_requests_pending?: number;
+  /** คำขอติดตั้งตู้ใหม่รอจัดการ (D-16) */
+  install_requests_pending?: number;
+  /** ตู้ที่ต้องดู (เรียงตามเวลาเริ่มนานสุดก่อน) */
+  boxes_need_attention?: { box_id: string; house_no: string | null; issue: 'offline' | 'silent' | 'scan_failed'; since: string }[];
+  boxes_need_attention_total?: number;
 }
 
 /** ค่าทับเฉพาะตู้ (ไม่ตั้ง = ใช้ค่ากลาง) */

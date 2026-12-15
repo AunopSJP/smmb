@@ -32,7 +32,7 @@ const AGENCY: Row[] = [
   { code: 'O02', icon: 'scan', title: { th: 'ตรวจตู้เอง', en: 'Inspect a box myself' } },
 ];
 const ACCOUNT: Row[] = [
-  { code: 'display', icon: 'monitor', path: '/settings/display', title: { th: 'แบบการใช้งาน', en: 'Display mode' }, easy: true },
+  { code: 'display', icon: 'monitor', path: '/settings/display', title: { th: 'การแสดงผล', en: 'Display' }, easy: true },
   { code: 'A14', icon: 'key', from: 'L11', title: { th: 'เปลี่ยนรหัสผ่าน', en: 'Change password' }, easy: true },
 ];
 

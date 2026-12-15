@@ -23,6 +23,8 @@ export interface ScreenDef {
   fullscreen?: boolean;
   /** ไม่มีแท็บล่าง แต่มีขอบปกติ (หน้าย่อยที่มีปุ่มย้อนกลับ) */
   noTabs?: boolean;
+  /** หน้าจอแบบมือถือ (Cairn/iPhone) — ไม่ใช้กรอบ Marlow ของแอดมิน (T01–T02-c) */
+  phoneLayout?: boolean;
   /** เกี่ยวกับการสร้างบัญชี/ล็อกอิน — รอตัดสินใจเรื่องฐานข้อมูล */
   waitingDecision?: boolean;
 }
@@ -94,6 +96,10 @@ export const TABS: Partial<Record<Area, TabDef[]>> = {
     { code: 'G07', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
   ],
   manager: [{ code: 'M01', icon: 'home', label: { th: 'สถานที่ที่ดูแล', en: 'My site' } }],
+  technician: [
+    { code: 'T03', icon: 'box', label: { th: 'ตู้ของฉัน', en: 'My mailboxes' } },
+    { code: 'T05', icon: 'settings', label: { th: 'ตั้งค่า', en: 'Settings' } },
+  ],
 };
 
 const s = (code: string, area: Area, path: string, th: string, en: string, extra: Partial<ScreenDef> = {}): ScreenDef => ({
@@ -155,8 +161,8 @@ export const SCREENS: ScreenDef[] = [
   s('M02', 'manager', 's/:id', 'ภาพรวมสถานที่', 'Site overview', { noTabs: true }),
   s('M03', 'manager', 'digest', 'สรุปเมื่อคืน', 'Last night', { noTabs: true }),
   s('G01', 'guard', '', 'หน้าหลัก', 'Home', { next: ['G02', 'G04', 'G07'] }),
-  s('G02', 'guard', 'scan', 'สแกนจุดตรวจ', 'Scan checkpoint', { noTabs: true, next: ['G03'] }),
-  s('G03', 'guard', 'result', 'ผลการสแกน', 'Scan result', { noTabs: true }),
+  s('G02', 'guard', 'scan', 'สแกนจุดตรวจ', 'Scan checkpoint', { noTabs: true, fullscreen: true, next: ['G03'] }),
+  s('G03', 'guard', 'result', 'ผลการสแกน', 'Scan result', { noTabs: true, fullscreen: true }),
   s('G04', 'guard', 'site/:id', 'จุดตรวจของสถานที่', 'Site checkpoints', { noTabs: true }),
   s('G05', 'guard', 'issue/:scanId', 'แจ้งปัญหา', 'Report a problem', { noTabs: true }),
   s('G06', 'guard', 'invites', 'คำชวนเป็นยาม', 'Guard invites', { noTabs: true }),
@@ -195,7 +201,7 @@ export const SCREENS: ScreenDef[] = [
   s('O13', 'officer', 'account', 'ตั้งค่า', 'Settings', { next: ['O13-b'] }),
   s('O15', 'officer', 'history', 'ประวัติการสแกน', 'My scan history'),
   s('O16', 'officer', 'box/:id', 'รายละเอียดตู้', 'Mailbox details', { noTabs: true }),
-  s('O13-b', 'officer', 'account/display', 'แบบการใช้งาน', 'Display mode'),
+  s('O13-b', 'officer', 'account/display', 'การแสดงผล', 'Display'),
   s('O14', 'officer', 'notifications', 'แจ้งเตือน', 'Notifications', { noTabs: true }),
 
   // ── หัวหน้าหน่วยงาน ────────────────────────────────────────
@@ -234,16 +240,18 @@ export const SCREENS: ScreenDef[] = [
   // ไม่มีใน wireframe — api.md §9.7 (2026-10-27)
   s('D14', 'admin', 'plans', 'แพ็กเกจ', 'Plans', { noTabs: true, note: n('จัดการรายการแพ็กเกจ · ไม่มีใน wireframe', 'Manage plans · not in the wireframe') }),
   s('D15', 'admin', 'technician-requests', 'คำขอช่าง', 'Technician requests', { noTabs: true }),
-  s('T03', 'technician', '', 'ตู้ที่ได้รับมอบหมาย', 'My mailboxes', { next: ['T04'], note: n('ช่างติดตั้ง · ไม่มีใน wireframe', 'Installer · not in the wireframe') }),
-  s('T04', 'technician', 'box', 'ตั้งค่าตู้หน้างาน', 'On-site setup', { next: ['T03'], note: n('ช่างติดตั้ง · ไม่มีใน wireframe', 'Installer · not in the wireframe') }),
-  s('T01', 'admin', 'tech', 'เช็กลิสต์ติดตั้ง', 'Install checklist', { noTabs: true, next: ['T02', 'T02-b'] }),
+  s('T03', 'technician', '', 'ตู้ที่ได้รับมอบหมาย', 'My mailboxes', { next: ['T04', 'T05'], note: n('ช่างติดตั้ง · ไม่มีใน wireframe', 'Installer · not in the wireframe') }),
+  s('T04', 'technician', 'box', 'ตั้งค่าตู้หน้างาน', 'On-site setup', { noTabs: true, next: ['T03'], note: n('ช่างติดตั้ง · ไม่มีใน wireframe', 'Installer · not in the wireframe') }),
+  s('T05', 'technician', 'settings', 'ตั้งค่า', 'Settings', { note: n('ตั้งค่าของช่างติดตั้ง', 'Installer settings') }),
+  s('T01', 'admin', 'tech', 'เช็กลิสต์ติดตั้ง', 'Install checklist', { noTabs: true, phoneLayout: true, next: ['T02', 'T02-b'] }),
   s('T02', 'admin', 'tech/wifi', 'หน้าตั้ง Wi-Fi ของตู้', 'Mailbox Wi-Fi setup', {
     noTabs: true,
+    phoneLayout: true,
     note: n('หน้านี้ตู้แสดงเอง (192.168.4.1) — ทีมฮาร์ดแวร์ทำ · ในแอปเป็นตัวอย่าง', 'Served by the box itself (192.168.4.1) — preview only'),
     next: ['T02-b', 'T02-c'],
   }),
-  s('T02-b', 'admin', 'tech/lights', 'ดูไฟที่ตู้', 'Read the box lights', { noTabs: true, next: ['T01', 'T02-c'] }),
-  s('T02-c', 'admin', 'tech/failed', 'ต่อ Wi-Fi ไม่ได้', 'Wi-Fi failed', { noTabs: true, next: ['T02'] }),
+  s('T02-b', 'admin', 'tech/lights', 'เสียงจากตู้', 'Listen to the box', { noTabs: true, phoneLayout: true, next: ['T01', 'T02-c'] }),
+  s('T02-c', 'admin', 'tech/failed', 'ตู้ต่อ Wi-Fi ไม่ได้', 'The box could not join Wi-Fi', { noTabs: true, phoneLayout: true, next: ['T02'] }),
 
   // ── ไรเดอร์ (ไม่ล็อกอิน) ───────────────────────────────────
   // ทางเข้าจริง: ลิงก์ใน QR หน้าตู้ /b/<token> → R02 (app.routes.ts)

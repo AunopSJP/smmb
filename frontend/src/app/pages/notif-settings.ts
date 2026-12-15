@@ -1,17 +1,13 @@
-import { HttpClient } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { I18n, type Tr } from '../core/i18n';
 import { Session } from '../core/session';
 import { screenUrl } from '../screens/registry';
 import { SosAlarm } from '../core/sos-alarm';
 import { DisplaySettings } from '../core/display-settings';
-import { fmtDate } from '../core/time';
 import { Icon } from '../shared/icon';
 import { PageHeader } from '../shared/page-header';
 import { PushStatus } from '../shared/push-status';
-import { EmptyState } from '../shared/state-view';
 
 interface Option {
   type: string;
@@ -20,121 +16,100 @@ interface Option {
 }
 
 /**
- * ตั้งค่าการแจ้งเตือน — หน้าเดียวใช้ได้ทุกบทบาท (ตามแคนวาส NotifSettings.dc.html)
+ * ตั้งค่าการแจ้งเตือน — หน้าเดียวใช้ได้ทุกบทบาท (ตามต้นแบบ ui-direction-v1 หมวดหน้าร่วม)
  * ชนิดที่ปิดได้ต้องตรงกับ MUTABLE_NOTIFICATION_TYPES ของ backend · ที่เหลือเป็นความปลอดภัย ปิดไม่ได้
  */
 @Component({
   selector: 'app-notif-settings',
-  imports: [RouterLink, Icon, PageHeader, PushStatus, EmptyState],
+  imports: [RouterLink, Icon, PageHeader, PushStatus],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'settings-page block p-[16px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
+  host: { class: 'settings-page block p-[8px_16px_calc(20px_+_env(safe-area-inset-bottom))] max-w-[720px] mx-auto' },
   template: `
-    <app-page-header [caption]="caption()" [title]="i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' })" [back]="back()" />
+    <app-page-header
+      [title]="i18n.t({ th: 'ตั้งค่าการแจ้งเตือน', en: 'Notification settings' })"
+      [back]="back()"
+      [navbar]="true"
+      [backLabel]="i18n.t({ th: 'ตั้งค่า', en: 'Settings' })"
+    />
 
     <div class="stack flex-1 min-w-0">
-      <app-push-status [required]="required()" [deviceLabel]="role()" />
-      <a class="btn secondary" routerLink="/settings/device-check">{{ i18n.t({ th: 'ตรวจความพร้อมเครื่อง (กล้อง · GPS · แบต)', en: 'Check this device (camera · GPS · battery)' }) }}</a>
+      <app-push-status
+        variant="device"
+        [required]="required()"
+        [deviceLabel]="role()"
+        [showAlarmTest]="hasAlarm() && alarm.supported"
+        (alarmTest)="alarm.test()"
+      />
 
-      <section class="card stack easy-hide">
-        <h2 class="head flex items-center gap-2 text-base"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เครื่องที่เข้าสู่ระบบ', en: 'Signed-in devices' }) }} ({{ devices().length }})</h2>
-        <!-- เพดานความสูง + เลื่อนในกรอบ: เครื่องสะสมได้ถึง 20 แถว (LIMIT ที่ API) ไม่ให้หน้า settings ยาวจนหาเมนูอื่นไม่เจอ -->
-        <div class="device-list [max-block-size:248px] [overflow-y:auto] [overscroll-behavior:contain]">
-          @for (d of devices(); track d.id) {
-            <div class="device flex items-center gap-3 py-2 [.device+&]:border-t [.device+&]:border-line">
-              <span class="flex-1 min-w-0">
-                <strong>{{ d.label }}</strong>
-                <span class="muted small block">{{ i18n.t({ th: 'เข้าเมื่อ ', en: 'First seen ' }) }}{{ day(d.first_seen_at) }} · {{ i18n.t({ th: 'ล่าสุด ', en: 'last ' }) }}{{ day(d.last_seen_at) }}</span>
-              </span>
-              @if (d.current) {
-                <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</span>
-              }
-            </div>
-          } @empty {
-            @if (devicesFailed()) {
-              <app-empty-state kind="error" compact (retry)="loadDevices()" />
-            } @else if (devicesLoaded()) {
-              <app-empty-state compact [title]="i18n.t({ th: 'ยังไม่มีข้อมูลเครื่อง', en: 'No device records yet' })" [hint]="i18n.t({ th: 'เข้าสู่ระบบจากเบราว์เซอร์อื่นอีกครั้งเพื่อเพิ่ม', en: 'Sign in from another browser to add one' })" />
-            }
-          }
+      <h2 class="m-section">{{ i18n.t({ th: 'รับแจ้งเรื่อง', en: 'Notify me about' }) }}</h2>
+      <div class="ios-group" role="group" [attr.aria-label]="i18n.t({ th: 'รับแจ้งเรื่อง', en: 'Notify me about' })">
+        @for (n of mutable(); track n.type) {
+          <label class="row" [attr.data-testid]="'notif-row-' + n.type">
+            <span class="grow">
+              {{ i18n.t(n.label) }}
+              <span class="sub easy-hide">{{ i18n.t(n.hint) }}</span>
+            </span>
+            <input
+              type="checkbox"
+              class="switch"
+              role="switch"
+              [attr.aria-label]="i18n.t(n.label)"
+              [checked]="!display.isMuted(n.type)"
+              (change)="display.setMuted(n.type, !$any($event.target).checked)"
+            />
+          </label>
+        }
+        <div class="row">
+          <span class="grow">
+            {{ i18n.t({ th: 'SOS และตู้มีปัญหา', en: 'SOS and mailbox problems' }) }}
+            <span class="sub">{{ i18n.t({ th: 'ปิดไม่ได้', en: 'Can’t be turned off' }) }}</span>
+          </span>
+          <input
+            type="checkbox"
+            class="switch"
+            role="switch"
+            checked
+            disabled
+            [attr.aria-label]="i18n.t({ th: 'SOS และตู้มีปัญหา · ปิดไม่ได้', en: 'SOS and mailbox problems · always on' })"
+          />
         </div>
-      </section>
+      </div>
 
-      @if (mutable().length) {
-        <section class="card stack">
-          <h2 class="head flex items-center gap-2 text-base"><app-icon name="bell" [size]="20" />{{ i18n.t({ th: 'ชนิดที่อยากรับ', en: 'What to receive' }) }}</h2>
-          @for (n of mutable(); track n.type) {
-            <label class="toggle flex items-center gap-3 py-2 [.toggle+&]:border-t [.toggle+&]:border-line">
-              <span class="flex-1 min-w-0">
-                <strong>{{ i18n.t(n.label) }}</strong>
-                <span class="muted small block easy-hide">{{ i18n.t(n.hint) }}</span>
-              </span>
-              <input
-                type="checkbox"
-                class="switch"
-                role="switch"
-                [checked]="!display.isMuted(n.type)"
-                (change)="display.setMuted(n.type, !$any($event.target).checked)"
-              />
-            </label>
-          }
-        </section>
-      }
+      <button type="button" class="link-btn" data-testid="notif-diagnose" (click)="pushStatus().diagnose()">
+        {{ i18n.t({ th: 'ตรวจแจ้งเตือน (ละเอียด)', en: 'Check notifications (detailed)' }) }}
+      </button>
 
-      <section class="card stack always border-brand-text">
-        <h2 class="head flex items-center gap-2 text-base"><app-icon name="shield" [size]="20" />{{ i18n.t({ th: 'เกี่ยวกับความปลอดภัย', en: 'Safety alerts' }) }}</h2>
-        <p>{{ i18n.t({ th: 'SOS · ตู้มีปัญหา/หลุด · QR ไม่ใช่ของระบบ · คำขอเข้าหน่วยงาน', en: 'SOS · mailbox problems/offline · non-system QR · agency join requests' }) }}</p>
-        <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เปิดเสมอ · ปิดไม่ได้', en: 'Always on · cannot disable' }) }}</span>
-      </section>
+      <div class="ios-group">
+        <a class="row" routerLink="/settings/device-check">
+          <span class="ico" aria-hidden="true"><app-icon name="shield" [size]="18" /></span>
+          <span class="grow">
+            {{ i18n.t({ th: 'ตรวจความพร้อมเครื่อง', en: 'Check this device' }) }}
+            <span class="sub">{{ i18n.t({ th: 'กล้อง · GPS · การแจ้งเตือน', en: 'Camera · GPS · notifications' }) }}</span>
+          </span>
+          <app-icon class="chev" name="chevronRight" [size]="18" />
+        </a>
+      </div>
 
       @if (hasAlarm()) {
-        <section class="card stack">
-          <h2 class="head flex items-center gap-2 text-base"><app-icon name="alert" [size]="20" />{{ i18n.t({ th: 'เสียงเตือน SOS ในแอป', en: 'In-app SOS alarm' }) }}</h2>
-          <p>{{ i18n.t({ th: 'ขณะเปิดแอปอยู่ ถ้ามี SOS ที่ยังไม่มีคนรับ แอปจะส่งเสียงและสั่น', en: 'While the app is open, an unaccepted SOS sirens and vibrates' }) }}</p>
-          @if (!alarm.supported) {
-            <p class="muted small">{{ i18n.t({ th: 'เบราว์เซอร์นี้เล่นเสียงเตือนไม่ได้ จะได้แค่แจ้งเตือน', en: 'This browser can’t play the alarm — notifications only' }) }}</p>
-          } @else {
-            <button type="button" class="btn secondary" (click)="alarm.test()">{{ i18n.t({ th: 'ทดสอบเสียงเตือน (2–3 วินาที)', en: 'Test the alarm (2–3 s)' }) }}</button>
-            @if (alarm.unlocked()) {
-              <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เปิดเสียงแล้วในเครื่องนี้', en: 'Sound enabled on this device' }) }}</span>
-            }
-          }
-          <p class="muted small">{{ i18n.t({ th: 'เปิดเสียงมือถือไว้ด้วย · iPhone จะมีแค่เสียง ไม่สั่น', en: 'Keep the phone volume up · iPhone has sound only, no vibration' }) }}</p>
-        </section>
+        @if (!alarm.supported) {
+          <p class="m-foot">{{ i18n.t({ th: 'เสียงเตือน SOS ในแอป: เบราว์เซอร์นี้เล่นเสียงเตือนไม่ได้ จะได้แค่แจ้งเตือน', en: 'In-app SOS alarm: this browser can’t play the alarm — notifications only' }) }}</p>
+        } @else {
+          <p class="m-foot">{{ i18n.t({ th: 'เสียงเตือน SOS ในแอปทำงานขณะเปิดแอปอยู่ ถ้ามี SOS ที่ยังไม่มีคนรับ แอปจะส่งเสียงและสั่น · เปิดเสียงมือถือไว้ด้วย · iPhone จะมีแค่เสียง ไม่สั่น', en: 'The in-app SOS alarm sounds while the app is open and an SOS is still unaccepted · keep your phone volume up · iPhone has sound only, no vibration' }) }}</p>
+        }
+        @if (alarm.unlocked()) {
+          <span class="chip ok justify-self-start">{{ i18n.t({ th: 'เปิดเสียงแล้วในเครื่องนี้', en: 'Sound enabled on this device' }) }}</span>
+        }
       }
-
-      <a class="btn secondary push-end" [routerLink]="back()">{{ i18n.t({ th: 'กลับไปหน้าตั้งค่า', en: 'Back to settings' }) }}</a>
     </div>
   `,
 })
 export class NotifSettings {
   protected readonly i18n = inject(I18n);
   private readonly session = inject(Session);
-  private readonly http = inject(HttpClient);
   protected readonly display = inject(DisplaySettings);
   protected readonly alarm = inject(SosAlarm);
+  protected readonly pushStatus = viewChild.required(PushStatus);
   protected readonly hasAlarm = computed(() => this.role() === 'officer' || this.role() === 'head');
-  protected readonly devices = signal<{ id: string; label: string; current: boolean; first_seen_at: string; last_seen_at: string }[]>([]);
-
-  protected readonly devicesLoaded = signal(false);
-  protected readonly devicesFailed = signal(false);
-
-  constructor() {
-    this.loadDevices();
-  }
-
-  protected loadDevices(): void {
-    this.devicesFailed.set(false);
-    void firstValueFrom(this.http.get<{ data: { id: string; label: string; current: boolean; first_seen_at: string; last_seen_at: string }[] }>('/api/v1/me/devices'))
-      .then((r) => {
-        this.devices.set(r.data);
-        this.devicesLoaded.set(true);
-      })
-      .catch(() => this.devicesFailed.set(true));
-  }
-
-  protected day(iso: string): string {
-    return fmtDate(iso, this.i18n.lang());
-  }
 
   protected readonly role = computed<'owner' | 'officer' | 'head' | 'admin' | 'site_owner' | 'guard'>(() => {
     const roles = this.session.me()?.roles ?? [];
@@ -146,24 +121,6 @@ export class NotifSettings {
     return 'guard';
   });
 
-  protected readonly roleLabel = computed<Tr>(() => {
-    switch (this.role()) {
-      case 'admin':
-        return { th: 'ผู้ดูแลระบบ', en: 'Administrator' };
-      case 'head':
-        return { th: 'หัวหน้าหน่วยงาน', en: 'Agency head' };
-      case 'officer':
-        return { th: 'เจ้าหน้าที่', en: 'Officer' };
-      case 'site_owner':
-        return { th: 'เจ้าของสถานที่', en: 'Site owner' };
-      case 'guard':
-        return { th: 'ยาม', en: 'Guard' };
-      default:
-        return { th: 'เจ้าของบ้าน', en: 'Homeowner' };
-    }
-  });
-
-  protected readonly caption = computed(() => (this.role() === 'head' || this.role() === 'officer' ? this.session.me()?.agency?.name : null) ?? this.i18n.t(this.roleLabel()));
   protected readonly required = computed(() => this.role() === 'officer' || this.role() === 'head');
   protected readonly back = computed(() =>
     screenUrl(this.role() === 'admin' ? 'D16' : this.role() === 'head' ? 'L11' : this.role() === 'officer' ? 'O13' : this.role() === 'site_owner' ? 'P08' : this.role() === 'guard' ? 'G07' : 'H13'),

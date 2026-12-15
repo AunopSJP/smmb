@@ -1,10 +1,10 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal, type OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal, type OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { apiError } from '../core/api';
 import { I18n, type Tr } from '../core/i18n';
-import { isBrave, PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT, type DiagStep, type PushBlocker, type PushServerStatus } from '../core/push-notifications';
+import { devicePlatformLabel, isBrave, PushBlockedError, PushNotifications, PushStuckError, STUCK_TEXT, type DiagStep, type PushBlocker, type PushServerStatus } from '../core/push-notifications';
 import { Session } from '../core/session';
 import { fmtWhenSec } from '../core/time';
 import { isSnoozed, PUSH_NUDGE_KEY, PUSH_NUDGE_SNOOZE_HOURS, snoozeUntil } from '../core/snooze';
@@ -30,73 +30,140 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
   imports: [RouterLink, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (on() && (compact() || hideWhenOn())) {
-      <!-- เปิดแล้ว: ไม่ต้องมีแถบให้กดเปิดอีก -->
-    } @else if (on()) {
-      <div class="card status ok">
-        <strong class="lead inline-flex items-center gap-2"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้รับแจ้งเตือนอยู่', en: 'This device gets notifications' }) }}</strong>
-        <div class="row-btns flex gap-[8px] flex-wrap [margin-block-start:4px] easy-hide">
-          <button type="button" class="btn secondary" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งทดสอบ', en: 'Send a test' }) }}</button>
-          <button type="button" class="btn secondary" [disabled]="busy() || diagBusy()" (click)="diagnose()">{{ i18n.t({ th: 'ตรวจแจ้งเตือน (ละเอียด)', en: 'Check notifications (detailed)' }) }}</button>
+    @if (variant() === 'device') {
+      <section class="card device-card" [class.off]="!on()" data-testid="push-device-card">
+        <div class="device-head">
+          <strong>{{ i18n.t({ th: 'เครื่องนี้', en: 'This device' }) }}</strong>
+          @if (on()) {
+            <span class="chip ok"><span class="dot" aria-hidden="true"></span>{{ i18n.t({ th: 'เปิดอยู่', en: 'On' }) }}</span>
+          } @else if (!snoozed()) {
+            <span class="chip warn"><span class="dot" aria-hidden="true"></span>{{ i18n.t({ th: 'ยังไม่เปิด', en: 'Off' }) }}</span>
+          }
+        </div>
+        <span class="device-sub">{{ i18n.t(platform()) }}</span>
+        @if (on()) {
+          <div class="device-actions">
+            <button type="button" class="btn secondary" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งทดสอบ', en: 'Send a test' }) }}</button>
+            @if (showAlarmTest()) {
+              <button type="button" class="btn secondary" (click)="alarmTest.emit()"><app-icon name="volume" [size]="18" />{{ i18n.t({ th: 'ทดสอบเสียง SOS', en: 'Test SOS alarm' }) }}</button>
+            }
+          </div>
           @if (!required()) {
-            <button type="button" class="btn secondary" [disabled]="busy()" (click)="turnOff()">{{ i18n.t({ th: 'ปิดบนเครื่องนี้', en: 'Turn off here' }) }}</button>
+            <button type="button" class="link-btn" [disabled]="busy()" (click)="turnOff()">{{ i18n.t({ th: 'ปิดบนเครื่องนี้', en: 'Turn off here' }) }}</button>
           }
+        } @else if (!snoozed()) {
+          <div class="device-warn">
+            <div class="warn-head flex items-start gap-[8px]">
+              <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
+              @if (dismissible() && !required()) {
+                <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
+              }
+            </div>
+            @if (blocker() === 'unsupported' && !required()) {
+            } @else if (required()) {
+              <small>{{ i18n.t({ th: 'เจ้าหน้าที่ต้องเปิดไว้ จึงจะใช้งานและรับ SOS ได้', en: 'Officers must keep this on — otherwise the app is locked and you will miss SOS alerts' }) }}</small>
+            } @else if (deviceLabel() === 'admin') {
+              <small class="easy-hide">{{ i18n.t({ th: 'จะไม่รู้เมื่อตู้มีปัญหา มีคำขอช่าง หรือมีเคส QR ที่ต้องดูแล จนกว่าจะเปิด', en: 'You will not know about mailbox problems, technician requests or QR cases until you turn it on' }) }}</small>
+            } @else {
+              <small class="easy-hide">{{ i18n.t({ th: 'จะไม่รู้เมื่อมีเจ้าหน้าที่มาตรวจ ของมาส่ง หรือ SOS จนกว่าจะเปิด', en: 'You will not know about patrol checks, deliveries or SOS until you turn it on' }) }}</small>
+            }
+            @switch (blocker()) {
+              @case ('line-browser') {
+                <small>{{ i18n.t({ th: 'เปิดผ่าน LINE ไม่ได้ — คัดลอกลิงก์ไปเปิดใน Safari หรือ Chrome', en: 'Not possible inside LINE — copy the link and open it in Safari or Chrome' }) }}</small>
+                <a class="btn secondary" [routerLink]="url('A01')">{{ i18n.t({ th: 'ดูวิธีเปิดในเบราว์เซอร์', en: 'How to open in a browser' }) }}</a>
+              }
+              @case ('ios-not-installed') {
+                <small>{{ i18n.t({ th: 'iPhone ต้องเพิ่มเว็บลงหน้าจอหลักก่อน แล้วเปิดจากไอคอน', en: 'On iPhone, add the site to your Home Screen first, then open it from the icon' }) }}</small>
+                <a class="btn" [routerLink]="url('A02')">{{ i18n.t({ th: 'ดูวิธีติดตั้ง', en: 'How to install' }) }}</a>
+              }
+              @case ('denied') {
+                <small>{{ deniedHelp() }}</small>
+              }
+              @case ('unsupported') {
+                <small>{{ i18n.t({ th: 'เบราว์เซอร์นี้รับแจ้งเตือนไม่ได้ — เปิดด้วย Chrome (Android) หรือ Safari (iPhone ที่ติดตั้งแล้ว)', en: 'This browser can’t get notifications — use Chrome on Android, or Safari on an installed iPhone app' }) }}</small>
+              }
+              @default {
+                <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on notifications' }) }}</button>
+                <small class="easy-hide">{{ i18n.t({ th: 'เบราว์เซอร์จะถามสิทธิ์ ให้กด "อนุญาต"', en: 'Your browser will ask — tap “Allow”' }) }}</small>
+              }
+            }
+            @if (showAlarmTest()) {
+              <div class="device-actions">
+                <button type="button" class="btn secondary" (click)="alarmTest.emit()"><app-icon name="volume" [size]="18" />{{ i18n.t({ th: 'ทดสอบเสียง SOS', en: 'Test SOS alarm' }) }}</button>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    } @else {
+      @if (on() && (compact() || hideWhenOn())) {
+        <!-- เปิดแล้ว: ไม่ต้องมีแถบให้กดเปิดอีก -->
+      } @else if (on()) {
+        <div class="card status ok">
+          <strong class="lead inline-flex items-center gap-2"><app-icon name="bell" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้รับแจ้งเตือนอยู่', en: 'This device gets notifications' }) }}</strong>
+          <div class="row-btns flex gap-[8px] flex-wrap [margin-block-start:4px] easy-hide">
+            <button type="button" class="btn secondary" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งทดสอบ', en: 'Send a test' }) }}</button>
+            <button type="button" class="btn secondary" [disabled]="busy() || diagBusy()" (click)="diagnose()">{{ i18n.t({ th: 'ตรวจแจ้งเตือน (ละเอียด)', en: 'Check notifications (detailed)' }) }}</button>
+            @if (!required()) {
+              <button type="button" class="btn secondary" [disabled]="busy()" (click)="turnOff()">{{ i18n.t({ th: 'ปิดบนเครื่องนี้', en: 'Turn off here' }) }}</button>
+            }
+          </div>
+          <button type="button" class="btn secondary easy-only" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งข้อความทดสอบ', en: 'Send a test' }) }}</button>
         </div>
-        <button type="button" class="btn secondary easy-only" [disabled]="busy()" (click)="test()">{{ i18n.t({ th: 'ส่งข้อความทดสอบ', en: 'Send a test' }) }}</button>
-      </div>
-    } @else if (!snoozed()) {
-      <!-- C4: หน้าอื่น (compact) = แถบบรรทัดเดียว + ปุ่ม "เปิด" · หน้าหลัก/ตั้งค่าการแจ้งเตือน = แบบเต็ม -->
-      @if (compact()) {
-        <div class="card status warn bar" role="status">
-          <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
-          <!-- เครื่องนี้กดเปิดตรง ๆ ไม่ได้ (iPhone ยังไม่ติดตั้ง / LINE / เคยปฏิเสธสิทธิ์) → พาไปหน้าที่มีคำแนะนำเต็ม -->
-          @if (blocker()) {
-            <a class="btn secondary" routerLink="/settings/notifications">{{ i18n.t({ th: 'ดูวิธีเปิด', en: 'How to turn on' }) }}</a>
-          } @else {
-            <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on' }) }}</button>
-          }
-          @if (dismissible() && !required()) {
-            <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })"><app-icon name="close" [size]="16" /></button>
-          }
-        </div>
-      } @else {
-      <div class="card status warn">
-        <div class="warn-head flex items-start gap-[8px]">
-          <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
-          @if (dismissible() && !required()) {
-            <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
-          }
-        </div>
-        <!-- เบราว์เซอร์ไม่รองรับ + ไม่บังคับเปิด: ไม่มีปุ่มให้กด จึงเหลือคำแนะนำบรรทัดเดียว ไม่กินจอแรก -->
-        @if (blocker() === 'unsupported' && !required()) {
-        } @else if (required()) {
-          <small>{{ i18n.t({ th: 'เจ้าหน้าที่ต้องเปิดไว้ จึงจะใช้งานและรับ SOS ได้', en: 'Officers must keep this on — otherwise the app is locked and you will miss SOS alerts' }) }}</small>
-        } @else if (deviceLabel() === 'admin') {
-          <small class="easy-hide">{{ i18n.t({ th: 'จะไม่รู้เมื่อตู้มีปัญหา มีคำขอช่าง หรือมีเคส QR ที่ต้องดูแล จนกว่าจะเปิด', en: 'You will not know about mailbox problems, technician requests or QR cases until you turn it on' }) }}</small>
+      } @else if (!snoozed()) {
+        <!-- C4: หน้าอื่น (compact) = แถบบรรทัดเดียว + ปุ่ม "เปิด" · หน้าหลัก/ตั้งค่าการแจ้งเตือน = แบบเต็ม -->
+        @if (compact()) {
+          <div class="card status warn bar" role="status">
+            <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ deviceLabel() === 'owner' ? i18n.t({ th: 'เปิดแจ้งเตือนเมื่อมีคนมาที่ตู้', en: 'Turn on visit alerts' }) : i18n.t({ th: 'ยังไม่ได้รับแจ้งเตือนบนเครื่องนี้', en: 'Notifications are off on this device' }) }}</strong>
+            <!-- เครื่องนี้กดเปิดตรง ๆ ไม่ได้ (iPhone ยังไม่ติดตั้ง / LINE / เคยปฏิเสธสิทธิ์) → พาไปหน้าที่มีคำแนะนำเต็ม -->
+            @if (blocker()) {
+              <a class="btn secondary" routerLink="/settings/notifications">{{ i18n.t({ th: 'ดูวิธีเปิด', en: 'How to turn on' }) }}</a>
+            } @else {
+              <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on' }) }}</button>
+            }
+            @if (dismissible() && !required()) {
+              <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })"><app-icon name="close" [size]="16" /></button>
+            }
+          </div>
         } @else {
-          <small class="easy-hide">{{ i18n.t({ th: 'จะไม่รู้เมื่อมีเจ้าหน้าที่มาตรวจ ของมาส่ง หรือ SOS จนกว่าจะเปิด', en: 'You will not know about patrol checks, deliveries or SOS until you turn it on' }) }}</small>
+        <div class="card status warn">
+          <div class="warn-head flex items-start gap-[8px]">
+            <strong class="lead inline-flex items-center gap-2"><app-icon name="alert" [size]="18" />{{ i18n.t({ th: 'เครื่องนี้ยังไม่ได้รับแจ้งเตือน', en: 'This device is not getting notifications' }) }}</strong>
+            @if (dismissible() && !required()) {
+              <button type="button" class="x flex-none min-w-11 min-h-11 [margin:-10px_-10px_0_0] border-0 bg-transparent text-text-muted text-md cursor-pointer" (click)="snooze()" [attr.aria-label]="i18n.t({ th: 'ปิดไว้ก่อน จะเตือนอีกครั้งใน ', en: 'Dismiss for now — reminds again in ' }) + hours + i18n.t({ th: ' ชั่วโมง', en: ' hours' })">✕</button>
+            }
+          </div>
+          <!-- เบราว์เซอร์ไม่รองรับ + ไม่บังคับเปิด: ไม่มีปุ่มให้กด จึงเหลือคำแนะนำบรรทัดเดียว ไม่กินจอแรก -->
+          @if (blocker() === 'unsupported' && !required()) {
+          } @else if (required()) {
+            <small>{{ i18n.t({ th: 'เจ้าหน้าที่ต้องเปิดไว้ จึงจะใช้งานและรับ SOS ได้', en: 'Officers must keep this on — otherwise the app is locked and you will miss SOS alerts' }) }}</small>
+          } @else if (deviceLabel() === 'admin') {
+            <small class="easy-hide">{{ i18n.t({ th: 'จะไม่รู้เมื่อตู้มีปัญหา มีคำขอช่าง หรือมีเคส QR ที่ต้องดูแล จนกว่าจะเปิด', en: 'You will not know about mailbox problems, technician requests or QR cases until you turn it on' }) }}</small>
+          } @else {
+            <small class="easy-hide">{{ i18n.t({ th: 'จะไม่รู้เมื่อมีเจ้าหน้าที่มาตรวจ ของมาส่ง หรือ SOS จนกว่าจะเปิด', en: 'You will not know about patrol checks, deliveries or SOS until you turn it on' }) }}</small>
+          }
+          @switch (blocker()) {
+            @case ('line-browser') {
+              <small>{{ i18n.t({ th: 'เปิดผ่าน LINE ไม่ได้ — คัดลอกลิงก์ไปเปิดใน Safari หรือ Chrome', en: 'Not possible inside LINE — copy the link and open it in Safari or Chrome' }) }}</small>
+              <a class="btn secondary" [routerLink]="url('A01')">{{ i18n.t({ th: 'ดูวิธีเปิดในเบราว์เซอร์', en: 'How to open in a browser' }) }}</a>
+            }
+            @case ('ios-not-installed') {
+              <small>{{ i18n.t({ th: 'iPhone ต้องเพิ่มเว็บลงหน้าจอหลักก่อน แล้วเปิดจากไอคอน', en: 'On iPhone, add the site to your Home Screen first, then open it from the icon' }) }}</small>
+              <a class="btn" [routerLink]="url('A02')">{{ i18n.t({ th: 'ดูวิธีติดตั้ง', en: 'How to install' }) }}</a>
+            }
+            @case ('denied') {
+              <small>{{ deniedHelp() }}</small>
+            }
+            @case ('unsupported') {
+              <small>{{ i18n.t({ th: 'เบราว์เซอร์นี้รับแจ้งเตือนไม่ได้ — เปิดด้วย Chrome (Android) หรือ Safari (iPhone ที่ติดตั้งแล้ว)', en: 'This browser can’t get notifications — use Chrome on Android, or Safari on an installed iPhone app' }) }}</small>
+            }
+            @default {
+              <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on notifications' }) }}</button>
+              <small class="easy-hide">{{ i18n.t({ th: 'เบราว์เซอร์จะถามสิทธิ์ ให้กด "อนุญาต"', en: 'Your browser will ask — tap “Allow”' }) }}</small>
+            }
+          }
+        </div>
         }
-        @switch (blocker()) {
-          @case ('line-browser') {
-            <small>{{ i18n.t({ th: 'เปิดผ่าน LINE ไม่ได้ — คัดลอกลิงก์ไปเปิดใน Safari หรือ Chrome', en: 'Not possible inside LINE — copy the link and open it in Safari or Chrome' }) }}</small>
-            <a class="btn secondary" [routerLink]="url('A01')">{{ i18n.t({ th: 'ดูวิธีเปิดในเบราว์เซอร์', en: 'How to open in a browser' }) }}</a>
-          }
-          @case ('ios-not-installed') {
-            <small>{{ i18n.t({ th: 'iPhone ต้องเพิ่มเว็บลงหน้าจอหลักก่อน แล้วเปิดจากไอคอน', en: 'On iPhone, add the site to your Home Screen first, then open it from the icon' }) }}</small>
-            <a class="btn" [routerLink]="url('A02')">{{ i18n.t({ th: 'ดูวิธีติดตั้ง', en: 'How to install' }) }}</a>
-          }
-          @case ('denied') {
-            <small>{{ deniedHelp() }}</small>
-          }
-          @case ('unsupported') {
-            <small>{{ i18n.t({ th: 'เบราว์เซอร์นี้รับแจ้งเตือนไม่ได้ — เปิดด้วย Chrome (Android) หรือ Safari (iPhone ที่ติดตั้งแล้ว)', en: 'This browser can’t get notifications — use Chrome on Android, or Safari on an installed iPhone app' }) }}</small>
-          }
-          @default {
-            <button type="button" class="btn" [disabled]="busy()" (click)="turnOn()">{{ i18n.t({ th: 'เปิดแจ้งเตือน', en: 'Turn on notifications' }) }}</button>
-            <small class="easy-hide">{{ i18n.t({ th: 'เบราว์เซอร์จะถามสิทธิ์ ให้กด "อนุญาต"', en: 'Your browser will ask — tap “Allow”' }) }}</small>
-          }
-        }
-      </div>
       }
     }
     @if (diag().length) {
@@ -114,6 +181,49 @@ const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
     }
   `,
   styles: `
+    /* variant="device" — การ์ด "เครื่องนี้" ตามต้นแบบหน้ารวม */
+    .device-card {
+      display: grid;
+      gap: 8px;
+      padding: 16px;
+    }
+    .device-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .device-head strong {
+      font-size: var(--fs-base);
+      font-weight: 600;
+    }
+    .device-sub {
+      font-size: var(--fs-sm);
+      color: var(--text-muted);
+    }
+    .device-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-block-start: 4px;
+    }
+    .device-actions .btn {
+      flex: 1 1 140px;
+      min-block-size: 44px;
+      padding: 8px 12px;
+      font-size: var(--fs-sm);
+    }
+    .device-warn {
+      display: grid;
+      gap: 6px;
+      margin-block-start: 2px;
+    }
+    .device-warn small {
+      color: var(--text-muted);
+    }
+    .device-card .link-btn {
+      margin-block-start: 2px;
+    }
     .status {
       display: flex;
       flex-direction: column;
@@ -193,6 +303,11 @@ export class PushStatus implements OnInit {
   readonly required = input(false);
   /** ชื่อเครื่องที่ส่งให้ server (device_label) */
   readonly deviceLabel = input<string>();
+  /** 'device' = การ์ด "เครื่องนี้" ตามต้นแบบหน้าร่วม (ใช้ในหน้าตั้งค่าการแจ้งเตือน) · 'default' = การ์ดเดิม */
+  readonly variant = input<'default' | 'device'>('default');
+  /** แสดงปุ่ม "ทดสอบเสียง SOS" ในการ์ดเครื่องนี้ (หน้าตั้งค่าส่งมาเมื่อเจ้าหน้าที่/หัวหน้าและเครื่องเล่นเสียงได้) */
+  readonly showAlarmTest = input(false);
+  readonly alarmTest = output<void>();
   /** เปิดอยู่แล้ว → ไม่แสดงอะไร (ใช้หน้าตั้งค่า ที่มีเมนู "การแจ้งเตือน" แยกอยู่แล้ว) */
   readonly compact = input(false);
   /** เปิดอยู่แล้ว → ซ่อนทั้งการ์ด (หน้าหลักที่ไม่ต้องการให้มีการ์ดเปิดแจ้งเตือนค้างไว้) */
@@ -223,6 +338,8 @@ export class PushStatus implements OnInit {
   protected readonly on = computed(() => this.session.me()?.push.subscribed === true && this.deviceOk() !== false);
   /** subscription ของเครื่องนี้จากฝั่งเซิร์ฟเวอร์ (โหมดละเอียด) */
   protected readonly device = computed(() => this.server()?.subscriptions.find((s) => s.this_device) ?? null);
+  /** ชื่อเบราว์เซอร์/ระบบของเครื่องนี้สำหรับการ์ด "เครื่องนี้" */
+  protected readonly platform = computed(() => devicePlatformLabel());
 
   async ngOnInit(): Promise<void> {
     this.deviceOk.set(await this.push.isActive().catch(() => false));
@@ -291,7 +408,7 @@ export class PushStatus implements OnInit {
     this.snoozedUntilStored.set(until);
   }
 
-  protected async diagnose(): Promise<void> {
+  async diagnose(): Promise<void> {
     if (this.diagBusy()) return;
     this.diagBusy.set(true);
     this.diag.set([]);

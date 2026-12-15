@@ -193,7 +193,7 @@ test.describe('head — Log / แจ้งเตือน / ข้อมูล�
     await expect(page.getByRole('heading', { level: 1, name: 'ตั้งค่า' })).toBeVisible();
     await expect(page.getByRole('link', { name: /ข้อมูลหน่วยงาน/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /Log การตรวจ/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /แบบการใช้งาน/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /การแสดงผล/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /ออกจากระบบ/ })).toBeVisible();
 
     // เปิดแผ่นรหัสกลุ่ม
